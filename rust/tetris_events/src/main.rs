@@ -1,7 +1,6 @@
 mod core;
 
 use std::sync::mpsc::{self, Receiver};
-
 use ggez::{
     event::{self, EventHandler},
     graphics::{Canvas, Color, DrawMode, DrawParam, Mesh, Rect, Text},
@@ -45,6 +44,33 @@ impl App {
     }
 }
 
+
+fn draw_sidebar(
+    ctx: &mut Context,
+    canvas: &mut Canvas,
+    sidebar: Rect,
+    score: u32,
+) -> GameResult {
+    let border = Mesh::new_rectangle(
+        ctx,
+        DrawMode::stroke(2.0),
+        sidebar,
+        Color::WHITE,
+    )?;
+
+    canvas.draw(&border, DrawParam::default());
+
+    let text = Text::new(format!("Score\n{score}"));
+    canvas.draw(
+        &text,
+        DrawParam::default()
+            .dest([sidebar.x + 20.0, sidebar.y + 24.0])
+            .color(Color::WHITE),
+    );
+
+    Ok(())
+}
+
 impl EventHandler for App {
     fn update(&mut self, ctx: &mut Context) -> GameResult {
         let elapsed_seconds = ctx.time.delta().as_secs_f32();
@@ -80,17 +106,15 @@ impl EventHandler for App {
             );
         }
 
-        // Draw the sidebar separately from the board.
         let board_pixel_width = BOARD_WIDTH as f32 * CELL_SIZE;
-        let sidebar_text = Text::new(format!("Score\n{}", self.displayed_state.score));
-
-        canvas.draw(
-            &sidebar_text,
-            DrawParam::default()
-                .dest([board_pixel_width + 20.0, 24.0])
-                .color(Color::WHITE),
+        let sidebar = Rect::new(
+            board_pixel_width,
+            0.0,
+            SIDEBAR_WIDTH,
+            BOARD_HEIGHT as f32 * CELL_SIZE,
         );
-
+        draw_sidebar(ctx, &mut canvas, sidebar, self.displayed_state.score)?;
+        
         canvas.finish(ctx)
     }
 
