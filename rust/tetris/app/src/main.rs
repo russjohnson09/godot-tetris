@@ -1,5 +1,3 @@
-// mod tetris_events;
-
 use std::sync::mpsc::{self, Receiver};
 
 use ggez::{
@@ -9,7 +7,7 @@ use ggez::{
     Context, ContextBuilder, GameResult,
 };
 
-use tetris_events::{Game, GameEvent, GameSnapshot, BOARD_HEIGHT, BOARD_WIDTH};
+use tetris_core::{Game, GameEvent, GameSnapshot, BOARD_HEIGHT, BOARD_WIDTH};
 
 const CELL_SIZE: f32 = 32.0;
 const SIDEBAR_WIDTH: f32 = 180.0;

@@ -2468,11 +2468,11 @@ name = "tetris"
 version = "0.1.0"
 dependencies = [
  "ggez",
- "tetris_events",
+ "tetris_core",
 ]
 
 [[package]]
-name = "tetris_events"
+name = "tetris_core"
 version = "0.1.0"
 
 [[package]]
