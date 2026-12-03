@@ -16,6 +16,11 @@ const CELL_SIZE: f32 = 32.0;
 const SIDEBAR_WIDTH: f32 = 180.0;
 const PREVIEW_CELL_SIZE: f32 = 20.0;
 
+const LOGICAL_WIDTH: f32 = BOARD_WIDTH as f32 * CELL_SIZE + SIDEBAR_WIDTH;
+const LOGICAL_HEIGHT: f32 = BOARD_HEIGHT as f32 * CELL_SIZE;
+// const SCALE: f32 = 1.5;
+// const SCALE: f32 = 2.0;
+
 struct App {
     game: Game,
     events: Receiver<GameEvent>,
@@ -29,7 +34,7 @@ impl App {
 
         // Game::new sends the initial state.
         let displayed_state = game.snapshot();
-        
+
         Self {
             game,
             events,
@@ -118,6 +123,12 @@ impl EventHandler for App {
 
     fn draw(&mut self, ctx: &mut Context) -> GameResult {
         let mut canvas = Canvas::from_frame(ctx, Color::from_rgb(18, 18, 24));
+        canvas.set_screen_coordinates(Rect::new(
+            0.0,
+            0.0,
+            LOGICAL_WIDTH,
+            LOGICAL_HEIGHT,
+        ));
 
         // Draw the board. Board cell coordinates are independent of the sidebar.
         for &(x, y, is_falling) in &self.displayed_state.cells {
@@ -184,7 +195,17 @@ impl EventHandler for App {
     }
 }
 
+//Run the executable as ./tetris_events 1.5, or use cargo run -- 1.5. The draw loop’s existing positions and sizes stay unchanged.
 fn main() -> GameResult {
+
+    let scale: f32 = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| "1.0".to_string())
+        .parse()
+        .expect("usage: tetris_events [scale], where scale is a positive number");
+    assert!(scale.is_finite() && scale > 0.0, "scale must be finite and positive");
+
+
     let board_pixel_width = BOARD_WIDTH as f32 * CELL_SIZE;
     let window_width = board_pixel_width + SIDEBAR_WIDTH;
     let window_height = BOARD_HEIGHT as f32 * CELL_SIZE;
@@ -195,7 +216,7 @@ fn main() -> GameResult {
         )
         .window_mode(
             ggez::conf::WindowMode::default()
-                .dimensions(window_width, window_height),
+                .dimensions(LOGICAL_WIDTH * scale, LOGICAL_HEIGHT * scale),
         )
         .build()?;
 
