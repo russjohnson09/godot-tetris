@@ -1,6 +1,7 @@
 mod core;
 
 use std::sync::mpsc::{self, Receiver};
+
 use ggez::{
     event::{self, EventHandler},
     graphics::{Canvas, Color, DrawMode, DrawParam, Mesh, Rect, Text},
@@ -12,6 +13,7 @@ use crate::core::{Game, GameEvent, GameSnapshot, BOARD_HEIGHT, BOARD_WIDTH};
 
 const CELL_SIZE: f32 = 32.0;
 const SIDEBAR_WIDTH: f32 = 180.0;
+const PREVIEW_CELL_SIZE: f32 = 20.0;
 
 struct App {
     game: Game,
@@ -44,12 +46,12 @@ impl App {
     }
 }
 
-
 fn draw_sidebar(
     ctx: &mut Context,
     canvas: &mut Canvas,
     sidebar: Rect,
     score: u32,
+    held_cells: Option<&[(usize, usize)]>,
 ) -> GameResult {
     let border = Mesh::new_rectangle(
         ctx,
@@ -57,16 +59,50 @@ fn draw_sidebar(
         sidebar,
         Color::WHITE,
     )?;
-
     canvas.draw(&border, DrawParam::default());
 
-    let text = Text::new(format!("Score\n{score}"));
+    let score_text = Text::new(format!("Score\n{score}"));
     canvas.draw(
-        &text,
+        &score_text,
         DrawParam::default()
             .dest([sidebar.x + 20.0, sidebar.y + 24.0])
             .color(Color::WHITE),
     );
+
+    let hold_label = Text::new("Hold");
+    canvas.draw(
+        &hold_label,
+        DrawParam::default()
+            .dest([sidebar.x + 20.0, sidebar.y + 90.0])
+            .color(Color::WHITE),
+    );
+
+    if let Some(cells) = held_cells {
+        let preview_x = sidebar.x + 20.0;
+        let preview_y = sidebar.y + 120.0;
+
+        for &(x, y) in cells {
+            let block = Mesh::new_rectangle(
+                ctx,
+                DrawMode::fill(),
+                Rect::new(
+                    0.0,
+                    0.0,
+                    PREVIEW_CELL_SIZE - 1.0,
+                    PREVIEW_CELL_SIZE - 1.0,
+                ),
+                Color::from_rgb(70, 200, 230),
+            )?;
+
+            canvas.draw(
+                &block,
+                DrawParam::default().dest([
+                    preview_x + x as f32 * PREVIEW_CELL_SIZE,
+                    preview_y + y as f32 * PREVIEW_CELL_SIZE,
+                ]),
+            );
+        }
+    }
 
     Ok(())
 }
@@ -82,7 +118,7 @@ impl EventHandler for App {
     fn draw(&mut self, ctx: &mut Context) -> GameResult {
         let mut canvas = Canvas::from_frame(ctx, Color::from_rgb(18, 18, 24));
 
-        // Draw the board cells. Their coordinates remain board-relative.
+        // Draw the board. Board cell coordinates are independent of the sidebar.
         for &(x, y, is_falling) in &self.displayed_state.cells {
             let color = if is_falling {
                 Color::from_rgb(70, 200, 230)
@@ -106,6 +142,7 @@ impl EventHandler for App {
             );
         }
 
+        // Draw the sidebar separately from the board.
         let board_pixel_width = BOARD_WIDTH as f32 * CELL_SIZE;
         let sidebar = Rect::new(
             board_pixel_width,
@@ -113,8 +150,15 @@ impl EventHandler for App {
             SIDEBAR_WIDTH,
             BOARD_HEIGHT as f32 * CELL_SIZE,
         );
-        draw_sidebar(ctx, &mut canvas, sidebar, self.displayed_state.score)?;
-        
+
+        draw_sidebar(
+            ctx,
+            &mut canvas,
+            sidebar,
+            self.displayed_state.score,
+            self.displayed_state.held_cells.as_deref(),
+        )?;
+
         canvas.finish(ctx)
     }
 
@@ -130,6 +174,7 @@ impl EventHandler for App {
             Some(KeyCode::Down) => self.game.move_by(0, 1),
             Some(KeyCode::Up) => self.game.rotate_clockwise(),
             Some(KeyCode::Z) => self.game.rotate_counterclockwise(),
+            Some(KeyCode::C) => self.game.hold_piece(),
             _ => {}
         }
 

@@ -21,6 +21,8 @@ pub struct GameSnapshot {
     /// Each cell is `(x, y, is_falling_piece)`.
     pub cells: Vec<(usize, usize, bool)>,
     pub score: u32,
+    /// The held piece's cells, in preview-relative coordinates.
+    pub held_cells: Option<Vec<(usize, usize)>>,
 }
 
 #[derive(Debug)]
@@ -36,6 +38,8 @@ pub struct Game {
     y: i32,
     score: u32,
     fall_accumulator: f32,
+    held_piece: Option<usize>,
+    can_hold: bool,
     events: Sender<GameEvent>,
 }
 
@@ -72,6 +76,8 @@ impl Game {
             y: 0,
             score: 0,
             fall_accumulator: 0.0,
+            held_piece: None,
+            can_hold: true,
             events,
         };
 
@@ -112,7 +118,42 @@ impl Game {
         self.rotate_by(3);
     }
 
-    /// Return settled cells, the active piece, and the current score.
+    /// Store the active piece, or swap it with the currently held piece.
+    /// Holding is limited to once per falling piece.
+    pub fn hold_piece(&mut self) {
+        if !self.can_hold {
+            return;
+        }
+
+        let active_piece = self.shape_index;
+
+        match self.held_piece {
+            Some(held_piece) => {
+                self.shape_index = held_piece;
+                self.held_piece = Some(active_piece);
+            }
+            None => {
+                self.held_piece = Some(active_piece);
+                self.shape_index = (self.shape_index + 1) % SHAPES.len();
+            }
+        }
+
+        self.rotation = 0;
+        self.x = 3;
+        self.y = 0;
+        self.can_hold = false;
+
+        // Minimal game-over behavior: clear the board and score if the
+        // held or replacement piece cannot spawn.
+        if !self.fits(self.x, self.y, self.rotation) {
+            self.board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
+            self.score = 0;
+        }
+
+        self.emit_state();
+    }
+
+    /// Return settled cells, the active piece, score, and held-piece preview.
     pub fn snapshot(&self) -> GameSnapshot {
         let mut cells = Vec::new();
 
@@ -133,9 +174,17 @@ impl Game {
             }
         }
 
+        let held_cells = self.held_piece.map(|index| {
+            SHAPES[index]
+                .iter()
+                .map(|&(x, y)| (x as usize, y as usize))
+                .collect()
+        });
+
         GameSnapshot {
             cells,
             score: self.score,
+            held_cells,
         }
     }
 
@@ -188,9 +237,10 @@ impl Game {
         self.rotation = 0;
         self.x = 3;
         self.y = 0;
+        self.can_hold = true;
 
-        // Minimal game-over behavior: clear the board and reset the score
-        // if the next piece cannot spawn.
+        // Minimal game-over behavior: clear the board and score if the next
+        // piece cannot spawn.
         if !self.fits(self.x, self.y, self.rotation) {
             self.board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
             self.score = 0;
