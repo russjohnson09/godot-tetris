@@ -38,18 +38,26 @@ impl INode for TetrisCore {
             game.tick(delta as f32);
         }
 
-        let held = self.events
+        let pending_events: Vec<GameEvent> = self.events
             .as_ref()
-            .map(|events| {
-                events
-                    .try_iter()
-                    .any(|event| matches!(event, GameEvent::Held))
-            })
-            .unwrap_or(false);
+            .map(|events| events.try_iter().collect())
+            .unwrap_or_default();
 
-        if held {
-            let signal_name = StringName::from("on_held");
-            self.base_mut().emit_signal(&signal_name, &[]);
+        for event in pending_events {
+            match event {
+                GameEvent::Moved { dx, dy } => {
+                    let signal_name = StringName::from("on_moved");
+                    self.base_mut().emit_signal(
+                        &signal_name,
+                        &[dx.to_variant(), dy.to_variant()],
+                    );
+                }
+                GameEvent::Held => {
+                    let signal_name = StringName::from("on_held");
+                    self.base_mut().emit_signal(&signal_name, &[]);
+                }
+                _ => {}
+            }
         }
     }
 }
@@ -59,6 +67,9 @@ impl INode for TetrisCore {
 impl TetrisCore {
     #[signal]
     fn on_held();
+
+    #[signal]
+    fn on_moved(x: i32, y: i32);
 
     #[func]
     fn snapshot(&self) -> Dictionary {
