@@ -3,6 +3,8 @@ use std::sync::mpsc::Sender;
 pub const BOARD_WIDTH: usize = 10;
 pub const BOARD_HEIGHT: usize = 20;
 
+const FALL_INTERVAL: f32 = 0.5;
+
 const SHAPES: [[(i32, i32); 4]; 7] = [
     // I, O, T, S, Z, J, L
     [(0, 0), (1, 0), (2, 0), (3, 0)],
@@ -31,11 +33,12 @@ pub struct Game {
     rotation: usize,
     x: i32,
     y: i32,
+    fall_accumulator: f32,
     events: Sender<GameEvent>,
 }
 
-/// Return the piece cells after applying `rotation` clockwise turns.
-/// Offsets are normalized so their minimum x and y are zero.
+/// Rotate clockwise `rotation` quarter-turns, normalizing offsets so that
+/// their minimum x and y are zero.
 fn rotated_cells(shape_index: usize, rotation: usize) -> [(i32, i32); 4] {
     let mut cells = SHAPES[shape_index];
 
@@ -65,11 +68,26 @@ impl Game {
             rotation: 0,
             x: 3,
             y: 0,
+            fall_accumulator: 0.0,
             events,
         };
 
         game.emit_state();
         game
+    }
+
+    /// Advance game time. Gravity is managed by the core, not the caller.
+    pub fn tick(&mut self, elapsed_seconds: f32) {
+        if elapsed_seconds <= 0.0 {
+            return;
+        }
+
+        self.fall_accumulator += elapsed_seconds;
+
+        while self.fall_accumulator >= FALL_INTERVAL {
+            self.fall_accumulator -= FALL_INTERVAL;
+            self.move_by(0, 1);
+        }
     }
 
     /// Move the active piece. A blocked downward move locks it in place.
@@ -83,23 +101,15 @@ impl Game {
         }
     }
 
-    /// Rotate the active piece clockwise.
-    ///
-    /// Small horizontal kicks allow rotation close to walls or other pieces.
     pub fn rotate_clockwise(&mut self) {
-        let next_rotation = (self.rotation + 1) % 4;
-
-        for kick in [0, -1, 1, -2, 2] {
-            if self.fits(self.x + kick, self.y, next_rotation) {
-                self.x += kick;
-                self.rotation = next_rotation;
-                self.emit_state();
-                return;
-            }
-        }
+        self.rotate_by(1);
     }
 
-    /// Return the settled cells and the active piece for rendering.
+    pub fn rotate_counterclockwise(&mut self) {
+        self.rotate_by(3);
+    }
+
+    /// Return settled cells and the active piece for rendering.
     pub fn snapshot(&self) -> GameSnapshot {
         let mut cells = Vec::new();
 
@@ -121,6 +131,20 @@ impl Game {
         }
 
         GameSnapshot { cells }
+    }
+
+    fn rotate_by(&mut self, quarter_turns: usize) {
+        let next_rotation = (self.rotation + quarter_turns) % 4;
+
+        // Try the current position, then small horizontal wall kicks.
+        for kick in [0, -1, 1, -2, 2] {
+            if self.fits(self.x + kick, self.y, next_rotation) {
+                self.x += kick;
+                self.rotation = next_rotation;
+                self.emit_state();
+                return;
+            }
+        }
     }
 
     fn fits(&self, x: i32, y: i32, rotation: usize) -> bool {

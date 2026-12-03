@@ -12,13 +12,11 @@ use ggez::{
 use crate::core::{Game, GameEvent, GameSnapshot, BOARD_HEIGHT, BOARD_WIDTH};
 
 const CELL_SIZE: f32 = 32.0;
-const FALL_INTERVAL: f32 = 0.5;
 
 struct App {
     game: Game,
     events: Receiver<GameEvent>,
     displayed_state: GameSnapshot,
-    fall_timer: f32,
 }
 
 impl App {
@@ -26,7 +24,6 @@ impl App {
         let (sender, events) = mpsc::channel();
         let game = Game::new(sender);
 
-        // Game::new sends the initial state.
         let displayed_state = match events.try_recv() {
             Ok(GameEvent::StateChanged(snapshot)) => snapshot,
             Err(_) => game.snapshot(),
@@ -36,7 +33,6 @@ impl App {
             game,
             events,
             displayed_state,
-            fall_timer: 0.0,
         }
     }
 
@@ -49,13 +45,8 @@ impl App {
 
 impl EventHandler for App {
     fn update(&mut self, ctx: &mut Context) -> GameResult {
-        self.fall_timer += ctx.time.delta().as_secs_f32();
-
-        if self.fall_timer >= FALL_INTERVAL {
-            self.fall_timer = 0.0;
-            self.game.move_by(0, 1);
-        }
-
+        let elapsed_seconds = ctx.time.delta().as_secs_f32();
+        self.game.tick(elapsed_seconds);
         self.receive_events();
         Ok(())
     }
@@ -100,6 +91,7 @@ impl EventHandler for App {
             Some(KeyCode::Right) => self.game.move_by(1, 0),
             Some(KeyCode::Down) => self.game.move_by(0, 1),
             Some(KeyCode::Up) => self.game.rotate_clockwise(),
+            Some(KeyCode::Z) => self.game.rotate_counterclockwise(),
             _ => {}
         }
 
