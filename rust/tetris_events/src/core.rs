@@ -16,7 +16,7 @@ const SHAPES: [[(i32, i32); 4]; 7] = [
 
 #[derive(Clone, Debug)]
 pub struct GameSnapshot {
-    // Each entry is (x, y, is_falling_piece).
+    /// Each cell is `(x, y, is_falling_piece)`.
     pub cells: Vec<(usize, usize, bool)>,
 }
 
@@ -42,10 +42,12 @@ impl Game {
             y: 0,
             events,
         };
+
         game.emit_state();
         game
     }
 
+    /// Move the active piece. A blocked downward move locks it in place.
     pub fn move_by(&mut self, dx: i32, dy: i32) {
         if self.fits(self.x + dx, self.y + dy) {
             self.x += dx;
@@ -54,6 +56,30 @@ impl Game {
         } else if dy > 0 {
             self.lock_piece();
         }
+    }
+
+    /// Return the current board and active piece as renderable cells.
+    pub fn snapshot(&self) -> GameSnapshot {
+        let mut cells = Vec::new();
+
+        for y in 0..BOARD_HEIGHT {
+            for x in 0..BOARD_WIDTH {
+                if self.board[y][x] {
+                    cells.push((x, y, false));
+                }
+            }
+        }
+
+        for &(px, py) in &SHAPES[self.shape_index] {
+            let x = self.x + px;
+            let y = self.y + py;
+
+            if x >= 0 && y >= 0 {
+                cells.push((x as usize, y as usize, true));
+            }
+        }
+
+        GameSnapshot { cells }
     }
 
     fn fits(&self, x: i32, y: i32) -> bool {
@@ -82,8 +108,8 @@ impl Game {
         self.x = 3;
         self.y = 0;
 
-        // Simple game-over behavior: clear the board if the next piece
-        // cannot spawn. Replace this with a GameOver event if desired.
+        // Minimal game-over behavior: reset the board if a new piece
+        // cannot spawn. A fuller game could emit a GameOver event here.
         if !self.fits(self.x, self.y) {
             self.board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
         }
@@ -92,44 +118,22 @@ impl Game {
     }
 
     fn clear_full_rows(&mut self) {
-        let mut remaining = Vec::with_capacity(BOARD_HEIGHT);
+        let mut remaining_rows = Vec::with_capacity(BOARD_HEIGHT);
 
         for row in self.board.iter().copied() {
             if !row.iter().all(|&occupied| occupied) {
-                remaining.push(row);
+                remaining_rows.push(row);
             }
         }
 
-        let cleared = BOARD_HEIGHT - remaining.len();
+        let cleared_rows = BOARD_HEIGHT - remaining_rows.len();
         let mut new_board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
 
-        for (i, row) in remaining.into_iter().enumerate() {
-            new_board[cleared + i] = row;
+        for (i, row) in remaining_rows.into_iter().enumerate() {
+            new_board[cleared_rows + i] = row;
         }
 
         self.board = new_board;
-    }
-
-    fn snapshot(&self) -> GameSnapshot {
-        let mut cells = Vec::new();
-
-        for y in 0..BOARD_HEIGHT {
-            for x in 0..BOARD_WIDTH {
-                if self.board[y][x] {
-                    cells.push((x, y, false));
-                }
-            }
-        }
-
-        for &(px, py) in &SHAPES[self.shape_index] {
-            let x = self.x + px;
-            let y = self.y + py;
-            if x >= 0 && y >= 0 {
-                cells.push((x as usize, y as usize, true));
-            }
-        }
-
-        GameSnapshot { cells }
     }
 
     fn emit_state(&self) {

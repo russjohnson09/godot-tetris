@@ -9,14 +9,15 @@ use ggez::{
     Context, ContextBuilder, GameResult,
 };
 
-use crate::core::{Game, GameEvent, PiecePosition};
+use crate::core::{Game, GameEvent, GameSnapshot, BOARD_HEIGHT, BOARD_WIDTH};
 
 const CELL_SIZE: f32 = 32.0;
+const FALL_INTERVAL: f32 = 0.5;
 
 struct App {
     game: Game,
     events: Receiver<GameEvent>,
-    displayed_piece: PiecePosition,
+    displayed_state: GameSnapshot,
     fall_timer: f32,
 }
 
@@ -24,24 +25,25 @@ impl App {
     fn new() -> Self {
         let (sender, events) = mpsc::channel();
         let game = Game::new(sender);
-        let displayed_piece = game.position();
+
+        // Game::new sends its initial snapshot. Drain it so the display
+        // begins in sync with the core state.
+        let displayed_state = match events.try_recv() {
+            Ok(GameEvent::StateChanged(snapshot)) => snapshot,
+            Err(_) => game.snapshot(),
+        };
 
         Self {
             game,
             events,
-            displayed_piece,
+            displayed_state,
             fall_timer: 0.0,
         }
     }
 
     fn receive_events(&mut self) {
-        // Drain every pending event, so quick movements aren't lost.
-        while let Ok(event) = self.events.try_recv() {
-            match event {
-                GameEvent::PieceMoved(position) => {
-                    self.displayed_piece = position;
-                }
-            }
+        while let Ok(GameEvent::StateChanged(snapshot)) = self.events.try_recv() {
+            self.displayed_state = snapshot;
         }
     }
 }
@@ -50,12 +52,11 @@ impl EventHandler for App {
     fn update(&mut self, ctx: &mut Context) -> GameResult {
         self.fall_timer += ctx.time.delta().as_secs_f32();
 
-        if self.fall_timer >= 0.5 {
+        if self.fall_timer >= FALL_INTERVAL {
             self.fall_timer = 0.0;
             self.game.move_by(0, 1);
         }
 
-        // The display state changes only in response to core events.
         self.receive_events();
         Ok(())
     }
@@ -63,14 +64,20 @@ impl EventHandler for App {
     fn draw(&mut self, ctx: &mut Context) -> GameResult {
         let mut canvas = Canvas::from_frame(ctx, Color::from_rgb(18, 18, 24));
 
-        let block = Mesh::new_rectangle(
-            ctx,
-            DrawMode::fill(),
-            Rect::new(0.0, 0.0, CELL_SIZE - 1.0, CELL_SIZE - 1.0),
-            Color::from_rgb(70, 200, 230),
-        )?;
+        for &(x, y, is_falling) in &self.displayed_state.cells {
+            let color = if is_falling {
+                Color::from_rgb(70, 200, 230)
+            } else {
+                Color::from_rgb(230, 170, 60)
+            };
 
-        for &(x, y) in &self.displayed_piece.blocks {
+            let block = Mesh::new_rectangle(
+                ctx,
+                DrawMode::fill(),
+                Rect::new(0.0, 0.0, CELL_SIZE - 1.0, CELL_SIZE - 1.0),
+                color,
+            )?;
+
             canvas.draw(
                 &block,
                 DrawParam::default().dest([
@@ -102,9 +109,17 @@ impl EventHandler for App {
 }
 
 fn main() -> GameResult {
+    let window_width = BOARD_WIDTH as f32 * CELL_SIZE;
+    let window_height = BOARD_HEIGHT as f32 * CELL_SIZE;
+
     let (ctx, event_loop) = ContextBuilder::new("tetris_events", "example")
-        .window_setup(ggez::conf::WindowSetup::default().title("Tetris events"))
-        .window_mode(ggez::conf::WindowMode::default().dimensions(10.0 * CELL_SIZE, 20.0 * CELL_SIZE))
+        .window_setup(
+            ggez::conf::WindowSetup::default().title("Tetris events"),
+        )
+        .window_mode(
+            ggez::conf::WindowMode::default()
+                .dimensions(window_width, window_height),
+        )
         .build()?;
 
     event::run(ctx, event_loop, App::new())
