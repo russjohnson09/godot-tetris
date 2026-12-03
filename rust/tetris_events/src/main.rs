@@ -40,9 +40,16 @@ impl App {
         }
     }
 
+    
     fn receive_events(&mut self) {
-        while let Ok(GameEvent::StateChanged(snapshot)) = self.events.try_recv() {
-            self.displayed_state = snapshot;
+        while let Ok(event) = self.events.try_recv() {
+            println!("{event:?}");
+
+            match event {
+                GameEvent::StateChanged(snapshot) => {
+                    self.displayed_state = snapshot;
+                }
+            }
         }
     }
 }
