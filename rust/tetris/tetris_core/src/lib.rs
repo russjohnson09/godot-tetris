@@ -1,4 +1,4 @@
-// core.rs
+// lib.rs
 use std::sync::mpsc::Sender;
 
 pub const BOARD_WIDTH: usize = 10;
