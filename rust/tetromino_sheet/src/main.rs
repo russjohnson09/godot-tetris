@@ -19,24 +19,23 @@ fn draw_rotated_frame(
     color: [u8; 4],
     angle: f64,
 ) {
-    let tile = (4 * CELL) as f64;
+    let tile = (6 * CELL) as f64;
     let center = tile / 2.0;
     let (sin, cos) = angle.sin_cos();
 
-    // Inverse-map each destination pixel into the unrotated 4×4 tile.
-    for py in 0..(4 * CELL) {
-        for px in 0..(4 * CELL) {
+    // In the pixel loops, use:
+    for py in 0..(6 * CELL) {
+        for px in 0..(6 * CELL) {
             let dx = px as f64 + 0.5 - center;
             let dy = py as f64 + 0.5 - center;
 
-            let source_x = cos * dx + sin * dy + center;
-            let source_y = -sin * dx + cos * dy + center;
+            let source_x = cos * dx + sin * dy + center - CELL as f64;
+            let source_y = -sin * dx + cos * dy + center - CELL as f64;
 
             let cell_x = (source_x / CELL as f64).floor() as i32;
             let cell_y = (source_y / CELL as f64).floor() as i32;
 
             if blocks.contains(&(cell_x, cell_y)) {
-                // Leave a one-pixel inset around each source block.
                 let in_cell_x = source_x % CELL as f64;
                 let in_cell_y = source_y % CELL as f64;
 
@@ -45,11 +44,7 @@ fn draw_rotated_frame(
                     && in_cell_y >= 1.0
                     && in_cell_y < CELL as f64 - 1.0
                 {
-                    sheet.put_pixel(
-                        frame_x + px,
-                        py,
-                        Rgba(color),
-                    );
+                    sheet.put_pixel(frame_x + px, py, Rgba(color));
                 }
             }
         }
@@ -99,7 +94,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Piece { name: "L", color: [240, 145, 45, 255], blocks: &[(2, 0), (0, 1), (1, 1), (2, 1)] },
     ];
 
-    let tile_size = 4 * CELL;
+    let tile_size = 6 * CELL;
 
     for piece in &pieces {
         let frames = rotations(piece.blocks);
@@ -109,13 +104,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let width = cols as u32 * tile_size;
         let height = rows as u32 * tile_size;
 
-        let mut sheet: ImageBuffer<Rgba<u8>, Vec<u8>> =
-            ImageBuffer::from_pixel(width, height, Rgba([0, 0, 0, 0]));
 
+let tile_size = 6 * CELL;
 let frame_count = 8;
-let tile_size = 4 * CELL;
+
 let mut sheet: ImageBuffer<Rgba<u8>, Vec<u8>> =
-    ImageBuffer::from_pixel(tile_size * frame_count, tile_size, Rgba([0, 0, 0, 0]));
+    ImageBuffer::from_pixel(
+        tile_size * frame_count,
+        tile_size,
+        Rgba([0, 0, 0, 0]),
+    );
 
 for frame in 0..frame_count {
     let angle = frame as f64 * PI / 4.0;
