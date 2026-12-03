@@ -1,0 +1,3 @@
+[workspace]
+members = ["app", "tetris_events"]
+resolver = "2"

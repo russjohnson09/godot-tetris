@@ -1,0 +1,8 @@
+[package]
+name = "tetris"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+ggez = "0.9"
+tetris_events = { path = "../tetris_events" }
