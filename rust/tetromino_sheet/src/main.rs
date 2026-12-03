@@ -1,5 +1,6 @@
 use image::{ImageBuffer, Rgba};
 use std::collections::BTreeSet;
+use std::f64::consts::PI;
 
 const CELL: u32 = 32;
 const FRAMES_PER_ROW: usize = 4;
@@ -8,6 +9,51 @@ struct Piece {
     name: &'static str,
     color: [u8; 4],
     blocks: &'static [(i32, i32)],
+}
+
+
+fn draw_rotated_frame(
+    sheet: &mut ImageBuffer<Rgba<u8>, Vec<u8>>,
+    frame_x: u32,
+    blocks: &[(i32, i32)],
+    color: [u8; 4],
+    angle: f64,
+) {
+    let tile = (4 * CELL) as f64;
+    let center = tile / 2.0;
+    let (sin, cos) = angle.sin_cos();
+
+    // Inverse-map each destination pixel into the unrotated 4×4 tile.
+    for py in 0..(4 * CELL) {
+        for px in 0..(4 * CELL) {
+            let dx = px as f64 + 0.5 - center;
+            let dy = py as f64 + 0.5 - center;
+
+            let source_x = cos * dx + sin * dy + center;
+            let source_y = -sin * dx + cos * dy + center;
+
+            let cell_x = (source_x / CELL as f64).floor() as i32;
+            let cell_y = (source_y / CELL as f64).floor() as i32;
+
+            if blocks.contains(&(cell_x, cell_y)) {
+                // Leave a one-pixel inset around each source block.
+                let in_cell_x = source_x % CELL as f64;
+                let in_cell_y = source_y % CELL as f64;
+
+                if in_cell_x >= 1.0
+                    && in_cell_x < CELL as f64 - 1.0
+                    && in_cell_y >= 1.0
+                    && in_cell_y < CELL as f64 - 1.0
+                {
+                    sheet.put_pixel(
+                        frame_x + px,
+                        py,
+                        Rgba(color),
+                    );
+                }
+            }
+        }
+    }
 }
 
 fn normalize(blocks: &[(i32, i32)]) -> Vec<(i32, i32)> {
@@ -66,28 +112,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut sheet: ImageBuffer<Rgba<u8>, Vec<u8>> =
             ImageBuffer::from_pixel(width, height, Rgba([0, 0, 0, 0]));
 
-        for (frame_index, blocks) in frames.iter().enumerate() {
-            let frame_x = (frame_index % FRAMES_PER_ROW) as u32 * tile_size;
-            let frame_y = (frame_index / FRAMES_PER_ROW) as u32 * tile_size;
+let frame_count = 8;
+let tile_size = 4 * CELL;
+let mut sheet: ImageBuffer<Rgba<u8>, Vec<u8>> =
+    ImageBuffer::from_pixel(tile_size * frame_count, tile_size, Rgba([0, 0, 0, 0]));
 
-            let shape_width = blocks.iter().map(|(x, _)| *x as u32).max().unwrap() + 1;
-            let shape_height = blocks.iter().map(|(_, y)| *y as u32).max().unwrap() + 1;
+for frame in 0..frame_count {
+    let angle = frame as f64 * PI / 4.0;
+    let frame_x = frame as u32 * tile_size;
 
-            // Center each orientation in its 4×4-cell frame.
-            let offset_x = (4 - shape_width) / 2;
-            let offset_y = (4 - shape_height) / 2;
+    draw_rotated_frame(
+        &mut sheet,
+        frame_x,
+        piece.blocks,
+        piece.color,
+        angle,
+    );
+}
 
-            for &(x, y) in blocks {
-                let x0 = frame_x + (offset_x + x as u32) * CELL;
-                let y0 = frame_y + (offset_y + y as u32) * CELL;
-
-                for py in (y0 + 1)..(y0 + CELL - 1) {
-                    for px in (x0 + 1)..(x0 + CELL - 1) {
-                        sheet.put_pixel(px, py, Rgba(piece.color));
-                    }
-                }
-            }
-        }
+let filename = format!("{}.png", piece.name);
+sheet.save(&filename)?;
+println!("Saved {filename} (8 rotation frames)");
 
         let filename = format!("{}.png", piece.name);
         sheet.save(&filename)?;
