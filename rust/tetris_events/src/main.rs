@@ -28,11 +28,8 @@ impl App {
         let game = Game::new(sender);
 
         // Game::new sends the initial state.
-        let displayed_state = match events.try_recv() {
-            Ok(GameEvent::StateChanged(snapshot)) => snapshot,
-            Err(_) => game.snapshot(),
-        };
-
+        let displayed_state = game.snapshot();
+        
         Self {
             game,
             events,
@@ -40,18 +37,14 @@ impl App {
         }
     }
 
-    
+
     fn receive_events(&mut self) {
         while let Ok(event) = self.events.try_recv() {
             println!("{event:?}");
-
-            match event {
-                GameEvent::StateChanged(snapshot) => {
-                    self.displayed_state = snapshot;
-                }
-            }
+            self.displayed_state = self.game.snapshot();
         }
     }
+
 }
 
 fn draw_sidebar(

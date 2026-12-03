@@ -26,9 +26,15 @@ pub struct GameSnapshot {
     pub held_cells: Option<Vec<(usize, usize)>>,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
 pub enum GameEvent {
-    StateChanged(GameSnapshot),
+    Moved { dx: i32, dy: i32 },
+    RotatedClockwise,
+    RotatedCounterclockwise,
+    Held,
+    Locked,
+    RowsCleared(usize),
+    GameOver,
 }
 
 pub struct Game {
@@ -82,7 +88,6 @@ impl Game {
             events,
         };
 
-        game.emit_state();
         game
     }
 
@@ -105,18 +110,18 @@ impl Game {
         if self.fits(self.x + dx, self.y + dy, self.rotation) {
             self.x += dx;
             self.y += dy;
-            self.emit_state();
+            self.emit_event(GameEvent::Moved { dx, dy });
         } else if dy > 0 {
             self.lock_piece();
         }
     }
 
     pub fn rotate_clockwise(&mut self) {
-        self.rotate_by(1);
+        self.rotate_by(1, true);
     }
 
     pub fn rotate_counterclockwise(&mut self) {
-        self.rotate_by(3);
+        self.rotate_by(3, false);
     }
 
     /// Store the active piece, or swap it with the currently held piece.
@@ -151,7 +156,7 @@ impl Game {
             self.score = 0;
         }
 
-        self.emit_state();
+        self.emit_event(GameEvent::Held);
     }
 
     /// Return settled cells, the active piece, score, and held-piece preview.
@@ -189,7 +194,7 @@ impl Game {
         }
     }
 
-    fn rotate_by(&mut self, quarter_turns: usize) {
+    fn rotate_by(&mut self, quarter_turns: usize, clockwise: bool) {
         let next_rotation = (self.rotation + quarter_turns) % 4;
 
         // Try the current position, then small horizontal wall kicks.
@@ -197,7 +202,11 @@ impl Game {
             if self.fits(self.x + kick, self.y, next_rotation) {
                 self.x += kick;
                 self.rotation = next_rotation;
-                self.emit_state();
+                self.emit_event(if clockwise {
+                    GameEvent::RotatedClockwise
+                } else {
+                    GameEvent::RotatedCounterclockwise
+                });
                 return;
             }
         }
@@ -247,7 +256,9 @@ impl Game {
             self.score = 0;
         }
 
-        self.emit_state();
+        self.emit_event(GameEvent::RowsCleared(cleared_rows));
+
+
     }
 
     /// Remove full rows, move the remaining rows down, and return how many
@@ -272,7 +283,7 @@ impl Game {
         cleared_rows
     }
 
-    fn emit_state(&self) {
-        let _ = self.events.send(GameEvent::StateChanged(self.snapshot()));
+    fn emit_event(&self, event: GameEvent) {
+        let _ = self.events.send(event);
     }
 }
