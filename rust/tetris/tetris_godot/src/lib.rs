@@ -26,4 +26,23 @@ impl INode for TetrisCore {
         self.game = Some(Game::new(sender));
         self.events = Some(receiver);
     }
+
+    fn process(&mut self, _delta: f64) {
+        let Some(events) = &self.events else {
+            return;
+        };
+
+        let held = events.try_iter().any(|event| matches!(event, GameEvent::Held));
+
+        if held {
+            self.base_mut().emit_signal("on_held".into(), &[]);
+        }
+    }
+}
+
+
+#[godot_api]
+impl TetrisCore {
+    #[signal]
+    fn on_held();
 }
