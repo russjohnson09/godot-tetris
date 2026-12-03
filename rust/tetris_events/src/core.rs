@@ -28,9 +28,33 @@ pub enum GameEvent {
 pub struct Game {
     board: [[bool; BOARD_WIDTH]; BOARD_HEIGHT],
     shape_index: usize,
+    rotation: usize,
     x: i32,
     y: i32,
     events: Sender<GameEvent>,
+}
+
+/// Return the piece cells after applying `rotation` clockwise turns.
+/// Offsets are normalized so their minimum x and y are zero.
+fn rotated_cells(shape_index: usize, rotation: usize) -> [(i32, i32); 4] {
+    let mut cells = SHAPES[shape_index];
+
+    for _ in 0..rotation {
+        for cell in &mut cells {
+            // Clockwise in screen coordinates, where y increases downward.
+            *cell = (cell.1, -cell.0);
+        }
+
+        let min_x = cells.iter().map(|cell| cell.0).min().unwrap();
+        let min_y = cells.iter().map(|cell| cell.1).min().unwrap();
+
+        for cell in &mut cells {
+            cell.0 -= min_x;
+            cell.1 -= min_y;
+        }
+    }
+
+    cells
 }
 
 impl Game {
@@ -38,6 +62,7 @@ impl Game {
         let mut game = Self {
             board: [[false; BOARD_WIDTH]; BOARD_HEIGHT],
             shape_index: 0,
+            rotation: 0,
             x: 3,
             y: 0,
             events,
@@ -49,7 +74,7 @@ impl Game {
 
     /// Move the active piece. A blocked downward move locks it in place.
     pub fn move_by(&mut self, dx: i32, dy: i32) {
-        if self.fits(self.x + dx, self.y + dy) {
+        if self.fits(self.x + dx, self.y + dy, self.rotation) {
             self.x += dx;
             self.y += dy;
             self.emit_state();
@@ -58,7 +83,23 @@ impl Game {
         }
     }
 
-    /// Return the current board and active piece as renderable cells.
+    /// Rotate the active piece clockwise.
+    ///
+    /// Small horizontal kicks allow rotation close to walls or other pieces.
+    pub fn rotate_clockwise(&mut self) {
+        let next_rotation = (self.rotation + 1) % 4;
+
+        for kick in [0, -1, 1, -2, 2] {
+            if self.fits(self.x + kick, self.y, next_rotation) {
+                self.x += kick;
+                self.rotation = next_rotation;
+                self.emit_state();
+                return;
+            }
+        }
+    }
+
+    /// Return the settled cells and the active piece for rendering.
     pub fn snapshot(&self) -> GameSnapshot {
         let mut cells = Vec::new();
 
@@ -70,7 +111,7 @@ impl Game {
             }
         }
 
-        for &(px, py) in &SHAPES[self.shape_index] {
+        for &(px, py) in &rotated_cells(self.shape_index, self.rotation) {
             let x = self.x + px;
             let y = self.y + py;
 
@@ -82,21 +123,23 @@ impl Game {
         GameSnapshot { cells }
     }
 
-    fn fits(&self, x: i32, y: i32) -> bool {
-        SHAPES[self.shape_index].iter().all(|&(px, py)| {
-            let bx = x + px;
-            let by = y + py;
+    fn fits(&self, x: i32, y: i32, rotation: usize) -> bool {
+        rotated_cells(self.shape_index, rotation)
+            .iter()
+            .all(|&(px, py)| {
+                let bx = x + px;
+                let by = y + py;
 
-            bx >= 0
-                && bx < BOARD_WIDTH as i32
-                && by >= 0
-                && by < BOARD_HEIGHT as i32
-                && !self.board[by as usize][bx as usize]
-        })
+                bx >= 0
+                    && bx < BOARD_WIDTH as i32
+                    && by >= 0
+                    && by < BOARD_HEIGHT as i32
+                    && !self.board[by as usize][bx as usize]
+            })
     }
 
     fn lock_piece(&mut self) {
-        for &(px, py) in &SHAPES[self.shape_index] {
+        for &(px, py) in &rotated_cells(self.shape_index, self.rotation) {
             let bx = (self.x + px) as usize;
             let by = (self.y + py) as usize;
             self.board[by][bx] = true;
@@ -105,12 +148,13 @@ impl Game {
         self.clear_full_rows();
 
         self.shape_index = (self.shape_index + 1) % SHAPES.len();
+        self.rotation = 0;
         self.x = 3;
         self.y = 0;
 
-        // Minimal game-over behavior: reset the board if a new piece
-        // cannot spawn. A fuller game could emit a GameOver event here.
-        if !self.fits(self.x, self.y) {
+        // Minimal game-over behavior: clear the board if the next piece
+        // cannot spawn. A fuller game could emit a GameOver event instead.
+        if !self.fits(self.x, self.y, self.rotation) {
             self.board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
         }
 

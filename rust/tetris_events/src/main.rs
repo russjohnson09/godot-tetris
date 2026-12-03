@@ -4,7 +4,7 @@ use std::sync::mpsc::{self, Receiver};
 
 use ggez::{
     event::{self, EventHandler},
-    graphics::{self, Canvas, Color, DrawMode, DrawParam, Mesh, Rect},
+    graphics::{Canvas, Color, DrawMode, DrawParam, Mesh, Rect},
     input::keyboard::{KeyCode, KeyInput},
     Context, ContextBuilder, GameResult,
 };
@@ -26,8 +26,7 @@ impl App {
         let (sender, events) = mpsc::channel();
         let game = Game::new(sender);
 
-        // Game::new sends its initial snapshot. Drain it so the display
-        // begins in sync with the core state.
+        // Game::new sends the initial state.
         let displayed_state = match events.try_recv() {
             Ok(GameEvent::StateChanged(snapshot)) => snapshot,
             Err(_) => game.snapshot(),
@@ -100,6 +99,7 @@ impl EventHandler for App {
             Some(KeyCode::Left) => self.game.move_by(-1, 0),
             Some(KeyCode::Right) => self.game.move_by(1, 0),
             Some(KeyCode::Down) => self.game.move_by(0, 1),
+            Some(KeyCode::Up) => self.game.rotate_clockwise(),
             _ => {}
         }
 
