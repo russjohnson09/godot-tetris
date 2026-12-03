@@ -35,7 +35,10 @@ impl INode for TetrisCore {
         let held = events.try_iter().any(|event| matches!(event, GameEvent::Held));
 
         if held {
-            self.base_mut().emit_signal("on_held".into(), &[]);
+            let signal_name = StringName::from("on_held");
+
+            self.base_mut().emit_signal(&signal_name, &[]);
+
         }
     }
 }
