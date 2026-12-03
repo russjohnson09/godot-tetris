@@ -20,6 +20,7 @@ const SHAPES: [[(i32, i32); 4]; 7] = [
 pub struct GameSnapshot {
     /// Each cell is `(x, y, is_falling_piece)`.
     pub cells: Vec<(usize, usize, bool)>,
+    pub score: u32,
 }
 
 #[derive(Debug)]
@@ -33,12 +34,13 @@ pub struct Game {
     rotation: usize,
     x: i32,
     y: i32,
+    score: u32,
     fall_accumulator: f32,
     events: Sender<GameEvent>,
 }
 
-/// Rotate clockwise `rotation` quarter-turns, normalizing offsets so that
-/// their minimum x and y are zero.
+/// Rotate clockwise `rotation` quarter-turns, normalizing offsets so their
+/// minimum x and y are zero.
 fn rotated_cells(shape_index: usize, rotation: usize) -> [(i32, i32); 4] {
     let mut cells = SHAPES[shape_index];
 
@@ -68,6 +70,7 @@ impl Game {
             rotation: 0,
             x: 3,
             y: 0,
+            score: 0,
             fall_accumulator: 0.0,
             events,
         };
@@ -76,7 +79,7 @@ impl Game {
         game
     }
 
-    /// Advance game time. Gravity is managed by the core, not the caller.
+    /// Advance game time. The core decides when gravity moves the piece.
     pub fn tick(&mut self, elapsed_seconds: f32) {
         if elapsed_seconds <= 0.0 {
             return;
@@ -109,7 +112,7 @@ impl Game {
         self.rotate_by(3);
     }
 
-    /// Return settled cells and the active piece for rendering.
+    /// Return settled cells, the active piece, and the current score.
     pub fn snapshot(&self) -> GameSnapshot {
         let mut cells = Vec::new();
 
@@ -130,7 +133,10 @@ impl Game {
             }
         }
 
-        GameSnapshot { cells }
+        GameSnapshot {
+            cells,
+            score: self.score,
+        }
     }
 
     fn rotate_by(&mut self, quarter_turns: usize) {
@@ -169,23 +175,33 @@ impl Game {
             self.board[by][bx] = true;
         }
 
-        self.clear_full_rows();
+        let cleared_rows = self.clear_full_rows();
+        self.score += match cleared_rows {
+            1 => 100,
+            2 => 300,
+            3 => 500,
+            4 => 800,
+            _ => 0,
+        };
 
         self.shape_index = (self.shape_index + 1) % SHAPES.len();
         self.rotation = 0;
         self.x = 3;
         self.y = 0;
 
-        // Minimal game-over behavior: clear the board if the next piece
-        // cannot spawn. A fuller game could emit a GameOver event instead.
+        // Minimal game-over behavior: clear the board and reset the score
+        // if the next piece cannot spawn.
         if !self.fits(self.x, self.y, self.rotation) {
             self.board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
+            self.score = 0;
         }
 
         self.emit_state();
     }
 
-    fn clear_full_rows(&mut self) {
+    /// Remove full rows, move the remaining rows down, and return how many
+    /// rows were cleared.
+    fn clear_full_rows(&mut self) -> usize {
         let mut remaining_rows = Vec::with_capacity(BOARD_HEIGHT);
 
         for row in self.board.iter().copied() {
@@ -202,6 +218,7 @@ impl Game {
         }
 
         self.board = new_board;
+        cleared_rows
     }
 
     fn emit_state(&self) {

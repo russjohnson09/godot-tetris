@@ -4,7 +4,7 @@ use std::sync::mpsc::{self, Receiver};
 
 use ggez::{
     event::{self, EventHandler},
-    graphics::{Canvas, Color, DrawMode, DrawParam, Mesh, Rect},
+    graphics::{Canvas, Color, DrawMode, DrawParam, Mesh, Rect, Text},
     input::keyboard::{KeyCode, KeyInput},
     Context, ContextBuilder, GameResult,
 };
@@ -12,6 +12,7 @@ use ggez::{
 use crate::core::{Game, GameEvent, GameSnapshot, BOARD_HEIGHT, BOARD_WIDTH};
 
 const CELL_SIZE: f32 = 32.0;
+const SIDEBAR_WIDTH: f32 = 180.0;
 
 struct App {
     game: Game,
@@ -24,6 +25,7 @@ impl App {
         let (sender, events) = mpsc::channel();
         let game = Game::new(sender);
 
+        // Game::new sends the initial state.
         let displayed_state = match events.try_recv() {
             Ok(GameEvent::StateChanged(snapshot)) => snapshot,
             Err(_) => game.snapshot(),
@@ -54,6 +56,7 @@ impl EventHandler for App {
     fn draw(&mut self, ctx: &mut Context) -> GameResult {
         let mut canvas = Canvas::from_frame(ctx, Color::from_rgb(18, 18, 24));
 
+        // Draw the board cells. Their coordinates remain board-relative.
         for &(x, y, is_falling) in &self.displayed_state.cells {
             let color = if is_falling {
                 Color::from_rgb(70, 200, 230)
@@ -76,6 +79,17 @@ impl EventHandler for App {
                 ]),
             );
         }
+
+        // Draw the sidebar separately from the board.
+        let board_pixel_width = BOARD_WIDTH as f32 * CELL_SIZE;
+        let sidebar_text = Text::new(format!("Score\n{}", self.displayed_state.score));
+
+        canvas.draw(
+            &sidebar_text,
+            DrawParam::default()
+                .dest([board_pixel_width + 20.0, 24.0])
+                .color(Color::WHITE),
+        );
 
         canvas.finish(ctx)
     }
@@ -101,7 +115,8 @@ impl EventHandler for App {
 }
 
 fn main() -> GameResult {
-    let window_width = BOARD_WIDTH as f32 * CELL_SIZE;
+    let board_pixel_width = BOARD_WIDTH as f32 * CELL_SIZE;
+    let window_width = board_pixel_width + SIDEBAR_WIDTH;
     let window_height = BOARD_HEIGHT as f32 * CELL_SIZE;
 
     let (ctx, event_loop) = ContextBuilder::new("tetris_events", "example")
