@@ -28,12 +28,18 @@ impl INode for TetrisCore {
     }
 
     fn ready(&mut self) {
+        godot_print!("ready called");
         let (sender, receiver) = mpsc::channel();
         self.game = Some(Game::new(sender));
         self.events = Some(receiver);
+
+        //  is this required?
+        self.base_mut().set_process(true);
+
     }
 
     fn process(&mut self, delta: f64) {
+        // godot_print!("process called");
         if let Some(game) = &mut self.game {
             game.tick(delta as f32);
         }
@@ -106,4 +112,33 @@ impl TetrisCore {
 
         result
     }
+
+    #[func]
+    fn move_by(&mut self, dx: i32, dy: i32) {
+        if let Some(game) = &mut self.game {
+            game.move_by(dx, dy);
+        }
+    }
+
+    #[func]
+    fn rotate_clockwise(&mut self) {
+        if let Some(game) = &mut self.game {
+            game.rotate_clockwise();
+        }
+    }
+
+    #[func]
+    fn rotate_counterclockwise(&mut self) {
+        if let Some(game) = &mut self.game {
+            game.rotate_counterclockwise();
+        }
+    }
+
+    #[func]
+    fn hold_piece(&mut self) {
+        if let Some(game) = &mut self.game {
+            game.hold_piece();
+        }
+    }
+    
 }

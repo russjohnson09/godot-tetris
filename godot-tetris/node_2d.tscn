@@ -1,15 +1,11 @@
 [gd_scene format=3 uid="uid://cec4nsykig7dg"]
 
 [ext_resource type="Script" uid="uid://jbjppmqs4d55" path="res://node_2d.gd" id="1_wtcfe"]
-[ext_resource type="Script" uid="uid://b22wyve352qp3" path="res://tetris_core.gd" id="2_0e48y"]
 
 [node name="Node2D" type="Node2D" unique_id=724629800]
 script = ExtResource("1_wtcfe")
 
 [node name="TetrisCore" type="TetrisCore" parent="." unique_id=1475145580]
-script = ExtResource("2_0e48y")
 
 [connection signal="on_held" from="TetrisCore" to="." method="_on_tetris_core_on_held"]
-[connection signal="on_held" from="TetrisCore" to="TetrisCore" method="_on_on_held"]
 [connection signal="on_moved" from="TetrisCore" to="." method="_on_tetris_core_on_moved"]
-[connection signal="on_moved" from="TetrisCore" to="TetrisCore" method="_on_on_moved"]
