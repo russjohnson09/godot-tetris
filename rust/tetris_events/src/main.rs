@@ -1,3 +1,4 @@
+// main.rs
 mod core;
 
 use std::sync::mpsc::{self, Receiver};
