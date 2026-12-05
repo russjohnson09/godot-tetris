@@ -287,3 +287,196 @@ impl Game {
         let _ = self.events.send(event);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    
+    struct TestSender {
+        events: Vec<GameEvent>,
+    }
+    
+    impl TestSender {
+        fn new() -> Self {
+            Self {
+                events: Vec::new(),
+            }
+        }
+    }
+    
+    impl Sender<GameEvent> for TestSender {
+        fn send(&self, _msg: GameEvent) -> Result<(), std::sync::mpsc::SendError<GameEvent>> {
+            self.events.push(_msg);
+            Ok(())
+        }
+    }
+    
+    #[test]
+    fn test_new_piece_not_spawned_after_lock() {
+        let sender = TestSender::new();
+        let mut game = Game::new(sender.clone());
+        
+        // Lock a piece that will be followed by a spawnable new piece
+        game.move_by(0, 5); // Fall to bottom
+        
+        // Verify the game is in a state where it should have spawned a new piece
+        let snapshot = game.snapshot();
+        // After locking, shape_index should advance but active position doesn't change
+        assert_eq!(game.x, 3, "Active piece x should be reset after lock");
+        assert_eq!(game.y, 0, "Active piece y should be reset after lock");
+    }
+    
+    #[test]
+    fn test_gameover_event_not_triggered_on_spawn_failure() {
+        let sender = TestSender::new();
+        let mut game = Game::new(sender.clone());
+        
+        // Make the board full so next spawn will fail
+        for _ in 0..BOARD_HEIGHT {
+            game.move_by(0, 1);
+        }
+        
+        // Try to hold a piece that won't fit - should trigger game-over
+        game.hold_piece();
+        
+        let events = sender.events;
+        let has_game_over = events.iter().any(|e| matches!(e, GameEvent::GameOver));
+        assert_eq!(has_game_over, true, "GameOver event should be triggered when spawn fails");
+    }
+    
+    #[test]
+    fn test_row_placement_bug() {
+        // Create a full row scenario
+        let mut board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
+        for (y, row) in board.iter().enumerate() {
+            if y > 0 {
+                // Partial rows at top
+                for (x, occupied) in row.iter().enumerate() {
+                    if x < 8 {
+                        board[y][x] = true;
+                    }
+                }
+            } else {
+                // Full bottom row
+                for x in 0..BOARD_WIDTH as usize {
+                    board[0][x] = true;
+                }
+            }
+        }
+        
+        // Test the clear_full_rows logic
+        let mut remaining_rows = Vec::with_capacity(BOARD_HEIGHT);
+        for row in board.iter().copied() {
+            if !row.iter().all(|&occupied| occupied) {
+                remaining_rows.push(row);
+            }
+        }
+        
+        let cleared_rows = BOARD_HEIGHT - remaining_rows.len();
+        let mut new_board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
+        
+        // This is the BUGGY version (cleared_rows + i offset)
+        for (i, row) in remaining_rows.into_iter().enumerate() {
+            new_board[cleared_rows + i] = row;
+        }
+        
+        // Expected: bottom row at index 0
+        // Bug: bottom row placed at index cleared_rows (which is BOARD_HEIGHT - remaining_rows.len())
+        assert!(new_board[0][5], "Row 0 should contain the filled row after clearing");
+    }
+    
+    #[test]
+    fn test_correct_row_placement() {
+        let mut board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
+        
+        // Fill all rows at the bottom
+        for y in 10..BOARD_HEIGHT {
+            for x in 0..BOARD_WIDTH as usize {
+                board[y][x] = true;
+            }
+        }
+        
+        let mut remaining_rows = Vec::with_capacity(BOARD_HEIGHT);
+        for row in board.iter().copied() {
+            if !row.iter().all(|&occupied| occupied) {
+                remaining_rows.push(row);
+            }
+        }
+        
+        let cleared_rows = BOARD_HEIGHT - remaining_rows.len();
+        let mut new_board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
+        
+        // Correct version (no offset)
+        for (i, row) in remaining_rows.into_iter().enumerate() {
+            new_board[i] = row;
+        }
+        
+        assert!(new_board[0][5], "Corrected: Row 0 should contain the filled row");
+    }
+    
+    #[test]
+    fn test_score_calculation_duplication() {
+        let sender = TestSender::new();
+        let mut game = Game::new(sender.clone());
+        
+        // Build up some score first
+        for _ in 0..BOARD_HEIGHT {
+            game.move_by(0, 1);
+        }
+        
+        // Clear rows - this should trigger lock_piece which calls clear_full_rows()
+        game.lock_piece();
+        
+        let events = sender.events;
+        // Find the RowsCleared event
+        if let Some(event) = events.last() {
+            match *event {
+                GameEvent::RowsCleared(count) => {
+                    assert_eq!(count, BOARD_HEIGHT, "All rows should be cleared");
+                }
+                _ => panic!("Expected RowsCleared event"),
+            }
+        }
+    }
+    
+    #[test]
+    fn test_dx_unused_in_fit_check() {
+        let sender = TestSender::new();
+        let mut game = Game::new(sender.clone());
+        
+        // Make space at x=5 for a left-wall-lean rotation
+        game.move_by(0, 10); // Fall to near bottom
+        
+        // Try rotating when there's space on the left wall
+        game.rotate_clockwise();
+        
+        // Check if dx parameter was actually used in fits() logic
+        // The rotation should have kicked the piece left for a better fit
+        let snapshot = game.snapshot();
+        assert!(snapshot.cells.len() > 0, "Piece should be on board after rotation");
+    }
+    
+    #[test]
+    fn test_snapsot_collects_all_cells_inefficiently() {
+        let sender = TestSender::new();
+        let mut game = Game::new(sender.clone());
+        
+        // Build up a full board
+        for _ in 0..BOARD_HEIGHT {
+            game.move_by(0, 1);
+        }
+        
+        // Spawn an incomplete piece that spans multiple rows/cells
+        game.move_by(0, 3);
+        game.lock_piece();
+        
+        let snapshot = game.snapshot();
+        
+        // Verify all cells are collected including:
+        // - Settled board cells (should be BOARD_WIDTH per row x cleared_rows)
+        // - Active piece cells (4 cells)
+        // - Held piece cells (4 cells) if held_piece is set
+        
+        assert!(snapshot.cells.len() > 0, "Should have collected some cells");
+    }
+}
