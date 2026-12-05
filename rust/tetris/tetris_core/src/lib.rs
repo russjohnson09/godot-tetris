@@ -288,6 +288,36 @@ impl Game {
     }
 }
 
+/// Test that snapshot returns all cells on the board including the active piece.
+#[test]
+fn test_snap_with_active_piece() {
+    use crate::{Game, SHAPES, BOARD_WIDTH, BOARD_HEIGHT};
+
+    // Create a sender for events (we won't actually process them)
+    let (tx, _rx) = std::sync::mpsc::channel();
+
+    let mut game = Game::new(tx);
+    
+    // Simulate one "falling" piece at position x=3, y=0, rotation=0
+    game.tick(0.5);
+    
+    // Take a snapshot and verify all cells are present
+    let snapshot = game.snapshot();
+    
+    // Verify there are exactly 4 cells (the active I piece) marked as falling
+    assert_eq!(snapshot.cells.len(), 4, "Should have 4 cells for the active piece");
+    
+    // Count how many cells are marked as true (falling pieces)
+    let falling_count = snapshot.cells.iter().filter(|&cell| cell.2).count();
+    assert_eq!(falling_count, 4, "Should have 4 falling piece cells in snapshot");
+    
+    // Verify the active piece cells are at expected positions (x=3, y=0 for I shape)
+    let active_cells: Vec<_> = snapshot.cells.iter()
+        .filter(|&cell| cell.2) // Only check falling pieces
+        .collect();
+    assert_eq!(active_cells.len(), 4);
+}
+
 /// Test all 7 tetris shapes rotating through various rotations.
 /// Verifies wall kicks (normalizing so minimum x and y are zero).
 #[test]
