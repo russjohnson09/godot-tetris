@@ -1,0 +1,4 @@
+FROM qwen3.5:4b
+
+# ollama create qwen3.5:4b-32k -f .\qwen-35-32
+PARAMETER num_ctx 32768
