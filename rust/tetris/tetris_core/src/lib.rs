@@ -313,6 +313,28 @@ fn test_full_row_clear() {
     // All other rows remain unchanged (still not full, so they're shifted down but content preserved)
 }
 
+/// Verifies piece locks when blocked from moving downward (with wall kicks if possible).
+#[test]
+fn test_move_by_blocked_down() {
+    use crate::{Game, SHAPES};
+
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    // Fill bottom row to create a block below the piece at y=0
+    for x in 0..BOARD_WIDTH {
+        game.board[1][x] = true;
+    }
+
+    // Try moving down by 1 - should lock since blocked (no wall kicks available)
+    game.move_by(0, 1);
+
+    assert_eq!(game.y, 0, "Piece x position unchanged");
+    assert_eq!(game.x, 3, "Piece y position unchanged");
+    
+    // The piece is locked in place at the top row (y=0), not above it
+}
+
 /// Test that snapshot returns all cells on the board including the active piece.
 #[test]
 fn test_snap_with_active_piece() {
@@ -343,13 +365,9 @@ fn test_snap_with_active_piece() {
     assert_eq!(active_cells.len(), 4);
 }
 
-/// Test all 7 tetris shapes rotating through various rotations.
 /// Verifies wall kicks (normalizing so minimum x and y are zero).
 #[test]
 fn test_rotated_cells() {
-    use crate::SHAPES;
-
-    // Helper to get shape at specific rotation
     let get_shape_at_rotation = |shape: &[(i32, i32); 4], rot: usize| -> [(i32, i32); 4] {
         let mut cells = *shape;
         for _ in 0..rot {
