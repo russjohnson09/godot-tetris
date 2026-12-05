@@ -80,4 +80,28 @@ This has practical implications for implementing safe arithmetic in programming 
 
 ---
 
-*Sources: mathshistory.st-andrews.ac.uk, Britannica, Wikipedia, Everyday Concepts, Stack Overflow, and other mathematical history resources.*
+*Sources:*
+
+1. **mathshistory.st-andrews.ac.uk** - University of St Andrews' History of Mathematics resources
+   - [Fibonacci sequence page](https://mathshistory.st-andrews.ac.uk/Publications/fibonacci.pdf)
+   - [Yang Hui biography](https://mathshistory.st-andrews.ac.uk/Biographies/Yang_Hui/)
+
+2. **Encyclopedia.com** - Science encyclopedia entries on Fibonacci sequence and applications
+   - [Fibonacci Sequence entry](https://encyclopedia.com/science/encyclopedias-almanacs-transcripts-and-maps/fibonacci-sequence)
+
+3. **Wikipedia** - Comprehensive references on Leonardo of Pisa, Yang Hui, and mathematical history
+   - [Leonardo of Pisa page](https://en.wikipedia.org/wiki/Leonardo_of_Pisa)
+   - [Yang Hui page](https://en.wikipedia.org/wiki/Yang_Hui)
+
+4. **Britannica** - Biographical information on Fibonacci and Yang Hui
+   - [Fibonacci biography](https://britannica.com/biography/Fibonacci)
+   - [Yang Hui biography](https://www.britannica.com/biography/Yang-Hui)
+
+5. **Stack Overflow** - Technical details about u64 Fibonacci number limits and overflow
+   - [Fibonacci sequence going wrong for large numbers](https://stackoverflow.com/questions/27092434/fibonacci-sequence-going-wrong-for-large-numbers)
+   - [Iterating through the Fibonacci sequence](https://stackoverflow.com/questions/39802009/iterating-through-the-fibonacci-sequence)
+
+6. **Reddit r/programming** - Programming discussions on Fibonacci limits and overflow handling
+
+6. **Everyday Concepts** - Educational content on Fibonacci numbers and mathematics
+   - [Fibonacci Numbers overview](https://everydayconcepts.io/fibonacci-numbers)
