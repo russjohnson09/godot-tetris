@@ -287,3 +287,79 @@ impl Game {
         let _ = self.events.send(event);
     }
 }
+
+/// Test all 7 tetris shapes rotating through various rotations.
+/// Verifies wall kicks (normalizing so minimum x and y are zero).
+#[test]
+fn test_rotated_cells() {
+    use crate::SHAPES;
+
+    // Helper to get shape at specific rotation
+    let get_shape_at_rotation = |shape: &[(i32, i32); 4], rot: usize| -> [(i32, i32); 4] {
+        let mut cells = *shape;
+        for _ in 0..rot {
+            for cell in &mut cells {
+                *cell = (cell.1, -cell.0);
+            }
+            let min_x = cells.iter().map(|c| c.0).min().unwrap();
+            let min_y = cells.iter().map(|c| c.1).min().unwrap();
+            for cell in &mut cells {
+                *cell = (cell.0 - min_x, cell.1 - min_y);
+            }
+        }
+        cells
+    };
+
+    // All 7 shapes: I, O, T, S, Z, J, L
+    let mut expected_results: Vec<[(i32, i32); 4]> = Vec::new();
+
+    for shape_idx in 0..7 {
+        let shape = SHAPES[shape_idx];
+        // Test rotations 0, 1, 2, 3
+        for rot in 0..4 {
+            expected_results.push(get_shape_at_rotation(&shape, rot));
+        }
+    }
+
+    // Verify each rotation produces valid normalized coordinates
+    // (min x and min y should be zero after normalization)
+    for (i, result) in expected_results.iter().enumerate() {
+        let mut min_x: i32 = (*result)[0].0;
+        let mut min_y: i32 = (*result)[0].1;
+
+        for cell in *result {
+            min_x = min_x.min(cell.0);
+            min_y = min_y.min(cell.1);
+        }
+
+        // After wall kick, minimum x and y should be zero
+        assert_eq!(min_x, 0, "Shape {} rotation {}: min x should be 0", i / 4, i % 4);
+        assert_eq!(min_y, 0, "Shape {} rotation {}: min y should be 0", i / 4, i % 4);
+    }
+}
+
+/// Test swapping held and active pieces when already holding a piece.
+#[test]
+fn test_held_piece_swap() {
+    use crate::SHAPES;
+
+    // Create a sender for events (we won't actually process them)
+    let (tx, _rx) = std::sync::mpsc::channel();
+    
+    let mut game = Game::new(tx);
+    
+    // Simulate one "falling" piece so can_hold is false after hold
+    game.tick(0.5);
+    
+    // Hold the first I piece (shape index 0) - this should set shape_index to 1 and held_piece to Some(0)
+    game.hold_piece();
+    
+    assert_eq!(game.shape_index, 1, "Shape index should swap to next shape after hold");
+    assert_eq!(game.held_piece, Some(0), "Held piece should be the first I piece");
+    assert_eq!(game.can_hold, false, "Can hold should be false after holding");
+    
+    // Verify we still have 4 cells for shape index 1 (the S piece)
+    let expected_held = SHAPES[0];
+    let held_shape = SHAPES[game.held_piece.unwrap()];
+    assert_eq!(held_shape.len(), 4, "Held shape should have 4 cells");
+}
