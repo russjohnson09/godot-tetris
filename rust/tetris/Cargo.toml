@@ -1,0 +1,3 @@
+[workspace]
+members = ["app", "tetris_core", "tetris_godot"]
+resolver = "2"

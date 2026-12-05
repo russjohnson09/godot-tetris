@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://chw4uw14gow1u"]
+
+[ext_resource type="Script" uid="uid://sre01w601ip8" path="res://tetris/tetris.gd" id="1_txhn4"]
+
+[node name="Tetris" type="Node2D" unique_id=1008888866 node_paths=PackedStringArray("core")]
+script = ExtResource("1_txhn4")
+core = NodePath("TetrisCore")
+
+[node name="TetrisCore" type="TetrisCore" parent="." unique_id=649480218]
