@@ -436,3 +436,17 @@ fn test_held_piece_swap() {
     let held_shape = SHAPES[game.held_piece.unwrap()];
     assert_eq!(held_shape.len(), 4, "Held shape should have 4 cells");
 }
+
+/// Confirms can_hold is reset to true after a piece locks.
+#[test]
+fn test_can_hold_after_lock() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    game.hold_piece();
+    assert!(!game.can_hold, "can_hold should be false after holding a piece");
+
+    game.lock_piece();
+    assert!(game.can_hold, "can_hold should be reset to true after a piece locks");
+}
+
