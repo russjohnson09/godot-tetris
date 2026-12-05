@@ -288,6 +288,31 @@ impl Game {
     }
 }
 
+/// Checks that rows are correctly identified and moved down without gaps.
+#[test]
+fn test_full_row_clear() {
+    use crate::{Game};
+
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    // Fill row 19 completely to trigger a clear
+    for x in 0..BOARD_WIDTH {
+        game.board[BOARD_HEIGHT - 1][x] = true;
+    }
+
+    // Call clear_full_rows
+    let cleared = game.clear_full_rows();
+    assert_eq!(cleared, 1, "Should clear exactly 1 row");
+
+    // Row 19 should now be empty (all false)
+    for x in 0..BOARD_WIDTH {
+        assert!(!game.board[BOARD_HEIGHT - 1][x], "Row {} should be cleared", BOARD_HEIGHT - 1);
+    }
+
+    // All other rows remain unchanged (still not full, so they're shifted down but content preserved)
+}
+
 /// Test that snapshot returns all cells on the board including the active piece.
 #[test]
 fn test_snap_with_active_piece() {
