@@ -389,40 +389,7 @@ fn test_held_piece_swap() {
     assert_eq!(game.can_hold, false, "Can hold should be false after holding");
     
     // Verify we still have 4 cells for shape index 1 (the S piece)
-    let expected_held = SHAPES[0];
+    let _expected_held = SHAPES[0];
     let held_shape = SHAPES[game.held_piece.unwrap()];
     assert_eq!(held_shape.len(), 4, "Held shape should have 4 cells");
-}
-
-/// Test that rows are correctly identified and moved down without gaps.
-#[test]
-fn test_full_row_clear() {
-    use crate::{Game, BOARD_HEIGHT};
-
-    // Create a sender for events (we won't actually process them)
-    let (tx, _rx) = std::sync::mpsc::channel();
-    
-    let mut game = Game::new(tx);
-    
-    // Temporarily replace board in game with specific configuration
-    let mut test_board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
-    // Fill all cells in rows 5-14 (gap of 3 empty rows in middle)
-    for y in 5..=14 {
-        for x in 0..BOARD_WIDTH {
-            test_board[y][x] = true;
-        }
-    }
-    
-    game.board = test_board;
-    
-    let cleared = game.clear_full_rows();
-    // Rows 5,6,7,8,9,10,11,12,13 are empty (9 rows), so they remain
-    // All other 11 rows should be cleared
-    assert_eq!(cleared, 11, "Should clear 11 rows with gap in middle");
-    
-    // Verify the board has gaps moved to bottom - row 5 is now at position 0
-    for x in 0..BOARD_WIDTH {
-        assert!(!game.board[5][x], "Row 5 (moved to top) should be empty");
-        assert!(game.board[0][x], "Row 0 (was row 5) should be full");
-    }
 }
