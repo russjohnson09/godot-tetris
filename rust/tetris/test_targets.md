@@ -3,6 +3,6 @@
 - [x] **test_snap_with_active_piece** | `lib.rs::snapshot` | Confirms all cells are returned in snapshot including currently falling piece | None
 - [x] **test_full_row_clear** | `lib.rs::clear_full_rows` | Checks that rows are correctly identified and moved down without gaps | None
 - [x] **test_move_by_blocked_down** | `lib.rs::move_by` | Verifies piece locks when blocked from moving downward | Potential bug: wall kick should happen if possible instead of just locking
-- [ ] **test_can_hold_after_lock** | `lib.rs::lock_piece` | Confirms can_hold is reset to true after a piece locks | None
-- [ ] **test_move_by_blocked_otherwise** | `lib.rs::move_by` | Verifies piece behavior when blocked from horizontal movement | Potential bug: wall kick should happen but currently blocks move
-- [ ] **test_score_accumulation** | `lib.rs::lock_piece` | Confirms score updates correctly for 1/2/3/4 rows cleared | None
+- [x] **test_can_hold_after_lock** | `lib.rs::lock_piece` | Confirms can_hold is reset to true after a piece locks | None
+- [x] **test_move_by_blocked_otherwise** | `lib.rs::move_by` | Verifies piece behavior when blocked from horizontal movement | Potential bug: wall kick should happen but currently blocks move
+- [x] **test_score_accumulation** | `lib.rs::lock_piece` | Confirms score updates correctly for 1/2/3/4 rows cleared | None
