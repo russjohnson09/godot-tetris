@@ -31,3 +31,26 @@ opencode run  --format json --model ollama/qwen3.5:4b-32k --agent build "Create 
 
 
 opencode run --model ollama/qwen3.5:4b-32k --agent build "Create a new rust project under math_misc. It should work as a shareable library. It should start out with a single function fib that returns the nth number in a fibonacci sequence."
+
+
+ollama stop qwen3.5:4b-16k
+
+cd misc/fibonacci_lib
+
+opencode run --model ollama/qwen3.5:4b-32k --agent build "Add some information on the history of the fibonacci sequence under docs."
+
+
+
+opencode run --model ollama/qwen3.5:4b-32k --agent build "Create a docs folder with a placeholder file HISTORY.md"
+
+
+Get-Content "$env:LOCALAPPDATA\Ollama\server.log" -Tail 50 -Wait
+
+
+ollama run qwen3.5:4b-8k "ready"
+
+
+ollama run qwen3.5:4b-32k "ready"
+
+
+ollama run qwen3.5:4b-16k "ready"
