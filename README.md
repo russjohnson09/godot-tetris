@@ -30,4 +30,4 @@ opencode run --model ollama/qwen3.5:4b-32k --agent build "Look for potential bug
 opencode run  --format json --model ollama/qwen3.5:4b-32k --agent build "Create a new rust project under math_misc. It should work as a shareable library. It should start out with a single function fib that returns the nth number in a fibonacci sequence."
 
 
-opencode run  --format json --model ollama/qwen3.5:4b-32k --agent build "Create a new rust project under math_misc. It should work as a shareable library. It should start out with a single function fib that returns the nth number in a fibonacci sequence."
+opencode run --model ollama/qwen3.5:4b-32k --agent build "Create a new rust project under math_misc. It should work as a shareable library. It should start out with a single function fib that returns the nth number in a fibonacci sequence."
