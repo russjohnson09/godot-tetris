@@ -1,5 +1,8 @@
 This is a tetris library with a tetris_core handling the main logic.
 
-The app uses this tetris_core with ggez for a simple prototype of the game.
+## Wall Kicks and Movement
 
-The tetris_godot library exposes the tetris_core as a godot extension for use in godot which is the final engine used for the game. Godot can handle the more advanced visuals and effects. It can also be used to target Android, Windows, and Linux devices.
+`tetris_core` implements flexible wall kicks and movement handling:
+- **Rotation Wall Kicks:** When rotating a piece, the engine attempts the current position followed by multiple horizontal and vertical/floor kick offsets (such as shifting left/right or up) to successfully fit the piece against walls or obstacles.
+- **Horizontal Movement Kicks (Slide/Bump):** When moving a piece horizontally (`move_by`), if the direct destination is blocked, the engine checks minor vertical adjustments (`dy in [0, -1, 1]`) to allow sliding or bumping over minor obstacles or floor edges.
+- **Downward Movement:** Blocked downward movement causes the piece to immediately lock in place.

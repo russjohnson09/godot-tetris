@@ -111,6 +111,16 @@ impl Game {
             self.x += dx;
             self.y += dy;
             self.emit_event(GameEvent::Moved { dx, dy });
+        } else if dx != 0 {
+            // Try slide/bump wall kicks for horizontal movement if blocked
+            for kick_y in [0, -1, 1] {
+                if self.fits(self.x + dx, self.y + kick_y, self.rotation) {
+                    self.x += dx;
+                    self.y += kick_y;
+                    self.emit_event(GameEvent::Moved { dx, dy: kick_y });
+                    return;
+                }
+            }
         } else if dy > 0 {
             self.lock_piece();
         }
@@ -197,10 +207,23 @@ impl Game {
     fn rotate_by(&mut self, quarter_turns: usize, clockwise: bool) {
         let next_rotation = (self.rotation + quarter_turns) % 4;
 
-        // Try the current position, then small horizontal wall kicks.
-        for kick in [0, -1, 1, -2, 2] {
-            if self.fits(self.x + kick, self.y, next_rotation) {
-                self.x += kick;
+        // Try the current position, then horizontal and vertical wall kicks (including floor kicks).
+        let kick_offsets = [
+            (0, 0),
+            (-1, 0),
+            (1, 0),
+            (-2, 0),
+            (2, 0),
+            (0, -1),
+            (-1, -1),
+            (1, -1),
+            (0, -2),
+        ];
+
+        for &(dx, dy) in &kick_offsets {
+            if self.fits(self.x + dx, self.y + dy, next_rotation) {
+                self.x += dx;
+                self.y += dy;
                 self.rotation = next_rotation;
                 self.emit_event(if clockwise {
                     GameEvent::RotatedClockwise
@@ -437,22 +460,25 @@ fn test_held_piece_swap() {
     assert_eq!(held_shape.len(), 4, "Held shape should have 4 cells");
 }
 
-// BUG NOTE: wall kick should happen if possible, but currently horizontal move_by just blocks if destination is occupied
+// BUG NOTE: horizontal wall kicks now allow slide/bump kicks if possible
 #[test]
 fn test_move_by_blocked_otherwise() {
     let (tx, _rx) = std::sync::mpsc::channel();
     let mut game = Game::new(tx);
 
-    // Place an obstacle to the right of the starting I piece at x=3, y=0
-    // The I piece occupies x=3, 4, 5, 6 at y=0. Let's put an obstacle at x=7, y=0.
+    // Place an obstacle right in front of the I piece at x=7, y=0, and also block vertical escape so it cannot wall kick
     game.board[0][7] = true;
+    game.board[1][7] = true;
+    game.board[1][3] = true;
+    game.board[1][4] = true;
+    game.board[1][5] = true;
+    game.board[1][6] = true;
 
     let original_x = game.x;
-    // Try moving right by 1
+    // Try moving right by 1 - now blocked because we blocked all kicks
     game.move_by(1, 0);
 
-    // Since blocked horizontally and no wall kicks implemented for move_by, it should not move.
-    assert_eq!(game.x, original_x, "Piece x position should remain unchanged when blocked horizontally");
+    assert_eq!(game.x, original_x, "Piece x position should remain unchanged when completely blocked");
 }
 
 /// Confirms score updates correctly for 1/2/3/4 rows cleared
