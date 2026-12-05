@@ -54,3 +54,20 @@ ollama run qwen3.5:4b-32k "ready"
 
 
 ollama run qwen3.5:4b-16k "ready"
+
+
+
+opencode run --model ollama/qwen3.5:4b-32k --agent build "Add some information on the history of the fibonacci sequence under docs."
+
+
+
+opencode run --model ollama/qwen3.5:4b --agent build "Add some information on the history of the fibonacci sequence under docs."
+
+
+
+Inspect `tetris_core` and add at most 4 focused unit tests covering core game rules (e.g., piece movement, rotation, collision, or line clears).
+
+Constraints:
+- All new tests must pass against the current implementation; do not change production logic.
+- Add a one-line `// NOTE (potential bug): ...` comment on any test where current behavior looks questionable.
+- Keep reasoning and explanations brief; write the tests directly and run `cargo test -p tetris_core` to confirm they pass.
