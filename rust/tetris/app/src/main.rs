@@ -1,6 +1,7 @@
 use std::sync::mpsc::{self, Receiver};
-
+use std::io::Cursor;
 use ggez::{
+    audio::{SoundData, SoundSource, Source},
     event::{self, EventHandler},
     graphics::{Canvas, Color, DrawMode, DrawParam, Mesh, Rect, Text},
     input::keyboard::{KeyCode, KeyInput},
@@ -22,27 +23,66 @@ struct App {
     game: Game,
     events: Receiver<GameEvent>,
     displayed_state: GameSnapshot,
+    line_clear_sound: Source,
 }
 
 impl App {
-    fn new() -> Self {
+    fn new(ctx: &Context) -> Self {
         let (sender, events) = mpsc::channel();
         let game = Game::new(sender);
 
         // Game::new sends the initial state.
         let displayed_state = game.snapshot();
 
+        // Generate an in-memory WAV for a square wave at A4 (440 Hz)
+        let sample_rate = 44100;
+        let frequency = 440.0;
+        let duration_secs = 0.2;
+        let num_samples = (sample_rate as f32 * duration_secs) as usize;
+
+        let spec = hound::WavSpec {
+            channels: 1,
+            sample_rate,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+
+        let mut cursor = Cursor::new(Vec::new());
+        {
+            let mut writer = hound::WavWriter::new(&mut cursor, spec).unwrap();
+            for i in 0..num_samples {
+                let t = i as f32 / sample_rate as f32;
+                let value = if (t * frequency * std::f32::consts::TAU).sin() >= 0.0 {
+                    i16::MAX / 4
+                } else {
+                    i16::MIN / 4
+                };
+                writer.write_sample(value).unwrap();
+            }
+            writer.finalize().unwrap();
+        }
+
+        let wav_bytes = cursor.into_inner();
+        let sound_data = SoundData::from_bytes(&wav_bytes).unwrap();
+        let line_clear_sound = Source::from_data(ctx, sound_data).unwrap();
+
         Self {
             game,
             events,
             displayed_state,
+            line_clear_sound,
         }
     }
 
 
-    fn receive_events(&mut self) {
+    fn receive_events(&mut self, ctx: &Context) {
         while let Ok(event) = self.events.try_recv() {
             println!("{event:?}");
+            if let GameEvent::RowsCleared(count) = event {
+                if count > 0 {
+                    let _ = self.line_clear_sound.play(ctx);
+                }
+            }
             self.displayed_state = self.game.snapshot();
         }
     }
@@ -114,7 +154,7 @@ impl EventHandler for App {
     fn update(&mut self, ctx: &mut Context) -> GameResult {
         let elapsed_seconds = ctx.time.delta().as_secs_f32();
         self.game.tick(elapsed_seconds);
-        self.receive_events();
+        self.receive_events(ctx);
         Ok(())
     }
 
@@ -187,7 +227,7 @@ impl EventHandler for App {
             _ => {}
         }
 
-        self.receive_events();
+        self.receive_events(_ctx);
         Ok(())
     }
 }
@@ -217,5 +257,5 @@ fn main() -> GameResult {
         )
         .build()?;
 
-    event::run(ctx, event_loop, App::new())
+    event::run(ctx, event_loop, App::new(&ctx))
 }
