@@ -1,6 +1,7 @@
 FROM qwen3.5:4b
 
 # ollama create qwen3.5-rust:4b -f qwen-rust-4b
+# ollama show qwen3.5-rust:4b --modelfile
 
 # Context & generation limits
 # Keep at 16384 if memory is tight; raise to 24576 or 32768 if your RAM/VRAM allows
@@ -8,9 +9,18 @@ PARAMETER num_ctx 32768
 PARAMETER num_predict 4096
 
 # Deterministic, tool-friendly sampling for Rust code edits
-PARAMETER temperature 0.2
-PARAMETER top_p 0.9
+# PARAMETER temperature 0.2
+# PARAMETER top_p 0.9
+# PARAMETER top_k 20
+# PARAMETER repeat_penalty 1.1
+
+# Update your Modelfile to use Qwen's recommended thinking-mode sampling instead of near-greedy 0.2, add a presence_penalty, and cap num_predict so a single turn cannot runaway-fill the context:
+# PARAMETER num_ctx 16384
+# PARAMETER num_predict 3072
+PARAMETER temperature 0.6
+PARAMETER top_p 0.95
 PARAMETER top_k 20
+PARAMETER presence_penalty 1.5
 PARAMETER repeat_penalty 1.1
 
 # Keep weights resident between OpenCode turns
