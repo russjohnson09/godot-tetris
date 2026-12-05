@@ -1,0 +1,10 @@
+[package]
+name = "math_misc"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# No external dependencies required for basic math operations

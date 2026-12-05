@@ -25,3 +25,9 @@ ollama run qwen2.5-coder:7b
 ollama create qwen3.5:4b-32k -f .\qwen-35-32
 
 opencode run --model ollama/qwen3.5:4b-32k --agent build "Look for potential bugs in tetris_core/src/lib.rs, add unit tests to expose those bugs, and exit after confirming that the tests run and expose the bugs. Include a log of your work in bug-fixes-log.txt"
+
+
+opencode run  --format json --model ollama/qwen3.5:4b-32k --agent build "Create a new rust project under math_misc. It should work as a shareable library. It should start out with a single function fib that returns the nth number in a fibonacci sequence."
+
+
+opencode run  --format json --model ollama/qwen3.5:4b-32k --agent build "Create a new rust project under math_misc. It should work as a shareable library. It should start out with a single function fib that returns the nth number in a fibonacci sequence."
