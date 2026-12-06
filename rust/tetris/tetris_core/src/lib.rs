@@ -335,6 +335,7 @@ impl Game {
                 let _ = std::fs::write("tetris_highscore.txt", self.high_score.to_string());
             }
             self.score = 0;
+            self.emit_event(GameEvent::GameOver);
         }
 
         self.emit_event(GameEvent::RowsCleared(cleared_rows));
