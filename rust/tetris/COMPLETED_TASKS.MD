@@ -13,3 +13,4 @@
 - [x] There should be a game over screen before restarting with a sad sounding jingle.
 - [x] Press t to toggle all line blocks for debugging purposes.
 - [x] The player should stay on game over until enter is pressed.
+- [ ] Press l to make the next 10 pieces line blocks.
