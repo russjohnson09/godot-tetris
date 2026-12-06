@@ -1,5 +1,4 @@
 use std::sync::mpsc::{self, Receiver};
-use std::io::Cursor;
 use ggez::{
     audio::{SoundData, SoundSource, Source},
     event::{self, EventHandler},
@@ -47,46 +46,19 @@ impl App {
         // Game::new sends the initial state.
         let displayed_state = game.snapshot();
 
-        // Generate distinct in-memory WAV sounds for 1, 2, 3, and 4 line clears
-        let sample_rate = 44100;
-        let spec = hound::WavSpec {
-            channels: 1,
-            sample_rate,
-            bits_per_sample: 16,
-            sample_format: hound::SampleFormat::Int,
-        };
-
-        let make_wav = |freqs: &[f32], note_duration: f32| -> GameResult<Source> {
-            let mut cursor = Cursor::new(Vec::new());
-            let num_samples_per_note = (sample_rate as f32 * note_duration) as usize;
-            {
-                let mut writer = hound::WavWriter::new(&mut cursor, spec).unwrap();
-                for &frequency in freqs {
-                    for i in 0..num_samples_per_note {
-                        let t = i as f32 / sample_rate as f32;
-                        let envelope = 1.0 - (i as f32 / num_samples_per_note as f32);
-                        let sine = (t * frequency * std::f32::consts::TAU).sin();
-                        let value = (sine * (i16::MAX as f32 / 4.0) * envelope) as i16;
-                        writer.write_sample(value).unwrap();
-                    }
-                }
-                writer.finalize().unwrap();
-            }
-            let wav_bytes = cursor.into_inner();
-            let sound_data = SoundData::from_bytes(&wav_bytes);
+        let load_wav = |bytes: &[u8]| -> GameResult<Source> {
+            let sound_data = SoundData::from_bytes(bytes);
             Ok(Source::from_data(ctx, sound_data)?)
         };
 
-        let sound_1 = make_wav(&[523.25, 659.25], 0.08)?;
-        let sound_2 = make_wav(&[523.25, 659.25, 783.99], 0.08)?;
-        let sound_3 = make_wav(&[523.25, 659.25, 783.99, 1046.50], 0.08)?;
-        let sound_4 = make_wav(&[523.25, 659.25, 783.99, 1046.50, 1318.51], 0.1)?;
+        let sound_1 = load_wav(include_bytes!(concat!(env!("OUT_DIR"), "/sound_1.wav")))?;
+        let sound_2 = load_wav(include_bytes!(concat!(env!("OUT_DIR"), "/sound_2.wav")))?;
+        let sound_3 = load_wav(include_bytes!(concat!(env!("OUT_DIR"), "/sound_3.wav")))?;
+        let sound_4 = load_wav(include_bytes!(concat!(env!("OUT_DIR"), "/sound_4.wav")))?;
 
         let line_clear_sounds = [sound_1, sound_2, sound_3, sound_4];
-        // Sad sounding jingle: falling/descending notes with longer duration / lower frequencies
-        let game_over_sound = make_wav(&[220.0, 196.0, 164.81, 130.81], 0.35)?;
-        // Anticipatory jingle: rising encouraging notes
-        let anticipatory_sound = make_wav(&[440.0, 554.37, 659.25, 880.0], 0.1)?;
+        let game_over_sound = load_wav(include_bytes!(concat!(env!("OUT_DIR"), "/game_over.wav")))?;
+        let anticipatory_sound = load_wav(include_bytes!(concat!(env!("OUT_DIR"), "/anticipatory.wav")))?;
 
         Ok(Self {
             game,
