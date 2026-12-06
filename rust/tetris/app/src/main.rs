@@ -312,6 +312,7 @@ impl EventHandler for App {
             Some(KeyCode::Up) => self.game.rotate_clockwise(),
             Some(KeyCode::Z) => self.game.rotate_counterclockwise(),
             Some(KeyCode::C) => self.game.hold_piece(),
+            Some(KeyCode::T) => self.game.toggle_debug_line_blocks(),
             _ => {}
         }
 

@@ -149,8 +149,6 @@ impl Game {
         self.rotate_by(3, false);
     }
 
-    /// Store the active piece, or swap it with the currently held piece.
-    /// Holding is limited to once per falling piece.
     pub fn hold_piece(&mut self) {
         if !self.can_hold {
             return;
@@ -187,6 +185,33 @@ impl Game {
         }
 
         self.emit_event(GameEvent::Held);
+    }
+
+    pub fn toggle_debug_line_blocks(&mut self) {
+        let mut any_empty = false;
+        for row in &self.board {
+            for cell in row {
+                if cell.is_none() {
+                    any_empty = true;
+                    break;
+                }
+            }
+            if any_empty {
+                break;
+            }
+        }
+
+        if any_empty {
+            for row in &mut self.board {
+                for cell in row {
+                    if cell.is_none() {
+                        *cell = Some(0);
+                    }
+                }
+            }
+        } else {
+            self.board = [[None; BOARD_WIDTH]; BOARD_HEIGHT];
+        }
     }
 
     /// Return settled cells, the active piece, score, and held-piece preview.

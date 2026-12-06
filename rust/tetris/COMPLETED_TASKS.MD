@@ -11,5 +11,5 @@
 - [x] Add score display enhancements or high-score persistence.
 - [x] Fix the scoring it is stuck at 0.
 - [x] There should be a game over screen before restarting with a sad sounding jingle.
-- [ ] Press t to toggle all line blocks for debugging purposes.
+- [x] Press t to toggle all line blocks for debugging purposes.
 - [ ] The player should stay on game over until enter is pressed.
