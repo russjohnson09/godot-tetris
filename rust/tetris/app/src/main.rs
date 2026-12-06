@@ -27,7 +27,7 @@ struct App {
 }
 
 impl App {
-    fn new(ctx: &Context) -> Self {
+    fn new(ctx: &Context) -> GameResult<Self> {
         let (sender, events) = mpsc::channel();
         let game = Game::new(sender);
 
@@ -63,15 +63,15 @@ impl App {
         }
 
         let wav_bytes = cursor.into_inner();
-        let sound_data = SoundData::from_bytes(&wav_bytes).unwrap();
-        let line_clear_sound = Source::from_data(ctx, sound_data).unwrap();
+        let sound_data = SoundData::from_bytes(&wav_bytes);
+        let line_clear_sound = Source::from_data(ctx, sound_data)?;
 
-        Self {
+        Ok(Self {
             game,
             events,
             displayed_state,
             line_clear_sound,
-        }
+        })
     }
 
 
@@ -247,7 +247,7 @@ fn main() -> GameResult {
     let window_width = board_pixel_width + SIDEBAR_WIDTH;
     let window_height = BOARD_HEIGHT as f32 * CELL_SIZE;
 
-    let (ctx, event_loop) = ContextBuilder::new("tetris_events", "example")
+    let (mut ctx, event_loop) = ContextBuilder::new("tetris_events", "example")
         .window_setup(
             ggez::conf::WindowSetup::default().title("Tetris events"),
         )
@@ -257,5 +257,6 @@ fn main() -> GameResult {
         )
         .build()?;
 
-    event::run(ctx, event_loop, App::new(&ctx))
+    let app = App::new(&ctx)?;
+    event::run(ctx, event_loop, app)
 }
