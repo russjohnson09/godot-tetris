@@ -14,3 +14,4 @@
 - [x] Press t to toggle all line blocks for debugging purposes.
 - [x] The player should stay on game over until enter is pressed.
 - [x] Press l to make the next 10 pieces line blocks.
+- [ ] When a new line block appears check if there is an opprotunity to score a 4 line clear. If there is play an anticipatory jingle.
