@@ -16,6 +16,16 @@ const PREVIEW_CELL_SIZE: f32 = 20.0;
 
 const LOGICAL_WIDTH: f32 = BOARD_WIDTH as f32 * CELL_SIZE + SIDEBAR_WIDTH;
 const LOGICAL_HEIGHT: f32 = BOARD_HEIGHT as f32 * CELL_SIZE;
+
+const SHAPE_COLORS: [Color; 7] = [
+    Color::from_rgb(70, 200, 230),  // I - Cyan
+    Color::from_rgb(240, 220, 50), // O - Yellow
+    Color::from_rgb(175, 90, 220), // T - Purple
+    Color::from_rgb(80, 220, 100), // S - Green
+    Color::from_rgb(235, 70, 70),  // Z - Red
+    Color::from_rgb(60, 100, 240), // J - Blue
+    Color::from_rgb(240, 150, 50), // L - Orange
+];
 // const SCALE: f32 = 1.5;
 // const SCALE: f32 = 2.0;
 
@@ -34,11 +44,11 @@ impl App {
         // Game::new sends the initial state.
         let displayed_state = game.snapshot();
 
-        // Generate an in-memory WAV for a square wave at A4 (440 Hz)
+        // Generate an in-memory WAV for an arpeggio jingle (C5, E5, G5, C6)
         let sample_rate = 44100;
-        let frequency = 440.0;
-        let duration_secs = 0.2;
-        let num_samples = (sample_rate as f32 * duration_secs) as usize;
+        let note_duration = 0.08;
+        let freqs = [523.25, 659.25, 783.99, 1046.50];
+        let num_samples_per_note = (sample_rate as f32 * note_duration) as usize;
 
         let spec = hound::WavSpec {
             channels: 1,
@@ -50,14 +60,15 @@ impl App {
         let mut cursor = Cursor::new(Vec::new());
         {
             let mut writer = hound::WavWriter::new(&mut cursor, spec).unwrap();
-            for i in 0..num_samples {
-                let t = i as f32 / sample_rate as f32;
-                let value = if (t * frequency * std::f32::consts::TAU).sin() >= 0.0 {
-                    i16::MAX / 4
-                } else {
-                    i16::MIN / 4
-                };
-                writer.write_sample(value).unwrap();
+            for &frequency in &freqs {
+                for i in 0..num_samples_per_note {
+                    let t = i as f32 / sample_rate as f32;
+                    // Envelope/decay per note for smoothness
+                    let envelope = 1.0 - (i as f32 / num_samples_per_note as f32);
+                    let sine = (t * frequency * std::f32::consts::TAU).sin();
+                    let value = (sine * (i16::MAX as f32 / 4.0) * envelope) as i16;
+                    writer.write_sample(value).unwrap();
+                }
             }
             writer.finalize().unwrap();
         }
@@ -76,12 +87,25 @@ impl App {
 
 
     fn receive_events(&mut self, ctx: &Context) {
+        let mut latest_event = None;
+        let mut count_events = 0;
+        let mut max_cleared_count = 0;
         while let Ok(event) = self.events.try_recv() {
-            println!("{event:?}");
+            count_events += 1;
             if let GameEvent::RowsCleared(count) = event {
-                if count > 0 {
-                    let _ = self.line_clear_sound.play(ctx);
+                if count > max_cleared_count {
+                    max_cleared_count = count;
                 }
+            }
+            latest_event = Some(event);
+        }
+        if count_events > 0 {
+            if max_cleared_count > 0 {
+                let _ = self.line_clear_sound.stop(ctx);
+                let _ = self.line_clear_sound.play(ctx);
+            }
+            if let Some(ref event) = latest_event {
+                println!("{event:?} (drained {count_events} events)");
             }
             self.displayed_state = self.game.snapshot();
         }
@@ -152,7 +176,7 @@ fn draw_sidebar(
 
 impl EventHandler for App {
     fn update(&mut self, ctx: &mut Context) -> GameResult {
-        let elapsed_seconds = ctx.time.delta().as_secs_f32();
+        let elapsed_seconds = ctx.time.delta().as_secs_f32().min(0.1);
         self.game.tick(elapsed_seconds);
         self.receive_events(ctx);
         Ok(())

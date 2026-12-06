@@ -19,11 +19,11 @@ const SHAPES: [[(i32, i32); 4]; 7] = [
 
 #[derive(Clone, Debug)]
 pub struct GameSnapshot {
-    /// Each cell is `(x, y, is_falling_piece)`.
-    pub cells: Vec<(usize, usize, bool)>,
+    /// Each cell is `(x, y, is_falling_piece, shape_index)`.
+    pub cells: Vec<(usize, usize, bool, usize)>,
     pub score: u32,
-    /// The held piece's cells, in preview-relative coordinates.
-    pub held_cells: Option<Vec<(usize, usize)>>,
+    /// The held piece's cells with their shape index, in preview-relative coordinates.
+    pub held_cells: Option<(usize, Vec<(usize, usize)>)>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -38,7 +38,7 @@ pub enum GameEvent {
 }
 
 pub struct Game {
-    board: [[bool; BOARD_WIDTH]; BOARD_HEIGHT],
+    board: [[Option<usize>; BOARD_WIDTH]; BOARD_HEIGHT],
     shape_index: usize,
     rotation: usize,
     x: i32,
@@ -77,7 +77,7 @@ fn rotated_cells(shape_index: usize, rotation: usize) -> Option<[(i32, i32); 4]>
 impl Game {
     pub fn new(events: Sender<GameEvent>) -> Self {
         let mut game = Self {
-            board: [[false; BOARD_WIDTH]; BOARD_HEIGHT],
+            board: [[None; BOARD_WIDTH]; BOARD_HEIGHT],
             shape_index: 0,
             rotation: 0,
             x: 3,
@@ -163,7 +163,7 @@ impl Game {
         // Minimal game-over behavior: clear the board and score if the
         // held or replacement piece cannot spawn.
         if !self.fits(self.x, self.y, self.rotation) {
-            self.board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
+            self.board = [[None; BOARD_WIDTH]; BOARD_HEIGHT];
             self.score = 0;
         }
 
@@ -172,34 +172,37 @@ impl Game {
 
     /// Return settled cells, the active piece, score, and held-piece preview.
     pub fn snapshot(&self) -> GameSnapshot {
-        let mut cells = Vec::new();
+        let mut cells_snapshot = Vec::new();
 
         for y in 0..BOARD_HEIGHT {
             for x in 0..BOARD_WIDTH {
-                if self.board[y][x] {
-                    cells.push((x, y, false));
+                if let Some(shape_idx) = self.board[y][x] {
+                    cells_snapshot.push((x, y, false, shape_idx));
                 }
             }
         }
 
-        for &(px, py) in &rotated_cells(self.shape_index, self.rotation) {
-            let x = self.x + px;
-            let y = self.y + py;
+        if let Some(cells) = rotated_cells(self.shape_index, self.rotation) {
+            for &(px, py) in &cells {
+                let x = self.x + px;
+                let y = self.y + py;
 
-            if x >= 0 && y >= 0 {
-                cells.push((x as usize, y as usize, true));
+                if x >= 0 && y >= 0 {
+                    cells_snapshot.push((x as usize, y as usize, true, self.shape_index));
+                }
             }
         }
 
         let held_cells = self.held_piece.map(|index| {
-            SHAPES[index]
+            let coords = SHAPES[index]
                 .iter()
                 .map(|&(x, y)| (x as usize, y as usize))
-                .collect()
+                .collect();
+            (index, coords)
         });
 
         GameSnapshot {
-            cells,
+            cells: cells_snapshot,
             score: self.score,
             held_cells,
         }
@@ -237,9 +240,8 @@ impl Game {
     }
 
     fn fits(&self, x: i32, y: i32, rotation: usize) -> bool {
-        rotated_cells(self.shape_index, rotation)
-            .iter()
-            .all(|&(px, py)| {
+        if let Some(cells) = rotated_cells(self.shape_index, rotation) {
+            cells.iter().all(|&(px, py)| {
                 let bx = x + px;
                 let by = y + py;
 
@@ -247,19 +249,24 @@ impl Game {
                     && bx < BOARD_WIDTH as i32
                     && by >= 0
                     && by < BOARD_HEIGHT as i32
-                    && !self.board[by as usize][bx as usize]
+                    && self.board[by as usize][bx as usize].is_none()
             })
+        } else {
+            false
+        }
     }
 
     fn lock_piece(&mut self) {
-        for &(px, py) in &rotated_cells(self.shape_index, self.rotation) {
-            let bx = (self.x + px) as usize;
-            let by = (self.y + py) as usize;
-            self.board[by][bx] = true;
+        if let Some(cells) = rotated_cells(self.shape_index, self.rotation) {
+            for &(px, py) in &cells {
+                let bx = (self.x + px) as usize;
+                let by = (self.y + py) as usize;
+                self.board[by][bx] = Some(self.shape_index);
+            }
         }
 
         let cleared_rows = self.clear_full_rows();
-        self.score += match cleared_rows {
+        let added_score = match cleared_rows {
             1 => 100,
             2 => 300,
             3 => 500,
@@ -276,7 +283,7 @@ impl Game {
         // Minimal game-over behavior: clear the board and score if the next
         // piece cannot spawn.
         if !self.fits(self.x, self.y, self.rotation) {
-            self.board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
+            self.board = [[None; BOARD_WIDTH]; BOARD_HEIGHT];
             self.score = 0;
         }
 
@@ -291,13 +298,13 @@ impl Game {
         let mut remaining_rows = Vec::with_capacity(BOARD_HEIGHT);
 
         for row in self.board.iter().copied() {
-            if !row.iter().all(|&occupied| occupied) {
+            if !row.iter().all(|&occupied| occupied.is_some()) {
                 remaining_rows.push(row);
             }
         }
 
         let cleared_rows = BOARD_HEIGHT - remaining_rows.len();
-        let mut new_board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
+        let mut new_board = [[None; BOARD_WIDTH]; BOARD_HEIGHT];
 
         for (i, row) in remaining_rows.into_iter().enumerate() {
             new_board[cleared_rows + i] = row;
@@ -322,16 +329,16 @@ fn test_full_row_clear() {
 
     // Fill row 19 completely to trigger a clear
     for x in 0..BOARD_WIDTH {
-        game.board[BOARD_HEIGHT - 1][x] = true;
+        game.board[BOARD_HEIGHT - 1][x] = Some(0);
     }
 
     // Call clear_full_rows
     let cleared = game.clear_full_rows();
     assert_eq!(cleared, 1, "Should clear exactly 1 row");
 
-    // Row 19 should now be empty (all false)
+    // Row 19 should now be empty (all None)
     for x in 0..BOARD_WIDTH {
-        assert!(!game.board[BOARD_HEIGHT - 1][x], "Row {} should be cleared", BOARD_HEIGHT - 1);
+        assert!(game.board[BOARD_HEIGHT - 1][x].is_none(), "Row {} should be cleared", BOARD_HEIGHT - 1);
     }
 
     // All other rows remain unchanged (still not full, so they're shifted down but content preserved)
@@ -347,7 +354,7 @@ fn test_move_by_blocked_down() {
 
     // Fill bottom row to create a block below the piece at y=0
     for x in 0..BOARD_WIDTH {
-        game.board[1][x] = true;
+        game.board[1][x] = Some(0);
     }
 
     // Try moving down by 1 - should lock since blocked (no wall kicks available)
@@ -554,6 +561,33 @@ fn test_score_accumulation() {
     };
     assert_eq!(game.score, 1700);
 }
+
+/// Test game-over condition and board reset when pieces spawn into occupied cells.
+#[test]
+fn test_game_over_and_board_reset() {
+    use crate::{Game, BOARD_WIDTH, BOARD_HEIGHT};
+
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    // Fill the spawn area at the top so any new piece cannot fit
+    for x in 0..BOARD_WIDTH {
+        game.board[0][x] = true;
+    }
+
+    // Force locking or hold which triggers spawn check and reset if not fitting
+    game.lock_piece();
+
+    // Board should be reset to all false, and score reset to 0
+    let snapshot = game.snapshot();
+    assert_eq!(snapshot.score, 0, "Score should reset to 0 on game over");
+    for y in 0..BOARD_HEIGHT {
+        for x in 0..BOARD_WIDTH {
+            assert!(!game.board[y][x], "Board should be completely cleared on game over");
+        }
+    }
+}
+
 
 
 
