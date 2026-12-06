@@ -55,6 +55,7 @@ pub struct Game {
     fall_accumulator: f32,
     held_piece: Option<usize>,
     can_hold: bool,
+    next_line_blocks_count: usize,
     events: Sender<GameEvent>,
 }
 
@@ -100,6 +101,7 @@ impl Game {
             fall_accumulator: 0.0,
             held_piece: None,
             can_hold: true,
+            next_line_blocks_count: 0,
             events,
         };
 
@@ -163,7 +165,12 @@ impl Game {
             }
             None => {
                 self.held_piece = Some(active_piece);
-                self.shape_index = (self.shape_index + 1) % SHAPES.len();
+        self.shape_index = if self.next_line_blocks_count > 0 {
+            self.next_line_blocks_count -= 1;
+            0
+        } else {
+            (self.shape_index + 1) % SHAPES.len()
+        };
             }
         }
 
@@ -185,6 +192,10 @@ impl Game {
         }
 
         self.emit_event(GameEvent::Held);
+    }
+
+    pub fn make_next_line_blocks(&mut self, count: usize) {
+        self.next_line_blocks_count = count;
     }
 
     pub fn toggle_debug_line_blocks(&mut self) {
@@ -320,7 +331,12 @@ impl Game {
         };
         self.score += added_score;
 
-        self.shape_index = (self.shape_index + 1) % SHAPES.len();
+        self.shape_index = if self.next_line_blocks_count > 0 {
+            self.next_line_blocks_count -= 1;
+            0
+        } else {
+            (self.shape_index + 1) % SHAPES.len()
+        };
         self.rotation = 0;
         self.x = 3;
         self.y = 0;
@@ -639,6 +655,24 @@ fn test_game_over_and_board_reset() {
             assert!(game.board[y][x].is_none(), "Board should be completely cleared on game over");
         }
     }
+}
+
+#[test]
+fn test_make_next_line_blocks() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    game.make_next_line_blocks(2);
+
+    // Lock piece to trigger next piece spawn
+    game.lock_piece();
+    assert_eq!(game.shape_index, 0, "First next piece should be line block (shape 0)");
+
+    game.lock_piece();
+    assert_eq!(game.shape_index, 0, "Second next piece should be line block (shape 0)");
+
+    game.lock_piece();
+    assert_ne!(game.shape_index, 0, "Third next piece should not be line block from the count");
 }
 
 
