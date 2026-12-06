@@ -56,7 +56,7 @@ impl App {
             sample_format: hound::SampleFormat::Int,
         };
 
-        let mut make_wav = |freqs: &[f32], note_duration: f32| -> GameResult<Source> {
+        let make_wav = |freqs: &[f32], note_duration: f32| -> GameResult<Source> {
             let mut cursor = Cursor::new(Vec::new());
             let num_samples_per_note = (sample_rate as f32 * note_duration) as usize;
             {
@@ -347,11 +347,11 @@ fn main() -> GameResult {
     assert!(scale.is_finite() && scale > 0.0, "scale must be finite and positive");
 
 
-    let board_pixel_width = BOARD_WIDTH as f32 * CELL_SIZE;
-    let window_width = board_pixel_width + SIDEBAR_WIDTH;
-    let window_height = BOARD_HEIGHT as f32 * CELL_SIZE;
+    let _board_pixel_width = BOARD_WIDTH as f32 * CELL_SIZE;
+    let _window_width = _board_pixel_width + SIDEBAR_WIDTH;
+    let _window_height = BOARD_HEIGHT as f32 * CELL_SIZE;
 
-    let (mut ctx, event_loop) = ContextBuilder::new("tetris_events", "example")
+    let (ctx, event_loop) = ContextBuilder::new("tetris_events", "example")
         .window_setup(
             ggez::conf::WindowSetup::default().title("Tetris events"),
         )

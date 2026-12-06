@@ -480,7 +480,7 @@ fn test_full_row_clear() {
 /// Verifies piece locks when blocked from moving downward (with wall kicks if possible).
 #[test]
 fn test_move_by_blocked_down() {
-    use crate::{Game, SHAPES};
+    use crate::Game;
 
     let (tx, _rx) = std::sync::mpsc::channel();
     let mut game = Game::new(tx);
@@ -502,7 +502,7 @@ fn test_move_by_blocked_down() {
 /// Test that snapshot returns all cells on the board including the active piece.
 #[test]
 fn test_snap_with_active_piece() {
-    use crate::{Game, SHAPES, BOARD_WIDTH, BOARD_HEIGHT};
+    use crate::Game;
 
     // Create a sender for events (we won't actually process them)
     let (tx, _rx) = std::sync::mpsc::channel();
