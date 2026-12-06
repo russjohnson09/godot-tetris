@@ -82,7 +82,8 @@ impl App {
         let sound_4 = make_wav(&[523.25, 659.25, 783.99, 1046.50, 1318.51], 0.1)?;
 
         let line_clear_sounds = [sound_1, sound_2, sound_3, sound_4];
-        let game_over_sound = make_wav(&[392.0, 349.23, 329.63, 293.66], 0.2)?;
+        // Sad sounding jingle: falling/descending notes with longer duration / lower frequencies
+        let game_over_sound = make_wav(&[220.0, 196.0, 164.81, 130.81], 0.35)?;
 
         Ok(Self {
             game,
@@ -275,7 +276,7 @@ impl EventHandler for App {
             )?;
             canvas.draw(&overlay, DrawParam::default());
 
-            let game_over_text = Text::new("GAME OVER\n\nPress R to Restart");
+            let game_over_text = Text::new("GAME OVER\n\nPress Enter to Restart");
             canvas.draw(
                 &game_over_text,
                 DrawParam::default()
@@ -294,7 +295,7 @@ impl EventHandler for App {
         _repeated: bool,
     ) -> GameResult {
         if self.is_game_over {
-            if matches!(input.keycode, Some(KeyCode::R)) {
+            if matches!(input.keycode, Some(KeyCode::Return) | Some(KeyCode::Space)) {
                 let (sender, events) = mpsc::channel();
                 self.game = Game::new(sender);
                 self.events = events;

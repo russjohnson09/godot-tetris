@@ -10,6 +10,6 @@
 - [x] Once a block is placed it should have the same basic color as when it is falling but a little darker to indicate it is no longer actice.
 - [x] Add score display enhancements or high-score persistence.
 - [x] Fix the scoring it is stuck at 0.
-- [ ] There should be a game over screen before restarting with a sad sounding jingle.
+- [x] There should be a game over screen before restarting with a sad sounding jingle.
 - [ ] Press t to toggle all line blocks for debugging purposes.
 - [ ] The player should stay on game over until enter is pressed.
