@@ -22,6 +22,7 @@ pub struct GameSnapshot {
     /// Each cell is `(x, y, is_falling_piece, shape_index)`.
     pub cells: Vec<(usize, usize, bool, usize)>,
     pub score: u32,
+    pub high_score: u32,
     /// The held piece's cells with their shape index, in preview-relative coordinates.
     pub held_cells: Option<(usize, Vec<(usize, usize)>)>,
 }
@@ -44,6 +45,7 @@ pub struct Game {
     x: i32,
     y: i32,
     score: u32,
+    high_score: u32,
     fall_accumulator: f32,
     held_piece: Option<usize>,
     can_hold: bool,
@@ -76,13 +78,19 @@ fn rotated_cells(shape_index: usize, rotation: usize) -> Option<[(i32, i32); 4]>
 
 impl Game {
     pub fn new(events: Sender<GameEvent>) -> Self {
-        let mut game = Self {
+        let high_score = std::fs::read_to_string("tetris_highscore.txt")
+            .ok()
+            .and_then(|s| s.trim().parse::<u32>().ok())
+            .unwrap_or(0);
+
+        let game = Self {
             board: [[None; BOARD_WIDTH]; BOARD_HEIGHT],
             shape_index: 0,
             rotation: 0,
             x: 3,
             y: 0,
             score: 0,
+            high_score,
             fall_accumulator: 0.0,
             held_piece: None,
             can_hold: true,
@@ -164,6 +172,10 @@ impl Game {
         // held or replacement piece cannot spawn.
         if !self.fits(self.x, self.y, self.rotation) {
             self.board = [[None; BOARD_WIDTH]; BOARD_HEIGHT];
+            if self.score > self.high_score {
+                self.high_score = self.score;
+                let _ = std::fs::write("tetris_highscore.txt", self.high_score.to_string());
+            }
             self.score = 0;
         }
 
@@ -204,6 +216,7 @@ impl Game {
         GameSnapshot {
             cells: cells_snapshot,
             score: self.score,
+            high_score: self.high_score,
             held_cells,
         }
     }
@@ -284,6 +297,10 @@ impl Game {
         // piece cannot spawn.
         if !self.fits(self.x, self.y, self.rotation) {
             self.board = [[None; BOARD_WIDTH]; BOARD_HEIGHT];
+            if self.score > self.high_score {
+                self.high_score = self.score;
+                let _ = std::fs::write("tetris_highscore.txt", self.high_score.to_string());
+            }
             self.score = 0;
         }
 

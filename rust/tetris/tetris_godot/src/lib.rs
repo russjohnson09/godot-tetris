@@ -109,6 +109,7 @@ impl TetrisCore {
 
         result.set("cells", cells);
         result.set("score", snapshot.score as i64);
+        result.set("high_score", snapshot.high_score as i64);
         result.set("held_cells", held_cells);
 
         result

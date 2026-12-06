@@ -123,6 +123,7 @@ fn draw_sidebar(
     canvas: &mut Canvas,
     sidebar: Rect,
     score: u32,
+    high_score: u32,
     held_cells: Option<(usize, Vec<(usize, usize)>)>,
 ) -> GameResult {
     let border = Mesh::new_rectangle(
@@ -133,7 +134,7 @@ fn draw_sidebar(
     )?;
     canvas.draw(&border, DrawParam::default());
 
-    let score_text = Text::new(format!("Score\n{score}"));
+    let score_text = Text::new(format!("Score\n{score}\n\nHigh Score\n{high_score}"));
     canvas.draw(
         &score_text,
         DrawParam::default()
@@ -145,13 +146,13 @@ fn draw_sidebar(
     canvas.draw(
         &hold_label,
         DrawParam::default()
-            .dest([sidebar.x + 20.0, sidebar.y + 90.0])
+            .dest([sidebar.x + 20.0, sidebar.y + 140.0])
             .color(Color::WHITE),
     );
 
     if let Some((shape_idx, cells)) = held_cells {
         let preview_x = sidebar.x + 20.0;
-        let preview_y = sidebar.y + 120.0;
+        let preview_y = sidebar.y + 170.0;
         let rgb = SHAPE_COLORS[shape_idx % SHAPE_COLORS.len()];
         let color = Color::from_rgb(rgb.0, rgb.1, rgb.2);
 
@@ -242,6 +243,7 @@ impl EventHandler for App {
             &mut canvas,
             sidebar,
             self.displayed_state.score,
+            self.displayed_state.high_score,
             self.displayed_state.held_cells.clone(),
         )?;
 

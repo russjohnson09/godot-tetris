@@ -8,4 +8,4 @@
 - [x] Update board cell rendering and preview cell rendering to use the shape-specific color corresponding to each block.
 - [x] Update clear line sound so that a 1 line clear, 2 line clear, 3 line clear, and 4 line clear have a unique sound.
 - [x] Once a block is placed it should have the same basic color as when it is falling but a little darker to indicate it is no longer actice.
-- [ ] Add score display enhancements or high-score persistence.
+- [x] Add score display enhancements or high-score persistence.
