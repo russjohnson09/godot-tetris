@@ -9,5 +9,5 @@
 - [x] Update clear line sound so that a 1 line clear, 2 line clear, 3 line clear, and 4 line clear have a unique sound.
 - [x] Once a block is placed it should have the same basic color as when it is falling but a little darker to indicate it is no longer actice.
 - [x] Add score display enhancements or high-score persistence.
-- [ ] Fix the scoring it is stuck at 0.
-- [ ] There should be a game over screen before restarting with a sad sounding jingle.
+- [x] Fix the scoring it is stuck at 0.
+- [x] There should be a game over screen before restarting with a sad sounding jingle.

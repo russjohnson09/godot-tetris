@@ -34,6 +34,8 @@ struct App {
     events: Receiver<GameEvent>,
     displayed_state: GameSnapshot,
     line_clear_sounds: [Source; 4],
+    game_over_sound: Source,
+    is_game_over: bool,
 }
 
 impl App {
@@ -80,12 +82,15 @@ impl App {
         let sound_4 = make_wav(&[523.25, 659.25, 783.99, 1046.50, 1318.51], 0.1)?;
 
         let line_clear_sounds = [sound_1, sound_2, sound_3, sound_4];
+        let game_over_sound = make_wav(&[392.0, 349.23, 329.63, 293.66], 0.2)?;
 
         Ok(Self {
             game,
             events,
             displayed_state,
             line_clear_sounds,
+            game_over_sound,
+            is_game_over: false,
         })
     }
 
@@ -94,17 +99,28 @@ impl App {
         let mut latest_event = None;
         let mut count_events = 0;
         let mut max_cleared_count = 0;
+        let mut has_game_over = false;
         while let Ok(event) = self.events.try_recv() {
             count_events += 1;
-            if let GameEvent::RowsCleared(count) = event {
-                if count > max_cleared_count {
-                    max_cleared_count = count;
+            match event {
+                GameEvent::RowsCleared(count) => {
+                    if count > max_cleared_count {
+                        max_cleared_count = count;
+                    }
                 }
+                GameEvent::GameOver => {
+                    has_game_over = true;
+                }
+                _ => {}
             }
             latest_event = Some(event);
         }
         if count_events > 0 {
-            if max_cleared_count > 0 {
+            if has_game_over {
+                self.is_game_over = true;
+                let _ = self.game_over_sound.stop(ctx);
+                let _ = self.game_over_sound.play(ctx);
+            } else if max_cleared_count > 0 {
                 let idx = (max_cleared_count - 1).min(3);
                 let _ = self.line_clear_sounds[idx].stop(ctx);
                 let _ = self.line_clear_sounds[idx].play(ctx);
@@ -184,6 +200,9 @@ fn draw_sidebar(
 
 impl EventHandler for App {
     fn update(&mut self, ctx: &mut Context) -> GameResult {
+        if self.is_game_over {
+            return Ok(());
+        }
         let elapsed_seconds = ctx.time.delta().as_secs_f32().min(0.1);
         self.game.tick(elapsed_seconds);
         self.receive_events(ctx);
@@ -247,6 +266,24 @@ impl EventHandler for App {
             self.displayed_state.held_cells.clone(),
         )?;
 
+        if self.is_game_over {
+            let overlay = Mesh::new_rectangle(
+                ctx,
+                DrawMode::fill(),
+                Rect::new(0.0, 0.0, LOGICAL_WIDTH, LOGICAL_HEIGHT),
+                Color::from_rgba(0, 0, 0, 200),
+            )?;
+            canvas.draw(&overlay, DrawParam::default());
+
+            let game_over_text = Text::new("GAME OVER\n\nPress R to Restart");
+            canvas.draw(
+                &game_over_text,
+                DrawParam::default()
+                    .dest([LOGICAL_WIDTH / 2.0 - 80.0, LOGICAL_HEIGHT / 2.0 - 40.0])
+                    .color(Color::WHITE),
+            );
+        }
+
         canvas.finish(ctx)
     }
 
@@ -256,6 +293,17 @@ impl EventHandler for App {
         input: KeyInput,
         _repeated: bool,
     ) -> GameResult {
+        if self.is_game_over {
+            if matches!(input.keycode, Some(KeyCode::R)) {
+                let (sender, events) = mpsc::channel();
+                self.game = Game::new(sender);
+                self.events = events;
+                self.displayed_state = self.game.snapshot();
+                self.is_game_over = false;
+            }
+            return Ok(());
+        }
+
         match input.keycode {
             Some(KeyCode::Left) => self.game.move_by(-1, 0),
             Some(KeyCode::Right) => self.game.move_by(1, 0),
