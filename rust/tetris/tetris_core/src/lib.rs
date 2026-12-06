@@ -52,25 +52,26 @@ pub struct Game {
 
 /// Rotate clockwise `rotation` quarter-turns, normalizing offsets so their
 /// minimum x and y are zero.
-fn rotated_cells(shape_index: usize, rotation: usize) -> [(i32, i32); 4] {
-    let mut cells = SHAPES[shape_index];
+fn rotated_cells(shape_index: usize, rotation: usize) -> Option<[(i32, i32); 4]> {
+    let shape = SHAPES.get(shape_index)?;
+    let mut cells = *shape;
 
-    for _ in 0..rotation {
+    for _ in 0..(rotation % 4) {
         for cell in &mut cells {
             // Clockwise in screen coordinates, where y increases downward.
             *cell = (cell.1, -cell.0);
         }
 
-        let min_x = cells.iter().map(|cell| cell.0).min().unwrap();
-        let min_y = cells.iter().map(|cell| cell.1).min().unwrap();
+        let min_x = cells.iter().map(|cell| cell.0).min()?;
+        let min_y = cells.iter().map(|cell| cell.1).min()?;
 
         for cell in &mut cells {
-            cell.0 -= min_x;
-            cell.1 -= min_y;
+            cell.0 = cell.0.checked_sub(min_x)?;
+            cell.1 = cell.1.checked_sub(min_y)?;
         }
     }
 
-    cells
+    Some(cells)
 }
 
 impl Game {
