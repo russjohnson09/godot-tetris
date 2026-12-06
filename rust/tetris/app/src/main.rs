@@ -17,14 +17,14 @@ const PREVIEW_CELL_SIZE: f32 = 20.0;
 const LOGICAL_WIDTH: f32 = BOARD_WIDTH as f32 * CELL_SIZE + SIDEBAR_WIDTH;
 const LOGICAL_HEIGHT: f32 = BOARD_HEIGHT as f32 * CELL_SIZE;
 
-const SHAPE_COLORS: [Color; 7] = [
-    Color::from_rgb(70, 200, 230),  // I - Cyan
-    Color::from_rgb(240, 220, 50), // O - Yellow
-    Color::from_rgb(175, 90, 220), // T - Purple
-    Color::from_rgb(80, 220, 100), // S - Green
-    Color::from_rgb(235, 70, 70),  // Z - Red
-    Color::from_rgb(60, 100, 240), // J - Blue
-    Color::from_rgb(240, 150, 50), // L - Orange
+const SHAPE_COLORS: [(u8, u8, u8); 7] = [
+    (70, 200, 230),  // I - Cyan
+    (240, 220, 50),  // O - Yellow
+    (175, 90, 220),  // T - Purple
+    (80, 220, 100),  // S - Green
+    (235, 70, 70),   // Z - Red
+    (60, 100, 240),  // J - Blue
+    (240, 150, 50),  // L - Orange
 ];
 // const SCALE: f32 = 1.5;
 // const SCALE: f32 = 2.0;
@@ -118,7 +118,7 @@ fn draw_sidebar(
     canvas: &mut Canvas,
     sidebar: Rect,
     score: u32,
-    held_cells: Option<&[(usize, usize)]>,
+    held_cells: Option<(usize, Vec<(usize, usize)>)>,
 ) -> GameResult {
     let border = Mesh::new_rectangle(
         ctx,
@@ -144,11 +144,13 @@ fn draw_sidebar(
             .color(Color::WHITE),
     );
 
-    if let Some(cells) = held_cells {
+    if let Some((shape_idx, cells)) = held_cells {
         let preview_x = sidebar.x + 20.0;
         let preview_y = sidebar.y + 120.0;
+        let rgb = SHAPE_COLORS[shape_idx % SHAPE_COLORS.len()];
+        let color = Color::from_rgb(rgb.0, rgb.1, rgb.2);
 
-        for &(x, y) in cells {
+        for &(x, y) in &cells {
             let block = Mesh::new_rectangle(
                 ctx,
                 DrawMode::fill(),
@@ -158,7 +160,7 @@ fn draw_sidebar(
                     PREVIEW_CELL_SIZE - 1.0,
                     PREVIEW_CELL_SIZE - 1.0,
                 ),
-                Color::from_rgb(70, 200, 230),
+                color,
             )?;
 
             canvas.draw(
@@ -192,12 +194,9 @@ impl EventHandler for App {
         ));
 
         // Draw the board. Board cell coordinates are independent of the sidebar.
-        for &(x, y, is_falling) in &self.displayed_state.cells {
-            let color = if is_falling {
-                Color::from_rgb(70, 200, 230)
-            } else {
-                Color::from_rgb(230, 170, 60)
-            };
+        for &(x, y, _is_falling, shape_idx) in &self.displayed_state.cells {
+            let rgb = SHAPE_COLORS[shape_idx % SHAPE_COLORS.len()];
+            let color = Color::from_rgb(rgb.0, rgb.1, rgb.2);
 
             let block = Mesh::new_rectangle(
                 ctx,
@@ -229,7 +228,7 @@ impl EventHandler for App {
             &mut canvas,
             sidebar,
             self.displayed_state.score,
-            self.displayed_state.held_cells.as_deref(),
+            self.displayed_state.held_cells.clone(),
         )?;
 
         canvas.finish(ctx)

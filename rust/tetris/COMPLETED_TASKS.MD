@@ -5,4 +5,4 @@
 - [x] Modify WAV audio synthesis in `App::new` to generate a multi-note arpeggio or melodic jingle instead of a single flat frequency tone.
 - [x] Implement multi-note or smooth audio playback trigger logic in `App::receive_events` when `RowsCleared(count)` occurs with `count > 0`.
 - [x] Define a distinct, vibrant color palette mapping each of the 7 tetrad shape indices (I, O, T, S, Z, J, L) to unique RGB colors in `app/src/main.rs`.
-- [ ] Update board cell rendering and preview cell rendering to use the shape-specific color corresponding to each block.
+- [x] Update board cell rendering and preview cell rendering to use the shape-specific color corresponding to each block.

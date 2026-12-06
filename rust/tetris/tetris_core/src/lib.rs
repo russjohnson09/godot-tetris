@@ -475,12 +475,12 @@ fn test_move_by_blocked_otherwise() {
     let mut game = Game::new(tx);
 
     // Place an obstacle right in front of the I piece at x=7, y=0, and also block vertical escape so it cannot wall kick
-    game.board[0][7] = true;
-    game.board[1][7] = true;
-    game.board[1][3] = true;
-    game.board[1][4] = true;
-    game.board[1][5] = true;
-    game.board[1][6] = true;
+    game.board[0][7] = Some(0);
+    game.board[1][7] = Some(0);
+    game.board[1][3] = Some(0);
+    game.board[1][4] = Some(0);
+    game.board[1][5] = Some(0);
+    game.board[1][6] = Some(0);
 
     let original_x = game.x;
     // Try moving right by 1 - now blocked because we blocked all kicks
@@ -501,7 +501,7 @@ fn test_score_accumulation() {
 
     // 1 row cleared -> 100 points
     for x in 0..BOARD_WIDTH {
-        game.board[BOARD_HEIGHT - 1][x] = true;
+        game.board[BOARD_HEIGHT - 1][x] = Some(0);
     }
     let cleared = game.clear_full_rows();
     game.score += match cleared {
@@ -515,8 +515,8 @@ fn test_score_accumulation() {
 
     // 2 rows cleared -> 300 points (total 400)
     for x in 0..BOARD_WIDTH {
-        game.board[BOARD_HEIGHT - 1][x] = true;
-        game.board[BOARD_HEIGHT - 2][x] = true;
+        game.board[BOARD_HEIGHT - 1][x] = Some(0);
+        game.board[BOARD_HEIGHT - 2][x] = Some(0);
     }
     let cleared = game.clear_full_rows();
     game.score += match cleared {
@@ -530,9 +530,9 @@ fn test_score_accumulation() {
 
     // 3 rows cleared -> 500 points (total 900)
     for x in 0..BOARD_WIDTH {
-        game.board[BOARD_HEIGHT - 1][x] = true;
-        game.board[BOARD_HEIGHT - 2][x] = true;
-        game.board[BOARD_HEIGHT - 3][x] = true;
+        game.board[BOARD_HEIGHT - 1][x] = Some(0);
+        game.board[BOARD_HEIGHT - 2][x] = Some(0);
+        game.board[BOARD_HEIGHT - 3][x] = Some(0);
     }
     let cleared = game.clear_full_rows();
     game.score += match cleared {
@@ -546,10 +546,10 @@ fn test_score_accumulation() {
 
     // 4 rows cleared -> 800 points (total 1700)
     for x in 0..BOARD_WIDTH {
-        game.board[BOARD_HEIGHT - 1][x] = true;
-        game.board[BOARD_HEIGHT - 2][x] = true;
-        game.board[BOARD_HEIGHT - 3][x] = true;
-        game.board[BOARD_HEIGHT - 4][x] = true;
+        game.board[BOARD_HEIGHT - 1][x] = Some(0);
+        game.board[BOARD_HEIGHT - 2][x] = Some(0);
+        game.board[BOARD_HEIGHT - 3][x] = Some(0);
+        game.board[BOARD_HEIGHT - 4][x] = Some(0);
     }
     let cleared = game.clear_full_rows();
     game.score += match cleared {
@@ -572,18 +572,18 @@ fn test_game_over_and_board_reset() {
 
     // Fill the spawn area at the top so any new piece cannot fit
     for x in 0..BOARD_WIDTH {
-        game.board[0][x] = true;
+        game.board[0][x] = Some(0);
     }
 
     // Force locking or hold which triggers spawn check and reset if not fitting
     game.lock_piece();
 
-    // Board should be reset to all false, and score reset to 0
+    // Board should be reset to all None, and score reset to 0
     let snapshot = game.snapshot();
     assert_eq!(snapshot.score, 0, "Score should reset to 0 on game over");
     for y in 0..BOARD_HEIGHT {
         for x in 0..BOARD_WIDTH {
-            assert!(!game.board[y][x], "Board should be completely cleared on game over");
+            assert!(game.board[y][x].is_none(), "Board should be completely cleared on game over");
         }
     }
 }
