@@ -33,7 +33,7 @@ struct App {
     game: Game,
     events: Receiver<GameEvent>,
     displayed_state: GameSnapshot,
-    line_clear_sound: Source,
+    line_clear_sounds: [Source; 4],
 }
 
 impl App {
@@ -44,12 +44,8 @@ impl App {
         // Game::new sends the initial state.
         let displayed_state = game.snapshot();
 
-        // Generate an in-memory WAV for an arpeggio jingle (C5, E5, G5, C6)
+        // Generate distinct in-memory WAV sounds for 1, 2, 3, and 4 line clears
         let sample_rate = 44100;
-        let note_duration = 0.08;
-        let freqs = [523.25, 659.25, 783.99, 1046.50];
-        let num_samples_per_note = (sample_rate as f32 * note_duration) as usize;
-
         let spec = hound::WavSpec {
             channels: 1,
             sample_rate,
@@ -57,31 +53,39 @@ impl App {
             sample_format: hound::SampleFormat::Int,
         };
 
-        let mut cursor = Cursor::new(Vec::new());
-        {
-            let mut writer = hound::WavWriter::new(&mut cursor, spec).unwrap();
-            for &frequency in &freqs {
-                for i in 0..num_samples_per_note {
-                    let t = i as f32 / sample_rate as f32;
-                    // Envelope/decay per note for smoothness
-                    let envelope = 1.0 - (i as f32 / num_samples_per_note as f32);
-                    let sine = (t * frequency * std::f32::consts::TAU).sin();
-                    let value = (sine * (i16::MAX as f32 / 4.0) * envelope) as i16;
-                    writer.write_sample(value).unwrap();
+        let mut make_wav = |freqs: &[f32], note_duration: f32| -> GameResult<Source> {
+            let mut cursor = Cursor::new(Vec::new());
+            let num_samples_per_note = (sample_rate as f32 * note_duration) as usize;
+            {
+                let mut writer = hound::WavWriter::new(&mut cursor, spec).unwrap();
+                for &frequency in freqs {
+                    for i in 0..num_samples_per_note {
+                        let t = i as f32 / sample_rate as f32;
+                        let envelope = 1.0 - (i as f32 / num_samples_per_note as f32);
+                        let sine = (t * frequency * std::f32::consts::TAU).sin();
+                        let value = (sine * (i16::MAX as f32 / 4.0) * envelope) as i16;
+                        writer.write_sample(value).unwrap();
+                    }
                 }
+                writer.finalize().unwrap();
             }
-            writer.finalize().unwrap();
-        }
+            let wav_bytes = cursor.into_inner();
+            let sound_data = SoundData::from_bytes(&wav_bytes);
+            Ok(Source::from_data(ctx, sound_data)?)
+        };
 
-        let wav_bytes = cursor.into_inner();
-        let sound_data = SoundData::from_bytes(&wav_bytes);
-        let line_clear_sound = Source::from_data(ctx, sound_data)?;
+        let sound_1 = make_wav(&[523.25, 659.25], 0.08)?;
+        let sound_2 = make_wav(&[523.25, 659.25, 783.99], 0.08)?;
+        let sound_3 = make_wav(&[523.25, 659.25, 783.99, 1046.50], 0.08)?;
+        let sound_4 = make_wav(&[523.25, 659.25, 783.99, 1046.50, 1318.51], 0.1)?;
+
+        let line_clear_sounds = [sound_1, sound_2, sound_3, sound_4];
 
         Ok(Self {
             game,
             events,
             displayed_state,
-            line_clear_sound,
+            line_clear_sounds,
         })
     }
 
@@ -101,8 +105,9 @@ impl App {
         }
         if count_events > 0 {
             if max_cleared_count > 0 {
-                let _ = self.line_clear_sound.stop(ctx);
-                let _ = self.line_clear_sound.play(ctx);
+                let idx = (max_cleared_count - 1).min(3);
+                let _ = self.line_clear_sounds[idx].stop(ctx);
+                let _ = self.line_clear_sounds[idx].play(ctx);
             }
             if let Some(ref event) = latest_event {
                 println!("{event:?} (drained {count_events} events)");
@@ -194,9 +199,18 @@ impl EventHandler for App {
         ));
 
         // Draw the board. Board cell coordinates are independent of the sidebar.
-        for &(x, y, _is_falling, shape_idx) in &self.displayed_state.cells {
+        for &(x, y, is_falling, shape_idx) in &self.displayed_state.cells {
             let rgb = SHAPE_COLORS[shape_idx % SHAPE_COLORS.len()];
-            let color = Color::from_rgb(rgb.0, rgb.1, rgb.2);
+            let color = if is_falling {
+                Color::from_rgb(rgb.0, rgb.1, rgb.2)
+            } else {
+                // Slightly darker for placed/settled blocks
+                Color::from_rgb(
+                    (rgb.0 as f32 * 0.6) as u8,
+                    (rgb.1 as f32 * 0.6) as u8,
+                    (rgb.2 as f32 * 0.6) as u8,
+                )
+            };
 
             let block = Mesh::new_rectangle(
                 ctx,

@@ -6,5 +6,6 @@
 - [x] Implement multi-note or smooth audio playback trigger logic in `App::receive_events` when `RowsCleared(count)` occurs with `count > 0`.
 - [x] Define a distinct, vibrant color palette mapping each of the 7 tetrad shape indices (I, O, T, S, Z, J, L) to unique RGB colors in `app/src/main.rs`.
 - [x] Update board cell rendering and preview cell rendering to use the shape-specific color corresponding to each block.
-- [ ] Update clear line sound so that a 1 line clear, 2 line clear, 3 line clear, and 4 line clear have a unique sound.
-- [ ] Once a block is placed it should have the same basic color as when it is falling but a little darker to indicate it is no longer actice.
+- [x] Update clear line sound so that a 1 line clear, 2 line clear, 3 line clear, and 4 line clear have a unique sound.
+- [x] Once a block is placed it should have the same basic color as when it is falling but a little darker to indicate it is no longer actice.
+- [ ] Add score display enhancements or high-score persistence.
