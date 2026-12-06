@@ -35,6 +35,7 @@ struct App {
     displayed_state: GameSnapshot,
     line_clear_sounds: [Source; 4],
     game_over_sound: Source,
+    anticipatory_sound: Source,
     is_game_over: bool,
 }
 
@@ -84,6 +85,8 @@ impl App {
         let line_clear_sounds = [sound_1, sound_2, sound_3, sound_4];
         // Sad sounding jingle: falling/descending notes with longer duration / lower frequencies
         let game_over_sound = make_wav(&[220.0, 196.0, 164.81, 130.81], 0.35)?;
+        // Anticipatory jingle: rising encouraging notes
+        let anticipatory_sound = make_wav(&[440.0, 554.37, 659.25, 880.0], 0.1)?;
 
         Ok(Self {
             game,
@@ -91,6 +94,7 @@ impl App {
             displayed_state,
             line_clear_sounds,
             game_over_sound,
+            anticipatory_sound,
             is_game_over: false,
         })
     }
@@ -101,6 +105,7 @@ impl App {
         let mut count_events = 0;
         let mut max_cleared_count = 0;
         let mut has_game_over = false;
+        let mut has_anticipatory = false;
         while let Ok(event) = self.events.try_recv() {
             count_events += 1;
             match event {
@@ -112,6 +117,9 @@ impl App {
                 GameEvent::GameOver => {
                     has_game_over = true;
                 }
+                GameEvent::AnticipatoryJingle => {
+                    has_anticipatory = true;
+                }
                 _ => {}
             }
             latest_event = Some(event);
@@ -121,10 +129,16 @@ impl App {
                 self.is_game_over = true;
                 let _ = self.game_over_sound.stop(ctx);
                 let _ = self.game_over_sound.play(ctx);
-            } else if max_cleared_count > 0 {
-                let idx = (max_cleared_count - 1).min(3);
-                let _ = self.line_clear_sounds[idx].stop(ctx);
-                let _ = self.line_clear_sounds[idx].play(ctx);
+            } else {
+                if has_anticipatory {
+                    let _ = self.anticipatory_sound.stop(ctx);
+                    let _ = self.anticipatory_sound.play(ctx);
+                }
+                if max_cleared_count > 0 {
+                    let idx = (max_cleared_count - 1).min(3);
+                    let _ = self.line_clear_sounds[idx].stop(ctx);
+                    let _ = self.line_clear_sounds[idx].play(ctx);
+                }
             }
             if let Some(ref event) = latest_event {
                 println!("{event:?} (drained {count_events} events)");

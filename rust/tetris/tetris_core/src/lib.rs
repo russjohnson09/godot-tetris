@@ -36,6 +36,7 @@ pub enum GameEvent {
     Locked,
     RowsCleared(usize),
     GameOver,
+    AnticipatoryJingle,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -179,6 +180,10 @@ impl Game {
         self.y = 0;
         self.can_hold = false;
 
+        if self.shape_index == 0 && self.check_line_block_tetris_opportunity() {
+            self.emit_event(GameEvent::AnticipatoryJingle);
+        }
+
         // Minimal game-over behavior: clear the board and score if the
         // held or replacement piece cannot spawn.
         if !self.fits(self.x, self.y, self.rotation) {
@@ -196,6 +201,63 @@ impl Game {
 
     pub fn make_next_line_blocks(&mut self, count: usize) {
         self.next_line_blocks_count = count;
+    }
+
+    pub fn check_line_block_tetris_opportunity(&self) -> bool {
+        if self.shape_index != 0 {
+            return false;
+        }
+        // An 'I' block (shape 0) at rotation 0 is horizontal (4 cells wide: (0,0), (1,0), (2,0), (3,0)).
+        // Or rotation 1 / 3 is vertical (4 cells high).
+        // A 4-line clear opportunity occurs when there are 4 empty rows adjacent to where this I block can drop and fill them,
+        // or more simply, if there are 4 consecutive empty rows on the board where clearing them is possible.
+        // Let's check if placing the I block horizontally or vertically can complete 4 lines simultaneously.
+        // Specifically, if there are 4 adjacent empty rows anywhere on the board (or if dropping the I block into an empty slot clears 4 rows).
+        // Wait, a Tetris (4-line clear) requires 4 full rows to be cleared at once. That can happen if 4 rows are completely filled when the piece locks,
+        // or if we check if there are 4 contiguous rows on the board that are currently completely empty or nearly full such that filling them yields 4 rows.
+        // Wait, the requirement says: "When a new line block appears check if there is an opprotunity to score a 4 line clear. If there is play an anticipatory jingle."
+        // Let's define what a 4-line clear opportunity means for a line block (shape 0):
+        // If the board has 4 adjacent empty rows or if the current board state can accept a vertical line block into 4 empty slots across 4 rows, or similar.
+        // Let's inspect how full the board is or if there are 4 consecutive rows that have 9 out of 10 cells filled (or completely empty if we drop it, etc.).
+        // Wait! If 4 rows each have 9 cells filled (missing exactly the 4 cells of the I block), placing the I block horizontally into those 4 cells in a row will complete all 4 rows simultaneously, resulting in a 4-line clear!
+        // Let's check if there is any row `r` from `0` to `BOARD_HEIGHT - 4` where each of the 4 rows `r, r+1, r+2, r+3` has exactly 9 filled cells and the missing cell aligns with the horizontal I block positions `x+0, x+1, x+2, x+3`.
+        // Or simpler: if the I block is horizontal, it occupies 4 cells in a single row `y`. If that row and 3 other rows are filled except for the piece cells, or if there are 4 empty rows where placing a vertical I block (or horizontal I block) would form a 4-line clear upon locking... Wait, a vertical I block is 1 column wide and 4 rows tall. If those 4 rows each lack that single cell, dropping the vertical I block fills that cell in all 4 rows, completing all 4 rows and giving a 4-line clear!
+        // Let's check both horizontal and vertical orientations for the active I block at its current `x` and possible `y` (or dropped `y`), or across the board:
+        // For vertical orientation (rotation 1 or 3): occupies `(x, y), (x, y+1), (x, y+2), (x, y+3)`. If those 4 specific cells are currently empty, and each of those 4 rows (`y` through `y+3`) has the other 9 cells filled, then locking this vertical I block will complete all 4 rows!
+        // For horizontal orientation (rotation 0 or 2): occupies `(x, y), (x+1, y), (x+2, y), (x+3, y)` in a single row `y`. But a single row can only clear 1 line at a time. To clear 4 lines, 4 distinct rows must be filled. Thus, only a vertical I block (spanning 4 rows `y, y+1, y+2, y+3`) can possibly contribute to clearing 4 lines at once (by filling 1 cell in each of 4 consecutive rows)!
+        // Let's check if for any valid column `x` (0 to BOARD_WIDTH-1) and row `y` (0 to BOARD_HEIGHT-4):
+        // 1. The 4 cells `(x, y+0), (x, y+1), (x, y+2), (x, y+3)` are currently empty and within bounds.
+        // 2. Each of the 4 rows `y, y+1, y+2, y+3` has all its other 9 cells filled (i.e. exactly 1 empty cell at column `x`).
+        // If so, placing/dropping a vertical I block at column `x` will complete all 4 rows and trigger a 4-line clear!
+        // Let's write this check precisely and cleanly:
+        for x in 0..BOARD_WIDTH {
+            for y in 0..(BOARD_HEIGHT - 3) {
+                let mut all_four_rows_almost_full = true;
+                for dy in 0..4 {
+                    let r = y + dy;
+                    let mut empty_count_in_row = 0;
+                    for cx in 0..BOARD_WIDTH {
+                        if cx == x {
+                            if self.board[r][cx].is_some() {
+                                empty_count_in_row = 99; // blocked
+                            }
+                        } else {
+                            if self.board[r][cx].is_none() {
+                                empty_count_in_row += 1;
+                            }
+                        }
+                    }
+                    if empty_count_in_row > 0 {
+                        all_four_rows_almost_full = false;
+                        break;
+                    }
+                }
+                if all_four_rows_almost_full {
+                    return true;
+                }
+            }
+        }
+        false
     }
 
     pub fn toggle_debug_line_blocks(&mut self) {
@@ -341,6 +403,10 @@ impl Game {
         self.x = 3;
         self.y = 0;
         self.can_hold = true;
+
+        if self.shape_index == 0 && self.check_line_block_tetris_opportunity() {
+            self.emit_event(GameEvent::AnticipatoryJingle);
+        }
 
         // Minimal game-over behavior: clear the board and score if the next
         // piece cannot spawn.
