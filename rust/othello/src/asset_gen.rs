@@ -120,4 +120,46 @@ pub fn generate_sounds() {
 
     fs::write("assets/place.wav", &buffer).unwrap();
     fs::write("assets/flip.wav", &buffer).unwrap();
+
+    fs::write("assets/jingle.wav", generate_jingle()).unwrap();
+}
+
+/// Synthesizes a short ascending arpeggio (C5, E5, G5) as a WAV file.
+fn generate_jingle() -> Vec<u8> {
+    let sample_rate: u32 = 22050;
+    let note_freqs: [f32; 3] = [523.25, 659.25, 783.99];
+    let note_duration_secs = 0.15;
+    let total_duration_secs = note_duration_secs * note_freqs.len() as f32;
+    let num_samples = (sample_rate as f32 * total_duration_secs) as usize;
+    let data_size = (num_samples * 2) as u32;
+    let file_size = 36 + data_size;
+
+    let mut buffer = Vec::new();
+    buffer.extend_from_slice(b"RIFF");
+    buffer.extend_from_slice(&file_size.to_le_bytes());
+    buffer.extend_from_slice(b"WAVE");
+
+    buffer.extend_from_slice(b"fmt ");
+    buffer.extend_from_slice(&16u32.to_le_bytes());
+    buffer.extend_from_slice(&1u16.to_le_bytes());
+    buffer.extend_from_slice(&1u16.to_le_bytes());
+    buffer.extend_from_slice(&sample_rate.to_le_bytes());
+    let byte_rate = sample_rate * 2;
+    buffer.extend_from_slice(&byte_rate.to_le_bytes());
+    buffer.extend_from_slice(&2u16.to_le_bytes());
+    buffer.extend_from_slice(&16u16.to_le_bytes());
+
+    buffer.extend_from_slice(b"data");
+    buffer.extend_from_slice(&data_size.to_le_bytes());
+
+    for i in 0..num_samples {
+        let t = i as f32 / sample_rate as f32;
+        let note_index = ((t / note_duration_secs) as usize).min(note_freqs.len() - 1);
+        let note_t = t - note_index as f32 * note_duration_secs;
+        let freq = note_freqs[note_index];
+        let sample = (32767.0 * (2.0 * std::f32::consts::PI * freq * note_t).sin() * (1.0 - note_t / note_duration_secs)) as i16;
+        buffer.extend_from_slice(&sample.to_le_bytes());
+    }
+
+    buffer
 }

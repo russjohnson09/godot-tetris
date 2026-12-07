@@ -28,4 +28,4 @@
 - [x] src/main.rs move the Draw Grid Lines block to its own function.
 - [x] Add a script or bin that can create a video for reviewing changes. The game should play out using two AI players. The image output should be saved to assets/
 - [x] The generate_video.rs should combine the frames saved into a video output and delete the individual frames after completion.
-- [ ] Add a finished jingle when the game is complete.
+- [x] Add a finished jingle when the game is complete.

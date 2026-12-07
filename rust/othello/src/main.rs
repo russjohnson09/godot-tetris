@@ -46,6 +46,7 @@ struct OthelloApp {
     flip_queue: VecDeque<FlipAnimation>,
     _stream_handle: Option<MixerDeviceSink>,
     ai_timer: f32,
+    game_over_sound_played: bool,
 }
 
 impl OthelloApp {
@@ -59,6 +60,7 @@ impl OthelloApp {
         }
         if !std::path::Path::new("assets/place.wav").exists()
             || !std::path::Path::new("assets/flip.wav").exists()
+            || !std::path::Path::new("assets/jingle.wav").exists()
         {
             asset_gen::generate_sounds();
         }
@@ -82,6 +84,7 @@ impl OthelloApp {
             flip_queue: VecDeque::new(),
             _stream_handle: stream_handle,
             ai_timer: 0.0,
+            game_over_sound_played: false,
         })
     }
 
@@ -216,6 +219,15 @@ impl EventHandler for OthelloApp {
                 }
             }
             self.flip_queue = keep_animating;
+        }
+
+        // Play the finished jingle once when the game is over and all flips are done.
+        if !self.game_over_sound_played
+            && matches!(self.board.state, GameState::GameOver { .. })
+            && self.flip_queue.is_empty()
+        {
+            self.game_over_sound_played = true;
+            self.play_sound("assets/jingle.wav");
         }
 
         // Handle AI turn if app_state is Playing
@@ -423,6 +435,7 @@ impl EventHandler for OthelloApp {
                     ggez::input::keyboard::Key::Named(ggez::winit::keyboard::NamedKey::Enter) => {
                         self.board = Board::new();
                         self.flip_queue.clear();
+                        self.game_over_sound_played = false;
                         self.app_state = AppState::Playing;
                     }
                     _ => {}
@@ -486,6 +499,7 @@ impl EventHandler for OthelloApp {
                         ggez::input::keyboard::Key::Character(ref s) if s == " " => {
                             self.board = Board::new();
                             self.flip_queue.clear();
+                            self.game_over_sound_played = false;
                         }
                         _ => {}
                     }
@@ -496,6 +510,7 @@ impl EventHandler for OthelloApp {
                     ggez::input::keyboard::Key::Character(ref s) if s == "r" || s == "R" => {
                         self.board = Board::new();
                         self.flip_queue.clear();
+                        self.game_over_sound_played = false;
                         self.app_state = AppState::Playing;
                     }
                     ggez::input::keyboard::Key::Character(ref s) if s == "m" || s == "M" => {
