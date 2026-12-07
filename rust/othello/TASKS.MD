@@ -17,3 +17,4 @@
 - [x] Display game summary on completion with the option to start another game or return to the start menu.
 - [x] Add an explanation of how the AI works under docs/AI_IMP.MD
 - [x] Give the othello pieces under assets/ edges to make them look more like actually pieces would instead of just being a single flat color.
+- [ ] assets/black_piece.png and assets/white_piece.png are unused. These should be in use while playing the game.
