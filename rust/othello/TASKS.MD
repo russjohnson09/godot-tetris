@@ -1,0 +1,2 @@
+- [ ] Document othello the board game, its history and its variations under docs/HISTORY.MD
+- [ ] Document the basic rules to othello and variations under docs/HISTORY.MD
