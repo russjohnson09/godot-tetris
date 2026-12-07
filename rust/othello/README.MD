@@ -12,6 +12,8 @@ An Othello (Reversi) implementation in Rust using the `ggez` game engine and `ro
 To build and run the game, execute:
 
 ```bash
+cargo run --bin generate_assets
+cargo run --bin generate_sounds
 cargo run --bin othello_game
 ```
 
