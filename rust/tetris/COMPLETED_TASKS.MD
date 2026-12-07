@@ -18,3 +18,4 @@
 - [x] Move the sound effects used to their own separate build step.
 - [x] Sound effects used should be prebuilt and saved as .wav files. Keep the genertor functions but use those as part of a pre-run step.
 - [x] The sound effects wav files should be built under the current directory.
+- [ ] On startup play a demo version where AI controls the board. Press enter to start the game and give the player control.
