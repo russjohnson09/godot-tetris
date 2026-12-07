@@ -36,6 +36,8 @@ struct App {
     game_over_sound: Source,
     anticipatory_sound: Source,
     is_game_over: bool,
+    is_demo_mode: bool,
+    demo_accumulator: f32,
 }
 
 impl App {
@@ -63,6 +65,8 @@ impl App {
             game_over_sound,
             anticipatory_sound,
             is_game_over: false,
+            is_demo_mode: true,
+            demo_accumulator: 0.0,
         })
     }
 
@@ -186,7 +190,29 @@ impl EventHandler for App {
             return Ok(());
         }
         let elapsed_seconds = ctx.time.delta().as_secs_f32().min(0.1);
+        if self.is_demo_mode {
+            self.demo_accumulator += elapsed_seconds;
+            if self.demo_accumulator >= 0.2 {
+                self.demo_accumulator = 0.0;
+                // Simple AI actions in demo mode: randomly move, rotate, or drop
+                let action = (self.displayed_state.score + (self.game.snapshot().cells.len() as u32)) % 5;
+                match action {
+                    0 => self.game.move_by(-1, 0),
+                    1 => self.game.move_by(1, 0),
+                    2 => self.game.rotate_clockwise(),
+                    _ => self.game.move_by(0, 1),
+                }
+            }
+        }
         self.game.tick(elapsed_seconds);
+        if self.is_game_over && self.is_demo_mode {
+            // If game over in demo mode, restart demo automatically
+            let (sender, events) = mpsc::channel();
+            self.game = Game::new(sender);
+            self.events = events;
+            self.displayed_state = self.game.snapshot();
+            self.is_game_over = false;
+        }
         self.receive_events(ctx);
         Ok(())
     }
@@ -264,6 +290,14 @@ impl EventHandler for App {
                     .dest([LOGICAL_WIDTH / 2.0 - 80.0, LOGICAL_HEIGHT / 2.0 - 40.0])
                     .color(Color::WHITE),
             );
+        } else if self.is_demo_mode {
+            let demo_text = Text::new("DEMO MODE\nPress Enter to Play");
+            canvas.draw(
+                &demo_text,
+                DrawParam::default()
+                    .dest([10.0, 10.0])
+                    .color(Color::from_rgba(255, 255, 255, 180)),
+            );
         }
 
         canvas.finish(ctx)
@@ -275,6 +309,18 @@ impl EventHandler for App {
         input: KeyInput,
         _repeated: bool,
     ) -> GameResult {
+        if self.is_demo_mode {
+            if matches!(input.keycode, Some(KeyCode::Return) | Some(KeyCode::Space)) {
+                let (sender, events) = mpsc::channel();
+                self.game = Game::new(sender);
+                self.events = events;
+                self.displayed_state = self.game.snapshot();
+                self.is_game_over = false;
+                self.is_demo_mode = false;
+            }
+            return Ok(());
+        }
+
         if self.is_game_over {
             if matches!(input.keycode, Some(KeyCode::Return) | Some(KeyCode::Space)) {
                 let (sender, events) = mpsc::channel();
