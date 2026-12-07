@@ -1,6 +1,7 @@
 mod game;
 mod ai;
 mod tests;
+mod asset_gen;
 
 use ggez::event::{self, EventHandler};
 use ggez::graphics::{self, Color, DrawParam, Mesh, Rect, Image};
@@ -54,20 +55,12 @@ impl OthelloApp {
             || !std::path::Path::new("assets/black_piece.png").exists()
             || !std::path::Path::new("assets/white_piece.png").exists()
         {
-            let _ = std::process::Command::new("cargo")
-                .arg("run")
-                .arg("--bin")
-                .arg("generate_assets")
-                .status();
+            asset_gen::generate_assets();
         }
         if !std::path::Path::new("assets/place.wav").exists()
             || !std::path::Path::new("assets/flip.wav").exists()
         {
-            let _ = std::process::Command::new("cargo")
-                .arg("run")
-                .arg("--bin")
-                .arg("generate_sounds")
-                .status();
+            asset_gen::generate_sounds();
         }
 
         let board = Board::new();
@@ -475,8 +468,10 @@ impl EventHandler for OthelloApp {
                             }
                         }
                         ggez::input::keyboard::Key::Named(ggez::winit::keyboard::NamedKey::Escape) => {
-                            self.board = Board::new();
-                            self.flip_queue.clear();
+                            self.app_state = AppState::StartMenu;
+                        }
+                        ggez::input::keyboard::Key::Character(ref s) if s == "q" || s == "Q" => {
+                            self.app_state = AppState::StartMenu;
                         }
                         ggez::input::keyboard::Key::Character(ref s) if s == " " => {
                             self.board = Board::new();
