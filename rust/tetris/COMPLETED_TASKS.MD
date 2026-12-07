@@ -17,4 +17,4 @@
 - [x] When a new line block appears check if there is an opprotunity to score a 4 line clear. If there is play an anticipatory jingle.
 - [x] Move the sound effects used to their own separate build step.
 - [x] Sound effects used should be prebuilt and saved as .wav files. Keep the genertor functions but use those as part of a pre-run step.
-- [ ] Build the sound effects locally to the repo so that they can be saved and edited. This new directory should not be tracked in git. The build should skip if the .wav files already exist.
+- [ ] The sound effects wav files should be built under the current directory.
