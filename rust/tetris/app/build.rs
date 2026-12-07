@@ -26,6 +26,7 @@ fn generate_wav(freqs: &[f32], note_duration: f32) -> Vec<u8> {
 
 fn main() {
     let out_dir = std::path::PathBuf::from(std::env::var("OUT_DIR").unwrap());
+    let current_dir = std::path::PathBuf::from(".");
 
     let sound_1 = generate_wav(&[523.25, 659.25], 0.08);
     let sound_2 = generate_wav(&[523.25, 659.25, 783.99], 0.08);
@@ -34,12 +35,14 @@ fn main() {
     let game_over = generate_wav(&[220.0, 196.0, 164.81, 130.81], 0.35);
     let anticipatory = generate_wav(&[440.0, 554.37, 659.25, 880.0], 0.1);
 
-    std::fs::write(out_dir.join("sound_1.wav"), sound_1).unwrap();
-    std::fs::write(out_dir.join("sound_2.wav"), sound_2).unwrap();
-    std::fs::write(out_dir.join("sound_3.wav"), sound_3).unwrap();
-    std::fs::write(out_dir.join("sound_4.wav"), sound_4).unwrap();
-    std::fs::write(out_dir.join("game_over.wav"), game_over).unwrap();
-    std::fs::write(out_dir.join("anticipatory.wav"), anticipatory).unwrap();
+    for dir in &[out_dir, current_dir] {
+        std::fs::write(dir.join("sound_1.wav"), &sound_1).unwrap();
+        std::fs::write(dir.join("sound_2.wav"), &sound_2).unwrap();
+        std::fs::write(dir.join("sound_3.wav"), &sound_3).unwrap();
+        std::fs::write(dir.join("sound_4.wav"), &sound_4).unwrap();
+        std::fs::write(dir.join("game_over.wav"), &game_over).unwrap();
+        std::fs::write(dir.join("anticipatory.wav"), &anticipatory).unwrap();
+    }
 
     println!("cargo:rerun-if-changed=build.rs");
 }
