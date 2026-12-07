@@ -561,6 +561,7 @@ impl EventHandler for OthelloApp {
 
 pub fn main() -> GameResult {
     let cb = ContextBuilder::new("othello", "ggez")
+        .add_resource_path(std::path::Path::new("./assets"))
         .window_setup(ggez::conf::WindowSetup::default().title("Othello"))
         .window_mode(ggez::conf::WindowMode::default().dimensions(800.0, 600.0));
     let (mut ctx, event_loop) = cb.build()?;
