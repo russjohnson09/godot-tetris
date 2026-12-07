@@ -20,5 +20,5 @@
 - [x] assets/black_piece.png and assets/white_piece.png are unused. These should be in use while playing the game.
 - [x] Remove the fallback on the black and white pieces being used. If these fail to load the game should not load
 - [x] The generate_assets and generate_sounds bins should be ran as part of cargo build.
-- [ ] build.rs is redundant and already covered by --bin generate_assets. Remove it.
-- [ ] On the initial startup in src/main.rs, check if all assets are generated. If any are missing run the code to generate them under src/bin/generate_assets.rs and src/bin/generate_sounds.rs.
+- [x] build.rs is redundant and already covered by --bin generate_assets. Remove it.
+- [x] On the initial startup in src/main.rs, check if all assets are generated. If any are missing run the code to generate them under src/bin/generate_assets.rs and src/bin/generate_sounds.rs.

@@ -49,6 +49,27 @@ struct OthelloApp {
 
 impl OthelloApp {
     pub fn new(_ctx: &mut Context) -> GameResult<OthelloApp> {
+        // Ensure assets are generated if missing
+        if !std::path::Path::new("assets/board.png").exists()
+            || !std::path::Path::new("assets/black_piece.png").exists()
+            || !std::path::Path::new("assets/white_piece.png").exists()
+        {
+            let _ = std::process::Command::new("cargo")
+                .arg("run")
+                .arg("--bin")
+                .arg("generate_assets")
+                .status();
+        }
+        if !std::path::Path::new("assets/place.wav").exists()
+            || !std::path::Path::new("assets/flip.wav").exists()
+        {
+            let _ = std::process::Command::new("cargo")
+                .arg("run")
+                .arg("--bin")
+                .arg("generate_sounds")
+                .status();
+        }
+
         let board = Board::new();
         
         let stream_handle = DeviceSinkBuilder::open_default_sink().ok();
