@@ -1,0 +1,4 @@
+- [ ] Add a finished jingle when the game is complete.
+- [ ] The Game over screen should be overlayed on top of the board at the end of the game. It should be in a somewhat transparent box so that the board remains visible.
+- [ ] Create a script that will commit use BOT_SUMMARY.MD file as the commit message and have the author be auto or something.
+- [ ] src/bin/generate_video.rs is using too much copy / paste code. It should be using the same code shared with main.rs for rendering. The frames captured also do not include the UI text when they should.
