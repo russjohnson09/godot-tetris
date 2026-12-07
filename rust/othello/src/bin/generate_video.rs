@@ -3,11 +3,12 @@ use othello_game::game::{Board, Cell, GameState};
 use image::{Rgba, RgbaImage};
 use std::fs;
 
-fn main() {
-    fs::create_dir_all("assets").unwrap();
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    fs::create_dir_all("assets")?;
 
     let mut board = Board::new();
     let mut frame_count = 0;
+    let mut frame_paths: Vec<String> = Vec::new();
 
     let width = 800;
     let height = 600;
@@ -89,7 +90,8 @@ fn main() {
         }
 
         let path = format!("assets/frame_{:04}.png", frame_count);
-        img.save(&path).unwrap();
+        img.save(&path)?;
+        frame_paths.push(path);
         frame_count += 1;
     }
     
@@ -152,12 +154,50 @@ fn main() {
             }
 
             let path = format!("assets/frame_{:04}.png", frame_count);
-            img.save(&path).unwrap();
+            img.save(&path)?;
+            frame_paths.push(path);
             frame_count += 1;
         } else {
             break;
         }
     }
 
-    println!("Generated {} review frames under assets/", frame_count);
+    // Combine the saved frames into a video and delete the individual frames.
+    combine_frames(&frame_paths)?;
+
+    println!("Generated {} review frames and combined them into {}", frame_count, VIDEO_PATH);
+
+    Ok(())
+}
+
+/// The path of the combined video output, saved under assets/.
+const VIDEO_PATH: &str = "assets/review.gif";
+
+/// Combines the saved frame images into an animated GIF video and deletes the individual frame images.
+fn combine_frames(frame_paths: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+    if frame_paths.is_empty() {
+        return Ok(());
+    }
+
+    // Load the saved frame images.
+    let mut frames: Vec<image::Frame> = Vec::with_capacity(frame_paths.len());
+    for path in frame_paths {
+        let img = image::open(path)?.into_rgba8();
+        let delay = image::Delay::from_numer_denom_ms(100, 1);
+        frames.push(image::Frame::from_parts(img, 0, 0, delay));
+    }
+
+    // Combine the frames into a single animated GIF video.
+    {
+        let file = fs::File::create(VIDEO_PATH)?;
+        let mut encoder = image::codecs::gif::GifEncoder::new(file);
+        encoder.encode_frames(frames)?;
+    }
+
+    // Delete the individual frame images after the video is complete.
+    for path in frame_paths {
+        fs::remove_file(path)?;
+    }
+
+    Ok(())
 }
