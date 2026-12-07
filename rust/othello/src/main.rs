@@ -94,6 +94,105 @@ impl OthelloApp {
             }
         }
     }
+
+    /// Draws the grid lines over the board.
+    fn draw_grid_lines(&self, ctx: &mut Context, canvas: &mut graphics::Canvas, start_x: f32, start_y: f32, board_size: f32, cell_size: f32) -> GameResult {
+        for i in 0..=8 {
+            let pos = i as f32 * cell_size;
+            // Vertical
+            let v_line = Mesh::new_line(
+                ctx,
+                &[
+                    ggez::glam::Vec2::new(start_x + pos, start_y),
+                    ggez::glam::Vec2::new(start_x + pos, start_y + board_size),
+                ],
+                1.5,
+                Color::BLACK,
+            )?;
+            canvas.draw(&v_line, DrawParam::default());
+
+            // Horizontal
+            let h_line = Mesh::new_line(
+                ctx,
+                &[
+                    ggez::glam::Vec2::new(start_x, start_y + pos),
+                    ggez::glam::Vec2::new(start_x + board_size, start_y + pos),
+                ],
+                1.5,
+                Color::BLACK,
+            )?;
+            canvas.draw(&h_line, DrawParam::default());
+        }
+        Ok(())
+    }
+
+    /// Draws all the pieces and their ongoing flip animations onto the board.
+    fn draw_pieces(&self, canvas: &mut graphics::Canvas, start_x: f32, start_y: f32, cell_size: f32) {
+        for r in 0..8 {
+            for c in 0..8 {
+                let cx = start_x + c as f32 * cell_size + cell_size / 2.0;
+                let cy = start_y + r as f32 * cell_size + cell_size / 2.0;
+
+                // Check if this cell is currently animating
+                let mut drawing_animated = false;
+                for anim in &self.flip_queue {
+                    if anim.r == r && anim.c == c {
+                        drawing_animated = true;
+                        let progress = (anim.elapsed / anim.duration).clamp(0.0, 1.0);
+                        // Scale width from 1.0 down to 0.0 then back to 1.0, or flip visual
+                        let scale_x = (1.0 - (progress * std::f32::consts::PI).cos()).abs().max(0.05);
+                        let active_player = if progress < 0.5 {
+                            anim.from_player
+                        } else {
+                            anim.player
+                        };
+                        let img_to_draw = match active_player {
+                            Player::Black => &self.black_image,
+                            Player::White => &self.white_image,
+                        };
+                        
+                        let w = cell_size * 0.8;
+                        let h = cell_size * 0.8;
+                        canvas.draw(
+                            img_to_draw,
+                            DrawParam::default()
+                                .dest(ggez::glam::Vec2::new(cx, cy))
+                                .offset(ggez::glam::Vec2::new(0.5, 0.5))
+                                .scale(ggez::glam::Vec2::new(w / img_to_draw.width() as f32 * scale_x, h / img_to_draw.height() as f32)),
+                        );
+                    }
+                }
+
+                if drawing_animated {
+                    continue;
+                }
+
+                match self.board.grid[r][c] {
+                    Cell::Piece(Player::Black) => {
+                        let size = cell_size * 0.8;
+                        canvas.draw(
+                            &self.black_image,
+                            DrawParam::default()
+                                .dest(ggez::glam::Vec2::new(cx, cy))
+                                .offset(ggez::glam::Vec2::new(0.5, 0.5))
+                                .scale(ggez::glam::Vec2::new(size / self.black_image.width() as f32, size / self.black_image.height() as f32)),
+                        );
+                    }
+                    Cell::Piece(Player::White) => {
+                        let size = cell_size * 0.8;
+                        canvas.draw(
+                            &self.white_image,
+                            DrawParam::default()
+                                .dest(ggez::glam::Vec2::new(cx, cy))
+                                .offset(ggez::glam::Vec2::new(0.5, 0.5))
+                                .scale(ggez::glam::Vec2::new(size / self.white_image.width() as f32, size / self.white_image.height() as f32)),
+                        );
+                    }
+                    Cell::Empty => {}
+                }
+            }
+        }
+    }
 }
 
 impl EventHandler for OthelloApp {
@@ -243,32 +342,7 @@ impl EventHandler for OthelloApp {
         );
 
         // Draw Grid Lines
-        for i in 0..=8 {
-            let pos = i as f32 * cell_size;
-            // Vertical
-            let v_line = Mesh::new_line(
-                ctx,
-                &[
-                    ggez::glam::Vec2::new(start_x + pos, start_y),
-                    ggez::glam::Vec2::new(start_x + pos, start_y + board_size),
-                ],
-                1.5,
-                Color::BLACK,
-            )?;
-            canvas.draw(&v_line, DrawParam::default());
-
-            // Horizontal
-            let h_line = Mesh::new_line(
-                ctx,
-                &[
-                    ggez::glam::Vec2::new(start_x, start_y + pos),
-                    ggez::glam::Vec2::new(start_x + board_size, start_y + pos),
-                ],
-                1.5,
-                Color::BLACK,
-            )?;
-            canvas.draw(&h_line, DrawParam::default());
-        }
+        self.draw_grid_lines(ctx, &mut canvas, start_x, start_y, board_size, cell_size)?;
 
         // Draw Valid Move Indicators
         let valid_moves = if self.board.state == GameState::Playing {
@@ -292,71 +366,7 @@ impl EventHandler for OthelloApp {
         }
 
         // Draw Pieces
-        for r in 0..8 {
-            for c in 0..8 {
-                let cx = start_x + c as f32 * cell_size + cell_size / 2.0;
-                let cy = start_y + r as f32 * cell_size + cell_size / 2.0;
-                let _radius = cell_size * 0.4;
-
-                // Check if this cell is currently animating
-                let mut drawing_animated = false;
-                for anim in &self.flip_queue {
-                    if anim.r == r && anim.c == c {
-                        drawing_animated = true;
-                        let progress = (anim.elapsed / anim.duration).clamp(0.0, 1.0);
-                        // Scale width from 1.0 down to 0.0 then back to 1.0, or flip visual
-                        let scale_x = (1.0 - (progress * std::f32::consts::PI).cos()).abs().max(0.05);
-                        let active_player = if progress < 0.5 {
-                            anim.from_player
-                        } else {
-                            anim.player
-                        };
-                        let img_to_draw = match active_player {
-                            Player::Black => &self.black_image,
-                            Player::White => &self.white_image,
-                        };
-                        
-                        let w = cell_size * 0.8;
-                        let h = cell_size * 0.8;
-                        canvas.draw(
-                            img_to_draw,
-                            DrawParam::default()
-                                .dest(ggez::glam::Vec2::new(cx, cy))
-                                .offset(ggez::glam::Vec2::new(0.5, 0.5))
-                                .scale(ggez::glam::Vec2::new(w / img_to_draw.width() as f32 * scale_x, h / img_to_draw.height() as f32)),
-                        );
-                    }
-                }
-
-                if drawing_animated {
-                    continue;
-                }
-
-                match self.board.grid[r][c] {
-                    Cell::Piece(Player::Black) => {
-                        let size = cell_size * 0.8;
-                        canvas.draw(
-                            &self.black_image,
-                            DrawParam::default()
-                                .dest(ggez::glam::Vec2::new(cx, cy))
-                                .offset(ggez::glam::Vec2::new(0.5, 0.5))
-                                .scale(ggez::glam::Vec2::new(size / self.black_image.width() as f32, size / self.black_image.height() as f32)),
-                        );
-                    }
-                    Cell::Piece(Player::White) => {
-                        let size = cell_size * 0.8;
-                        canvas.draw(
-                            &self.white_image,
-                            DrawParam::default()
-                                .dest(ggez::glam::Vec2::new(cx, cy))
-                                .offset(ggez::glam::Vec2::new(0.5, 0.5))
-                                .scale(ggez::glam::Vec2::new(size / self.white_image.width() as f32, size / self.white_image.height() as f32)),
-                        );
-                    }
-                    Cell::Empty => {}
-                }
-            }
-        }
+        self.draw_pieces(&mut canvas, start_x, start_y, cell_size);
 
         // Draw UI Status & Scores
         let (black_score, white_score) = self.board.count_pieces();
