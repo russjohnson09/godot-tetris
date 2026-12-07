@@ -337,16 +337,25 @@ impl EventHandler for OthelloApp {
             // Draw pieces
             self.draw_pieces(&mut canvas, start_x, start_y, cell_size);
 
-            // Draw a transparent overlay box over the board
+            // Draw a transparent grey overlay box over the board for better legibility
             let overlay = graphics::Mesh::new_rectangle(
                 ctx,
                 graphics::DrawMode::fill(),
                 Rect::new(start_x, start_y, board_size, board_size),
-                Color::from_rgba(0, 0, 0, 150),
+                Color::from_rgba(80, 80, 80, 160),
             )?;
             canvas.draw(&overlay, DrawParam::default());
 
-            // Draw the summary text on top of the overlay
+            // Draw a grey semi-transparent panel behind the summary text for contrast
+            let text_panel = graphics::Mesh::new_rectangle(
+                ctx,
+                graphics::DrawMode::fill(),
+                Rect::new(180.0, 140.0, 440.0, 260.0),
+                Color::from_rgba(60, 60, 60, 190),
+            )?;
+            canvas.draw(&text_panel, DrawParam::default());
+
+            // Draw the summary text on top of the overlay with black outline and white fill
             let summary_str = match self.board.state {
                 GameState::GameOver { winner } => match winner {
                     Some(Player::Black) => format!("Game Over! Black Wins!\nFinal Score - Black: {} | White: {}", black_score, white_score),
@@ -356,13 +365,55 @@ impl EventHandler for OthelloApp {
                 _ => format!("Game Over!\nFinal Score - Black: {} | White: {}", black_score, white_score),
             };
 
+            // Define text variables before drawing
             let mut sum_text = graphics::Text::new(summary_str);
             sum_text.set_scale(28.0);
-            canvas.draw(&sum_text, DrawParam::default().dest(ggez::glam::Vec2::new(220.0, 180.0)));
 
             let mut opt_text = graphics::Text::new("Press [R] to Restart Same Settings\nPress [M] to Return to Start Menu");
             opt_text.set_scale(24.0);
-            canvas.draw(&opt_text, DrawParam::default().dest(ggez::glam::Vec2::new(220.0, 300.0)));
+
+            // Helper to draw text with black outline + white fill
+            fn draw_outlined_text(
+                canvas: &mut graphics::Canvas,
+                text: &graphics::Text,
+                dest: ggez::glam::Vec2,
+                fill_color: Color,
+                outline_width: f32,
+            ) {
+                // Draw black outline by offsetting in 8 directions
+                for dx in [-outline_width, 0.0, outline_width] {
+                    for dy in [-outline_width, 0.0, outline_width] {
+                        if dx == 0.0 && dy == 0.0 {
+                            continue;
+                        }
+                        canvas.draw(
+                            text,
+                            DrawParam::default().dest(ggez::glam::Vec2::new(dest.x + dx, dest.y + dy)).color(Color::BLACK),
+                        );
+                    }
+                }
+                // Draw white fill on top at center
+                canvas.draw(
+                    text,
+                    DrawParam::default().dest(dest).color(fill_color),
+                );
+            }
+
+            draw_outlined_text(
+                &mut canvas,
+                &sum_text,
+                ggez::glam::Vec2::new(220.0, 180.0),
+                Color::WHITE,
+                1.5,
+            );
+
+            draw_outlined_text(
+                &mut canvas,
+                &opt_text,
+                ggez::glam::Vec2::new(220.0, 300.0),
+                Color::WHITE,
+                1.5,
+            );
 
             canvas.finish(ctx)?;
             return Ok(());
