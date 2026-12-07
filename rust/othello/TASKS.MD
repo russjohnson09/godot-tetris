@@ -24,3 +24,5 @@
 - [x] On the initial startup in src/main.rs, check if all assets are generated. If any are missing run the code to generate them under src/bin/generate_assets.rs and src/bin/generate_sounds.rs.
 - [x] Replace std::process::Command::new("cargo") in src/main.rs with a library call shared between it and the bin commands. There should be no use of std::process in src/main.rs.
 - [x] Esc and q should send the player back to the main menu.
+- [ ] The code complexity on src/main.rs is high. Start out simplifying it by moving the // Draw Pieces block to its own function. Be sure to document the function
+- [ ] src/main.rs move the Draw Grid Lines block to its own function.
