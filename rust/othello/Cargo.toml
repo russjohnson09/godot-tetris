@@ -2,6 +2,7 @@
 name = "othello_game"
 version = "0.1.0"
 edition = "2024"
+default-run = "othello_game"
 
 [dependencies]
 ggez = "0.10.0"

@@ -8,4 +8,5 @@
 - [x] Add some basic sound effect for the pieces being placed and for them being flipped.
 - [x] Add the option to reset the game.
 - [x] Press r to play a valid random move.
+- [ ] There is a bug that needs fixing. When moving white, a black piece is placed instead
 - [ ] Add instructions on building and startup to README.MD
