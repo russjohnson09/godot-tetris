@@ -20,4 +20,4 @@
 - [x] The sound effects wav files should be built under the current directory.
 - [x] On startup play a demo version where AI controls the board. Press enter to start the game and give the player control.
 - [x] Break up the AI logic to its own file. Have the AI look for good moves instead of just acting randomly.
-- [ ] Create some tests for the AI logic to be sure it can clear at least a couple of lines. It is actually performing worse than randomly right now.
+- [x] Create some tests for the AI logic to be sure it can clear at least a couple of lines. It is actually performing worse than randomly right now.
