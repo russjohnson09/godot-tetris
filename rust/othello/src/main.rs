@@ -39,9 +39,9 @@ struct OthelloApp {
     black_type: PlayerType,
     white_type: PlayerType,
     board: Board,
-    board_image: Option<Image>,
-    black_image: Option<Image>,
-    white_image: Option<Image>,
+    board_image: Image,
+    black_image: Image,
+    white_image: Image,
     flip_queue: VecDeque<FlipAnimation>,
     _stream_handle: Option<MixerDeviceSink>,
     ai_timer: f32,
@@ -53,9 +53,9 @@ impl OthelloApp {
         
         let stream_handle = DeviceSinkBuilder::open_default_sink().ok();
 
-        let board_image = Image::from_path(_ctx, "/board.png").ok();
-        let black_image = Image::from_path(_ctx, "/black_piece.png").ok();
-        let white_image = Image::from_path(_ctx, "/white_piece.png").ok();
+        let board_image = Image::from_path(_ctx, "/board.png")?;
+        let black_image = Image::from_path(_ctx, "/black_piece.png")?;
+        let white_image = Image::from_path(_ctx, "/white_piece.png")?;
 
         Ok(OthelloApp {
             app_state: AppState::StartMenu,
@@ -220,23 +220,13 @@ impl EventHandler for OthelloApp {
         let cell_size = board_size / 8.0;
 
         // Draw Board Background
-        let board_rect = Rect::new(start_x, start_y, board_size, board_size);
-        if let Some(img) = &self.board_image {
-            canvas.draw(
-                img,
-                DrawParam::default()
-                    .dest(ggez::glam::Vec2::new(start_x, start_y))
-                    .scale(ggez::glam::Vec2::new(board_size / img.width() as f32, board_size / img.height() as f32)),
-            );
-        } else {
-            let board_mesh = Mesh::new_rectangle(
-                ctx,
-                graphics::DrawMode::fill(),
-                board_rect,
-                Color::from_rgb(34, 139, 34),
-            )?;
-            canvas.draw(&board_mesh, DrawParam::default());
-        }
+        let _board_rect = Rect::new(start_x, start_y, board_size, board_size);
+        canvas.draw(
+            &self.board_image,
+            DrawParam::default()
+                .dest(ggez::glam::Vec2::new(start_x, start_y))
+                .scale(ggez::glam::Vec2::new(board_size / self.board_image.width() as f32, board_size / self.board_image.height() as f32)),
+        );
 
         // Draw Grid Lines
         for i in 0..=8 {
@@ -292,7 +282,7 @@ impl EventHandler for OthelloApp {
             for c in 0..8 {
                 let cx = start_x + c as f32 * cell_size + cell_size / 2.0;
                 let cy = start_y + r as f32 * cell_size + cell_size / 2.0;
-                let radius = cell_size * 0.4;
+                let _radius = cell_size * 0.4;
 
                 // Check if this cell is currently animating
                 let mut drawing_animated = false;
@@ -308,35 +298,19 @@ impl EventHandler for OthelloApp {
                             anim.player
                         };
                         let img_to_draw = match active_player {
-                            Player::Black => self.black_image.as_ref(),
-                            Player::White => self.white_image.as_ref(),
+                            Player::Black => &self.black_image,
+                            Player::White => &self.white_image,
                         };
                         
-                        if let Some(img) = img_to_draw {
-                            let w = cell_size * 0.8;
-                            let h = cell_size * 0.8;
-                            canvas.draw(
-                                img,
-                                DrawParam::default()
-                                    .dest(ggez::glam::Vec2::new(cx, cy))
-                                    .offset(ggez::glam::Vec2::new(0.5, 0.5))
-                                    .scale(ggez::glam::Vec2::new(w / img.width() as f32 * scale_x, h / img.height() as f32)),
-                            );
-                        } else {
-                            let color = match active_player {
-                                Player::Black => Color::BLACK,
-                                Player::White => Color::WHITE,
-                            };
-                            let piece = Mesh::new_circle(
-                                ctx,
-                                graphics::DrawMode::fill(),
-                                ggez::glam::Vec2::new(cx, cy),
-                                radius * scale_x.max(0.1),
-                                0.1,
-                                color,
-                            )?;
-                            canvas.draw(&piece, DrawParam::default());
-                        }
+                        let w = cell_size * 0.8;
+                        let h = cell_size * 0.8;
+                        canvas.draw(
+                            img_to_draw,
+                            DrawParam::default()
+                                .dest(ggez::glam::Vec2::new(cx, cy))
+                                .offset(ggez::glam::Vec2::new(0.5, 0.5))
+                                .scale(ggez::glam::Vec2::new(w / img_to_draw.width() as f32 * scale_x, h / img_to_draw.height() as f32)),
+                        );
                     }
                 }
 
@@ -346,48 +320,24 @@ impl EventHandler for OthelloApp {
 
                 match self.board.grid[r][c] {
                     Cell::Piece(Player::Black) => {
-                        if let Some(img) = &self.black_image {
-                            let size = cell_size * 0.8;
-                            canvas.draw(
-                                img,
-                                DrawParam::default()
-                                    .dest(ggez::glam::Vec2::new(cx, cy))
-                                    .offset(ggez::glam::Vec2::new(0.5, 0.5))
-                                    .scale(ggez::glam::Vec2::new(size / img.width() as f32, size / img.height() as f32)),
-                            );
-                        } else {
-                            let piece = Mesh::new_circle(
-                                ctx,
-                                graphics::DrawMode::fill(),
-                                ggez::glam::Vec2::new(cx, cy),
-                                radius,
-                                0.1,
-                                Color::BLACK,
-                            )?;
-                            canvas.draw(&piece, DrawParam::default());
-                        }
+                        let size = cell_size * 0.8;
+                        canvas.draw(
+                            &self.black_image,
+                            DrawParam::default()
+                                .dest(ggez::glam::Vec2::new(cx, cy))
+                                .offset(ggez::glam::Vec2::new(0.5, 0.5))
+                                .scale(ggez::glam::Vec2::new(size / self.black_image.width() as f32, size / self.black_image.height() as f32)),
+                        );
                     }
                     Cell::Piece(Player::White) => {
-                        if let Some(img) = &self.white_image {
-                            let size = cell_size * 0.8;
-                            canvas.draw(
-                                img,
-                                DrawParam::default()
-                                    .dest(ggez::glam::Vec2::new(cx, cy))
-                                    .offset(ggez::glam::Vec2::new(0.5, 0.5))
-                                    .scale(ggez::glam::Vec2::new(size / img.width() as f32, size / img.height() as f32)),
-                            );
-                        } else {
-                            let piece = Mesh::new_circle(
-                                ctx,
-                                graphics::DrawMode::fill(),
-                                ggez::glam::Vec2::new(cx, cy),
-                                radius,
-                                0.1,
-                                Color::WHITE,
-                            )?;
-                            canvas.draw(&piece, DrawParam::default());
-                        }
+                        let size = cell_size * 0.8;
+                        canvas.draw(
+                            &self.white_image,
+                            DrawParam::default()
+                                .dest(ggez::glam::Vec2::new(cx, cy))
+                                .offset(ggez::glam::Vec2::new(0.5, 0.5))
+                                .scale(ggez::glam::Vec2::new(size / self.white_image.width() as f32, size / self.white_image.height() as f32)),
+                        );
                     }
                     Cell::Empty => {}
                 }
