@@ -1,29 +1,37 @@
-# Rust Othello Game
+# Othello (Reversi) in Rust
 
-An Othello (Reversi) implementation in Rust using the `ggez` game engine and `rodio` for sound effects.
+A graphical Othello game implemented in Rust using the `ggez` game engine, featuring custom piece/board sprites, animated sequential piece flipping, sound effects, and helper controls.
 
 ## Prerequisites
 
-- [Rust](https://www.rust-lang.org/) (edition 2021 or later)
-- Cargo package manager
+- [Rust](https://www.rust-lang.org/) (edition 2024 / stable toolchain)
 
-## Building and Startup
+## Building & Startup
 
-To build and run the game, execute:
+1. **Clone or navigate to the project directory:**
+   ```sh
+   cd rust/othello
+   ```
 
-```bash
-cargo run --bin generate_assets
-cargo run --bin generate_sounds
-cargo run --bin othello_game
-```
+2. **Generate Assets (Sprites & Sounds):**
+   If assets are not already present in `./assets/`, generate them via:
+   ```sh
+   cargo run --bin generate_assets
+   cargo run --bin generate_sounds
+   ```
 
-## Create demo
-```
-cargo run --bin generate_video
-```
+3. **Run Tests:**
+   ```sh
+   cargo test
+   ```
+
+4. **Start the Game:**
+   ```sh
+   cargo run
+   ```
 
 ## Controls
 
-- **Left Mouse Click**: Place a piece on a valid board cell.
-- **`R` key**: Play a random valid move for the current player.
-- **`Esc` or `Space` key**: Reset the game.
+- **Left Mouse Click:** Place a piece on any valid grid cell.
+- **`R` key:** Play a valid random move.
+- **`Esc` or `Space` key:** Reset the game.
