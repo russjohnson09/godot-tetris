@@ -46,19 +46,14 @@ impl App {
         // Game::new sends the initial state.
         let displayed_state = game.snapshot();
 
-        let load_wav_file = |path: &str| -> GameResult<Source> {
-            let sound_data = SoundData::new(ctx, path)?;
-            Ok(Source::from_data(ctx, sound_data)?)
-        };
-
-        let sound_1 = load_wav_file("sound_1.wav")?;
-        let sound_2 = load_wav_file("sound_2.wav")?;
-        let sound_3 = load_wav_file("sound_3.wav")?;
-        let sound_4 = load_wav_file("sound_4.wav")?;
+        let sound_1 = Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_1.wav")))?;
+        let sound_2 = Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_2.wav")))?;
+        let sound_3 = Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_3.wav")))?;
+        let sound_4 = Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_4.wav")))?;
 
         let line_clear_sounds = [sound_1, sound_2, sound_3, sound_4];
-        let game_over_sound = load_wav_file("game_over.wav")?;
-        let anticipatory_sound = load_wav_file("anticipatory.wav")?;
+        let game_over_sound = Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../game_over.wav")))?;
+        let anticipatory_sound = Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../anticipatory.wav")))?;
 
         Ok(Self {
             game,
