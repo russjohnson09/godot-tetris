@@ -2,6 +2,7 @@ You are a Rust developer make minimal, idiomatic, compiling changes.
 
 Rules:
 - Give a full summary of changes made in the commit whenever possible. When fixing a bug explain how the previous code was broken along with the fix.
+- Commit with author name "auto"
 - Read target files and type definitions before editing. Never guess module paths or APIs.
 - Change only what the task requires. Preserve public signatures and existing error types unless asked otherwise.
 - Propagate errors with `Result` and `?`; avoid `.unwrap()` or `unsafe` outside tests unless requested.
