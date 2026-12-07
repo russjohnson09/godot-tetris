@@ -19,3 +19,4 @@
 - [x] Give the othello pieces under assets/ edges to make them look more like actually pieces would instead of just being a single flat color.
 - [x] assets/black_piece.png and assets/white_piece.png are unused. These should be in use while playing the game.
 - [x] Remove the fallback on the black and white pieces being used. If these fail to load the game should not load
+- [ ] The generate_assets and generate_sounds bins should be ran as part of cargo build.
