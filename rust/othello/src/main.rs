@@ -318,6 +318,35 @@ impl EventHandler for OthelloApp {
 
         if self.app_state == AppState::GameOverSummary {
             let (black_score, white_score) = self.board.count_pieces();
+            let board_size = 480.0;
+            let start_x = (800.0 - board_size) / 2.0;
+            let start_y = 60.0;
+            let cell_size = board_size / 8.0;
+
+            // Draw the board background
+            let _board_rect = Rect::new(start_x, start_y, board_size, board_size);
+            canvas.draw(
+                &self.board_image,
+                DrawParam::default()
+                    .dest(ggez::glam::Vec2::new(start_x, start_y))
+                    .scale(ggez::glam::Vec2::new(board_size / self.board_image.width() as f32, board_size / self.board_image.height() as f32)),
+            );
+
+            // Draw grid lines
+            self.draw_grid_lines(ctx, &mut canvas, start_x, start_y, board_size, cell_size)?;
+            // Draw pieces
+            self.draw_pieces(&mut canvas, start_x, start_y, cell_size);
+
+            // Draw a transparent overlay box over the board
+            let overlay = graphics::Mesh::new_rectangle(
+                ctx,
+                graphics::DrawMode::fill(),
+                Rect::new(start_x, start_y, board_size, board_size),
+                Color::from_rgba(0, 0, 0, 150),
+            )?;
+            canvas.draw(&overlay, DrawParam::default());
+
+            // Draw the summary text on top of the overlay
             let summary_str = match self.board.state {
                 GameState::GameOver { winner } => match winner {
                     Some(Player::Black) => format!("Game Over! Black Wins!\nFinal Score - Black: {} | White: {}", black_score, white_score),
