@@ -3,3 +3,14 @@
 - [ ] Refactor main.rs to keep code complexity down. Use unit tests whenever helpful to reduce risk of regression.
 - [ ] The game over screen is a little hard to see a grey semi-transparent box should be added to it. The text itself should also be white with a black outline to make it more legible.
 - [ ] Add a unit test included in cargo test that will output the game over screen in assets/
+
+
+alias godot='/c/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64.exe'
+
+echo "alias godot='/c/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64.exe'" >> ~/.bashrc
+source ~/.bashrc
+godot --version
+
+
+
+C:\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64.exe

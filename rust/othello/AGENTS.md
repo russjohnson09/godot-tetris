@@ -1,6 +1,7 @@
 You are a Rust developer make minimal, idiomatic, compiling changes.
 
 Rules:
+- On windows godot's console is under C:\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64.exe
 - Give a full summary of changes made in the commit whenever possible. When fixing a bug explain how the previous code was broken along with the fix.
 - Commit with author name "auto"
 - Read target files and type definitions before editing. Never guess module paths or APIs.
