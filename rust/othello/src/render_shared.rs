@@ -370,3 +370,44 @@ fn draw_status_text(
     
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::GameState;
+
+    /// Plays a full AI-vs-AI game to completion and saves the resulting
+    /// game over screen image under `assets/game_over.png`.
+    #[test]
+    fn test_output_game_over_screen() {
+        // Ensure the sprite assets exist for `render_frame_to_image`.
+        crate::asset_gen::generate_assets();
+        crate::asset_gen::generate_sounds();
+
+        // Play out an AI-vs-AI game until it reaches the game over state.
+        let mut board = Board::new();
+        let mut guard = 0;
+        while board.state == GameState::Playing && guard < 200 {
+            let player = board.current_player;
+            match crate::ai::Ai::get_best_move(&board, player) {
+                Some((r, c)) => {
+                    board.make_move(r, c);
+                }
+                None => break,
+            }
+            guard += 1;
+        }
+
+        // The game must actually be over for this test to be valid.
+        assert!(
+            matches!(board.state, GameState::GameOver { .. }),
+            "game did not reach the game over state"
+        );
+
+        // Render the final board (game over screen) and save it to assets/.
+        let frame = render_frame_to_image(&board, 0).expect("failed to render game over frame");
+        frame
+            .save("assets/game_over.png")
+            .expect("failed to save game over screen image");
+    }
+}
