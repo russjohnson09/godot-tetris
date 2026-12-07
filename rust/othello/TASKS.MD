@@ -30,4 +30,4 @@
 - [x] The generate_video.rs should combine the frames saved into a video output and delete the individual frames after completion.
 - [x] Add a finished jingle when the game is complete.
 - [x] The Game over screen should be overlayed on top of the board at the end of the game. It should be in a somewhat transparent box so that the board remains visible.
-- [ ] src/bin/generate_video.rs is using too much copy / paste code. It should be using the same code shared with main.rs for rendering. The frames captured also do not include the UI text when they should.
+- [x] src/bin/generate_video.rs is using too much copy / paste code. It should be using the same code shared with main.rs for rendering. The frames captured also do not include the UI text when they should.
