@@ -15,3 +15,5 @@
 - [x] Add a basic ai and keep it separate from the other files.
 - [x] Add a start menu that allows human / ai for black and white pieces before beginning the game.
 - [x] Display game summary on completion with the option to start another game or return to the start menu.
+- [ ] Add an explanation of how the AI works under docs/AI_IMP.MD
+- [ ] Give the othello pieces under assets/ edges to make them look more like actually pieces would instead of just being a single flat color.
