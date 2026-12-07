@@ -17,6 +17,11 @@ cargo run --bin generate_sounds
 cargo run --bin othello_game
 ```
 
+## Create demo
+```
+cargo run --bin generate_video
+```
+
 ## Controls
 
 - **Left Mouse Click**: Place a piece on a valid board cell.
