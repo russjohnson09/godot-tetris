@@ -1,4 +1,5 @@
 mod game;
+mod ai;
 mod tests;
 
 use ggez::event::{self, EventHandler};

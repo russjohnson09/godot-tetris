@@ -12,6 +12,6 @@
 - [x] Add instructions on building and startup to README.MD
 - [x] Bug fix needed. Sound for flip and placement are not playing.
 - [x] Visual bug fix needed. When flipping pieces, they become invisible. They should remain their original color until flipped.
-- [ ] Add a basic ai and keep it separate from the other files.
+- [x] Add a basic ai and keep it separate from the other files.
 - [ ] Add a start menu that allows human / ai for black and white pieces before beginning the game.
 - [ ] Display game summary on completion with the option to start another game or return to the start menu.
