@@ -21,13 +21,30 @@ struct FlipAnimation {
     sound_played: bool,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum PlayerType {
+    Human,
+    Ai,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum AppState {
+    StartMenu,
+    Playing,
+    GameOverSummary,
+}
+
 struct OthelloApp {
+    app_state: AppState,
+    black_type: PlayerType,
+    white_type: PlayerType,
     board: Board,
     board_image: Option<Image>,
     black_image: Option<Image>,
     white_image: Option<Image>,
     flip_queue: VecDeque<FlipAnimation>,
     _stream_handle: Option<MixerDeviceSink>,
+    ai_timer: f32,
 }
 
 impl OthelloApp {
@@ -41,12 +58,16 @@ impl OthelloApp {
         let white_image = Image::from_path(_ctx, "/white_piece.png").ok();
 
         Ok(OthelloApp {
+            app_state: AppState::StartMenu,
+            black_type: PlayerType::Human,
+            white_type: PlayerType::Human,
             board,
             board_image,
             black_image,
             white_image,
             flip_queue: VecDeque::new(),
             _stream_handle: stream_handle,
+            ai_timer: 0.0,
         })
     }
 
@@ -84,11 +105,114 @@ impl EventHandler for OthelloApp {
             self.flip_queue = keep_animating;
         }
 
+        // Handle AI turn if app_state is Playing
+        if self.app_state == AppState::Playing && self.flip_queue.is_empty() && self.board.state == GameState::Playing {
+            let current_type = match self.board.current_player {
+                Player::Black => self.black_type,
+                Player::White => self.white_type,
+            };
+
+            if current_type == PlayerType::Ai {
+                self.ai_timer += dt;
+                if self.ai_timer >= 0.5 {
+                    self.ai_timer = 0.0;
+                    if let Some((r, c)) = ai::Ai::get_best_move(&self.board, self.board.current_player) {
+                        let player = self.board.current_player;
+                        let flipped = self.board.get_flipped_pieces(r, c, player);
+                        if !flipped.is_empty() {
+                            let mut sorted_flipped = flipped;
+                            sorted_flipped.sort_by(|a, b| {
+                                let da = (a.0 as isize - r as isize).abs() + (a.1 as isize - c as isize).abs();
+                                let db = (b.0 as isize - r as isize).abs() + (b.1 as isize - c as isize).abs();
+                                da.cmp(&db)
+                            });
+
+                            self.play_sound("assets/place.wav");
+
+                            let mut delay = 0.05;
+                            for (fr, fc) in sorted_flipped {
+                                let from_player = match self.board.grid[fr][fc] {
+                                    Cell::Piece(p) => p,
+                                    Cell::Empty => player.opponent(),
+                                };
+                                self.flip_queue.push_back(FlipAnimation {
+                                    r: fr,
+                                    c: fc,
+                                    from_player,
+                                    player,
+                                    elapsed: -delay,
+                                    duration: 0.2,
+                                    sound_played: false,
+                                });
+                                delay += 0.08;
+                            }
+
+                            self.board.make_move(r, c);
+                        }
+                    }
+                }
+            } else {
+                self.ai_timer = 0.0;
+            }
+        }
+
         Ok(())
     }
 
     fn draw(&mut self, ctx: &mut Context) -> GameResult {
         let mut canvas = graphics::Canvas::from_frame(ctx, Color::from_rgb(20, 90, 50));
+
+        if self.app_state == AppState::StartMenu {
+            let mut title_text = graphics::Text::new("OTHELLO");
+            title_text.set_scale(48.0);
+            canvas.draw(&title_text, DrawParam::default().dest(ggez::glam::Vec2::new(300.0, 100.0)));
+
+            let black_str = match self.black_type {
+                PlayerType::Human => "Black: Human [1]",
+                PlayerType::Ai => "Black: AI [1]",
+            };
+            let mut black_text = graphics::Text::new(black_str);
+            black_text.set_scale(24.0);
+            canvas.draw(&black_text, DrawParam::default().dest(ggez::glam::Vec2::new(280.0, 220.0)));
+
+            let white_str = match self.white_type {
+                PlayerType::Human => "White: Human [2]",
+                PlayerType::Ai => "White: AI [2]",
+            };
+            let mut white_text = graphics::Text::new(white_str);
+            white_text.set_scale(24.0);
+            canvas.draw(&white_text, DrawParam::default().dest(ggez::glam::Vec2::new(280.0, 280.0)));
+
+            let mut start_text = graphics::Text::new("Press ENTER to Start Game");
+            start_text.set_scale(28.0);
+            canvas.draw(&start_text, DrawParam::default().dest(ggez::glam::Vec2::new(230.0, 380.0)));
+
+            canvas.finish(ctx)?;
+            return Ok(());
+        }
+
+        if self.app_state == AppState::GameOverSummary {
+            let (black_score, white_score) = self.board.count_pieces();
+            let summary_str = match self.board.state {
+                GameState::GameOver { winner } => match winner {
+                    Some(Player::Black) => format!("Game Over! Black Wins!\nFinal Score - Black: {} | White: {}", black_score, white_score),
+                    Some(Player::White) => format!("Game Over! White Wins!\nFinal Score - Black: {} | White: {}", black_score, white_score),
+                    None => format!("Game Over! It's a Draw!\nFinal Score - Black: {} | White: {}", black_score, white_score),
+                },
+                _ => format!("Game Over!\nFinal Score - Black: {} | White: {}", black_score, white_score),
+            };
+
+            let mut sum_text = graphics::Text::new(summary_str);
+            sum_text.set_scale(28.0);
+            canvas.draw(&sum_text, DrawParam::default().dest(ggez::glam::Vec2::new(220.0, 180.0)));
+
+            let mut opt_text = graphics::Text::new("Press [R] to Restart Same Settings\nPress [M] to Return to Start Menu");
+            opt_text.set_scale(24.0);
+            canvas.draw(&opt_text, DrawParam::default().dest(ggez::glam::Vec2::new(220.0, 300.0)));
+
+            canvas.finish(ctx)?;
+            return Ok(());
+        }
 
         let board_size = 480.0;
         let start_x = (800.0 - board_size) / 2.0;
@@ -307,60 +431,103 @@ impl EventHandler for OthelloApp {
         input: ggez::input::keyboard::KeyInput,
         _repeat: bool,
     ) -> GameResult {
-        match input.event.logical_key {
-            ggez::input::keyboard::Key::Character(s) if s == "r" || s == "R" => {
-                // Task 10: Press r to play a valid random move.
-                if self.board.state == GameState::Playing && self.flip_queue.is_empty() {
-                    let valid_moves = self.board.get_valid_moves(self.board.current_player);
-                    if !valid_moves.is_empty() {
-                        let idx = (std::time::Instant::now().elapsed().subsec_nanos() as usize) % valid_moves.len();
-                        let (r, c) = valid_moves[idx];
-                        
-                        let player = self.board.current_player;
-                        let flipped = self.board.get_flipped_pieces(r, c, player);
-                        if !flipped.is_empty() {
-                            let mut sorted_flipped = flipped;
-                            sorted_flipped.sort_by(|a, b| {
-                                let da = (a.0 as isize - r as isize).abs() + (a.1 as isize - c as isize).abs();
-                                let db = (b.0 as isize - r as isize).abs() + (b.1 as isize - c as isize).abs();
-                                da.cmp(&db)
-                            });
+        match self.app_state {
+            AppState::StartMenu => {
+                match input.event.logical_key {
+                    ggez::input::keyboard::Key::Character(ref s) if s == "1" => {
+                        self.black_type = match self.black_type {
+                            PlayerType::Human => PlayerType::Ai,
+                            PlayerType::Ai => PlayerType::Human,
+                        };
+                    }
+                    ggez::input::keyboard::Key::Character(ref s) if s == "2" => {
+                        self.white_type = match self.white_type {
+                            PlayerType::Human => PlayerType::Ai,
+                            PlayerType::Ai => PlayerType::Human,
+                        };
+                    }
+                    ggez::input::keyboard::Key::Named(ggez::winit::keyboard::NamedKey::Enter) => {
+                        self.board = Board::new();
+                        self.flip_queue.clear();
+                        self.app_state = AppState::Playing;
+                    }
+                    _ => {}
+                }
+            }
+            AppState::Playing => {
+                if let GameState::GameOver { .. } = self.board.state {
+                    if self.flip_queue.is_empty() {
+                        self.app_state = AppState::GameOverSummary;
+                    }
+                } else {
+                    match input.event.logical_key {
+                        ggez::input::keyboard::Key::Character(ref s) if s == "r" || s == "R" => {
+                            if self.board.state == GameState::Playing && self.flip_queue.is_empty() {
+                                let valid_moves = self.board.get_valid_moves(self.board.current_player);
+                                if !valid_moves.is_empty() {
+                                    let idx = (std::time::Instant::now().elapsed().subsec_nanos() as usize) % valid_moves.len();
+                                    let (r, c) = valid_moves[idx];
+                                    
+                                    let player = self.board.current_player;
+                                    let flipped = self.board.get_flipped_pieces(r, c, player);
+                                    if !flipped.is_empty() {
+                                        let mut sorted_flipped = flipped;
+                                        sorted_flipped.sort_by(|a, b| {
+                                            let da = (a.0 as isize - r as isize).abs() + (a.1 as isize - c as isize).abs();
+                                            let db = (b.0 as isize - r as isize).abs() + (b.1 as isize - c as isize).abs();
+                                            da.cmp(&db)
+                                        });
 
-                            self.play_sound("assets/place.wav");
+                                        self.play_sound("assets/place.wav");
 
-                            let mut delay = 0.05;
-                            for (fr, fc) in sorted_flipped {
-                                let from_player = match self.board.grid[fr][fc] {
-                                    Cell::Piece(p) => p,
-                                    Cell::Empty => player.opponent(),
-                                };
-                                self.flip_queue.push_back(FlipAnimation {
-                                    r: fr,
-                                    c: fc,
-                                    from_player,
-                                    player,
-                                    elapsed: -delay,
-                                    duration: 0.2,
-                                    sound_played: false,
-                                });
-                                delay += 0.08;
+                                        let mut delay = 0.05;
+                                        for (fr, fc) in sorted_flipped {
+                                            let from_player = match self.board.grid[fr][fc] {
+                                                Cell::Piece(p) => p,
+                                                Cell::Empty => player.opponent(),
+                                            };
+                                            self.flip_queue.push_back(FlipAnimation {
+                                                r: fr,
+                                                c: fc,
+                                                from_player,
+                                                player,
+                                                elapsed: -delay,
+                                                duration: 0.2,
+                                                sound_played: false,
+                                            });
+                                            delay += 0.08;
+                                        }
+
+                                        self.board.make_move(r, c);
+                                    }
+                                }
                             }
-
-                            self.board.make_move(r, c);
                         }
+                        ggez::input::keyboard::Key::Named(ggez::winit::keyboard::NamedKey::Escape) => {
+                            self.board = Board::new();
+                            self.flip_queue.clear();
+                        }
+                        ggez::input::keyboard::Key::Character(ref s) if s == " " => {
+                            self.board = Board::new();
+                            self.flip_queue.clear();
+                        }
+                        _ => {}
                     }
                 }
             }
-            ggez::input::keyboard::Key::Named(ggez::winit::keyboard::NamedKey::Escape) => {
-                // Task 9: Add the option to reset the game.
-                self.board = Board::new();
-                self.flip_queue.clear();
+            AppState::GameOverSummary => {
+                match input.event.logical_key {
+                    ggez::input::keyboard::Key::Character(ref s) if s == "r" || s == "R" => {
+                        self.board = Board::new();
+                        self.flip_queue.clear();
+                        self.app_state = AppState::Playing;
+                    }
+                    ggez::input::keyboard::Key::Character(ref s) if s == "m" || s == "M" => {
+                        self.app_state = AppState::StartMenu;
+                    }
+                    _ => {}
+                }
             }
-            ggez::input::keyboard::Key::Character(s) if s == " " => {
-                self.board = Board::new();
-                self.flip_queue.clear();
-            }
-            _ => {}
         }
         Ok(())
     }
@@ -372,6 +539,26 @@ impl EventHandler for OthelloApp {
         x: f32,
         y: f32,
     ) -> GameResult {
+        if self.app_state != AppState::Playing {
+            return Ok(());
+        }
+
+        if let GameState::GameOver { .. } = self.board.state {
+            if self.flip_queue.is_empty() {
+                self.app_state = AppState::GameOverSummary;
+            }
+            return Ok(());
+        }
+
+        let current_type = match self.board.current_player {
+            Player::Black => self.black_type,
+            Player::White => self.white_type,
+        };
+
+        if current_type != PlayerType::Human {
+            return Ok(());
+        }
+
         if button == ggez::winit::event::MouseButton::Left && self.board.state == GameState::Playing && self.flip_queue.is_empty() {
             let board_size = 480.0;
             let start_x = (800.0 - board_size) / 2.0;
