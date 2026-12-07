@@ -8,6 +8,8 @@ use ggez::{
 };
 
 use tetris_core::{Game, GameEvent, GameSnapshot, BOARD_HEIGHT, BOARD_WIDTH};
+mod ai;
+use ai::AI;
 
 const CELL_SIZE: f32 = 32.0;
 const SIDEBAR_WIDTH: f32 = 180.0;
@@ -194,14 +196,8 @@ impl EventHandler for App {
             self.demo_accumulator += elapsed_seconds;
             if self.demo_accumulator >= 0.2 {
                 self.demo_accumulator = 0.0;
-                // Simple AI actions in demo mode: randomly move, rotate, or drop
-                let action = (self.displayed_state.score + (self.game.snapshot().cells.len() as u32)) % 5;
-                match action {
-                    0 => self.game.move_by(-1, 0),
-                    1 => self.game.move_by(1, 0),
-                    2 => self.game.rotate_clockwise(),
-                    _ => self.game.move_by(0, 1),
-                }
+                // Simple AI actions in demo mode using AI heuristic:
+                AI::make_move(&mut self.game);
             }
         }
         self.game.tick(elapsed_seconds);

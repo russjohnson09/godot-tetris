@@ -45,18 +45,19 @@ pub enum GameState {
     GameOver,
 }
 
+#[derive(Clone)]
 pub struct Game {
-    board: [[Option<usize>; BOARD_WIDTH]; BOARD_HEIGHT],
-    shape_index: usize,
-    rotation: usize,
-    x: i32,
-    y: i32,
-    score: u32,
-    high_score: u32,
-    fall_accumulator: f32,
-    held_piece: Option<usize>,
-    can_hold: bool,
-    next_line_blocks_count: usize,
+    pub board: [[Option<usize>; BOARD_WIDTH]; BOARD_HEIGHT],
+    pub shape_index: usize,
+    pub rotation: usize,
+    pub x: i32,
+    pub y: i32,
+    pub score: u32,
+    pub high_score: u32,
+    pub fall_accumulator: f32,
+    pub held_piece: Option<usize>,
+    pub can_hold: bool,
+    pub next_line_blocks_count: usize,
     events: Sender<GameEvent>,
 }
 
