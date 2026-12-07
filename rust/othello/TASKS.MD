@@ -26,4 +26,4 @@
 - [x] Esc and q should send the player back to the main menu.
 - [x] The code complexity on src/main.rs is high. Start out simplifying it by moving the // Draw Pieces block to its own function. Be sure to document the function
 - [x] src/main.rs move the Draw Grid Lines block to its own function.
-- [ ] Add a script or bin that can create a video for reviewing changes. The game should play out using two AI players. The image output should be saved to assets/
+- [x] Add a script or bin that can create a video for reviewing changes. The game should play out using two AI players. The image output should be saved to assets/
