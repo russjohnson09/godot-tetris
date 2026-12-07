@@ -1,6 +1,22 @@
+# Rust Othello Game
 
-error: `cargo run` could not determine which binary to run. Use the `--bin` option to specify a binary, or the `default-run` manifest key.
-available binaries: generate_assets, generate_sounds, othello_game
+An Othello (Reversi) implementation in Rust using the `ggez` game engine and `rodio` for sound effects.
+
+## Prerequisites
+
+- [Rust](https://www.rust-lang.org/) (edition 2021 or later)
+- Cargo package manager
+
+## Building and Startup
+
+To build and run the game, execute:
+
+```bash
+cargo run --bin othello_game
 ```
-cargo run
-```
+
+## Controls
+
+- **Left Mouse Click**: Place a piece on a valid board cell.
+- **`R` key**: Play a random valid move for the current player.
+- **`Esc` or `Space` key**: Reset the game.

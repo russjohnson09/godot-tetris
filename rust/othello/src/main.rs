@@ -295,30 +295,31 @@ impl EventHandler for OthelloApp {
                         
                         let player = self.board.current_player;
                         let flipped = self.board.get_flipped_pieces(r, c, player);
-                        let mut sorted_flipped = flipped;
-                        sorted_flipped.sort_by(|a, b| {
-                            let da = (a.0 as isize - r as isize).abs() + (a.1 as isize - c as isize).abs();
-                            let db = (b.0 as isize - r as isize).abs() + (b.1 as isize - c as isize).abs();
-                            da.cmp(&db)
-                        });
-
-                        self.board.grid[r][c] = Cell::Piece(player);
-                        self.play_sound("assets/place.wav");
-
-                        let mut delay = 0.05;
-                        for (fr, fc) in sorted_flipped {
-                            self.flip_queue.push_back(FlipAnimation {
-                                r: fr,
-                                c: fc,
-                                player,
-                                elapsed: -delay,
-                                duration: 0.2,
-                                sound_played: false,
+                        if !flipped.is_empty() {
+                            let mut sorted_flipped = flipped;
+                            sorted_flipped.sort_by(|a, b| {
+                                let da = (a.0 as isize - r as isize).abs() + (a.1 as isize - c as isize).abs();
+                                let db = (b.0 as isize - r as isize).abs() + (b.1 as isize - c as isize).abs();
+                                da.cmp(&db)
                             });
-                            delay += 0.08;
-                        }
 
-                        self.board.make_move(r, c);
+                            self.play_sound("assets/place.wav");
+
+                            let mut delay = 0.05;
+                            for (fr, fc) in sorted_flipped {
+                                self.flip_queue.push_back(FlipAnimation {
+                                    r: fr,
+                                    c: fc,
+                                    player,
+                                    elapsed: -delay,
+                                    duration: 0.2,
+                                    sound_played: false,
+                                });
+                                delay += 0.08;
+                            }
+
+                            self.board.make_move(r, c);
+                        }
                     }
                 }
             }
@@ -364,7 +365,6 @@ impl EventHandler for OthelloApp {
                             da.cmp(&db)
                         });
 
-                        self.board.grid[r][c] = Cell::Piece(player);
                         self.play_sound("assets/place.wav");
 
                         let mut delay = 0.05;
