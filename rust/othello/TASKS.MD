@@ -22,3 +22,4 @@
 - [x] The generate_assets and generate_sounds bins should be ran as part of cargo build.
 - [x] build.rs is redundant and already covered by --bin generate_assets. Remove it.
 - [x] On the initial startup in src/main.rs, check if all assets are generated. If any are missing run the code to generate them under src/bin/generate_assets.rs and src/bin/generate_sounds.rs.
+- [ ] Replace std::process::Command::new("cargo") in src/main.rs with a library call shared between it and the bin commands. There should be no use of std::process in src/main.rs.
