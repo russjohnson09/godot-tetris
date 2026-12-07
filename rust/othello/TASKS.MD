@@ -2,3 +2,9 @@
 - [x] Document the basic rules to othello and variations under docs/HISTORY.MD
 - [x] Document the basic rules to othello and variations under docs/RULES.MD
 - [x] Implement the game as a rust project using ggez for the GUI.
+- [ ] Research an AI that can be used for this game. Prefer a library in rust if one exists. Document under docs/TECH.MD
+- [ ] Create sprites for the game board and pieces. They should be stores under ./assets/ as png files.
+- [ ] Flip pieces one at a time by row, by diagonal, and by column to give the appearance of them being flipped manually by a person.
+- [ ] Add some basic sound effect for the pieces being placed and for them being flipped.
+- [ ] Add the option to reset the game.
+- [ ] Press r to play a valid random move.
