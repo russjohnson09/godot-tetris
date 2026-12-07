@@ -51,7 +51,9 @@ impl OthelloApp {
     fn play_sound(&self, filename: &str) {
         if let Some(handle) = &self._stream_handle {
             if let Ok(file) = File::open(filename) {
-                let _ = rodio::play(handle.mixer(), BufReader::new(file));
+                if let Ok(source) = rodio::Decoder::new(BufReader::new(file)) {
+                    let _ = handle.mixer().add(source);
+                }
             }
         }
     }

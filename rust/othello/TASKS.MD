@@ -10,5 +10,5 @@
 - [x] Press r to play a valid random move.
 - [x] There is a bug that needs fixing. When moving white, a black piece is placed instead
 - [x] Add instructions on building and startup to README.MD
-- [ ] Bug fix needed. Sound for flip and placement are not playing.
+- [x] Bug fix needed. Sound for flip and placement are not playing.
 - [ ] Visual bug fix needed. When flipping pieces, they become invisible. They should remain their original color until flipped.
