@@ -26,3 +26,5 @@
 - [x] Esc and q should send the player back to the main menu.
 - [ ] The code complexity on src/main.rs is high. Start out simplifying it by moving the // Draw Pieces block to its own function. Be sure to document the function
 - [ ] src/main.rs move the Draw Grid Lines block to its own function.
+- [ ] Add a finished jingle when the game is complete.
+- [ ] The Game over screen should be overlayed on top of the board at the end of the game. It should be in a somewhat transparent box so that the board remains visible.
