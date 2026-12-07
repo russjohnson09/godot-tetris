@@ -2,23 +2,84 @@ mod game;
 mod tests;
 
 use ggez::event::{self, EventHandler};
-use ggez::graphics::{self, Color, DrawParam, Mesh, Rect};
+use ggez::graphics::{self, Color, DrawParam, Mesh, Rect, Image};
 use ggez::{Context, ContextBuilder, GameResult};
 use game::{Board, Cell, GameState, Player};
+use std::collections::VecDeque;
+use rodio::{DeviceSinkBuilder, MixerDeviceSink};
+use std::fs::File;
+use std::io::BufReader;
+
+struct FlipAnimation {
+    r: usize,
+    c: usize,
+    player: Player,
+    elapsed: f32,
+    duration: f32,
+    sound_played: bool,
+}
 
 struct OthelloApp {
     board: Board,
+    board_image: Option<Image>,
+    black_image: Option<Image>,
+    white_image: Option<Image>,
+    flip_queue: VecDeque<FlipAnimation>,
+    _stream_handle: Option<MixerDeviceSink>,
 }
 
 impl OthelloApp {
     pub fn new(_ctx: &mut Context) -> GameResult<OthelloApp> {
         let board = Board::new();
-        Ok(OthelloApp { board })
+        
+        let stream_handle = DeviceSinkBuilder::open_default_sink().ok();
+
+        let board_image = Image::from_path(_ctx, "/board.png").ok();
+        let black_image = Image::from_path(_ctx, "/black_piece.png").ok();
+        let white_image = Image::from_path(_ctx, "/white_piece.png").ok();
+
+        Ok(OthelloApp {
+            board,
+            board_image,
+            black_image,
+            white_image,
+            flip_queue: VecDeque::new(),
+            _stream_handle: stream_handle,
+        })
+    }
+
+    fn play_sound(&self, filename: &str) {
+        if let Some(handle) = &self._stream_handle {
+            if let Ok(file) = File::open(filename) {
+                let _ = rodio::play(handle.mixer(), BufReader::new(file));
+            }
+        }
     }
 }
 
 impl EventHandler for OthelloApp {
-    fn update(&mut self, _ctx: &mut Context) -> GameResult {
+    fn update(&mut self, ctx: &mut Context) -> GameResult {
+        let dt = ctx.time.delta().as_secs_f32();
+        
+        // Update animations
+        if !self.flip_queue.is_empty() {
+            let mut keep_animating = VecDeque::new();
+            while let Some(mut anim) = self.flip_queue.pop_front() {
+                anim.elapsed += dt;
+                if !anim.sound_played && anim.elapsed >= 0.0 {
+                    anim.sound_played = true;
+                    self.play_sound("assets/flip.wav");
+                }
+                if anim.elapsed < anim.duration {
+                    keep_animating.push_back(anim);
+                } else {
+                    // Apply final state of animation
+                    self.board.grid[anim.r][anim.c] = Cell::Piece(anim.player);
+                }
+            }
+            self.flip_queue = keep_animating;
+        }
+
         Ok(())
     }
 
@@ -32,13 +93,22 @@ impl EventHandler for OthelloApp {
 
         // Draw Board Background
         let board_rect = Rect::new(start_x, start_y, board_size, board_size);
-        let board_mesh = Mesh::new_rectangle(
-            ctx,
-            graphics::DrawMode::fill(),
-            board_rect,
-            Color::from_rgb(34, 139, 34),
-        )?;
-        canvas.draw(&board_mesh, DrawParam::default());
+        if let Some(img) = &self.board_image {
+            canvas.draw(
+                img,
+                DrawParam::default()
+                    .dest(ggez::glam::Vec2::new(start_x, start_y))
+                    .scale(ggez::glam::Vec2::new(board_size / img.width() as f32, board_size / img.height() as f32)),
+            );
+        } else {
+            let board_mesh = Mesh::new_rectangle(
+                ctx,
+                graphics::DrawMode::fill(),
+                board_rect,
+                Color::from_rgb(34, 139, 34),
+            )?;
+            canvas.draw(&board_mesh, DrawParam::default());
+        }
 
         // Draw Grid Lines
         for i in 0..=8 {
@@ -96,28 +166,81 @@ impl EventHandler for OthelloApp {
                 let cy = start_y + r as f32 * cell_size + cell_size / 2.0;
                 let radius = cell_size * 0.4;
 
+                // Check if this cell is currently animating
+                let mut drawing_animated = false;
+                for anim in &self.flip_queue {
+                    if anim.r == r && anim.c == c {
+                        drawing_animated = true;
+                        let progress = (anim.elapsed / anim.duration).clamp(0.0, 1.0);
+                        // Scale width from 1.0 down to 0.0 then back to 1.0, or flip visual
+                        let scale_x = (1.0 - (progress * std::f32::consts::PI).cos()).abs().max(0.05);
+                        let img_to_draw = match anim.player {
+                            Player::Black => self.black_image.as_ref(),
+                            Player::White => self.white_image.as_ref(),
+                        };
+                        
+                        if let Some(img) = img_to_draw {
+                            let w = cell_size * 0.8;
+                            let h = cell_size * 0.8;
+                            canvas.draw(
+                                img,
+                                DrawParam::default()
+                                    .dest(ggez::glam::Vec2::new(cx, cy))
+                                    .offset(ggez::glam::Vec2::new(0.5, 0.5))
+                                    .scale(ggez::glam::Vec2::new(w / img.width() as f32 * scale_x, h / img.height() as f32)),
+                            );
+                        }
+                    }
+                }
+
+                if drawing_animated {
+                    continue;
+                }
+
                 match self.board.grid[r][c] {
                     Cell::Piece(Player::Black) => {
-                        let piece = Mesh::new_circle(
-                            ctx,
-                            graphics::DrawMode::fill(),
-                            ggez::glam::Vec2::new(cx, cy),
-                            radius,
-                            0.1,
-                            Color::BLACK,
-                        )?;
-                        canvas.draw(&piece, DrawParam::default());
+                        if let Some(img) = &self.black_image {
+                            let size = cell_size * 0.8;
+                            canvas.draw(
+                                img,
+                                DrawParam::default()
+                                    .dest(ggez::glam::Vec2::new(cx, cy))
+                                    .offset(ggez::glam::Vec2::new(0.5, 0.5))
+                                    .scale(ggez::glam::Vec2::new(size / img.width() as f32, size / img.height() as f32)),
+                            );
+                        } else {
+                            let piece = Mesh::new_circle(
+                                ctx,
+                                graphics::DrawMode::fill(),
+                                ggez::glam::Vec2::new(cx, cy),
+                                radius,
+                                0.1,
+                                Color::BLACK,
+                            )?;
+                            canvas.draw(&piece, DrawParam::default());
+                        }
                     }
                     Cell::Piece(Player::White) => {
-                        let piece = Mesh::new_circle(
-                            ctx,
-                            graphics::DrawMode::fill(),
-                            ggez::glam::Vec2::new(cx, cy),
-                            radius,
-                            0.1,
-                            Color::WHITE,
-                        )?;
-                        canvas.draw(&piece, DrawParam::default());
+                        if let Some(img) = &self.white_image {
+                            let size = cell_size * 0.8;
+                            canvas.draw(
+                                img,
+                                DrawParam::default()
+                                    .dest(ggez::glam::Vec2::new(cx, cy))
+                                    .offset(ggez::glam::Vec2::new(0.5, 0.5))
+                                    .scale(ggez::glam::Vec2::new(size / img.width() as f32, size / img.height() as f32)),
+                            );
+                        } else {
+                            let piece = Mesh::new_circle(
+                                ctx,
+                                graphics::DrawMode::fill(),
+                                ggez::glam::Vec2::new(cx, cy),
+                                radius,
+                                0.1,
+                                Color::WHITE,
+                            )?;
+                            canvas.draw(&piece, DrawParam::default());
+                        }
                     }
                     Cell::Empty => {}
                 }
@@ -133,13 +256,13 @@ impl EventHandler for OthelloApp {
                     Player::Black => "Black",
                     Player::White => "White",
                 };
-                format!("Turn: {} | Black: {}  White: {}", player_str, black_score, white_score)
+                format!("Turn: {} | Black: {}  White: {} | [R]andom Move, [Reset]", player_str, black_score, white_score)
             }
             GameState::GameOver { winner } => {
                 match winner {
-                    Some(Player::Black) => format!("Game Over! Black Wins! (B: {} - W: {})", black_score, white_score),
-                    Some(Player::White) => format!("Game Over! White Wins! (B: {} - W: {})", black_score, white_score),
-                    None => format!("Game Over! It's a Draw! (B: {} - W: {})", black_score, white_score),
+                    Some(Player::Black) => format!("Game Over! Black Wins! (B: {} - W: {}) | [Reset]", black_score, white_score),
+                    Some(Player::White) => format!("Game Over! White Wins! (B: {} - W: {}) | [Reset]", black_score, white_score),
+                    None => format!("Game Over! It's a Draw! (B: {} - W: {}) | [Reset]", black_score, white_score),
                 }
             }
         };
@@ -155,6 +278,64 @@ impl EventHandler for OthelloApp {
         Ok(())
     }
 
+    fn key_down_event(
+        &mut self,
+        _ctx: &mut Context,
+        input: ggez::input::keyboard::KeyInput,
+        _repeat: bool,
+    ) -> GameResult {
+        match input.event.logical_key {
+            ggez::input::keyboard::Key::Character(s) if s == "r" || s == "R" => {
+                // Task 10: Press r to play a valid random move.
+                if self.board.state == GameState::Playing && self.flip_queue.is_empty() {
+                    let valid_moves = self.board.get_valid_moves(self.board.current_player);
+                    if !valid_moves.is_empty() {
+                        let idx = (std::time::Instant::now().elapsed().subsec_nanos() as usize) % valid_moves.len();
+                        let (r, c) = valid_moves[idx];
+                        
+                        let player = self.board.current_player;
+                        let flipped = self.board.get_flipped_pieces(r, c, player);
+                        let mut sorted_flipped = flipped;
+                        sorted_flipped.sort_by(|a, b| {
+                            let da = (a.0 as isize - r as isize).abs() + (a.1 as isize - c as isize).abs();
+                            let db = (b.0 as isize - r as isize).abs() + (b.1 as isize - c as isize).abs();
+                            da.cmp(&db)
+                        });
+
+                        self.board.grid[r][c] = Cell::Piece(player);
+                        self.play_sound("assets/place.wav");
+
+                        let mut delay = 0.05;
+                        for (fr, fc) in sorted_flipped {
+                            self.flip_queue.push_back(FlipAnimation {
+                                r: fr,
+                                c: fc,
+                                player,
+                                elapsed: -delay,
+                                duration: 0.2,
+                                sound_played: false,
+                            });
+                            delay += 0.08;
+                        }
+
+                        self.board.make_move(r, c);
+                    }
+                }
+            }
+            ggez::input::keyboard::Key::Named(ggez::winit::keyboard::NamedKey::Escape) => {
+                // Task 9: Add the option to reset the game.
+                self.board = Board::new();
+                self.flip_queue.clear();
+            }
+            ggez::input::keyboard::Key::Character(s) if s == " " => {
+                self.board = Board::new();
+                self.flip_queue.clear();
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
     fn mouse_button_down_event(
         &mut self,
         _ctx: &mut Context,
@@ -162,7 +343,7 @@ impl EventHandler for OthelloApp {
         x: f32,
         y: f32,
     ) -> GameResult {
-        if button == ggez::winit::event::MouseButton::Left && self.board.state == GameState::Playing {
+        if button == ggez::winit::event::MouseButton::Left && self.board.state == GameState::Playing && self.flip_queue.is_empty() {
             let board_size = 480.0;
             let start_x = (800.0 - board_size) / 2.0;
             let start_y = 60.0;
@@ -173,7 +354,34 @@ impl EventHandler for OthelloApp {
                 let r = ((y - start_y) / cell_size).floor() as usize;
 
                 if r < 8 && c < 8 {
-                    self.board.make_move(r, c);
+                    let player = self.board.current_player;
+                    let flipped = self.board.get_flipped_pieces(r, c, player);
+                    if !flipped.is_empty() {
+                        let mut sorted_flipped = flipped;
+                        sorted_flipped.sort_by(|a, b| {
+                            let da = (a.0 as isize - r as isize).abs() + (a.1 as isize - c as isize).abs();
+                            let db = (b.0 as isize - r as isize).abs() + (b.1 as isize - c as isize).abs();
+                            da.cmp(&db)
+                        });
+
+                        self.board.grid[r][c] = Cell::Piece(player);
+                        self.play_sound("assets/place.wav");
+
+                        let mut delay = 0.05;
+                        for (fr, fc) in sorted_flipped {
+                            self.flip_queue.push_back(FlipAnimation {
+                                r: fr,
+                                c: fc,
+                                player,
+                                elapsed: -delay,
+                                duration: 0.2,
+                                sound_played: false,
+                            });
+                            delay += 0.08;
+                        }
+
+                        self.board.make_move(r, c);
+                    }
                 }
             }
         }

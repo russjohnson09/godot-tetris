@@ -4,7 +4,7 @@
 - [x] Implement the game as a rust project using ggez for the GUI.
 - [x] Research an AI that can be used for this game. Prefer a library in rust if one exists. Document under docs/TECH.MD
 - [x] Create sprites for the game board and pieces. They should be stores under ./assets/ as png files.
-- [ ] Flip pieces one at a time by row, by diagonal, and by column to give the appearance of them being flipped manually by a person.
-- [ ] Add some basic sound effect for the pieces being placed and for them being flipped.
-- [ ] Add the option to reset the game.
-- [ ] Press r to play a valid random move.
+- [x] Flip pieces one at a time by row, by diagonal, and by column to give the appearance of them being flipped manually by a person.
+- [x] Add some basic sound effect for the pieces being placed and for them being flipped.
+- [x] Add the option to reset the game.
+- [x] Press r to play a valid random move.
