@@ -1,3 +1,12 @@
+
+
+npm install -g @opencode/cli
+
+
+opencode
+
+
+
 I don't think I really have a working sprite sheet here.
 
 
