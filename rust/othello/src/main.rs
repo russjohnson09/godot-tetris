@@ -13,6 +13,7 @@ use std::io::BufReader;
 struct FlipAnimation {
     r: usize,
     c: usize,
+    from_player: Player,
     player: Player,
     elapsed: f32,
     duration: f32,
@@ -176,7 +177,12 @@ impl EventHandler for OthelloApp {
                         let progress = (anim.elapsed / anim.duration).clamp(0.0, 1.0);
                         // Scale width from 1.0 down to 0.0 then back to 1.0, or flip visual
                         let scale_x = (1.0 - (progress * std::f32::consts::PI).cos()).abs().max(0.05);
-                        let img_to_draw = match anim.player {
+                        let active_player = if progress < 0.5 {
+                            anim.from_player
+                        } else {
+                            anim.player
+                        };
+                        let img_to_draw = match active_player {
                             Player::Black => self.black_image.as_ref(),
                             Player::White => self.white_image.as_ref(),
                         };
@@ -191,6 +197,20 @@ impl EventHandler for OthelloApp {
                                     .offset(ggez::glam::Vec2::new(0.5, 0.5))
                                     .scale(ggez::glam::Vec2::new(w / img.width() as f32 * scale_x, h / img.height() as f32)),
                             );
+                        } else {
+                            let color = match active_player {
+                                Player::Black => Color::BLACK,
+                                Player::White => Color::WHITE,
+                            };
+                            let piece = Mesh::new_circle(
+                                ctx,
+                                graphics::DrawMode::fill(),
+                                ggez::glam::Vec2::new(cx, cy),
+                                radius * scale_x.max(0.1),
+                                0.1,
+                                color,
+                            )?;
+                            canvas.draw(&piece, DrawParam::default());
                         }
                     }
                 }
@@ -309,9 +329,14 @@ impl EventHandler for OthelloApp {
 
                             let mut delay = 0.05;
                             for (fr, fc) in sorted_flipped {
+                                let from_player = match self.board.grid[fr][fc] {
+                                    Cell::Piece(p) => p,
+                                    Cell::Empty => player.opponent(),
+                                };
                                 self.flip_queue.push_back(FlipAnimation {
                                     r: fr,
                                     c: fc,
+                                    from_player,
                                     player,
                                     elapsed: -delay,
                                     duration: 0.2,
@@ -371,9 +396,14 @@ impl EventHandler for OthelloApp {
 
                         let mut delay = 0.05;
                         for (fr, fc) in sorted_flipped {
+                            let from_player = match self.board.grid[fr][fc] {
+                                Cell::Piece(p) => p,
+                                Cell::Empty => player.opponent(),
+                            };
                             self.flip_queue.push_back(FlipAnimation {
                                 r: fr,
                                 c: fc,
+                                from_player,
                                 player,
                                 elapsed: -delay,
                                 duration: 0.2,

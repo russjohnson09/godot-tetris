@@ -11,4 +11,4 @@
 - [x] There is a bug that needs fixing. When moving white, a black piece is placed instead
 - [x] Add instructions on building and startup to README.MD
 - [x] Bug fix needed. Sound for flip and placement are not playing.
-- [ ] Visual bug fix needed. When flipping pieces, they become invisible. They should remain their original color until flipped.
+- [x] Visual bug fix needed. When flipping pieces, they become invisible. They should remain their original color until flipped.
