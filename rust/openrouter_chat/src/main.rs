@@ -5,6 +5,7 @@ use ggez::{
     ContextBuilder,
     GameResult,
 };
+use ggez::conf::WindowSetup;
 use std::time::{Duration, Instant, SystemTime};
 use reqwest::blocking::Client;
 use reqwest::header::HeaderMap;
@@ -369,9 +370,11 @@ impl event::EventHandler for ChatApp {
 }
 
 pub fn main() -> GameResult {
+    let window_mode = ggez::conf::WindowMode::default().dimensions(800.0, 600.0);
+    let window_setup = WindowSetup::default().title("chat");
     let cb = ContextBuilder::new("chat", "ggez")
-        .window_mode(ggez::conf::WindowMode::default().dimensions(800.0, 600.0));
-    let (mut ctx, event_loop) = cb.build()?;
+        .window_mode(window_mode);
+    let (mut ctx, event_loop) = cb.window_setup(window_setup).build()?;
     let state = ChatApp::new(&mut ctx)?;
     event::run(ctx, event_loop, state)
 }
