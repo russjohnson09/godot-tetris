@@ -13,4 +13,4 @@
 - [x] rust/openrouter_chat add a ggez interface for the chat
 - [x] rust/openrouter_chat for the ggez UI add a models dropdown
 - [x] rust/openrouter_chat is failing to build. Fix any build issues.
-- [ ] rust/openrouter_chat review security concerns and output the results to rust/openrouter_chat/SECURITY_SUMMARY.MD
+- [x] rust/openrouter_chat review security concerns and output the results to rust/openrouter_chat/SECURITY_SUMMARY.MD
