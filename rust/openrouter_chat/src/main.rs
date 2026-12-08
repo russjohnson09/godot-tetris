@@ -42,6 +42,9 @@ struct ChatApp {
     api_key: Option<String>,
     messages: Vec<ChatMessage>,
     input: String,
+    models: Vec<String>,
+    selected_model_idx: usize,
+    show_models: bool,
 }
 
 impl ChatApp {
@@ -55,12 +58,28 @@ impl ChatApp {
 
         let client = Client::new();
 
+        let models = vec![
+            "openrouter/openrouter/free".to_string(),
+            "openrouter/auto".to_string(),
+            "anthropic/claude-3.5-sonnet".to_string(),
+            "openai/gpt-4o-mini".to_string(),
+            "google/gemini-2.0-flash".to_string(),
+        ];
+
+        let selected_model_idx = models
+            .iter()
+            .position(|m| m == &model)
+            .unwrap_or(0);
+
         Ok(ChatApp {
             client,
             model,
             api_key,
             messages: Vec::new(),
             input: String::new(),
+            models,
+            selected_model_idx,
+            show_models: false,
         })
     }
 
@@ -128,6 +147,36 @@ impl event::EventHandler for ChatApp {
             y += 30.0;
         }
 
+        let mut model_label = graphics::Text::new(format!("Model: {}", self.model));
+        model_label.set_scale(18.0);
+        canvas.draw(
+            &model_label,
+            graphics::DrawParam::default().dest(ggez::glam::Vec2::new(10.0, y)),
+        );
+        y += 25.0;
+
+        if self.show_models {
+            for (i, m) in self.models.iter().enumerate() {
+                let prefix = if i == self.selected_model_idx { "▶ " } else { "  " };
+                let text = format!("{}{}", prefix, m);
+                let mut model_text = graphics::Text::new(text);
+                model_text.set_scale(18.0);
+                canvas.draw(
+                    &model_text,
+                    graphics::DrawParam::default().dest(ggez::glam::Vec2::new(10.0, y)),
+                );
+                y += 22.0;
+            }
+        } else {
+            let hint = graphics::Text::new("Press M to open model dropdown");
+            hint.set_scale(14.0);
+            canvas.draw(
+                &hint,
+                graphics::DrawParam::default().dest(ggez::glam::Vec2::new(10.0, y)),
+            );
+        }
+        y += 30.0;
+
         let input_rect = graphics::Mesh::new_rectangle(
             ctx,
             graphics::DrawMode::fill(),
@@ -155,13 +204,32 @@ impl event::EventHandler for ChatApp {
     ) -> GameResult {
         match input.event.logical_key {
             ggez::input::keyboard::Key::Character(c) => {
-                self.input.push_str(&c);
+                if c == "m" {
+                    self.show_models = !self.show_models;
+                } else if !self.show_models {
+                    self.input.push_str(&c);
+                }
             }
             ggez::input::keyboard::Key::Named(ggez::winit::keyboard::NamedKey::Enter) => {
-                if let Ok(_response) = self.send_message() {}
+                if self.show_models {
+                    if let Some(model) = self.models.get(self.selected_model_idx) {
+                        self.model = model.clone();
+                    }
+                    self.show_models = false;
+                } else if let Ok(_response) = self.send_message() {}
             }
             ggez::input::keyboard::Key::Named(ggez::winit::keyboard::NamedKey::Backspace) => {
                 self.input.pop();
+            }
+            ggez::input::keyboard::Key::Named(ggez::winit::keyboard::NamedKey::ArrowUp) => {
+                if self.show_models && self.selected_model_idx > 0 {
+                    self.selected_model_idx -= 1;
+                }
+            }
+            ggez::input::keyboard::Key::Named(ggez::winit::keyboard::NamedKey::ArrowDown) => {
+                if self.show_models && self.selected_model_idx + 1 < self.models.len() {
+                    self.selected_model_idx += 1;
+                }
             }
             _ => {}
         }
