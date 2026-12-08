@@ -25,4 +25,4 @@
 - [x] rust/openrouter_chat Appears unresponsive while waiting on a response from the chat. There should be some loading chat ... displayed and the window should not freeze up.
 - [x] rust/openrouter_chat holding backspace should allow deleting multiple characters
 - [x] rust/openrouter_chat timeout on the chat requests can be increased to 5 minutes.
-- [ ] rust/openrouter_chat support google's chat API using .env variable GOOGLE_GENERATIVE_AI_API_KEY. Add a provider dropdown to switch between openrouter and google.
+- [x] rust/openrouter_chat support google's chat API using .env variable GOOGLE_GENERATIVE_AI_API_KEY. Add a provider dropdown to switch between openrouter and google.

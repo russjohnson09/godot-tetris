@@ -27,6 +27,42 @@ struct ChatRequest {
     messages: Vec<ChatMessage>,
 }
 
+#[derive(Debug, Serialize, Clone)]
+struct GoogleContent {
+    role: String,
+    parts: Vec<GooglePart>,
+}
+
+#[derive(Debug, Serialize, Clone)]
+struct GooglePart {
+    text: String,
+}
+
+#[derive(Debug, Serialize)]
+struct GoogleChatRequest {
+    contents: Vec<GoogleContent>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GoogleChatResponse {
+    candidates: Option<Vec<GoogleCandidate>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GoogleCandidate {
+    content: Option<GoogleContentResponse>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GoogleContentResponse {
+    parts: Option<Vec<GooglePartResponse>>,
+}
+
+#[derive(Debug, Deserialize)]
+struct GooglePartResponse {
+    text: Option<String>,
+}
+
 #[derive(Debug, Deserialize)]
 struct ChatResponse {
     choices: Vec<ChatChoice>,
@@ -45,8 +81,13 @@ struct ChatMessageResponse {
 struct ChatApp {
     gui: Gui,
     client: Client,
+    provider: String,
+    providers: Vec<String>,
     model: String,
-    api_key: Option<String>,
+    openrouter_model: String,
+    google_model: String,
+    openrouter_api_key: Option<String>,
+    google_api_key: Option<String>,
     messages: Vec<ChatMessage>,
     input: String,
     models: Vec<String>,
@@ -179,28 +220,52 @@ impl ChatApp {
         if let Err(e) = dotenv() {
             eprintln!("Warning: could not load .env file: {}", e);
         }
-        let model = std::env::var("OPENROUTER_MODEL")
+        let openrouter_model = std::env::var("OPENROUTER_MODEL")
             .unwrap_or_else(|_| "openrouter/free".to_string());
-        let api_key = std::env::var("OPENROUTER_API_KEY").ok();
+        let google_model = std::env::var("GOOGLE_MODEL")
+            .unwrap_or_else(|_| "gemini-2.0-flash".to_string());
+        let openrouter_api_key = std::env::var("OPENROUTER_API_KEY").ok();
+        let google_api_key = std::env::var("GOOGLE_GENERATIVE_AI_API_KEY").ok();
+
+        let provider = std::env::var("CHAT_PROVIDER")
+            .unwrap_or_else(|_| "OpenRouter".to_string());
+        let providers = vec!["OpenRouter".to_string(), "Google".to_string()];
 
         let client = Client::builder()
             .timeout(Duration::from_secs(300))
             .build()
             .unwrap_or_else(|_| Client::new());
 
-        let models = vec![
-            "openrouter/free".to_string(),
-            "openrouter/auto".to_string(),
-            "anthropic/claude-3.5-sonnet".to_string(),
-            "openai/gpt-4o-mini".to_string(),
-            "google/gemini-2.0-flash".to_string(),
-        ];
+        let (models, model) = if provider == "Google" {
+            let models = vec![
+                "gemini-2.0-flash".to_string(),
+                "gemini-1.5-flash".to_string(),
+                "gemini-1.5-pro".to_string(),
+            ];
+            let m = if models.contains(&google_model) { google_model.clone() } else { models[0].clone() };
+            (models, m)
+        } else {
+            let models = vec![
+                "openrouter/free".to_string(),
+                "openrouter/auto".to_string(),
+                "anthropic/claude-3.5-sonnet".to_string(),
+                "openai/gpt-4o-mini".to_string(),
+                "google/gemini-2.0-flash".to_string(),
+            ];
+            let m = if models.contains(&openrouter_model) { openrouter_model.clone() } else { models[0].clone() };
+            (models, m)
+        };
 
         Ok(ChatApp {
             gui: Gui::new(ctx),
             client,
-            model,
-            api_key,
+            provider: provider.clone(),
+            providers,
+            model: model.clone(),
+            openrouter_model: if provider == "OpenRouter" { model.clone() } else { openrouter_model },
+            google_model: if provider == "Google" { model.clone() } else { google_model },
+            openrouter_api_key,
+            google_api_key,
             messages: Vec::new(),
             input: String::new(),
             models,
@@ -256,13 +321,23 @@ impl ChatApp {
         self.pending = Some(rx);
 
         let client = self.client.clone();
-        let api_key = self.api_key.clone();
+        let provider = self.provider.clone();
+        let openrouter_api_key = self.openrouter_api_key.clone();
+        let google_api_key = self.google_api_key.clone();
         let model = self.model.clone();
         let messages = self.messages.clone();
         let rate_limiter = Arc::clone(&self.rate_limiter);
         thread::spawn(move || {
-            let result = perform_chat_request(&client, &api_key, &model, messages, &rate_limiter)
-                .map_err(|e| e.to_string());
+            let result = perform_chat_request(
+                &client,
+                &provider,
+                &openrouter_api_key,
+                &google_api_key,
+                &model,
+                messages,
+                &rate_limiter,
+            )
+            .map_err(|e| e.to_string());
             let _ = tx.send(result);
         });
     }
@@ -328,7 +403,7 @@ impl ChatApp {
     }
 }
 
-/// Performs the blocking OpenRouter chat request on a worker thread.
+/// Performs the blocking chat request on a worker thread.
 ///
 /// Kept off the UI thread (see `ChatApp::start_send`) so rate-limit and
 /// `Retry-After` sleeps plus the network wait can never freeze the window;
@@ -336,7 +411,9 @@ impl ChatApp {
 /// assistant's reply text.
 fn perform_chat_request(
     client: &Client,
-    api_key: &Option<String>,
+    provider: &str,
+    openrouter_api_key: &Option<String>,
+    google_api_key: &Option<String>,
     model: &str,
     messages: Vec<ChatMessage>,
     rate_limiter: &Arc<Mutex<RateLimiter>>,
@@ -350,35 +427,86 @@ fn perform_chat_request(
         limiter.wait();
     }
 
-    let build_request = |messages: &Vec<ChatMessage>| -> reqwest::blocking::RequestBuilder {
-        let mut request = client
-            .post("https://openrouter.ai/api/v1/chat/completions")
-            .json(&ChatRequest {
-                model: model.to_string(),
-                messages: messages.clone(),
+    if provider == "Google" {
+        let google_contents: Vec<GoogleContent> = messages
+            .iter()
+            .map(|msg| {
+                let role = if msg.role == "assistant" {
+                    "model".to_string()
+                } else {
+                    "user".to_string()
+                };
+                GoogleContent {
+                    role,
+                    parts: vec![GooglePart {
+                        text: msg.content.clone(),
+                    }],
+                }
+            })
+            .collect();
+
+        let url = format!(
+            "https://generativelanguage.googleapis.com/v1beta/models/{}:generateContent",
+            model
+        );
+        let build_request = |contents: &Vec<GoogleContent>| -> reqwest::blocking::RequestBuilder {
+            let mut req = client.post(&url).json(&GoogleChatRequest {
+                contents: contents.clone(),
             });
+            if let Some(key) = google_api_key {
+                req = req.query(&[("key", key)]);
+            }
+            req
+        };
 
-        if let Some(key) = api_key {
-            request = request.header("Authorization", format!("Bearer {}", key));
+        let mut response = build_request(&google_contents).send()?;
+        if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
+            if let Some(retry_after) = parse_retry_after(response.headers()) {
+                thread::sleep(retry_after);
+            }
+            response = build_request(&google_contents).send()?;
         }
+        let body: GoogleChatResponse = response.error_for_status()?.json()?;
+        let text = body
+            .candidates
+            .and_then(|c| c.into_iter().next())
+            .and_then(|c| c.content)
+            .and_then(|c| c.parts)
+            .and_then(|parts| parts.into_iter().next())
+            .and_then(|p| p.text)
+            .unwrap_or_else(|| "No text in response".to_string());
+        Ok(text)
+    } else {
+        let build_request = |messages: &Vec<ChatMessage>| -> reqwest::blocking::RequestBuilder {
+            let mut request = client
+                .post("https://openrouter.ai/api/v1/chat/completions")
+                .json(&ChatRequest {
+                    model: model.to_string(),
+                    messages: messages.clone(),
+                });
 
-        request
-    };
+            if let Some(key) = openrouter_api_key {
+                request = request.header("Authorization", format!("Bearer {}", key));
+            }
 
-    let mut response = build_request(&messages).send()?;
+            request
+        };
 
-    // Respect Retry-After headers on rate-limit responses.
-    if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
-        if let Some(retry_after) = parse_retry_after(response.headers()) {
-            thread::sleep(retry_after);
+        let mut response = build_request(&messages).send()?;
+
+        // Respect Retry-After headers on rate-limit responses.
+        if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
+            if let Some(retry_after) = parse_retry_after(response.headers()) {
+                thread::sleep(retry_after);
+            }
+            response = build_request(&messages).send()?;
         }
-        response = build_request(&messages).send()?;
+        let body: ChatResponse = response.error_for_status()?.json()?;
+        Ok(match body.choices.first() {
+            Some(choice) => choice.message.content.clone(),
+            None => "No choices in response".to_string(),
+        })
     }
-    let body: ChatResponse = response.error_for_status()?.json()?;
-    Ok(match body.choices.first() {
-        Some(choice) => choice.message.content.clone(),
-        None => "No choices in response".to_string(),
-    })
 }
 
 impl event::EventHandler for ChatApp {
@@ -397,6 +525,43 @@ impl event::EventHandler for ChatApp {
         // longer push the widgets below it off-screen.
         egui::TopBottomPanel::top("model_panel").show(&gui_ctx, |ui| {
             ui.horizontal(|ui| {
+                ui.label("Provider:");
+                let old_provider = self.provider.clone();
+                egui::ComboBox::from_id_source("provider_selector")
+                    .selected_text(&self.provider)
+                    .show_ui(ui, |ui| {
+                        for provider in &self.providers {
+                            ui.selectable_value(&mut self.provider, provider.clone(), provider);
+                        }
+                    });
+
+                if self.provider != old_provider {
+                    if self.provider == "Google" {
+                        self.models = vec![
+                            "gemini-2.0-flash".to_string(),
+                            "gemini-1.5-flash".to_string(),
+                            "gemini-1.5-pro".to_string(),
+                        ];
+                        self.model = self.google_model.clone();
+                        if !self.models.contains(&self.model) {
+                            self.model = self.models[0].clone();
+                        }
+                    } else {
+                        self.models = vec![
+                            "openrouter/free".to_string(),
+                            "openrouter/auto".to_string(),
+                            "anthropic/claude-3.5-sonnet".to_string(),
+                            "openai/gpt-4o-mini".to_string(),
+                            "google/gemini-2.0-flash".to_string(),
+                        ];
+                        self.model = self.openrouter_model.clone();
+                        if !self.models.contains(&self.model) {
+                            self.model = self.models[0].clone();
+                        }
+                    }
+                }
+
+                ui.add_space(16.0);
                 ui.label("Model:");
                 egui::ComboBox::from_id_source("model_selector")
                     .selected_text(&self.model)
@@ -405,6 +570,12 @@ impl event::EventHandler for ChatApp {
                             ui.selectable_value(&mut self.model, model.clone(), model);
                         }
                     });
+
+                if self.provider == "Google" {
+                    self.google_model = self.model.clone();
+                } else {
+                    self.openrouter_model = self.model.clone();
+                }
             });
         });
 
