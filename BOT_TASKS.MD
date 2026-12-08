@@ -27,4 +27,4 @@
 - [x] rust/openrouter_chat timeout on the chat requests can be increased to 5 minutes.
 - [x] rust/openrouter_chat support google's chat API using .env variable GOOGLE_GENERATIVE_AI_API_KEY. Add a provider dropdown to switch between openrouter and google.
 - [x] rust/openrouter_chat create a godot extension that shares the same core logic as the ggez / ggegui version.
-- [ ] rust/openrouter_chat create a new godot project that makes use of the openrouter_chat godot extension.
+- [x] rust/openrouter_chat create a new godot project that makes use of the openrouter_chat godot extension.
