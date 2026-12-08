@@ -369,7 +369,7 @@ impl event::EventHandler for ChatApp {
 }
 
 pub fn main() -> GameResult {
-    let cb = ContextBuilder::new("openrouter_chat", "ggez")
+    let cb = ContextBuilder::new("chat", "ggez")
         .window_mode(ggez::conf::WindowMode::default().dimensions(800.0, 600.0));
     let (mut ctx, event_loop) = cb.build()?;
     let state = ChatApp::new(&mut ctx)?;
