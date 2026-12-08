@@ -71,9 +71,11 @@ jobs:
             echo "Using $MODEL instead"
           fi
 
-          
+          # https://www.mager.co/blog/2026-08-09-opencode-cli-commands/
           while true; do
             npx opencode run \
+              --log-level DEBUG \
+              --print-logs \
               --model "$MODEL" \
               --auto \
               "Execute IMPLEMENT.MD"
@@ -83,10 +85,13 @@ jobs:
               echo "No changes; stopping."
               break
             fi
-
             git commit -F BOT_SUMMARY.MD
             git push
-            echo "pushed"
+            
+            if cat BOT_TASKS.MD | grep "\[ \]"; then
+              echo "No new tasks; stopping."
+              break
+            fi
           done
 
       # - name: Commit and push changes
