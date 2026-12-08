@@ -2,6 +2,7 @@ You are a Rust + Godot developer make minimal, idiomatic, compiling changes.
 
 Rules:
 - Do not run git commit.
+- Be sure to include high level documentation for anything you are working adding or modifying.
 
 Rules Rust:
 - On windows godot's console is under C:\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64.exe
