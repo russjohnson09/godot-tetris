@@ -1,0 +1,63 @@
+name: Rust Review Othello
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+  # push:
+  #   branches:
+  #     - 'feat/auto*'
+  #     - 'feat/expirement-2'
+  #   paths:
+  #     - 'rust/othello'
+
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+
+    # TODO ggez image build
+    # https://github.com/blofroth/docker-rust-ggez-builder/blob/master/Dockerfile
+    container:
+      image: rust:latest
+      options: --user root
+
+    steps:
+# FROM rust:latest
+# MAINTAINER Björn Löfroth <bjorn.lofroth@gmail.com>
+# # https://github.com/ggez/ggez/blob/master/docs/BuildingForEveryPlatform.md
+# RUN apt-get update \
+#     && apt-get install -y  \
+#          libasound2-dev \
+#          libsdl2-dev \
+#     && rm -rf /var/lib/apt/lists/*
+      - name: Install sound and graphics dependencies
+        run: |
+          echo "update and get install"
+          apt-get update \
+              && apt-get install -y  \
+                  libasound2-dev \
+                  libsdl2-dev \
+              && rm -rf /var/lib/apt/lists/*
+      - uses: actions/checkout@v6
+      - run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      
+      - uses: anomalyco/opencode/github@latest
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
+
+        with:
+          model: openrouter/anthropic/claude-sonnet-5-5
+          # use_github_token: true
+          prompt: |
+            Review the codebase for any TODO comments and create a summary.
+            If you find issues worth addressing, open an issue to track them.

@@ -1,0 +1,18 @@
+# https://opencode.ai/v1/docs/github/
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+steps:
+  - uses: actions/checkout@v6
+  - run: |
+      git config --global user.name "github-actions[bot]"
+      git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+  - uses: anomalyco/opencode/github@latest
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    with:
+      model: anthropic/claude-sonnet-5-5
+      use_github_token: true
