@@ -39,12 +39,40 @@ jobs:
 
       - name: Run OpenCode implement
         env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}       
+          GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
           MODEL: openrouter/openrouter/free
+          SECONDARY_MODEL: google/gemini-flash-lite-latest
         run: |
           git config --global --add safe.directory "$PWD"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+
+          response=$(curl -fsS https://openrouter.ai/api/v1/key -H "Authorization: Bearer $OPENROUTER_API_KEY")
+
+          echo $response
+
+          # remaining=$(jq -er 'data.free_model_daily_requests.remaining | numbers' <<<"$response")
+          remaining=$(jq -c '.data.free_model_daily_requests.remaining' <<<"$response")
+
+          echo $remaining
+
+          if (( remaining > 0 )); then
+            echo "Open router has $remaining requests left today"
+            now=$(date -u +%s)
+            midnight=$(date -u -d 'tomorrow 00:00' +%s)
+            remaining_seconds_til_midnight=$((midnight - now))
+            hours_til_midnight=$(($remaining_seconds_til_midnight / 3600))
+            minutes_til=$(($remaining_seconds_til_midnight / 60))
+            echo "Hours until reset $hours_til_midnight"
+            echo "Minutes until reset $minutes_til"
+          else
+            echo "Openrouter free model exhausted"
+            MODEL=$SECONDARY_MODEL
+            echo "Using $MODEL instead"
+          fi
+
           
           while true; do
             npx opencode run \

@@ -1,0 +1,72 @@
+{
+    "data": {
+        "label": "sk-or-v1-e13...bad",
+        "is_management_key": false,
+        "is_provisioning_key": false,
+        "limit": 0.001,
+        "limit_reset": "daily",
+        "limit_remaining": 0.001,
+        "include_byok_in_limit": false,
+        "budgets": [
+            {
+                "scope": "workspace",
+                "guardrail_id": null,
+                "budget_id": "5eef462f-bceb-453e-8b9b-926a931dcc8f",
+                "limit_usd": 0.01,
+                "spend_usd": 0.009817875,
+                "remaining_usd": 0.000182125,
+                "reset_interval": "daily",
+                "resets_at": "2026-12-09T00:00:00.000Z",
+                "include_byok": false
+            },
+            {
+                "scope": "key_limit",
+                "guardrail_id": null,
+                "budget_id": null,
+                "limit_usd": 0.001,
+                "spend_usd": 0,
+                "remaining_usd": 0.001,
+                "reset_interval": "daily",
+                "resets_at": "2026-12-09T00:00:00.000Z",
+                "include_byok": false
+            }
+        ],
+        "effective_budget": {
+            "scope": "workspace",
+            "guardrail_id": null,
+            "budget_id": "5eef462f-bceb-453e-8b9b-926a931dcc8f",
+            "limit_usd": 0.01,
+            "spend_usd": 0.009817875,
+            "remaining_usd": 0.000182125,
+            "reset_interval": "daily",
+            "resets_at": "2026-12-09T00:00:00.000Z",
+            "include_byok": false
+        },
+        "usage": 0,
+        "usage_daily": 0,
+        "usage_weekly": 0,
+        "usage_monthly": 0,
+        "byok_usage": 0,
+        "byok_usage_daily": 0,
+        "byok_usage_weekly": 0,
+        "byok_usage_monthly": 0,
+        "is_free_tier": false,
+        "expires_at": "2027-01-07T16:48:00.001Z",
+        "creator_user_id": "user_3MfCHRK5aK2K1ASpcvafmQzhpdk",
+        "organization_id": null,
+        "workspace_id": "f6c80e58-3ec0-5df2-a739-392ac6059b80",
+        "allowed_data_regions": [
+            "global"
+        ],
+        "free_model_daily_requests": {
+            "used": 1016,
+            "limit": 1000,
+            "remaining": 0
+        },
+        "rate_limit": {
+            "requests": -1,
+            "interval": "10s",
+            "note": "This field is deprecated and safe to ignore."
+        }
+    }
+}
