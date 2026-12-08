@@ -19,3 +19,4 @@
 - [x] rust/openrouter_chat Implement client-side rate limiting and respect `Retry-After` headers.
 - [x] rust/openrouter_chat cargo audit and output results to CARGO_AUDIT.MD
 - [x] rust/openrouter_chat update the title to just say "chat"
+- [ ] rust/openrouter_chat use ggegui for the chat box, chat display and dropdown for model selections
