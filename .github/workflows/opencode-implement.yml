@@ -50,14 +50,7 @@ jobs:
 
 
           response=$(curl -fsS https://openrouter.ai/api/v1/key -H "Authorization: Bearer $OPENROUTER_API_KEY")
-
-          echo $response
-
-          # remaining=$(jq -er 'data.free_model_daily_requests.remaining | numbers' <<<"$response")
           remaining=$(jq -c '.data.free_model_daily_requests.remaining' <<<"$response")
-
-          echo $remaining
-
           if (( remaining > 0 )); then
             echo "Open router has $remaining requests left today"
             now=$(date -u +%s)
