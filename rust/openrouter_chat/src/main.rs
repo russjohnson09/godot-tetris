@@ -39,8 +39,12 @@ fn send_message(client: &Client, model: &str, api_key: Option<&str>, messages: &
             messages: messages.clone(),
         });
 
+    // println!("{}", model.to_string());
+    // println!("{}",  messages.clone());
+    // println!("{}",  api_key);
     if let Some(key) = api_key {
         request = request.header("Authorization", format!("Bearer {}", key));
+        // println!("{}",  key);
     }
 
     let response = request.send()?.error_for_status()?;
@@ -70,6 +74,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let client = Client::new();
     let mut messages: Vec<ChatMessage> = Vec::new();
+    println!("{}", model.to_string());
 
     loop {
         print!("You: ");
@@ -90,7 +95,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
         match send_message(&client, &model, api_key.as_deref(), &mut messages) {
             Ok(content) => println!("Assistant: {}", content),
-            Err(e) => println!("Error: {}", e),
+            Err(e) => println!("Error: {:#?}", e),
         }
     }
 
