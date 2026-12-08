@@ -48,6 +48,7 @@ jobs:
           MODEL: openrouter/openrouter/free
           SECONDARY_MODEL: google/gemini-flash-lite-latest
         run: |
+          set -x
           git config --global --add safe.directory "$PWD"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -76,7 +77,7 @@ jobs:
               --model "$MODEL" \
               --auto \
               "Execute IMPLEMENT.MD"
-
+            git pull
             git add -A
             if git diff --cached --quiet; then
               echo "No changes; stopping."
