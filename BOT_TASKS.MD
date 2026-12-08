@@ -25,3 +25,4 @@
 - [x] rust/othello add a godot extension for this.
 - [x] Update the existing godot_othello project to make use of the godot extension in rust/othello.
 - [x] reduce duplicate code under rust/openrouter_chat
+- [ ] res://../rust/othello/target/debug/othello_godot.dll is not built when running cargo build in a windows environment
