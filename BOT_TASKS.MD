@@ -3,6 +3,6 @@
 - [x] Say hello and exit
 - [x] Say hello and exit
 - [x] Say hello and exit
-- [ ] Say hello and exit
+- [x] Say hello and exit
 - [ ] Say hello and exit
 - [ ] Say hello and exit
