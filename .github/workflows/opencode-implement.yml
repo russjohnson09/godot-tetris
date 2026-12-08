@@ -24,23 +24,6 @@ jobs:
         with:
             # include token to allow commits
             token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Commit and push changes (sanity check)
-        run: |
-          echo "start"
-          pwd
-          echo "$PWD"
-          git config --global --add safe.directory "$PWD"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          echo "set username"
-          git status
-          git add -A
-          if ! git diff --cached --quiet; then
-            git commit -F BOT_SUMMARY.MD
-            git push
-          else
-            echo "no changes"
-          fi
         
       - name: Set up Node.js from .nvmrc
         uses: actions/setup-node@v4

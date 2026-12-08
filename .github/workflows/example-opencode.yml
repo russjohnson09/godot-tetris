@@ -1,4 +1,9 @@
 # https://opencode.ai/v1/docs/github/
+
+
+on:
+  workflow_dispatch:
+
 permissions:
   contents: write
   pull-requests: write
