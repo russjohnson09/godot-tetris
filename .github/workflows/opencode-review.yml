@@ -24,7 +24,7 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run OpenCode implement
+      - name: Run OpenCode Review
         env:
           # GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # https://aistudio.google.com/api-keys

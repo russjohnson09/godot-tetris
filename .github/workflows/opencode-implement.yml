@@ -1,0 +1,78 @@
+# https://opencode.ai/v1/docs/github/#pull-request-example
+name: opencode-implement
+
+on:
+  branches:
+    - 'feat/**'
+  # pull_request:
+  #   types: [opened, synchronize, reopened, ready_for_review]
+
+jobs:
+  implement:
+    runs-on: ubuntu-latest
+    # permissions:
+    #   contents: read
+    #   pull-requests: read
+    #   issues: write
+    #   id-token: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Commit and push changes (sanity check)
+        run: |
+          echo "start"
+          pwd
+          echo "$PWD"
+          git config --global --add safe.directory "$PWD"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "set username"
+          git status
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -F BOT_SUMMARY.MD
+            git push
+          else
+            echo "no changes"
+          fi
+        
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run OpenCode implement
+        env:
+          # GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # https://aistudio.google.com/api-keys
+          # https://console.groq.com/dashboard/usage?tab=cost
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}       
+          MODEL: openrouter/openrouter/free
+        run: |
+          echo $MODEL
+          npx opencode run \
+            --model "$MODEL" \
+            --auto \
+            "Execute IMPLEMENT.MD"
+
+      - name: Commit and push changes
+        run: |
+          echo "start"
+          pwd
+          echo "$PWD"
+          git config --global --add safe.directory "$PWD"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "set username"
+          git status
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -F BOT_SUMMARY.MD
+            git push
+          else
+            echo "no changes"
+          fi
