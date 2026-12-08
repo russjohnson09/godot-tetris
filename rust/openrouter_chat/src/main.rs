@@ -1,8 +1,9 @@
 use reqwest::blocking::Client;
 use serde::{Deserialize, Serialize};
 use std::env;
+use std::io::Write;
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Clone)]
 struct ChatMessage {
     role: String,
     content: String,
@@ -29,20 +30,12 @@ struct ChatMessageResponse {
     content: String,
 }
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let model =
-        env::var("OPENROUTER_MODEL").unwrap_or_else(|_| "openrouter/openrouter/free".to_string());
-    let api_key = env::var("OPENROUTER_API_KEY").ok();
-
-    let client = Client::new();
+fn send_message(client: &Client, model: &str, api_key: Option<&str>, messages: &mut Vec<ChatMessage>) -> Result<String, Box<dyn std::error::Error>> {
     let mut request = client
         .post("https://openrouter.ai/api/v1/chat/completions")
         .json(&ChatRequest {
-            model,
-            messages: vec![ChatMessage {
-                role: "user".to_string(),
-                content: "Hello, OpenRouter!".to_string(),
-            }],
+            model: model.to_string(),
+            messages: messages.clone(),
         });
 
     if let Some(key) = api_key {
@@ -55,6 +48,46 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         Some(choice) => choice.message.content.clone(),
         None => "No choices in response".to_string(),
     };
-    println!("Response: {}", content);
+
+    messages.push(ChatMessage {
+        role: "assistant".to_string(),
+        content: content.clone(),
+    });
+
+    Ok(content)
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let model =
+        env::var("OPENROUTER_MODEL").unwrap_or_else(|_| "openrouter/openrouter/free".to_string());
+    let api_key = env::var("OPENROUTER_API_KEY").ok();
+
+    let client = Client::new();
+    let mut messages: Vec<ChatMessage> = Vec::new();
+
+    loop {
+        print!("You: ");
+        std::io::stdout().flush().unwrap();
+
+        let mut input = String::new();
+        std::io::stdin().read_line(&mut input).unwrap();
+        let input = input.trim();
+
+        if input.eq_ignore_ascii_case("quit") || input.eq_ignore_ascii_case("exit") {
+            break;
+        }
+
+        messages.push(ChatMessage {
+            role: "user".to_string(),
+            content: input.to_string(),
+        });
+
+        match send_message(&client, &model, api_key.as_deref(), &mut messages) {
+            Ok(content) => println!("Assistant: {}", content),
+            Err(e) => println!("Error: {}", e),
+        }
+    }
+
+    println!("Goodbye!");
     Ok(())
 }
