@@ -17,5 +17,5 @@
 - [x] rust/openrouter_chat Configure client with timeout: `Client::builder().timeout(Duration::from_secs(30)).build()?`
 - [x] rust/openrouter_chat Implement input length limits, sanitize special characters
 - [x] rust/openrouter_chat Implement client-side rate limiting and respect `Retry-After` headers.
-- [ ] rust/openrouter_chat cargo audit and output results to CARGO_AUDIT.MD
+- [x] rust/openrouter_chat cargo audit and output results to CARGO_AUDIT.MD
 - [ ] rust/openrouter_chat update the title to just say "chat"
