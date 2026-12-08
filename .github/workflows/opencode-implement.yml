@@ -5,9 +5,9 @@ on:
   push:
     branches:
       - 'feat/**'
-    paths:
-      - 'BOT_TASKS.MD'
-      - '.github/workflows/opencode-implement.yml'
+    # paths:
+    #   - 'BOT_TASKS.MD'
+    #   - '.github/workflows/opencode-implement.yml'
   # pull_request:
   #   types: [opened, synchronize, reopened, ready_for_review]
 
