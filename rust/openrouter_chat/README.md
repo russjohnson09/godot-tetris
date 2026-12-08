@@ -39,6 +39,11 @@ press **Enter** — or click **Send** — to send the message. Focus stays in th
 box after sending so you can keep typing. If a send fails, the error is shown
 in the input panel and your text is kept so you can retry or edit it.
 
+Requests run on a background thread, so the window stays responsive while
+waiting for the reply: your message appears in the history immediately,
+followed by an animated `chat ...` indicator, and the **Send** button is
+disabled until the reply arrives (you can still type ahead in the input box).
+
 ### Environment Variables
 
 | Variable | Description |

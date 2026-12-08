@@ -7,6 +7,8 @@ use ggez::{
     GameResult,
 };
 use ggez::conf::WindowSetup;
+use std::sync::{mpsc, Arc, Mutex};
+use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 use reqwest::blocking::Client;
 use reqwest::header::HeaderMap;
@@ -48,11 +50,24 @@ struct ChatApp {
     messages: Vec<ChatMessage>,
     input: String,
     models: Vec<String>,
-    rate_limiter: RateLimiter,
+    /// Shared with the background request thread so rate limiting (which may
+    /// sleep) never blocks the UI thread.
+    rate_limiter: Arc<Mutex<RateLimiter>>,
     /// Last send error, shown in the input panel so failures are visible in the GUI.
     error: Option<String>,
     /// Focus the input box once on the first frame so the user can type immediately.
     request_initial_focus: bool,
+    /// Receiver for the in-flight chat request running on a worker thread.
+    /// `Some` while waiting for the assistant's reply; polled once per frame
+    /// with `try_recv` so the window stays responsive (no blocking recv).
+    pending: Option<mpsc::Receiver<Result<String, String>>>,
+    /// Sanitized text of the user message currently in flight. Kept so a
+    /// failed request can roll back the optimistic user message in the
+    /// history and restore the text into the input box for a retry.
+    pending_input: Option<String>,
+    /// When the in-flight request was started; drives the animated
+    /// "chat ..." loading indicator. `Some` exactly while `pending` is.
+    request_started: Option<Instant>,
 }
 
 /// Client-side rate limiter: enforces a minimum interval between API requests.
@@ -75,7 +90,7 @@ impl RateLimiter {
         if let Some(last) = self.last_request {
             let elapsed = last.elapsed();
             if elapsed < self.min_interval {
-                std::thread::sleep(self.min_interval - elapsed);
+                thread::sleep(self.min_interval - elapsed);
             }
         }
         self.last_request = Some(Instant::now());
@@ -189,80 +204,189 @@ impl ChatApp {
             messages: Vec::new(),
             input: String::new(),
             models,
-            rate_limiter: RateLimiter::new(Duration::from_millis(200)),
+            rate_limiter: Arc::new(Mutex::new(RateLimiter::new(Duration::from_millis(200)))),
             error: None,
             request_initial_focus: true,
+            pending: None,
+            pending_input: None,
+            request_started: None,
         })
     }
 
-    fn send_message(&mut self) -> Result<String, Box<dyn std::error::Error>> {
-        if self.input.trim().is_empty() {
-            return Ok(String::new());
+    /// Whether a chat request is currently in flight on the worker thread.
+    fn is_loading(&self) -> bool {
+        self.pending.is_some()
+    }
+
+    /// Starts sending the current input as a chat request on a background
+    /// thread, returning immediately so the UI stays responsive.
+    ///
+    /// The user message is shown in the history right away (and the input
+    /// box cleared so the user can type ahead); if the request later fails,
+    /// [`ChatApp::fail_pending`] rolls the message back and restores the
+    /// text for a retry. Validation errors (empty / over-length input) are
+    /// reported synchronously via `self.error` since they cost nothing.
+    /// Does nothing while a previous request is still in flight.
+    fn start_send(&mut self) {
+        if self.is_loading() || self.input.trim().is_empty() {
+            return;
         }
 
         const MAX_INPUT_LENGTH: usize = 4000;
         let sanitized_input = sanitize_input(&self.input);
         if sanitized_input.chars().count() > MAX_INPUT_LENGTH {
-            return Err(format!("Input exceeds maximum length of {} characters", MAX_INPUT_LENGTH).into());
+            self.error = Some(format!(
+                "Input exceeds maximum length of {} characters",
+                MAX_INPUT_LENGTH
+            ));
+            return;
         }
+        self.error = None;
 
-        let input_text = sanitized_input;
-
-        // Client-side rate limiting: ensure a minimum interval between requests.
-        self.rate_limiter.wait();
-
-        let mut messages = self.messages.clone();
-        messages.push(ChatMessage {
+        // Optimistically show the user's message; rolled back on failure.
+        self.messages.push(ChatMessage {
             role: "user".to_string(),
-            content: input_text.clone(),
+            content: sanitized_input.clone(),
         });
-
-        let build_request = |app: &ChatApp| -> reqwest::blocking::RequestBuilder {
-            let mut request = app.client
-                .post("https://openrouter.ai/api/v1/chat/completions")
-                .json(&ChatRequest {
-                    model: app.model.clone(),
-                    messages: messages.clone(),
-                });
-
-            if let Some(key) = &app.api_key {
-                request = request.header("Authorization", format!("Bearer {}", key));
-            }
-
-            request
-        };
-
-        let mut response = build_request(self).send()?;
-
-        // Respect Retry-After headers on rate-limit responses.
-        if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
-            if let Some(retry_after) = parse_retry_after(response.headers()) {
-                std::thread::sleep(retry_after);
-            }
-            response = build_request(self).send()?;
-        }
-        let body: ChatResponse = response.error_for_status()?.json()?;
-        let content = match body.choices.first() {
-            Some(choice) => choice.message.content.clone(),
-            None => "No choices in response".to_string(),
-        };
-
-        messages.push(ChatMessage {
-            role: "assistant".to_string(),
-            content: content.clone(),
-        });
-        self.messages = messages;
-
-        // Only clear the input box once the message has been sent successfully,
-        // so a failed send does not lose what the user typed (they can retry/edit).
+        self.pending_input = Some(sanitized_input);
         self.input.clear();
+        self.request_started = Some(Instant::now());
 
-        Ok(content)
+        let (tx, rx) = mpsc::channel();
+        self.pending = Some(rx);
+
+        let client = self.client.clone();
+        let api_key = self.api_key.clone();
+        let model = self.model.clone();
+        let messages = self.messages.clone();
+        let rate_limiter = Arc::clone(&self.rate_limiter);
+        thread::spawn(move || {
+            let result = perform_chat_request(&client, &api_key, &model, messages, &rate_limiter)
+                .map_err(|e| e.to_string());
+            let _ = tx.send(result);
+        });
     }
+
+    /// Polls the in-flight request (if any) without blocking: appends the
+    /// assistant reply on success, or rolls back on failure. Called once per
+    /// frame from `update`; while still waiting it does nothing and the
+    /// "chat ..." indicator stays on screen.
+    fn poll_pending(&mut self) {
+        enum Outcome {
+            Done(Result<String, String>),
+            Waiting,
+            Gone,
+        }
+        let outcome = match &self.pending {
+            Some(receiver) => match receiver.try_recv() {
+                Ok(result) => Outcome::Done(result),
+                Err(mpsc::TryRecvError::Empty) => Outcome::Waiting,
+                Err(mpsc::TryRecvError::Disconnected) => Outcome::Gone,
+            },
+            None => return,
+        };
+
+        match outcome {
+            Outcome::Waiting => {}
+            Outcome::Done(Ok(content)) => {
+                self.messages.push(ChatMessage {
+                    role: "assistant".to_string(),
+                    content,
+                });
+                self.pending = None;
+                self.pending_input = None;
+                self.request_started = None;
+            }
+            Outcome::Done(Err(error)) => self.fail_pending(error),
+            Outcome::Gone => {
+                self.fail_pending("Request thread terminated unexpectedly".to_string())
+            }
+        }
+    }
+
+    /// Ends the in-flight request as failed: removes the optimistic user
+    /// message from the history, restores its text into the input box (if
+    /// the user has not typed something new in the meantime) so it can be
+    /// retried/edited, and surfaces the error in the input panel.
+    fn fail_pending(&mut self, error: String) {
+        if let Some(text) = self.pending_input.take() {
+            let is_ours = matches!(
+                self.messages.last(),
+                Some(msg) if msg.role == "user" && msg.content == text
+            );
+            if is_ours {
+                self.messages.pop();
+            }
+            if self.input.is_empty() {
+                self.input = text;
+            }
+        }
+        eprintln!("Error sending message: {}", error);
+        self.error = Some(error);
+        self.pending = None;
+        self.request_started = None;
+    }
+}
+
+/// Performs the blocking OpenRouter chat request on a worker thread.
+///
+/// Kept off the UI thread (see `ChatApp::start_send`) so rate-limit and
+/// `Retry-After` sleeps plus the network wait can never freeze the window;
+/// the result is delivered back over an mpsc channel. Returns the
+/// assistant's reply text.
+fn perform_chat_request(
+    client: &Client,
+    api_key: &Option<String>,
+    model: &str,
+    messages: Vec<ChatMessage>,
+    rate_limiter: &Arc<Mutex<RateLimiter>>,
+) -> Result<String, Box<dyn std::error::Error>> {
+    // Client-side rate limiting: ensure a minimum interval between requests.
+    // Runs here so the sleep happens on the worker thread, not the UI thread.
+    {
+        let mut limiter = rate_limiter
+            .lock()
+            .map_err(|_| "rate limiter unavailable")?;
+        limiter.wait();
+    }
+
+    let build_request = |messages: &Vec<ChatMessage>| -> reqwest::blocking::RequestBuilder {
+        let mut request = client
+            .post("https://openrouter.ai/api/v1/chat/completions")
+            .json(&ChatRequest {
+                model: model.to_string(),
+                messages: messages.clone(),
+            });
+
+        if let Some(key) = api_key {
+            request = request.header("Authorization", format!("Bearer {}", key));
+        }
+
+        request
+    };
+
+    let mut response = build_request(&messages).send()?;
+
+    // Respect Retry-After headers on rate-limit responses.
+    if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
+        if let Some(retry_after) = parse_retry_after(response.headers()) {
+            thread::sleep(retry_after);
+        }
+        response = build_request(&messages).send()?;
+    }
+    let body: ChatResponse = response.error_for_status()?.json()?;
+    Ok(match body.choices.first() {
+        Some(choice) => choice.message.content.clone(),
+        None => "No choices in response".to_string(),
+    })
 }
 
 impl event::EventHandler for ChatApp {
     fn update(&mut self, ctx: &mut Context) -> GameResult {
+        // Collect the worker thread's reply (if it has arrived) without
+        // blocking, so the window never freezes waiting on the network.
+        self.poll_pending();
+
         let gui_ctx = self.gui.ctx();
         let mut send_requested = false;
 
@@ -288,7 +412,10 @@ impl event::EventHandler for ChatApp {
             // Right-to-left so the Send button is anchored to the right edge and
             // the TextEdit fills the remaining width without pushing it off-screen.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let send_clicked = ui.button("Send").clicked();
+                // Disabled while a request is in flight: one request at a time.
+                let send_clicked = ui
+                    .add_enabled(!self.is_loading(), egui::Button::new("Send"))
+                    .clicked();
 
                 let input_response = ui.add(
                     egui::TextEdit::singleline(&mut self.input)
@@ -310,7 +437,11 @@ impl event::EventHandler for ChatApp {
                     // Keep focus in the box so the user can type the next message
                     // straight away (also after a failed send, to retry/edit it).
                     input_response.request_focus();
-                    send_requested = true;
+                    // While the previous reply is still on its way, Enter just
+                    // keeps focus; the typed text stays for the next send.
+                    if !self.is_loading() {
+                        send_requested = true;
+                    }
                 }
             });
 
@@ -333,6 +464,16 @@ impl event::EventHandler for ChatApp {
                         ui.label(&msg.content);
                         ui.add_space(8.0);
                     }
+                    if let Some(started) = self.request_started {
+                        // Animated "chat ..." indicator while the reply is on
+                        // its way; cycles through 1-3 dots every 400 ms.
+                        let dots = (started.elapsed().as_millis() / 400 % 3 + 1) as usize;
+                        ui.horizontal(|ui| {
+                            ui.label(egui::RichText::new("Assistant:").strong());
+                        });
+                        ui.label(format!("chat {}", ".".repeat(dots)));
+                        ui.add_space(8.0);
+                    }
                     if self.messages.is_empty() {
                         ui.label("Type a message below and press Enter to send it.");
                     }
@@ -340,14 +481,10 @@ impl event::EventHandler for ChatApp {
         });
 
         if send_requested {
-            match self.send_message() {
-                Ok(_) => self.error = None,
-                Err(e) => {
-                    eprintln!("Error sending message: {}", e);
-                    eprintln!("Error sending message: {:?}", e);
-                    self.error = Some(e.to_string());
-                }
-            }
+            // Fire-and-forget: the request runs on a worker thread and the
+            // result is picked up by poll_pending() on a later frame, so this
+            // never blocks the UI.
+            self.start_send();
         }
 
         self.gui.update(ctx);
