@@ -1,0 +1,12 @@
+[configuration]
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.1
+reloadable = true
+
+[libraries]
+
+windows.debug.x86_64 =   "res://../rust/othello/target/debug/othello_godot.dll"
+windows.release.x86_64 = "res://../rust/othello/target/debug/othello_godot.dll"
+
+linux.debug.x86_64 = "res://../rust/othello/target/debug/libothello_godot.so"
+linux.release.x86_64 = "res://../rust/othello/target/debug/libothello_godot.so"

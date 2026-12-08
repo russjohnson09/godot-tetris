@@ -4,6 +4,14 @@ version = "0.1.0"
 edition = "2024"
 default-run = "othello_game"
 
+[lib]
+name = "othello_game"
+path = "src/lib.rs"
+
+[workspace]
+members = [".", "othello_godot"]
+resolver = "2"
+
 [dependencies]
 ggez = "0.10.0"
 image = "0.25.10"
