@@ -238,7 +238,7 @@ impl ChatApp {
 
         let (models, model) = if provider == "Google" {
             let models = vec![
-                "gemini-2.0-flash".to_string(),
+                "gemini-flash-lite-latest".to_string(),
                 "gemini-1.5-flash".to_string(),
                 "gemini-1.5-pro".to_string(),
             ];
@@ -538,7 +538,7 @@ impl event::EventHandler for ChatApp {
                 if self.provider != old_provider {
                     if self.provider == "Google" {
                         self.models = vec![
-                            "gemini-2.0-flash".to_string(),
+                            "gemini-flash-lite-latest".to_string(),
                             "gemini-1.5-flash".to_string(),
                             "gemini-1.5-pro".to_string(),
                         ];
