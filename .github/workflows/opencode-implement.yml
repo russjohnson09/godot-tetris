@@ -27,7 +27,7 @@ jobs:
       - name: Install sound
         run: |
           sudo apt update
-          sudo apt install libasound2-dev pkg-config -y
+          sudo apt install libudev-dev libasound2-dev pkg-config -y
       - name: Install godot
         run: sudo snap install godot-4
 
