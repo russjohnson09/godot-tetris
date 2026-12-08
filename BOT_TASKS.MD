@@ -20,3 +20,4 @@
 - [x] rust/openrouter_chat cargo audit and output results to CARGO_AUDIT.MD
 - [x] rust/openrouter_chat update the title to just say "chat"
 - [x] rust/openrouter_chat use ggegui for the chat box, chat display and dropdown for model selections
+- [ ] rust/openrouter_chat feels very disorganized. Come up with a plan for reorganizing this in a way that makes sense and what documentation needs to be added. Place the summary in TECH_DEBT_REVIEW.MD
