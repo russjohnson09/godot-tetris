@@ -14,6 +14,8 @@ pub struct Input {
 	pointer_pos: Pos2,
 	pub(crate) raw: RawInput,
 	pub(crate) scale_factor: f32,
+	backspace_press_time: Option<Instant>,
+	backspace_last_repeat: Option<Instant>,
 }
 
 impl Default for Input {
@@ -24,6 +26,8 @@ impl Default for Input {
 			pointer_pos: Default::default(),
 			raw: Default::default(),
 			scale_factor: 1.0,
+			backspace_press_time: None,
+			backspace_last_repeat: None,
 		}
 	}
 }
@@ -40,8 +44,47 @@ impl Input {
 	/// use the function [text_input_event](Input:: text_input_event)
 	pub fn update(&mut self, ctx: &ggez::Context) {
 		/*======================= Keyboard =======================*/
+		let backspace_pressed = ctx.keyboard.pressed_keys().contains(&KeyCode::Back);
+		if backspace_pressed {
+			if ctx.keyboard.is_key_just_pressed(KeyCode::Back) {
+				self.backspace_press_time = Some(Instant::now());
+				self.backspace_last_repeat = Some(Instant::now());
+				if let Some(key) = translate_keycode(KeyCode::Back) {
+					self.raw.events.push(egui::Event::Key {
+						key,
+						physical_key: None,
+						pressed: true,
+						repeat: false,
+						modifiers: translate_modifier(ctx.keyboard.active_mods()),
+					})
+				}
+			} else {
+				if let Some(press_time) = self.backspace_press_time {
+					if press_time.elapsed().as_secs_f32() >= 0.4 {
+						if let Some(last_repeat) = self.backspace_last_repeat {
+							if last_repeat.elapsed().as_secs_f32() >= 0.05 {
+								if let Some(key) = translate_keycode(KeyCode::Back) {
+									self.raw.events.push(egui::Event::Key {
+										key,
+										physical_key: None,
+										pressed: true,
+										repeat: true,
+										modifiers: translate_modifier(ctx.keyboard.active_mods()),
+									})
+								}
+								self.backspace_last_repeat = Some(Instant::now());
+							}
+						}
+					}
+				}
+			}
+		} else {
+			self.backspace_press_time = None;
+			self.backspace_last_repeat = None;
+		}
+
 		for key in ctx.keyboard.pressed_keys() {
-			if ctx.keyboard.is_key_just_pressed(*key) {
+			if *key != KeyCode::Back && ctx.keyboard.is_key_just_pressed(*key) {
 				if let Some(key) = translate_keycode(*key) {
 					self.raw.events.push(egui::Event::Key {
 						key,
