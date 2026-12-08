@@ -6,4 +6,6 @@ edition = "2021"
 [dependencies]
 ggez = "0.9"
 tetris_core = { path = "../tetris_core" }
+
+[build-dependencies]
 hound = "3.5"

@@ -1,0 +1,24 @@
+- [x] Implement strict bounds checking and explicit error/option returns for shape rotation and grid offset calculations to eliminate any potential index out-of-bounds panics.
+- [x] Add unit tests for full game-over condition and board reset logic when pieces spawn into occupied cells.
+- [x] Implement bounded or non-blocking event channel handling / draining strategies to prevent message backlog under high event frequencies.
+- [x] Add sub-frame accumulation clamping or fixed-timestep update loops in `App::update` to gracefully handle large delta time spikes.
+- [x] Modify WAV audio synthesis in `App::new` to generate a multi-note arpeggio or melodic jingle instead of a single flat frequency tone.
+- [x] Implement multi-note or smooth audio playback trigger logic in `App::receive_events` when `RowsCleared(count)` occurs with `count > 0`.
+- [x] Define a distinct, vibrant color palette mapping each of the 7 tetrad shape indices (I, O, T, S, Z, J, L) to unique RGB colors in `app/src/main.rs`.
+- [x] Update board cell rendering and preview cell rendering to use the shape-specific color corresponding to each block.
+- [x] Update clear line sound so that a 1 line clear, 2 line clear, 3 line clear, and 4 line clear have a unique sound.
+- [x] Once a block is placed it should have the same basic color as when it is falling but a little darker to indicate it is no longer actice.
+- [x] Add score display enhancements or high-score persistence.
+- [x] Fix the scoring it is stuck at 0.
+- [x] There should be a game over screen before restarting with a sad sounding jingle.
+- [x] Press t to toggle all line blocks for debugging purposes.
+- [x] The player should stay on game over until enter is pressed.
+- [x] Press l to make the next 10 pieces line blocks.
+- [x] When a new line block appears check if there is an opprotunity to score a 4 line clear. If there is play an anticipatory jingle.
+- [x] Move the sound effects used to their own separate build step.
+- [x] Sound effects used should be prebuilt and saved as .wav files. Keep the genertor functions but use those as part of a pre-run step.
+- [x] The sound effects wav files should be built under the current directory.
+- [x] On startup play a demo version where AI controls the board. Press enter to start the game and give the player control.
+- [x] Break up the AI logic to its own file. Have the AI look for good moves instead of just acting randomly.
+- [x] Create some tests for the AI logic to be sure it can clear at least a couple of lines. It is actually performing worse than randomly right now.
+- [x] It is possible to indefinitely keep a piece from moving downward with a wall kick against other pieces. This shouldn't be possible, fix it.

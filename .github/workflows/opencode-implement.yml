@@ -1,0 +1,84 @@
+# https://opencode.ai/v1/docs/github/#pull-request-example
+name: opencode-implement
+
+on:
+  push:
+    branches:
+      - 'feat/**'
+    paths:
+      - 'BOT_TASKS.MD'
+      - '.github/workflows/opencode-implement.yml'
+  # pull_request:
+  #   types: [opened, synchronize, reopened, ready_for_review]
+
+jobs:
+  implement:
+    timeout-minutes: 360 # 6 hour timeout
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # required for push to work.
+      # pull-requests: read
+      # issues: write
+      # id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+            # include token to allow commits
+            token: ${{ secrets.GITHUB_TOKEN }}
+        
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run OpenCode implement
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}       
+          MODEL: openrouter/openrouter/free
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          
+          while true; do
+            npx opencode run \
+              --model "$MODEL" \
+              --auto \
+              "Execute IMPLEMENT.MD"
+
+            git add -A
+            if git diff --cached --quiet; then
+              echo "No changes; stopping."
+              break
+            fi
+
+            git commit -F BOT_SUMMARY.MD
+            git push
+            echo "pushed"
+          done
+
+      # - name: Commit and push changes
+      #   run: |
+      #     echo "start"
+      #     pwd
+      #     echo "$PWD"
+      #     git config --global --add safe.directory "$PWD"
+
+
+      #     # Author: github-actions[bot] <runner@runnervm5g69j.zoi4prxqggyevcpkdzy1a14akf.gx.internal.cloudapp.net>
+
+
+
+      #     echo "set username"
+      #     git status
+      #     git add -A
+      #     if ! git diff --cached --quiet; then
+      #       git commit -F BOT_SUMMARY.MD
+      #       git push
+      #     else
+      #       echo "no changes"
+      #     fi

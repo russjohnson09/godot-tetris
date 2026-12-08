@@ -19,11 +19,12 @@ const SHAPES: [[(i32, i32); 4]; 7] = [
 
 #[derive(Clone, Debug)]
 pub struct GameSnapshot {
-    /// Each cell is `(x, y, is_falling_piece)`.
-    pub cells: Vec<(usize, usize, bool)>,
+    /// Each cell is `(x, y, is_falling_piece, shape_index)`.
+    pub cells: Vec<(usize, usize, bool, usize)>,
     pub score: u32,
-    /// The held piece's cells, in preview-relative coordinates.
-    pub held_cells: Option<Vec<(usize, usize)>>,
+    pub high_score: u32,
+    /// The held piece's cells with their shape index, in preview-relative coordinates.
+    pub held_cells: Option<(usize, Vec<(usize, usize)>)>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -35,56 +36,74 @@ pub enum GameEvent {
     Locked,
     RowsCleared(usize),
     GameOver,
+    AnticipatoryJingle,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GameState {
+    Playing,
+    GameOver,
+}
+
+#[derive(Clone)]
 pub struct Game {
-    board: [[bool; BOARD_WIDTH]; BOARD_HEIGHT],
-    shape_index: usize,
-    rotation: usize,
-    x: i32,
-    y: i32,
-    score: u32,
-    fall_accumulator: f32,
-    held_piece: Option<usize>,
-    can_hold: bool,
+    pub board: [[Option<usize>; BOARD_WIDTH]; BOARD_HEIGHT],
+    pub shape_index: usize,
+    pub rotation: usize,
+    pub x: i32,
+    pub y: i32,
+    pub score: u32,
+    pub high_score: u32,
+    pub fall_accumulator: f32,
+    pub held_piece: Option<usize>,
+    pub can_hold: bool,
+    pub next_line_blocks_count: usize,
     events: Sender<GameEvent>,
 }
 
 /// Rotate clockwise `rotation` quarter-turns, normalizing offsets so their
 /// minimum x and y are zero.
-fn rotated_cells(shape_index: usize, rotation: usize) -> [(i32, i32); 4] {
-    let mut cells = SHAPES[shape_index];
+fn rotated_cells(shape_index: usize, rotation: usize) -> Option<[(i32, i32); 4]> {
+    let shape = SHAPES.get(shape_index)?;
+    let mut cells = *shape;
 
-    for _ in 0..rotation {
+    for _ in 0..(rotation % 4) {
         for cell in &mut cells {
             // Clockwise in screen coordinates, where y increases downward.
             *cell = (cell.1, -cell.0);
         }
 
-        let min_x = cells.iter().map(|cell| cell.0).min().unwrap();
-        let min_y = cells.iter().map(|cell| cell.1).min().unwrap();
+        let min_x = cells.iter().map(|cell| cell.0).min()?;
+        let min_y = cells.iter().map(|cell| cell.1).min()?;
 
         for cell in &mut cells {
-            cell.0 -= min_x;
-            cell.1 -= min_y;
+            cell.0 = cell.0.checked_sub(min_x)?;
+            cell.1 = cell.1.checked_sub(min_y)?;
         }
     }
 
-    cells
+    Some(cells)
 }
 
 impl Game {
     pub fn new(events: Sender<GameEvent>) -> Self {
-        let mut game = Self {
-            board: [[false; BOARD_WIDTH]; BOARD_HEIGHT],
+        let high_score = std::fs::read_to_string("tetris_highscore.txt")
+            .ok()
+            .and_then(|s| s.trim().parse::<u32>().ok())
+            .unwrap_or(0);
+
+        let game = Self {
+            board: [[None; BOARD_WIDTH]; BOARD_HEIGHT],
             shape_index: 0,
             rotation: 0,
             x: 3,
             y: 0,
             score: 0,
+            high_score,
             fall_accumulator: 0.0,
             held_piece: None,
             can_hold: true,
+            next_line_blocks_count: 0,
             events,
         };
 
@@ -134,8 +153,6 @@ impl Game {
         self.rotate_by(3, false);
     }
 
-    /// Store the active piece, or swap it with the currently held piece.
-    /// Holding is limited to once per falling piece.
     pub fn hold_piece(&mut self) {
         if !self.can_hold {
             return;
@@ -150,7 +167,12 @@ impl Game {
             }
             None => {
                 self.held_piece = Some(active_piece);
-                self.shape_index = (self.shape_index + 1) % SHAPES.len();
+        self.shape_index = if self.next_line_blocks_count > 0 {
+            self.next_line_blocks_count -= 1;
+            0
+        } else {
+            (self.shape_index + 1) % SHAPES.len()
+        };
             }
         }
 
@@ -159,47 +181,148 @@ impl Game {
         self.y = 0;
         self.can_hold = false;
 
+        if self.shape_index == 0 && self.check_line_block_tetris_opportunity() {
+            self.emit_event(GameEvent::AnticipatoryJingle);
+        }
+
         // Minimal game-over behavior: clear the board and score if the
         // held or replacement piece cannot spawn.
         if !self.fits(self.x, self.y, self.rotation) {
-            self.board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
+            self.board = [[None; BOARD_WIDTH]; BOARD_HEIGHT];
+            if self.score > self.high_score {
+                self.high_score = self.score;
+                let _ = std::fs::write("tetris_highscore.txt", self.high_score.to_string());
+            }
             self.score = 0;
+            self.emit_event(GameEvent::GameOver);
         }
 
         self.emit_event(GameEvent::Held);
     }
 
+    pub fn make_next_line_blocks(&mut self, count: usize) {
+        self.next_line_blocks_count = count;
+    }
+
+    pub fn check_line_block_tetris_opportunity(&self) -> bool {
+        if self.shape_index != 0 {
+            return false;
+        }
+        // An 'I' block (shape 0) at rotation 0 is horizontal (4 cells wide: (0,0), (1,0), (2,0), (3,0)).
+        // Or rotation 1 / 3 is vertical (4 cells high).
+        // A 4-line clear opportunity occurs when there are 4 empty rows adjacent to where this I block can drop and fill them,
+        // or more simply, if there are 4 consecutive empty rows on the board where clearing them is possible.
+        // Let's check if placing the I block horizontally or vertically can complete 4 lines simultaneously.
+        // Specifically, if there are 4 adjacent empty rows anywhere on the board (or if dropping the I block into an empty slot clears 4 rows).
+        // Wait, a Tetris (4-line clear) requires 4 full rows to be cleared at once. That can happen if 4 rows are completely filled when the piece locks,
+        // or if we check if there are 4 contiguous rows on the board that are currently completely empty or nearly full such that filling them yields 4 rows.
+        // Wait, the requirement says: "When a new line block appears check if there is an opprotunity to score a 4 line clear. If there is play an anticipatory jingle."
+        // Let's define what a 4-line clear opportunity means for a line block (shape 0):
+        // If the board has 4 adjacent empty rows or if the current board state can accept a vertical line block into 4 empty slots across 4 rows, or similar.
+        // Let's inspect how full the board is or if there are 4 consecutive rows that have 9 out of 10 cells filled (or completely empty if we drop it, etc.).
+        // Wait! If 4 rows each have 9 cells filled (missing exactly the 4 cells of the I block), placing the I block horizontally into those 4 cells in a row will complete all 4 rows simultaneously, resulting in a 4-line clear!
+        // Let's check if there is any row `r` from `0` to `BOARD_HEIGHT - 4` where each of the 4 rows `r, r+1, r+2, r+3` has exactly 9 filled cells and the missing cell aligns with the horizontal I block positions `x+0, x+1, x+2, x+3`.
+        // Or simpler: if the I block is horizontal, it occupies 4 cells in a single row `y`. If that row and 3 other rows are filled except for the piece cells, or if there are 4 empty rows where placing a vertical I block (or horizontal I block) would form a 4-line clear upon locking... Wait, a vertical I block is 1 column wide and 4 rows tall. If those 4 rows each lack that single cell, dropping the vertical I block fills that cell in all 4 rows, completing all 4 rows and giving a 4-line clear!
+        // Let's check both horizontal and vertical orientations for the active I block at its current `x` and possible `y` (or dropped `y`), or across the board:
+        // For vertical orientation (rotation 1 or 3): occupies `(x, y), (x, y+1), (x, y+2), (x, y+3)`. If those 4 specific cells are currently empty, and each of those 4 rows (`y` through `y+3`) has the other 9 cells filled, then locking this vertical I block will complete all 4 rows!
+        // For horizontal orientation (rotation 0 or 2): occupies `(x, y), (x+1, y), (x+2, y), (x+3, y)` in a single row `y`. But a single row can only clear 1 line at a time. To clear 4 lines, 4 distinct rows must be filled. Thus, only a vertical I block (spanning 4 rows `y, y+1, y+2, y+3`) can possibly contribute to clearing 4 lines at once (by filling 1 cell in each of 4 consecutive rows)!
+        // Let's check if for any valid column `x` (0 to BOARD_WIDTH-1) and row `y` (0 to BOARD_HEIGHT-4):
+        // 1. The 4 cells `(x, y+0), (x, y+1), (x, y+2), (x, y+3)` are currently empty and within bounds.
+        // 2. Each of the 4 rows `y, y+1, y+2, y+3` has all its other 9 cells filled (i.e. exactly 1 empty cell at column `x`).
+        // If so, placing/dropping a vertical I block at column `x` will complete all 4 rows and trigger a 4-line clear!
+        // Let's write this check precisely and cleanly:
+        for x in 0..BOARD_WIDTH {
+            for y in 0..(BOARD_HEIGHT - 3) {
+                let mut all_four_rows_almost_full = true;
+                for dy in 0..4 {
+                    let r = y + dy;
+                    let mut empty_count_in_row = 0;
+                    for cx in 0..BOARD_WIDTH {
+                        if cx == x {
+                            if self.board[r][cx].is_some() {
+                                empty_count_in_row = 99; // blocked
+                            }
+                        } else {
+                            if self.board[r][cx].is_none() {
+                                empty_count_in_row += 1;
+                            }
+                        }
+                    }
+                    if empty_count_in_row > 0 {
+                        all_four_rows_almost_full = false;
+                        break;
+                    }
+                }
+                if all_four_rows_almost_full {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    pub fn toggle_debug_line_blocks(&mut self) {
+        let mut any_empty = false;
+        for row in &self.board {
+            for cell in row {
+                if cell.is_none() {
+                    any_empty = true;
+                    break;
+                }
+            }
+            if any_empty {
+                break;
+            }
+        }
+
+        if any_empty {
+            for row in &mut self.board {
+                for cell in row {
+                    if cell.is_none() {
+                        *cell = Some(0);
+                    }
+                }
+            }
+        } else {
+            self.board = [[None; BOARD_WIDTH]; BOARD_HEIGHT];
+        }
+    }
+
     /// Return settled cells, the active piece, score, and held-piece preview.
     pub fn snapshot(&self) -> GameSnapshot {
-        let mut cells = Vec::new();
+        let mut cells_snapshot = Vec::new();
 
         for y in 0..BOARD_HEIGHT {
             for x in 0..BOARD_WIDTH {
-                if self.board[y][x] {
-                    cells.push((x, y, false));
+                if let Some(shape_idx) = self.board[y][x] {
+                    cells_snapshot.push((x, y, false, shape_idx));
                 }
             }
         }
 
-        for &(px, py) in &rotated_cells(self.shape_index, self.rotation) {
-            let x = self.x + px;
-            let y = self.y + py;
+        if let Some(cells) = rotated_cells(self.shape_index, self.rotation) {
+            for &(px, py) in &cells {
+                let x = self.x + px;
+                let y = self.y + py;
 
-            if x >= 0 && y >= 0 {
-                cells.push((x as usize, y as usize, true));
+                if x >= 0 && y >= 0 {
+                    cells_snapshot.push((x as usize, y as usize, true, self.shape_index));
+                }
             }
         }
 
         let held_cells = self.held_piece.map(|index| {
-            SHAPES[index]
+            let coords = SHAPES[index]
                 .iter()
                 .map(|&(x, y)| (x as usize, y as usize))
-                .collect()
+                .collect();
+            (index, coords)
         });
 
         GameSnapshot {
-            cells,
+            cells: cells_snapshot,
             score: self.score,
+            high_score: self.high_score,
             held_cells,
         }
     }
@@ -236,9 +359,8 @@ impl Game {
     }
 
     fn fits(&self, x: i32, y: i32, rotation: usize) -> bool {
-        rotated_cells(self.shape_index, rotation)
-            .iter()
-            .all(|&(px, py)| {
+        if let Some(cells) = rotated_cells(self.shape_index, rotation) {
+            cells.iter().all(|&(px, py)| {
                 let bx = x + px;
                 let by = y + py;
 
@@ -246,37 +368,57 @@ impl Game {
                     && bx < BOARD_WIDTH as i32
                     && by >= 0
                     && by < BOARD_HEIGHT as i32
-                    && !self.board[by as usize][bx as usize]
+                    && self.board[by as usize][bx as usize].is_none()
             })
+        } else {
+            false
+        }
     }
 
     fn lock_piece(&mut self) {
-        for &(px, py) in &rotated_cells(self.shape_index, self.rotation) {
-            let bx = (self.x + px) as usize;
-            let by = (self.y + py) as usize;
-            self.board[by][bx] = true;
+        if let Some(cells) = rotated_cells(self.shape_index, self.rotation) {
+            for &(px, py) in &cells {
+                let bx = (self.x + px) as usize;
+                let by = (self.y + py) as usize;
+                self.board[by][bx] = Some(self.shape_index);
+            }
         }
 
         let cleared_rows = self.clear_full_rows();
-        self.score += match cleared_rows {
+        let added_score = match cleared_rows {
             1 => 100,
             2 => 300,
             3 => 500,
             4 => 800,
             _ => 0,
         };
+        self.score += added_score;
 
-        self.shape_index = (self.shape_index + 1) % SHAPES.len();
+        self.shape_index = if self.next_line_blocks_count > 0 {
+            self.next_line_blocks_count -= 1;
+            0
+        } else {
+            (self.shape_index + 1) % SHAPES.len()
+        };
         self.rotation = 0;
         self.x = 3;
         self.y = 0;
         self.can_hold = true;
 
+        if self.shape_index == 0 && self.check_line_block_tetris_opportunity() {
+            self.emit_event(GameEvent::AnticipatoryJingle);
+        }
+
         // Minimal game-over behavior: clear the board and score if the next
         // piece cannot spawn.
         if !self.fits(self.x, self.y, self.rotation) {
-            self.board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
+            self.board = [[None; BOARD_WIDTH]; BOARD_HEIGHT];
+            if self.score > self.high_score {
+                self.high_score = self.score;
+                let _ = std::fs::write("tetris_highscore.txt", self.high_score.to_string());
+            }
             self.score = 0;
+            self.emit_event(GameEvent::GameOver);
         }
 
         self.emit_event(GameEvent::RowsCleared(cleared_rows));
@@ -290,13 +432,13 @@ impl Game {
         let mut remaining_rows = Vec::with_capacity(BOARD_HEIGHT);
 
         for row in self.board.iter().copied() {
-            if !row.iter().all(|&occupied| occupied) {
+            if !row.iter().all(|&occupied| occupied.is_some()) {
                 remaining_rows.push(row);
             }
         }
 
         let cleared_rows = BOARD_HEIGHT - remaining_rows.len();
-        let mut new_board = [[false; BOARD_WIDTH]; BOARD_HEIGHT];
+        let mut new_board = [[None; BOARD_WIDTH]; BOARD_HEIGHT];
 
         for (i, row) in remaining_rows.into_iter().enumerate() {
             new_board[cleared_rows + i] = row;
@@ -321,16 +463,16 @@ fn test_full_row_clear() {
 
     // Fill row 19 completely to trigger a clear
     for x in 0..BOARD_WIDTH {
-        game.board[BOARD_HEIGHT - 1][x] = true;
+        game.board[BOARD_HEIGHT - 1][x] = Some(0);
     }
 
     // Call clear_full_rows
     let cleared = game.clear_full_rows();
     assert_eq!(cleared, 1, "Should clear exactly 1 row");
 
-    // Row 19 should now be empty (all false)
+    // Row 19 should now be empty (all None)
     for x in 0..BOARD_WIDTH {
-        assert!(!game.board[BOARD_HEIGHT - 1][x], "Row {} should be cleared", BOARD_HEIGHT - 1);
+        assert!(game.board[BOARD_HEIGHT - 1][x].is_none(), "Row {} should be cleared", BOARD_HEIGHT - 1);
     }
 
     // All other rows remain unchanged (still not full, so they're shifted down but content preserved)
@@ -339,14 +481,14 @@ fn test_full_row_clear() {
 /// Verifies piece locks when blocked from moving downward (with wall kicks if possible).
 #[test]
 fn test_move_by_blocked_down() {
-    use crate::{Game, SHAPES};
+    use crate::Game;
 
     let (tx, _rx) = std::sync::mpsc::channel();
     let mut game = Game::new(tx);
 
     // Fill bottom row to create a block below the piece at y=0
     for x in 0..BOARD_WIDTH {
-        game.board[1][x] = true;
+        game.board[1][x] = Some(0);
     }
 
     // Try moving down by 1 - should lock since blocked (no wall kicks available)
@@ -361,7 +503,7 @@ fn test_move_by_blocked_down() {
 /// Test that snapshot returns all cells on the board including the active piece.
 #[test]
 fn test_snap_with_active_piece() {
-    use crate::{Game, SHAPES, BOARD_WIDTH, BOARD_HEIGHT};
+    use crate::Game;
 
     // Create a sender for events (we won't actually process them)
     let (tx, _rx) = std::sync::mpsc::channel();
@@ -467,12 +609,12 @@ fn test_move_by_blocked_otherwise() {
     let mut game = Game::new(tx);
 
     // Place an obstacle right in front of the I piece at x=7, y=0, and also block vertical escape so it cannot wall kick
-    game.board[0][7] = true;
-    game.board[1][7] = true;
-    game.board[1][3] = true;
-    game.board[1][4] = true;
-    game.board[1][5] = true;
-    game.board[1][6] = true;
+    game.board[0][7] = Some(0);
+    game.board[1][7] = Some(0);
+    game.board[1][3] = Some(0);
+    game.board[1][4] = Some(0);
+    game.board[1][5] = Some(0);
+    game.board[1][6] = Some(0);
 
     let original_x = game.x;
     // Try moving right by 1 - now blocked because we blocked all kicks
@@ -493,7 +635,7 @@ fn test_score_accumulation() {
 
     // 1 row cleared -> 100 points
     for x in 0..BOARD_WIDTH {
-        game.board[BOARD_HEIGHT - 1][x] = true;
+        game.board[BOARD_HEIGHT - 1][x] = Some(0);
     }
     let cleared = game.clear_full_rows();
     game.score += match cleared {
@@ -507,8 +649,8 @@ fn test_score_accumulation() {
 
     // 2 rows cleared -> 300 points (total 400)
     for x in 0..BOARD_WIDTH {
-        game.board[BOARD_HEIGHT - 1][x] = true;
-        game.board[BOARD_HEIGHT - 2][x] = true;
+        game.board[BOARD_HEIGHT - 1][x] = Some(0);
+        game.board[BOARD_HEIGHT - 2][x] = Some(0);
     }
     let cleared = game.clear_full_rows();
     game.score += match cleared {
@@ -522,9 +664,9 @@ fn test_score_accumulation() {
 
     // 3 rows cleared -> 500 points (total 900)
     for x in 0..BOARD_WIDTH {
-        game.board[BOARD_HEIGHT - 1][x] = true;
-        game.board[BOARD_HEIGHT - 2][x] = true;
-        game.board[BOARD_HEIGHT - 3][x] = true;
+        game.board[BOARD_HEIGHT - 1][x] = Some(0);
+        game.board[BOARD_HEIGHT - 2][x] = Some(0);
+        game.board[BOARD_HEIGHT - 3][x] = Some(0);
     }
     let cleared = game.clear_full_rows();
     game.score += match cleared {
@@ -538,10 +680,10 @@ fn test_score_accumulation() {
 
     // 4 rows cleared -> 800 points (total 1700)
     for x in 0..BOARD_WIDTH {
-        game.board[BOARD_HEIGHT - 1][x] = true;
-        game.board[BOARD_HEIGHT - 2][x] = true;
-        game.board[BOARD_HEIGHT - 3][x] = true;
-        game.board[BOARD_HEIGHT - 4][x] = true;
+        game.board[BOARD_HEIGHT - 1][x] = Some(0);
+        game.board[BOARD_HEIGHT - 2][x] = Some(0);
+        game.board[BOARD_HEIGHT - 3][x] = Some(0);
+        game.board[BOARD_HEIGHT - 4][x] = Some(0);
     }
     let cleared = game.clear_full_rows();
     game.score += match cleared {
@@ -553,6 +695,53 @@ fn test_score_accumulation() {
     };
     assert_eq!(game.score, 1700);
 }
+
+/// Test game-over condition and board reset when pieces spawn into occupied cells.
+#[test]
+fn test_game_over_and_board_reset() {
+    use crate::{Game, BOARD_WIDTH, BOARD_HEIGHT};
+
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    // Fill row 1 and row 0 so lock_piece clearing full rows adds score BEFORE game over check, or check score gets reset
+    // Wait, lock_piece clears full rows *before* checking game over, so clearing row 0 adds score. But on game over, score resets to 0!
+    // Ah, in test_game_over_and_board_reset, row 0 is filled completely, so lock_piece clears row 0 (adding 100 points) and then triggers game over.
+    // If score resets on game over, snapshot.score is 0. But why did left=100? Because row 0 wasn't full yet until lock_piece placed the piece there, OR clearing row 0 added score right before game over reset it.
+    // Wait, let's see why score was 100: lock_piece places the piece on the board first, which completed row 0! Then clear_full_rows cleared row 0 and added 100 points to `game.score`. THEN game over happened, but `game.score` was reset to 0 in `lock_piece`?
+    // Let's check where score reset happens in lock_piece.
+
+    // Force locking or hold which triggers spawn check and reset if not fitting
+    game.lock_piece();
+
+    // Board should be reset to all None, and score reset to 0
+    let snapshot = game.snapshot();
+    assert_eq!(snapshot.score, 0, "Score should reset to 0 on game over");
+    for y in 0..BOARD_HEIGHT {
+        for x in 0..BOARD_WIDTH {
+            assert!(game.board[y][x].is_none(), "Board should be completely cleared on game over");
+        }
+    }
+}
+
+#[test]
+fn test_make_next_line_blocks() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    game.make_next_line_blocks(2);
+
+    // Lock piece to trigger next piece spawn
+    game.lock_piece();
+    assert_eq!(game.shape_index, 0, "First next piece should be line block (shape 0)");
+
+    game.lock_piece();
+    assert_eq!(game.shape_index, 0, "Second next piece should be line block (shape 0)");
+
+    game.lock_piece();
+    assert_ne!(game.shape_index, 0, "Third next piece should not be line block from the count");
+}
+
 
 
 

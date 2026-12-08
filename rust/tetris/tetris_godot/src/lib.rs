@@ -88,16 +88,17 @@ impl TetrisCore {
         let snapshot = game.snapshot();
 
         let mut cells = Array::<Dictionary>::new();
-        for (x, y, is_falling) in snapshot.cells {
+        for (x, y, is_falling, shape_idx) in snapshot.cells {
             let mut cell = Dictionary::new();
             cell.set("x", x as i64);
             cell.set("y", y as i64);
             cell.set("is_falling", is_falling);
+            cell.set("shape_index", shape_idx as i64);
             cells.push(&cell);
         }
 
         let mut held_cells = Array::<Dictionary>::new();
-        if let Some(preview) = snapshot.held_cells {
+        if let Some((_, preview)) = snapshot.held_cells {
             for (x, y) in preview {
                 let mut cell = Dictionary::new();
                 cell.set("x", x as i64);
@@ -108,6 +109,7 @@ impl TetrisCore {
 
         result.set("cells", cells);
         result.set("score", snapshot.score as i64);
+        result.set("high_score", snapshot.high_score as i64);
         result.set("held_cells", held_cells);
 
         result

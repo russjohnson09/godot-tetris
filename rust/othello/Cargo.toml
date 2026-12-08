@@ -1,0 +1,14 @@
+[package]
+name = "othello_game"
+version = "0.1.0"
+edition = "2024"
+default-run = "othello_game"
+
+[dependencies]
+ggez = "0.10.0"
+image = "0.25.10"
+rodio = "0.23.0"
+
+[[bin]]
+name = "othello_game"
+path = "src/main.rs"
