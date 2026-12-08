@@ -14,7 +14,7 @@
 - [x] rust/openrouter_chat for the ggez UI add a models dropdown
 - [x] rust/openrouter_chat is failing to build. Fix any build issues.
 - [x] rust/openrouter_chat review security concerns and output the results to rust/openrouter_chat/SECURITY_SUMMARY.MD
-- [ ] rust/openrouter_chat Configure client with timeout: `Client::builder().timeout(Duration::from_secs(30)).build()?`
+- [x] rust/openrouter_chat Configure client with timeout: `Client::builder().timeout(Duration::from_secs(30)).build()?`
 - [ ] rust/openrouter_chat Implement input length limits, sanitize special characters
 - [ ] rust/openrouter_chat Implement client-side rate limiting and respect `Retry-After` headers.
 - [ ] rust/openrouter_chat cargo audit and output results to CARGO_AUDIT.MD

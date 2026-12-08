@@ -5,6 +5,7 @@ use ggez::{
     ContextBuilder,
     GameResult,
 };
+use std::time::Duration;
 use reqwest::blocking::Client;
 use serde::{Deserialize, Serialize};
 use dotenvy::dotenv;
@@ -56,7 +57,10 @@ impl ChatApp {
             .unwrap_or_else(|_| "openrouter/openrouter/free".to_string());
         let api_key = std::env::var("OPENROUTER_API_KEY").ok();
 
-        let client = Client::new();
+        let client = Client::builder()
+            .timeout(Duration::from_secs(30))
+            .build()
+            .unwrap_or_else(|_| Client::new());
 
         let models = vec![
             "openrouter/openrouter/free".to_string(),
