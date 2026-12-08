@@ -48,6 +48,19 @@ struct ChatApp {
     show_models: bool,
 }
 
+fn sanitize_input(input: &str) -> String {
+    let mut result = String::with_capacity(input.len());
+    for ch in input.chars() {
+        match ch {
+            '\u{0000}'..='\u{0008}' | '\u{000b}' | '\u{000c}' | '\u{000e}'..='\u{001f}' | '\u{007f}' => {
+                continue;
+            }
+            _ => result.push(ch),
+        }
+    }
+    result
+}
+
 impl ChatApp {
     fn new(_ctx: &mut Context) -> GameResult<ChatApp> {
         if let Err(e) = dotenv() {
@@ -92,7 +105,13 @@ impl ChatApp {
             return Ok(String::new());
         }
 
-        let input_text = self.input.clone();
+        const MAX_INPUT_LENGTH: usize = 4000;
+        let sanitized_input = sanitize_input(&self.input);
+        if sanitized_input.chars().count() > MAX_INPUT_LENGTH {
+            return Err(format!("Input exceeds maximum length of {} characters", MAX_INPUT_LENGTH).into());
+        }
+
+        let input_text = sanitized_input;
         self.input.clear();
 
         let mut messages = self.messages.clone();
