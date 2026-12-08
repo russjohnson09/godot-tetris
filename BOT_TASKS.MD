@@ -24,4 +24,4 @@
 - [x] rust/openrouter_chat create a new godot project that makes use of the openrouter_chat godot extension.
 - [x] rust/othello add a godot extension for this.
 - [x] Update the existing godot_othello project to make use of the godot extension in rust/othello.
-- [ ] reduce duplicate code under rust/openrouter_chat
+- [x] reduce duplicate code under rust/openrouter_chat
