@@ -1,11 +1,5 @@
 - [x] Create a new file PROJECT_SUMMARY.MD leave it blank
 - [x] Put a project summary in PROJECT_SUMMARY.MD
-- [x] Say hello and exit
-- [x] Say hello and exit
-- [x] Say hello and exit
-- [x] Say hello and exit
-- [x] Say hello and exit
-- [x] Say hello and exit
 - [x] Create a new rust project under rust/ called openrouter chat. It should be able to make a simple request to the openrouter API.
 - [x] rust/openrouter_chat add documentation for how to use it.
 - [x] Add a terminal based text only chat.
@@ -28,3 +22,5 @@
 - [x] rust/openrouter_chat support google's chat API using .env variable GOOGLE_GENERATIVE_AI_API_KEY. Add a provider dropdown to switch between openrouter and google.
 - [x] rust/openrouter_chat create a godot extension that shares the same core logic as the ggez / ggegui version.
 - [x] rust/openrouter_chat create a new godot project that makes use of the openrouter_chat godot extension.
+- [ ] rust/othello add a godot extension for this
+- [ ] Update the existing godot_othello project to make use of the godot extension in rust/othello.
