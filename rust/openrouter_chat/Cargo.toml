@@ -1,0 +1,9 @@
+[package]
+name = "openrouter_chat"
+version = "0.1.0"
+edition = "2024"
+default-run = "openrouter_chat"
+
+[dependencies]
+reqwest = { version = "0.12", features = ["blocking", "json"] }
+serde = { version = "1", features = ["derive"] }

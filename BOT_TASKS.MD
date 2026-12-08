@@ -6,4 +6,4 @@
 - [x] Say hello and exit
 - [x] Say hello and exit
 - [x] Say hello and exit
-- [ ] Create a new rust project under rust/ called openrouter chat. It should be able to make a simple request to the openrouter API.
+- [x] Create a new rust project under rust/ called openrouter chat. It should be able to make a simple request to the openrouter API.
