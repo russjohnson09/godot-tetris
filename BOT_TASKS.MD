@@ -1,6 +1,6 @@
 - [x] Create a new file PROJECT_SUMMARY.MD leave it blank
 - [x] Put a project summary in PROJECT_SUMMARY.MD
-- [ ] Say hello and exit
+- [x] Say hello and exit
 - [ ] Say hello and exit
 - [ ] Say hello and exit
 - [ ] Say hello and exit
