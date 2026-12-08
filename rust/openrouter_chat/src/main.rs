@@ -2,6 +2,7 @@ use reqwest::blocking::Client;
 use serde::{Deserialize, Serialize};
 use std::env;
 use std::io::Write;
+use dotenvy::dotenv;
 
 #[derive(Debug, Serialize, Clone)]
 struct ChatMessage {
@@ -58,6 +59,11 @@ fn send_message(client: &Client, model: &str, api_key: Option<&str>, messages: &
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Load variables from a local .env file (if it exists).
+    if let Err(e) = dotenv() {
+        eprintln!("Warning: could not load .env file: {}", e);
+    }
+
     let model =
         env::var("OPENROUTER_MODEL").unwrap_or_else(|_| "openrouter/openrouter/free".to_string());
     let api_key = env::var("OPENROUTER_API_KEY").ok();
