@@ -2,11 +2,11 @@ use ggez::{
     event,
     graphics,
     Context,
+    ContextBuilder,
     GameResult,
 };
 use reqwest::blocking::Client;
 use serde::{Deserialize, Serialize};
-use std::io::Write;
 use dotenvy::dotenv;
 
 #[derive(Debug, Serialize, Clone)]
@@ -48,7 +48,7 @@ struct ChatApp {
 }
 
 impl ChatApp {
-    fn new(ctx: &mut Context) -> GameResult<ChatApp> {
+    fn new(_ctx: &mut Context) -> GameResult<ChatApp> {
         if let Err(e) = dotenv() {
             eprintln!("Warning: could not load .env file: {}", e);
         }
@@ -168,14 +168,13 @@ impl event::EventHandler for ChatApp {
                 y += 22.0;
             }
         } else {
-            let hint = graphics::Text::new("Press M to open model dropdown");
+            let mut hint = graphics::Text::new("Press M to open model dropdown");
             hint.set_scale(14.0);
             canvas.draw(
                 &hint,
                 graphics::DrawParam::default().dest(ggez::glam::Vec2::new(10.0, y)),
             );
         }
-        y += 30.0;
 
         let input_rect = graphics::Mesh::new_rectangle(
             ctx,
@@ -198,7 +197,7 @@ impl event::EventHandler for ChatApp {
 
     fn key_down_event(
         &mut self,
-        ctx: &mut Context,
+        _ctx: &mut Context,
         input: ggez::input::keyboard::KeyInput,
         _repeat: bool,
     ) -> GameResult {
