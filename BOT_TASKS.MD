@@ -10,3 +10,5 @@
 - [x] rust/openrouter_chat add documentation for how to use it.
 - [x] Add a terminal based text only chat.
 - [x] Add the ability to load variables from a local .env file
+- [ ] rust/openrouter_chat add a ggez interface for the chat
+- [ ] rust/openrouter_chat for the ggez UI add a models dropdown
