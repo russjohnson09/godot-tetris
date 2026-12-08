@@ -5,9 +5,9 @@ on:
   push:
     branches:
       - 'feat/**'
-    # paths:
-    #   - 'BOT_TASKS.MD'
-    #   - '.github/workflows/opencode-implement.yml'
+    paths:
+      - 'BOT_TASKS.MD'
+      - '.github/workflows/opencode-implement.yml'
   # pull_request:
   #   types: [opened, synchronize, reopened, ready_for_review]
 
@@ -72,7 +72,10 @@ jobs:
           echo "$PWD"
           git config --global --add safe.directory "$PWD"
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # I do want this action to be retriggered if BOT_TASKS.MD was updated
+          # git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           echo "set username"
           git status
           git add -A
