@@ -24,4 +24,4 @@
 - [x] rust/openrouter_chat The dropdown looks good but there is no place to input chat messages from the user. There should be an input box available and pressing enter should send the message
 - [x] rust/openrouter_chat Appears unresponsive while waiting on a response from the chat. There should be some loading chat ... displayed and the window should not freeze up.
 - [x] rust/openrouter_chat holding backspace should allow deleting multiple characters
-- [ ] rust/openrouter_chat timeout on the chat requests can be increased to 5 minutes.
+- [x] rust/openrouter_chat timeout on the chat requests can be increased to 5 minutes.

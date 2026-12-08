@@ -184,7 +184,7 @@ impl ChatApp {
         let api_key = std::env::var("OPENROUTER_API_KEY").ok();
 
         let client = Client::builder()
-            .timeout(Duration::from_secs(30))
+            .timeout(Duration::from_secs(300))
             .build()
             .unwrap_or_else(|_| Client::new());
 
