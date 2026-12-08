@@ -5,6 +5,9 @@ on:
   push:
     branches:
       - 'feat/**'
+    paths:
+      - 'BOT_TASKS.MD'
+      - '.github/workflows/opencode-implement.yml'
   # pull_request:
   #   types: [opened, synchronize, reopened, ready_for_review]
 
@@ -18,7 +21,9 @@ jobs:
     #   id-token: write
     steps:
       - uses: actions/checkout@v6
-
+        with:
+            # include token to allow commits
+            token: ${{ secrets.GITHUB_TOKEN }}
       - name: Commit and push changes (sanity check)
         run: |
           echo "start"
