@@ -12,3 +12,4 @@
 - [x] Add the ability to load variables from a local .env file
 - [x] rust/openrouter_chat add a ggez interface for the chat
 - [x] rust/openrouter_chat for the ggez UI add a models dropdown
+- [ ] rust/openrouter_chat is failing to build. Fix any build issues.
