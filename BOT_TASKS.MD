@@ -1,2 +1,2 @@
-- [ ] Create a new file PROJECT_SUMMARY.MD leave it blank
+- [x] Create a new file PROJECT_SUMMARY.MD leave it blank
 - [ ] Put a project summary in PROJECT_SUMMARY.MD
