@@ -1,3 +1,4 @@
+use ggegui::{egui, Gui};
 use ggez::{
     event,
     graphics,
@@ -40,14 +41,13 @@ struct ChatMessageResponse {
 }
 
 struct ChatApp {
+    gui: Gui,
     client: Client,
     model: String,
     api_key: Option<String>,
     messages: Vec<ChatMessage>,
     input: String,
     models: Vec<String>,
-    selected_model_idx: usize,
-    show_models: bool,
     rate_limiter: RateLimiter,
 }
 
@@ -156,7 +156,7 @@ fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
 }
 
 impl ChatApp {
-    fn new(_ctx: &mut Context) -> GameResult<ChatApp> {
+    fn new(ctx: &mut Context) -> GameResult<ChatApp> {
         if let Err(e) = dotenv() {
             eprintln!("Warning: could not load .env file: {}", e);
         }
@@ -177,20 +177,14 @@ impl ChatApp {
             "google/gemini-2.0-flash".to_string(),
         ];
 
-        let selected_model_idx = models
-            .iter()
-            .position(|m| m == &model)
-            .unwrap_or(0);
-
         Ok(ChatApp {
+            gui: Gui::new(ctx),
             client,
             model,
             api_key,
             messages: Vec::new(),
             input: String::new(),
             models,
-            selected_model_idx,
-            show_models: false,
             rate_limiter: RateLimiter::new(Duration::from_millis(200)),
         })
     }
@@ -259,7 +253,62 @@ impl ChatApp {
 }
 
 impl event::EventHandler for ChatApp {
-    fn update(&mut self, _ctx: &mut Context) -> GameResult {
+    fn update(&mut self, ctx: &mut Context) -> GameResult {
+        let gui_ctx = self.gui.ctx();
+
+        egui::CentralPanel::default().show(&gui_ctx, |ui| {
+            // Model dropdown at the top
+            ui.horizontal(|ui| {
+                ui.label("Model:");
+                egui::ComboBox::from_id_source("model_selector")
+                    .selected_text(&self.model)
+                    .show_ui(ui, |ui| {
+                        for model in &self.models {
+                            ui.selectable_value(&mut self.model, model.clone(), model);
+                        }
+                    });
+            });
+
+            ui.separator();
+
+            // Chat display in a scroll area
+            egui::ScrollArea::vertical()
+                .auto_shrink([false, false])
+                .stick_to_bottom(true)
+                .show(ui, |ui| {
+                    for msg in &self.messages {
+                        let label = if msg.role == "user" { "You:" } else { "Assistant:" };
+                        ui.horizontal(|ui| {
+                            ui.label(egui::RichText::new(label).strong());
+                        });
+                        ui.label(&msg.content);
+                        ui.add_space(8.0);
+                    }
+                });
+
+            ui.separator();
+
+            // Input area at the bottom
+            ui.horizontal(|ui| {
+                let input_response = ui.add(
+                    egui::TextEdit::singleline(&mut self.input)
+                        .hint_text("Type a message...")
+                        .desired_width(f32::INFINITY),
+                );
+
+                let send_clicked = ui.button("Send").clicked();
+                let enter_pressed = input_response.lost_focus()
+                    && ui.input(|i| i.key_pressed(egui::Key::Enter));
+
+                if send_clicked || enter_pressed {
+                    if let Err(e) = self.send_message() {
+                        eprintln!("Error sending message: {}", e);
+                    }
+                }
+            });
+        });
+
+        self.gui.update(ctx);
         Ok(())
     }
 
@@ -268,103 +317,37 @@ impl event::EventHandler for ChatApp {
             ctx,
             graphics::Color::from_rgb(240, 248, 255),
         );
-
-        let mut y = 10.0;
-        for msg in &self.messages {
-            let mut text = graphics::Text::new(&msg.content);
-            text.set_scale(24.0);
-            canvas.draw(
-                &text,
-                graphics::DrawParam::default().dest(ggez::glam::Vec2::new(10.0, y)),
-            );
-            y += 30.0;
-        }
-
-        let mut model_label = graphics::Text::new(format!("Model: {}", self.model));
-        model_label.set_scale(18.0);
-        canvas.draw(
-            &model_label,
-            graphics::DrawParam::default().dest(ggez::glam::Vec2::new(10.0, y)),
-        );
-        y += 25.0;
-
-        if self.show_models {
-            for (i, m) in self.models.iter().enumerate() {
-                let prefix = if i == self.selected_model_idx { "▶ " } else { "  " };
-                let text = format!("{}{}", prefix, m);
-                let mut model_text = graphics::Text::new(text);
-                model_text.set_scale(18.0);
-                canvas.draw(
-                    &model_text,
-                    graphics::DrawParam::default().dest(ggez::glam::Vec2::new(10.0, y)),
-                );
-                y += 22.0;
-            }
-        } else {
-            let mut hint = graphics::Text::new("Press M to open model dropdown");
-            hint.set_scale(14.0);
-            canvas.draw(
-                &hint,
-                graphics::DrawParam::default().dest(ggez::glam::Vec2::new(10.0, y)),
-            );
-        }
-
-        let input_rect = graphics::Mesh::new_rectangle(
-            ctx,
-            graphics::DrawMode::fill(),
-            graphics::Rect::new(10.0, 540.0, 780.0, 40.0),
-            graphics::Color::from_rgb(255, 255, 255),
-        )?;
-        canvas.draw(&input_rect, graphics::DrawParam::default());
-
-        let mut input_text = graphics::Text::new(&self.input);
-        input_text.set_scale(24.0);
-        canvas.draw(
-            &input_text,
-            graphics::DrawParam::default().dest(ggez::glam::Vec2::new(15.0, 545.0)),
-        );
-
+        canvas.draw(&self.gui, graphics::DrawParam::default());
         canvas.finish(ctx)?;
         Ok(())
     }
 
-    fn key_down_event(
+    fn text_input_event(
         &mut self,
         _ctx: &mut Context,
-        input: ggez::input::keyboard::KeyInput,
-        _repeat: bool,
+        character: char,
     ) -> GameResult {
-        match input.event.logical_key {
-            ggez::input::keyboard::Key::Character(c) => {
-                if c == "m" {
-                    self.show_models = !self.show_models;
-                } else if !self.show_models {
-                    self.input.push_str(&c);
-                }
-            }
-            ggez::input::keyboard::Key::Named(ggez::winit::keyboard::NamedKey::Enter) => {
-                if self.show_models {
-                    if let Some(model) = self.models.get(self.selected_model_idx) {
-                        self.model = model.clone();
-                    }
-                    self.show_models = false;
-                } else if let Ok(_response) = self.send_message() {}
-            }
-            ggez::input::keyboard::Key::Named(ggez::winit::keyboard::NamedKey::Backspace) => {
-                self.input.pop();
-            }
-            ggez::input::keyboard::Key::Named(ggez::winit::keyboard::NamedKey::ArrowUp) => {
-                if self.show_models && self.selected_model_idx > 0 {
-                    self.selected_model_idx -= 1;
-                }
-            }
-            ggez::input::keyboard::Key::Named(ggez::winit::keyboard::NamedKey::ArrowDown) => {
-                if self.show_models && self.selected_model_idx + 1 < self.models.len() {
-                    self.selected_model_idx += 1;
-                }
-            }
-            _ => {}
-        }
+        self.gui.input.text_input_event(character);
+        Ok(())
+    }
+
+    fn mouse_wheel_event(
+        &mut self,
+        _ctx: &mut Context,
+        x: f32,
+        y: f32,
+    ) -> GameResult {
+        self.gui.input.mouse_wheel_event(x, y);
+        Ok(())
+    }
+
+    fn resize_event(
+        &mut self,
+        _ctx: &mut Context,
+        width: f32,
+        height: f32,
+    ) -> GameResult {
+        self.gui.input.resize_event(width, height);
         Ok(())
     }
 }
