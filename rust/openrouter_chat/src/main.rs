@@ -49,6 +49,10 @@ struct ChatApp {
     input: String,
     models: Vec<String>,
     rate_limiter: RateLimiter,
+    /// Last send error, shown in the input panel so failures are visible in the GUI.
+    error: Option<String>,
+    /// Focus the input box once on the first frame so the user can type immediately.
+    request_initial_focus: bool,
 }
 
 /// Client-side rate limiter: enforces a minimum interval between API requests.
@@ -186,6 +190,8 @@ impl ChatApp {
             input: String::new(),
             models,
             rate_limiter: RateLimiter::new(Duration::from_millis(200)),
+            error: None,
+            request_initial_focus: true,
         })
     }
 
@@ -201,7 +207,6 @@ impl ChatApp {
         }
 
         let input_text = sanitized_input;
-        self.input.clear();
 
         // Client-side rate limiting: ensure a minimum interval between requests.
         self.rate_limiter.wait();
@@ -248,6 +253,10 @@ impl ChatApp {
         });
         self.messages = messages;
 
+        // Only clear the input box once the message has been sent successfully,
+        // so a failed send does not lose what the user typed (they can retry/edit).
+        self.input.clear();
+
         Ok(content)
     }
 }
@@ -255,9 +264,14 @@ impl ChatApp {
 impl event::EventHandler for ChatApp {
     fn update(&mut self, ctx: &mut Context) -> GameResult {
         let gui_ctx = self.gui.ctx();
+        let mut send_requested = false;
 
-        egui::CentralPanel::default().show(&gui_ctx, |ui| {
-            // Model dropdown at the top
+        // Model selector pinned to the top, chat history in the middle and the
+        // message input pinned to the bottom. Using separate panels (instead of
+        // stacking everything in one CentralPanel) guarantees the input box is
+        // always visible: a full-height ScrollArea in the centre panel can no
+        // longer push the widgets below it off-screen.
+        egui::TopBottomPanel::top("model_panel").show(&gui_ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label("Model:");
                 egui::ComboBox::from_id_source("model_selector")
@@ -268,10 +282,45 @@ impl event::EventHandler for ChatApp {
                         }
                     });
             });
+        });
 
-            ui.separator();
+        egui::TopBottomPanel::bottom("input_panel").show(&gui_ctx, |ui| {
+            // Right-to-left so the Send button is anchored to the right edge and
+            // the TextEdit fills the remaining width without pushing it off-screen.
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let send_clicked = ui.button("Send").clicked();
 
-            // Chat display in a scroll area
+                let input_response = ui.add(
+                    egui::TextEdit::singleline(&mut self.input)
+                        .hint_text("Type a message and press Enter...")
+                        .desired_width(f32::INFINITY),
+                );
+
+                if self.request_initial_focus {
+                    input_response.request_focus();
+                    self.request_initial_focus = false;
+                }
+
+                // Canonical egui singleline submit pattern: pressing Enter makes a
+                // singleline TextEdit surrender focus (see egui::TextEdit docs).
+                let enter_pressed =
+                    input_response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+
+                if send_clicked || enter_pressed {
+                    // Keep focus in the box so the user can type the next message
+                    // straight away (also after a failed send, to retry/edit it).
+                    input_response.request_focus();
+                    send_requested = true;
+                }
+            });
+
+            if let Some(error) = &self.error {
+                ui.label(egui::RichText::new(error).color(egui::Color32::RED));
+            }
+        });
+
+        egui::CentralPanel::default().show(&gui_ctx, |ui| {
+            // Chat display in a scroll area filling the space between the panels.
             egui::ScrollArea::vertical()
                 .auto_shrink([false, false])
                 .stick_to_bottom(true)
@@ -284,29 +333,21 @@ impl event::EventHandler for ChatApp {
                         ui.label(&msg.content);
                         ui.add_space(8.0);
                     }
-                });
-
-            ui.separator();
-
-            // Input area at the bottom
-            ui.horizontal(|ui| {
-                let input_response = ui.add(
-                    egui::TextEdit::singleline(&mut self.input)
-                        .hint_text("Type a message...")
-                        .desired_width(f32::INFINITY),
-                );
-
-                let send_clicked = ui.button("Send").clicked();
-                let enter_pressed = input_response.lost_focus()
-                    && ui.input(|i| i.key_pressed(egui::Key::Enter));
-
-                if send_clicked || enter_pressed {
-                    if let Err(e) = self.send_message() {
-                        eprintln!("Error sending message: {}", e);
+                    if self.messages.is_empty() {
+                        ui.label("Type a message below and press Enter to send it.");
                     }
-                }
-            });
+                });
         });
+
+        if send_requested {
+            match self.send_message() {
+                Ok(_) => self.error = None,
+                Err(e) => {
+                    eprintln!("Error sending message: {}", e);
+                    self.error = Some(e.to_string());
+                }
+            }
+        }
 
         self.gui.update(ctx);
         Ok(())

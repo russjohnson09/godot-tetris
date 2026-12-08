@@ -26,6 +26,19 @@ Or simply:
 cargo run --release -- openrouter_chat
 ```
 
+### Chat window (ggez/egui)
+
+The window is laid out in three areas, so the input box is always visible:
+
+- **Top:** model dropdown for selecting the OpenRouter model.
+- **Middle:** scrollable chat history (`You:` / `Assistant:` messages).
+- **Bottom:** message input box and **Send** button.
+
+Type in the input box at the bottom (it is focused when the app starts) and
+press **Enter** — or click **Send** — to send the message. Focus stays in the
+box after sending so you can keep typing. If a send fails, the error is shown
+in the input panel and your text is kept so you can retry or edit it.
+
 ### Environment Variables
 
 | Variable | Description |
