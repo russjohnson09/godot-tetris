@@ -5,8 +5,9 @@ use ggez::{
     ContextBuilder,
     GameResult,
 };
-use std::time::Duration;
+use std::time::{Duration, Instant, SystemTime};
 use reqwest::blocking::Client;
+use reqwest::header::HeaderMap;
 use serde::{Deserialize, Serialize};
 use dotenvy::dotenv;
 
@@ -46,6 +47,34 @@ struct ChatApp {
     models: Vec<String>,
     selected_model_idx: usize,
     show_models: bool,
+    rate_limiter: RateLimiter,
+}
+
+/// Client-side rate limiter: enforces a minimum interval between API requests.
+struct RateLimiter {
+    min_interval: Duration,
+    last_request: Option<Instant>,
+}
+
+impl RateLimiter {
+    fn new(min_interval: Duration) -> Self {
+        RateLimiter {
+            min_interval,
+            last_request: None,
+        }
+    }
+
+    /// Sleeps until the minimum interval has elapsed since the last request,
+    /// then records the current time as the new last request.
+    fn wait(&mut self) {
+        if let Some(last) = self.last_request {
+            let elapsed = last.elapsed();
+            if elapsed < self.min_interval {
+                std::thread::sleep(self.min_interval - elapsed);
+            }
+        }
+        self.last_request = Some(Instant::now());
+    }
 }
 
 fn sanitize_input(input: &str) -> String {
@@ -59,6 +88,70 @@ fn sanitize_input(input: &str) -> String {
         }
     }
     result
+}
+
+/// Parses a `Retry-After` header value into a delay.
+///
+/// The header may either be a delta in seconds (e.g. `120`) or an HTTP-date
+/// (e.g. `Sun, 06 Nov 1994 08:49:37 GMT`). Returns `None` if the header is
+/// missing or cannot be parsed.
+fn parse_retry_after(headers: &HeaderMap) -> Option<Duration> {
+    let value = headers.get("retry-after")?.to_str().ok()?;
+    if let Ok(secs) = value.trim().parse::<u64>() {
+        return Some(Duration::from_secs(secs));
+    }
+    let target = parse_http_date(value)?;
+    target.duration_since(SystemTime::now()).ok()
+}
+
+/// Parses an HTTP-date in IMF-fixdate format (`Sun, 06 Nov 1994 08:49:37 GMT`)
+/// into a `SystemTime`.
+fn parse_http_date(value: &str) -> Option<SystemTime> {
+    const MONTHS: [&str; 12] = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    const WEEKDAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    let mut parts: Vec<&str> = value
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .filter(|s| !s.is_empty())
+        .collect();
+    // Skip the leading weekday name when present: [day, mon, year, time, zone]
+    if !parts.is_empty() && WEEKDAYS.iter().any(|d| d.eq_ignore_ascii_case(parts[0])) {
+        parts.remove(0);
+    }
+    if parts.len() != 5 {
+        return None;
+    }
+    let day: i64 = parts[0].parse().ok()?;
+    let month = MONTHS.iter().position(|m| m.eq_ignore_ascii_case(parts[1]))? as i64 + 1;
+    let year: i64 = parts[2].parse().ok()?;
+    let time: Vec<&str> = parts[3].split(':').collect();
+    if time.len() != 3 {
+        return None;
+    }
+    let hour: i64 = time[0].parse().ok()?;
+    let minute: i64 = time[1].parse().ok()?;
+    let second: i64 = time[2].parse().ok()?;
+
+    let days = days_from_civil(year, month, day);
+    let seconds = days * 86_400 + hour * 3600 + minute * 60 + second;
+    if seconds < 0 {
+        return None;
+    }
+    Some(SystemTime::UNIX_EPOCH + Duration::from_secs(seconds as u64))
+}
+
+/// Days since the Unix epoch for a civil (proleptic Gregorian) date.
+/// Based on Howard Hinnant's date algorithms.
+fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = if month > 2 { month - 3 } else { month + 9 };
+    let doy = (153 * mp + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
 }
 
 impl ChatApp {
@@ -97,6 +190,7 @@ impl ChatApp {
             models,
             selected_model_idx,
             show_models: false,
+            rate_limiter: RateLimiter::new(Duration::from_millis(200)),
         })
     }
 
@@ -114,25 +208,40 @@ impl ChatApp {
         let input_text = sanitized_input;
         self.input.clear();
 
+        // Client-side rate limiting: ensure a minimum interval between requests.
+        self.rate_limiter.wait();
+
         let mut messages = self.messages.clone();
         messages.push(ChatMessage {
             role: "user".to_string(),
             content: input_text.clone(),
         });
 
-        let mut request = self.client
-            .post("https://openrouter.ai/api/v1/chat/completions")
-            .json(&ChatRequest {
-                model: self.model.clone(),
-                messages: messages.clone(),
-            });
+        let build_request = |app: &ChatApp| -> reqwest::blocking::RequestBuilder {
+            let mut request = app.client
+                .post("https://openrouter.ai/api/v1/chat/completions")
+                .json(&ChatRequest {
+                    model: app.model.clone(),
+                    messages: messages.clone(),
+                });
 
-        if let Some(key) = &self.api_key {
-            request = request.header("Authorization", format!("Bearer {}", key));
+            if let Some(key) = &app.api_key {
+                request = request.header("Authorization", format!("Bearer {}", key));
+            }
+
+            request
+        };
+
+        let mut response = build_request(self).send()?;
+
+        // Respect Retry-After headers on rate-limit responses.
+        if response.status() == reqwest::StatusCode::TOO_MANY_REQUESTS {
+            if let Some(retry_after) = parse_retry_after(response.headers()) {
+                std::thread::sleep(retry_after);
+            }
+            response = build_request(self).send()?;
         }
-
-        let response = request.send()?.error_for_status()?;
-        let body: ChatResponse = response.json()?;
+        let body: ChatResponse = response.error_for_status()?.json()?;
         let content = match body.choices.first() {
             Some(choice) => choice.message.content.clone(),
             None => "No choices in response".to_string(),
