@@ -41,7 +41,9 @@ jobs:
           MODEL: openrouter/openrouter/free
         run: |
           git config --global --add safe.directory "$PWD"
-
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          
           while true; do
             npx opencode run \
               --model "$MODEL" \
@@ -69,10 +71,7 @@ jobs:
 
       #     # Author: github-actions[bot] <runner@runnervm5g69j.zoi4prxqggyevcpkdzy1a14akf.gx.internal.cloudapp.net>
 
-      #     # git config user.name "github-actions[bot]"
 
-      #     # I do want this action to be retriggered if BOT_TASKS.MD was updated
-      #     # git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
       #     echo "set username"
       #     git status
