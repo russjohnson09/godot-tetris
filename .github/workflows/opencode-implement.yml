@@ -24,6 +24,10 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
 
+      - name: Install sound
+        run: |
+          sudo apt update
+          apt install libasound2-dev pkg-config -y
       - name: Install godot
         run: sudo snap install godot-4
 
