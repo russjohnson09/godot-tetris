@@ -14,11 +14,11 @@ on:
 jobs:
   implement:
     runs-on: ubuntu-latest
-    # permissions:
-    #   contents: read
-    #   pull-requests: read
-    #   issues: write
-    #   id-token: write
+    permissions:
+      contents: write # required for push to work.
+      # pull-requests: read
+      # issues: write
+      # id-token: write
     steps:
       - uses: actions/checkout@v6
         with:
