@@ -8,22 +8,32 @@ on:
 jobs:
   review:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-      issues: write
-      id-token: write
+    # permissions:
+    #   contents: read
+    #   pull-requests: read
+    #   issues: write
+    #   id-token: write
     steps:
       - uses: actions/checkout@v6
-      - uses: anomalyco/opencode/github@latest
-        env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
-          # GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@v4
         with:
-          model: openrouter/openrouter/free
-          # use_github_token: true
-          prompt: |
-            Review this pull request:
-            - Check for code quality issues
-            - Look for potential bugs
-            - Suggest improvements
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run OpenCode implement
+        env:
+          # GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # https://aistudio.google.com/api-keys
+          # https://console.groq.com/dashboard/usage?tab=cost
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}       
+          MODEL: openrouter/openrouter/free
+        run: |
+          echo $MODEL
+          npx opencode run \
+            --model "$MODEL" \
+            --auto \
+            "Review code chages against the main branch. Store any review notes to the GITHUB_STEP_SUMMARY environment variable"
