@@ -165,7 +165,7 @@ impl ChatApp {
             eprintln!("Warning: could not load .env file: {}", e);
         }
         let model = std::env::var("OPENROUTER_MODEL")
-            .unwrap_or_else(|_| "openrouter/openrouter/free".to_string());
+            .unwrap_or_else(|_| "openrouter/free".to_string());
         let api_key = std::env::var("OPENROUTER_API_KEY").ok();
 
         let client = Client::builder()
@@ -174,7 +174,7 @@ impl ChatApp {
             .unwrap_or_else(|_| Client::new());
 
         let models = vec![
-            "openrouter/openrouter/free".to_string(),
+            "openrouter/free".to_string(),
             "openrouter/auto".to_string(),
             "anthropic/claude-3.5-sonnet".to_string(),
             "openai/gpt-4o-mini".to_string(),
@@ -344,6 +344,7 @@ impl event::EventHandler for ChatApp {
                 Ok(_) => self.error = None,
                 Err(e) => {
                     eprintln!("Error sending message: {}", e);
+                    eprintln!("Error sending message: {:?}", e);
                     self.error = Some(e.to_string());
                 }
             }
