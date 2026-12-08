@@ -1,0 +1,2 @@
+- [ ] soundboard that can play midi like melody of smash mouth.
+- [ ] soundboard that acts as a mic input that can redirect some other mic + act as a soundboard.
