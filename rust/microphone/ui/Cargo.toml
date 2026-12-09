@@ -1,0 +1,8 @@
+[package]
+name = "microphone_ui"
+version = "0.1.0"
+edition = "2021"
+description = "Simple terminal UI for the microphone library: lists input devices and shows a live peak/RMS level meter with speech detection, built only on the microphone library and std"
+
+[dependencies]
+microphone = { path = ".." }

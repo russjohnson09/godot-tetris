@@ -1,3 +1,13 @@
+# Shared workspace: this package (the `microphone` library + demo binary)
+# and the `microphone_ui` crate under `ui/`, following the layout of
+# rust/tetris and rust/openrouter_chat. Use `--workspace` or
+# `-p microphone_ui` to build/test the UI; plain cargo commands here act
+# on this (root) package, as before. The library is unchanged and can
+# still be depended on by path (`microphone = { path = ".." }` from `ui/`).
+[workspace]
+members = [".", "ui"]
+resolver = "2"
+
 [package]
 name = "microphone"
 version = "0.1.0"

@@ -145,10 +145,26 @@ cargo run --release -- detect    # 3-second summary (peak/rms/speech)
 cargo run --release -- detect 5 0.02  # 5 seconds with an RMS threshold of 0.02
 ```
 
+## UI
+
+`ui/` contains `microphone_ui`, a simple terminal UI built on this
+library (device list, live peak/RMS meter, speech indicator). It is
+its own Cargo project and a member of the shared workspace rooted at
+this directory's `Cargo.toml`, alongside the library and demo binary
+above:
+
+```sh
+cargo run -p microphone_ui              # interactive UI (from rust/microphone/)
+cargo run -p microphone_ui -- --check   # list devices once; exit 1 if none
+```
+
+See [`ui/README.MD`](ui/README.MD) for keys, modes and details.
+
 ## Testing
 
 ```sh
-cargo test
+cargo test                 # the microphone library + demo binary
+cargo test --workspace     # library + the ui/ crate's tests
 ```
 
 The tests cover the parts that need no hardware: peak/RMS measurement,
