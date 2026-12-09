@@ -5,11 +5,12 @@
 //! crate). Melodies are stored as human-readable, tab-delimited note sheets
 //! (see [`parse_note_sheet`] for the format) rather than hard-coded in Rust:
 //! the built-in tunes ship as `notes/twinkle_twinkle.tsv` ("Twinkle Twinkle
-//! Little Star") and `notes/all_star_opening.tsv` (the opening phrase of
-//! "All Star" by Smash Mouth), embedded in the binary with `include_str!`
-//! and parsed into [`Note`]s on demand. Edit those `.tsv` files to change a
-//! tune — no Rust changes needed — or load your own sheet from disk with
-//! [`load_note_sheet`].
+//! Little Star"), `notes/all_star_opening.tsv` (the opening phrase of
+//! "All Star" by Smash Mouth), `notes/mary_had_a_little_lamb.tsv` ("Mary Had
+//! a Little Lamb"), and `notes/ode_to_joy.tsv` (Beethoven's "Ode to Joy"),
+//! embedded in the binary with `include_str!` and parsed into [`Note`]s on
+//! demand. Edit those `.tsv` files to change a tune — no Rust changes needed
+//! — or load your own sheet from disk with [`load_note_sheet`].
 //!
 //! The crate is built as both a shared library (`cdylib`) and a normal Rust
 //! library (`rlib`), so it can be linked from other Rust projects in this
@@ -144,6 +145,14 @@ pub const TWINKLE_TWINKLE_SHEET: &str = include_str!("../notes/twinkle_twinkle.t
 /// line tab (see the header comments in the `.tsv` file for links). Edit
 /// the `.tsv` file to change it.
 pub const ALL_STAR_OPENING_SHEET: &str = include_str!("../notes/all_star_opening.tsv");
+
+/// Built-in note sheet for "Mary Had a Little Lamb" (C major), embedded
+/// from `notes/mary_had_a_little_lamb.tsv`.
+pub const MARY_HAD_A_LITTLE_LAMB_SHEET: &str = include_str!("../notes/mary_had_a_little_lamb.tsv");
+
+/// Built-in note sheet for Beethoven's "Ode to Joy" (C major), embedded
+/// from `notes/ode_to_joy.tsv`.
+pub const ODE_TO_JOY_SHEET: &str = include_str!("../notes/ode_to_joy.tsv");
 
 /// Parses a tab-delimited note sheet into notes.
 ///
@@ -285,6 +294,28 @@ pub fn all_star_opening() -> Vec<Note> {
         .expect("embedded notes/all_star_opening.tsv must be a valid note sheet")
 }
 
+/// "Mary Had a Little Lamb" from the embedded
+/// [`MARY_HAD_A_LITTLE_LAMB_SHEET`].
+///
+/// # Panics
+///
+/// Panics if the embedded sheet fails to parse.
+pub fn mary_had_a_little_lamb() -> Vec<Note> {
+    parse_note_sheet(MARY_HAD_A_LITTLE_LAMB_SHEET)
+        .expect("embedded notes/mary_had_a_little_lamb.tsv must be a valid note sheet")
+}
+
+/// Beethoven's "Ode to Joy" from the embedded
+/// [`ODE_TO_JOY_SHEET`].
+///
+/// # Panics
+///
+/// Panics if the embedded sheet fails to parse.
+pub fn ode_to_joy() -> Vec<Note> {
+    parse_note_sheet(ODE_TO_JOY_SHEET)
+        .expect("embedded notes/ode_to_joy.tsv must be a valid note sheet")
+}
+
 /// Total length of a melody in seconds, at the given seconds-per-beat tempo.
 pub fn melody_duration_seconds(notes: &[Note], beat_seconds: f32) -> f32 {
     notes.iter().map(|note| note.beats).sum::<f32>() * beat_seconds
@@ -363,6 +394,18 @@ pub fn twinkle_twinkle_wav() -> Vec<u8> {
 /// [`ALL_STAR_OPENING_SHEET`]) synthesized at the default tempo.
 pub fn all_star_opening_wav() -> Vec<u8> {
     synthesize_melody(&all_star_opening(), DEFAULT_BEAT_SECONDS)
+}
+
+/// "Mary Had a Little Lamb" (from [`MARY_HAD_A_LITTLE_LAMB_SHEET`])
+/// synthesized at the default tempo.
+pub fn mary_had_a_little_lamb_wav() -> Vec<u8> {
+    synthesize_melody(&mary_had_a_little_lamb(), DEFAULT_BEAT_SECONDS)
+}
+
+/// Beethoven's "Ode to Joy" (from [`ODE_TO_JOY_SHEET`])
+/// synthesized at the default tempo.
+pub fn ode_to_joy_wav() -> Vec<u8> {
+    synthesize_melody(&ode_to_joy(), DEFAULT_BEAT_SECONDS)
 }
 
 /// Errors that can occur when opening the audio device or decoding a sound.
@@ -459,6 +502,26 @@ impl Soundboard {
     /// decoded (not expected in practice, since the bytes are generated here).
     pub fn play_all_star(&self) -> Result<(), SoundboardError> {
         self.play_wav(&all_star_opening_wav())
+    }
+
+    /// Plays "Mary Had a Little Lamb" at the default tempo.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SoundboardError::Decode`] if the synthesized tune cannot be
+    /// decoded.
+    pub fn play_mary_had_a_little_lamb(&self) -> Result<(), SoundboardError> {
+        self.play_wav(&mary_had_a_little_lamb_wav())
+    }
+
+    /// Plays Beethoven's "Ode to Joy" at the default tempo.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SoundboardError::Decode`] if the synthesized tune cannot be
+    /// decoded.
+    pub fn play_ode_to_joy(&self) -> Result<(), SoundboardError> {
+        self.play_wav(&ode_to_joy_wav())
     }
 }
 
@@ -604,6 +667,14 @@ mod tests {
         assert_eq!(
             parse_note_sheet(ALL_STAR_OPENING_SHEET).unwrap(),
             all_star_opening()
+        );
+        assert_eq!(
+            parse_note_sheet(MARY_HAD_A_LITTLE_LAMB_SHEET).unwrap(),
+            mary_had_a_little_lamb()
+        );
+        assert_eq!(
+            parse_note_sheet(ODE_TO_JOY_SHEET).unwrap(),
+            ode_to_joy()
         );
     }
 

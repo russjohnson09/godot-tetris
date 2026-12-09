@@ -20,7 +20,8 @@
 //! ```
 
 use soundboard::{
-    all_star_opening, all_star_opening_wav, load_note_sheet, melody_duration_seconds,
+    all_star_opening, all_star_opening_wav, load_note_sheet, mary_had_a_little_lamb,
+    mary_had_a_little_lamb_wav, melody_duration_seconds, ode_to_joy, ode_to_joy_wav,
     synthesize_melody, twinkle_twinkle, twinkle_twinkle_wav, Note, Soundboard,
     DEFAULT_BEAT_SECONDS,
 };
@@ -30,7 +31,19 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let is_all_star_flag =
         |arg: &String| matches!(arg.as_str(), "allstar" | "all-star" | "--all-star");
+    let is_mary_flag =
+        |arg: &String| matches!(arg.as_str(), "mary" | "mary-had-a-little-lamb" | "lamb" | "--mary");
+    let is_ode_flag =
+        |arg: &String| matches!(arg.as_str(), "ode" | "ode-to-joy" | "beethoven" | "--ode");
+
     let play_all_star = args.iter().any(&is_all_star_flag);
+    let play_mary = args.iter().any(&is_mary_flag);
+    let play_ode = args.iter().any(&is_ode_flag);
+
+    let is_melody_flag = |arg: &String| {
+        is_all_star_flag(arg) || is_mary_flag(arg) || is_ode_flag(arg)
+    };
+
     // A `.tsv` argument is a note sheet to play; any other positional
     // argument (as before) is the WAV output path.
     let sheet_path = args
@@ -38,7 +51,7 @@ fn main() {
         .find(|arg| arg.to_ascii_lowercase().ends_with(".tsv"));
     let output_path = args
         .iter()
-        .find(|arg| !is_all_star_flag(arg) && Some(*arg) != sheet_path);
+        .find(|arg| !is_melody_flag(arg) && Some(*arg) != sheet_path);
 
     let (melody_name, melody, wav_bytes): (String, Vec<Note>, Vec<u8>) =
         if let Some(path) = sheet_path {
@@ -56,6 +69,18 @@ fn main() {
                 "All Star (opening phrase)".to_string(),
                 all_star_opening(),
                 all_star_opening_wav(),
+            )
+        } else if play_mary {
+            (
+                "Mary Had a Little Lamb".to_string(),
+                mary_had_a_little_lamb(),
+                mary_had_a_little_lamb_wav(),
+            )
+        } else if play_ode {
+            (
+                "Ode to Joy".to_string(),
+                ode_to_joy(),
+                ode_to_joy_wav(),
             )
         } else {
             (

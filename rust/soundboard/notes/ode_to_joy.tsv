@@ -1,0 +1,37 @@
+# Ode to Joy (Beethoven's 9th Symphony) — C major
+# Tab-delimited note sheet: note <TAB> beats <TAB> lyric
+# Lines starting with '#' and blank lines are ignored. The lyric column is
+# documentation for humans only; it is not used for playback. A note is a
+# pitch name such as C4, F#4 or Bb3, or R for a rest. Beats are a length in
+# quarter notes (1 = quarter note, 0.5 = eighth note, 1.5 = dotted quarter, 2 = half note).
+note	beats	lyric
+E4	1	Joy,
+E4	1	joy,
+F4	1	spark
+G4	1	of
+G4	1	fire,
+F4	1	
+E4	1	bright
+D4	1	with
+C4	1	heavenly
+C4	1	
+D4	1	
+E4	1	
+E4	1.5	glo-
+D4	0.5	-ry,
+D4	2	
+E4	1	we
+E4	1	approach
+F4	1	thy
+G4	1	shrine,
+G4	1	
+F4	1	
+E4	1	queen
+D4	1	of
+C4	1	song
+C4	1	and
+D4	1	sto-
+E4	1	-ry.
+D4	1.5	
+C4	0.5	
+C4	2	

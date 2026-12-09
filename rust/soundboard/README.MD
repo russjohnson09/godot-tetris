@@ -5,15 +5,12 @@ memory as 16-bit PCM WAV data and can play them through the default audio
 output device (via [rodio](https://crates.io/crates/rodio) 0.23, the same
 audio backend used by `rust/othello`).
 
-It ships with two built-in tunes: **"Twinkle Twinkle Little Star"** and the
-opening phrase of **"All Star" by Smash Mouth** (transposed from
-F# major to C major; see the header comments in
-`notes/all_star_opening.tsv` for the transcription sources —
-[Hooktheory TheoryTab](https://www.hooktheory.com/theorytab/view/smash-mouth/all-star)
-and a lyric-aligned vocal line tab on Ultimate Guitar). The notes for
-both tunes live in
-human-readable, tab-delimited note sheets — `notes/twinkle_twinkle.tsv` and
-`notes/all_star_opening.tsv` — not in Rust code. They are embedded in the
+It ships with four built-in tunes: **"Twinkle Twinkle Little Star"**, the
+opening phrase of **"All Star" by Smash Mouth**, **"Mary Had a Little Lamb"**,
+and Beethoven's **"Ode to Joy"**. The notes for all tunes live in
+human-readable, tab-delimited note sheets — `notes/twinkle_twinkle.tsv`,
+`notes/all_star_opening.tsv`, `notes/mary_had_a_little_lamb.tsv`, and
+`notes/ode_to_joy.tsv` — not in Rust code. They are embedded in the
 binary at compile time (`include_str!`) and parsed into notes on demand, so
 editing a tune only means editing its `.tsv` file.
 
@@ -102,6 +99,8 @@ and `soundboard::all_star_opening()`, and their raw sheets via
 ```sh
 cargo run --release            # play Twinkle Twinkle Little Star
 cargo run --release -- allstar # play the All Star opening phrase
+cargo run --release -- mary    # play Mary Had a Little Lamb
+cargo run --release -- ode     # play Ode to Joy
 cargo run --release -- out.wav # write the Twinkle tune to a WAV file instead
 cargo run --release -- allstar all-star.wav # write the All Star WAV instead
 cargo run --release -- notes/twinkle_twinkle.tsv       # play a note sheet file
