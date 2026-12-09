@@ -2,10 +2,11 @@
 //!
 //! This is the windowed counterpart of the terminal UI in `../ui/`
 //! (`microphone_ui`): it lists the system's microphone/input devices,
-//! shows which one is the default, and — while listening — a live
-//! peak/RMS meter, a level-history graph and a speech-vs-quiet indicator,
-//! all driven by the library's device enumeration
-//! (`list_input_devices`, `default_input_device`), capture
+//! shows which one is the default, lets the user switch listening to
+//! any of the other devices with a per-device Listen button, and —
+//! while listening — shows a live peak/RMS meter, a level-history graph
+//! and a speech-vs-quiet indicator, all driven by the library's device
+//! enumeration (`list_input_devices`, `default_input_device`), capture
 //! (`MicrophoneCapture`) and level detection (`LevelDetector`) APIs.
 //! The terminal UI is a separate crate and is not modified by this one;
 //! both front ends sit on the same shared library.
@@ -132,6 +133,8 @@ fn history_points(rect: egui::Rect, values: &[f32]) -> Vec<egui::Pos2> {
 struct MicGuiApp {
     devices: Vec<InputDeviceInfo>,
     default_name: Option<String>,
+    /// Backend id of the device listening, if any (see `listen_on`).
+    selected_device_id: Option<String>,
     capture: Option<MicrophoneCapture>,
     detector: LevelDetector,
     threshold: f32,
@@ -149,6 +152,7 @@ impl MicGuiApp {
         MicGuiApp {
             devices: Vec::new(),
             default_name: None,
+            selected_device_id: None,
             capture: None,
             detector: LevelDetector::with_hangover(DEFAULT_THRESHOLD_RMS, HANGOVER_FRAMES),
             threshold: DEFAULT_THRESHOLD_RMS,
@@ -166,6 +170,9 @@ impl MicGuiApp {
     fn new() -> Self {
         let mut app = MicGuiApp::empty();
         app.refresh_devices();
+        if let Some(default) = app.devices.iter().find(|device| device.is_default) {
+            app.selected_device_id = Some(default.id.clone());
+        }
         if !app.devices.is_empty() {
             app.start_listening();
         }
@@ -182,6 +189,13 @@ impl MicGuiApp {
 
     fn capture_info(&self) -> Option<&CaptureInfo> {
         self.capture.as_ref().map(MicrophoneCapture::info)
+    }
+
+    /// Backend id of the device last chosen for listening (see
+    /// `listen_on`); `None` until a device is picked or listening starts
+    /// on the default device.
+    fn selected_device_id(&self) -> Option<&str> {
+        self.selected_device_id.as_deref()
     }
 
     fn threshold_rms(&self) -> f32 {
@@ -256,7 +270,23 @@ impl MicGuiApp {
         if self.is_listening() {
             return;
         }
-        match MicrophoneCapture::start() {
+        self.begin_capture(MicrophoneCapture::start());
+    }
+
+    /// Switches listening to the device with backend id `device_id`
+    /// (the per-device "Listen" button in the device list), stopping any
+    /// capture from another device first.
+    fn listen_on(&mut self, device_id: &str) {
+        self.stop_listening();
+        self.selected_device_id = Some(device_id.to_string());
+        self.begin_capture(MicrophoneCapture::start_from_id(device_id));
+    }
+
+    /// Installs a just-started capture stream (or logs why it failed) and
+    /// clears the previous level and graph. Shared by `start_listening`
+    /// and `listen_on`.
+    fn begin_capture(&mut self, result: Result<MicrophoneCapture, microphone::MicrophoneError>) {
+        match result {
             Ok(capture) => {
                 let info = capture.info().clone();
                 self.capture = Some(capture);
@@ -486,6 +516,10 @@ impl MicGuiApp {
 
             ui.separator();
             ui.label(egui::RichText::new(format!("Devices ({}):", self.device_count())).strong());
+            // `listen_request` is assigned inside the scroll-area closure
+            // and acted on after it, once this borrow of `self.devices`
+            // ends and `listen_on` can take `&mut self`.
+            let mut listen_request: Option<String> = None;
             egui::ScrollArea::new([false, true]).show(ui, |ui| {
                 if self.devices.is_empty() {
                     ui.label("(none found)");
@@ -503,6 +537,16 @@ impl MicGuiApp {
                                 device.name.clone()
                             };
                             ui.label(egui::RichText::new(name).strong());
+                            let active = self.is_listening()
+                                && self.selected_device_id() == Some(device.id.as_str());
+                            let button_label = if active {
+                                "Listening…"
+                            } else {
+                                "Listen"
+                            };
+                            if ui.button(button_label).clicked() && !active {
+                                listen_request = Some(device.id.clone());
+                            }
                         });
                         if !device.id.is_empty() {
                             ui.monospace(format!("id: {}", device.id));
@@ -510,6 +554,9 @@ impl MicGuiApp {
                     }
                 }
             });
+            if let Some(device_id) = listen_request {
+                self.listen_on(&device_id);
+            }
             ui.label(format!(
                 "Default microphone: {}",
                 self.default_name.as_deref().unwrap_or("none")
@@ -526,12 +573,14 @@ impl MicGuiApp {
             ui.collapsing("Help", |ui| {
                 ui.label(
                     "The bars and graph show the peak and RMS level of the \
-                     audio arriving from the default microphone right now \
+                     audio arriving from the selected microphone right now \
                      (1.000 is full scale). SPEECH means the RMS level \
                      reached the threshold; raise it in a noisy room, lower \
                      it for a quiet or distant microphone. Start/Stop \
-                     listening toggles capture; Refresh devices re-enumerates \
-                     the system's input devices.",
+                     listening toggles capture on the default microphone; \
+                     Refresh devices re-enumerates the system's input \
+                     devices; press Listen next to a device in the list \
+                     below to switch listening to it.",
                 );
             });
         });
@@ -722,6 +771,23 @@ mod tests {
         app.default_name = Some("USB Mic".to_string());
         assert_eq!(app.device_count(), 1);
         assert!(app.status_text().contains("not listening"));
+    }
+
+    #[test]
+    fn listen_on_records_selection_and_fails_cleanly_without_the_device() {
+        let mut app = MicGuiApp::empty();
+        assert_eq!(app.selected_device_id(), None);
+
+        // No real device carries this id, so switching to it must log the
+        // failure (never panic) and leave the app not listening, but the
+        // choice is remembered for the device list's active highlight.
+        app.listen_on("__no_such_device__");
+        assert_eq!(app.selected_device_id(), Some("__no_such_device__"));
+        assert!(!app.is_listening());
+        assert!(app
+            .log
+            .iter()
+            .any(|entry| entry.contains("could not start listening")));
     }
 
     #[test]

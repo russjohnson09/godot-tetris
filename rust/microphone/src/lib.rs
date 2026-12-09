@@ -81,6 +81,8 @@ pub enum MicrophoneError {
     StreamPlay(cpal::Error),
     /// The device's sample format is not one this library converts.
     UnsupportedSampleFormat(String),
+    /// No input device matching the requested identifier is present.
+    DeviceNotFound(String),
 }
 
 impl fmt::Display for MicrophoneError {
@@ -98,6 +100,7 @@ impl fmt::Display for MicrophoneError {
             MicrophoneError::UnsupportedSampleFormat(format) => {
                 write!(f, "unsupported microphone sample format: {format}")
             }
+            MicrophoneError::DeviceNotFound(id) => write!(f, "no input device with id '{id}'"),
         }
     }
 }
@@ -105,7 +108,8 @@ impl fmt::Display for MicrophoneError {
 impl std::error::Error for MicrophoneError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
-            MicrophoneError::NoInputDevice | MicrophoneError::UnsupportedSampleFormat(_) => None,
+            MicrophoneError::NoInputDevice | MicrophoneError::DeviceNotFound(_)
+            | MicrophoneError::UnsupportedSampleFormat(_) => None,
             MicrophoneError::DeviceEnumeration(e)
             | MicrophoneError::DeviceConfig(e)
             | MicrophoneError::StreamBuild(e)
@@ -370,11 +374,42 @@ impl MicrophoneCapture {
         let device = host
             .default_input_device()
             .ok_or(MicrophoneError::NoInputDevice)?;
+        MicrophoneCapture::from_device(&device)
+    }
+
+    /// Starts capturing from the input device whose backend id is
+    /// `device_id` (as reported by [`InputDeviceInfo::id`]).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`MicrophoneError::DeviceEnumeration`] if the device list
+    /// cannot be queried, and [`MicrophoneError::DeviceNotFound`] if no
+    /// device carries the id.
+    pub fn start_from_id(device_id: &str) -> Result<Self, MicrophoneError> {
+        let host = cpal::default_host();
+        let devices = host
+            .input_devices()
+            .map_err(MicrophoneError::DeviceEnumeration)?;
+        let device = devices
+            .into_iter()
+            .find(|device| {
+                device
+                    .id()
+                    .map(|id| id.to_string() == device_id)
+                    .unwrap_or(false)
+            })
+            .ok_or_else(|| MicrophoneError::DeviceNotFound(device_id.to_string()))?;
+        MicrophoneCapture::from_device(&device)
+    }
+
+    /// Builds and starts a capture stream for the given input device,
+    /// using its default stream configuration.
+    fn from_device(device: &cpal::Device) -> Result<Self, MicrophoneError> {
         let supported = device
             .default_input_config()
             .map_err(MicrophoneError::DeviceConfig)?;
         let info = CaptureInfo {
-            device_name: device_info(&device, true).name,
+            device_name: device_info(device, true).name,
             sample_rate: supported.sample_rate(),
             channels: supported.channels(),
             sample_format: supported.sample_format().to_string(),
@@ -384,22 +419,20 @@ impl MicrophoneCapture {
         let format = supported.sample_format();
         let stream_config: cpal::StreamConfig = supported.into();
         let stream = match format {
-            SampleFormat::I8 => build_stream::<i8>(&device, stream_config, sender, channels),
-            SampleFormat::I16 => build_stream::<i16>(&device, stream_config, sender, channels),
+            SampleFormat::I8 => build_stream::<i8>(device, stream_config, sender, channels),
+            SampleFormat::I16 => build_stream::<i16>(device, stream_config, sender, channels),
             SampleFormat::I24 => {
-                build_stream::<cpal::I24>(&device, stream_config, sender, channels)
+                build_stream::<cpal::I24>(device, stream_config, sender, channels)
             }
-            SampleFormat::I32 => build_stream::<i32>(&device, stream_config, sender, channels),
-            SampleFormat::I64 => build_stream::<i64>(&device, stream_config, sender, channels),
-            SampleFormat::U8 => build_stream::<u8>(&device, stream_config, sender, channels),
-            SampleFormat::U16 => build_stream::<u16>(&device, stream_config, sender, channels),
-            SampleFormat::U24 => {
-                build_stream::<cpal::U24>(&device, stream_config, sender, channels)
-            }
-            SampleFormat::U32 => build_stream::<u32>(&device, stream_config, sender, channels),
-            SampleFormat::U64 => build_stream::<u64>(&device, stream_config, sender, channels),
-            SampleFormat::F32 => build_stream::<f32>(&device, stream_config, sender, channels),
-            SampleFormat::F64 => build_stream::<f64>(&device, stream_config, sender, channels),
+            SampleFormat::I32 => build_stream::<i32>(device, stream_config, sender, channels),
+            SampleFormat::I64 => build_stream::<i64>(device, stream_config, sender, channels),
+            SampleFormat::U8 => build_stream::<u8>(device, stream_config, sender, channels),
+            SampleFormat::U16 => build_stream::<u16>(device, stream_config, sender, channels),
+            SampleFormat::U24 => build_stream::<cpal::U24>(device, stream_config, sender, channels),
+            SampleFormat::U32 => build_stream::<u32>(device, stream_config, sender, channels),
+            SampleFormat::U64 => build_stream::<u64>(device, stream_config, sender, channels),
+            SampleFormat::F32 => build_stream::<f32>(device, stream_config, sender, channels),
+            SampleFormat::F64 => build_stream::<f64>(device, stream_config, sender, channels),
             other => Err(MicrophoneError::UnsupportedSampleFormat(other.to_string())),
         }?;
         stream.play().map_err(MicrophoneError::StreamPlay)?;
@@ -650,5 +683,10 @@ mod tests {
         let _ = list_input_devices();
         let _ = default_input_device();
         let _ = has_microphone();
+    }
+
+    #[test]
+    fn start_from_unknown_id_is_a_clean_error() {
+        assert!(MicrophoneCapture::start_from_id("__no_such_device__").is_err());
     }
 }

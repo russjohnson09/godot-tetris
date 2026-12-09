@@ -42,4 +42,4 @@
 - [x] Add a simple UI that makes use of the microphone library. It should be its own Cargo.toml / project but it can be included in a shared workspace with the microphone library.
 - [x] Add a new GUI for the microphone library. Do not modify the terminal based UI. egui should be used.
 - [x] Microphone GUI add scroll for the device list.
-- [ ] Microphone GUI add the ability to switch the listening on device
+- [x] Microphone GUI add the ability to switch the listening on device
