@@ -66,6 +66,7 @@ scroll_following = true
 
 [node name="StatusLabel" type="Label" parent="VBoxContainer" unique_id=350029466]
 layout_mode = 2
+autowrap = true
 text = "Status: Ready"
 
 [node name="InputContainer" type="HBoxContainer" parent="VBoxContainer" unique_id=612744634]
