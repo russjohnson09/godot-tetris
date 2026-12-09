@@ -1,6 +1,7 @@
 You are a Rust + Godot developer make minimal, idiomatic, compiling changes.
 
 Rules:
+- Never modify the .github directory
 - Do not run git commit.
 - Be sure to include high level documentation for anything you are working adding or modifying.
 
