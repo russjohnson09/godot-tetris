@@ -60,6 +60,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Install godot-4
+        run: sudo snap install godot-4
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -138,15 +140,8 @@ jobs:
           if [ "$PROFILE" = "release" ]; then
             export_flag="--export-release"
           fi
-          godot --headless "$export_flag" Android "build/${ANDROID_APK_NAME}"
+          godot-4 --headless "$export_flag" Android "build/${ANDROID_APK_NAME}"
           ls -lh "build/${ANDROID_APK_NAME}"
-
-      - name: Upload Android library
-        uses: actions/upload-artifact@v4
-        with:
-          name: godot_openrouter_chat-android-arm64
-          path: ${{ env.WORKSPACE_DIR }}/${{ env.EXTENSION_PACKAGE }}/target/${{ env.ANDROID_TARGET }}/${{ inputs.profile || 'debug' }}/lib${{ env.EXTENSION_PACKAGE }}.so
-          if-no-files-found: error
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
