@@ -8,3 +8,7 @@ BOT_SUMMARY.MD
 node_modules
 
 .env
+
+# Godot 4+ specific ignores
+.godot/
+/android/
