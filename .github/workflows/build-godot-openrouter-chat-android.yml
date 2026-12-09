@@ -80,6 +80,7 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
           cargo install cargo-ndk --locked
 
+      #   ERROR: Can't open file from path 'res://../rust/openrouter_chat/openrouter_chat_godot/target/aarch64-linux-android/debug/libopenrouter_chat_godot.so'.
       # reqwest is built with rustls (default-features = false in
       # rust/openrouter_chat/core/Cargo.toml and
       # rust/openrouter_chat/openrouter_chat_godot/Cargo.toml), so no
@@ -107,15 +108,21 @@ jobs:
         env:
           PROFILE:  ${{ inputs.profile || 'debug' }}
         run: |
-          # ${ANDROID_TARGET}
           set -euo pipefail
-          staged_dir="${WORKSPACE_DIR}/${EXTENSION_PACKAGE}/target/${PROFILE}"
+          staged_dir="${WORKSPACE_DIR}/${EXTENSION_PACKAGE}/target/${ANDROID_TARGET}/${PROFILE}"
           built="${WORKSPACE_DIR}/target/${ANDROID_TARGET}/${PROFILE}/lib${EXTENSION_PACKAGE}.so"
           test -f "$built"
           mkdir -p "$staged_dir"
           cp "$built" "$staged_dir/"
           ls -lh "$staged_dir"
           file "$staged_dir/lib${EXTENSION_PACKAGE}.so"
+
+      - name: Upload Android library
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot_openrouter_chat-android-arm64
+          path: ${{ env.WORKSPACE_DIR }}/${{ env.EXTENSION_PACKAGE }}/target/${{ env.ANDROID_TARGET }}/${{ inputs.profile || 'debug' }}/lib${{ env.EXTENSION_PACKAGE }}.so
+          if-no-files-found: error
 
       # Godot 4 exports via --export-debug/--export-release with the
       # preset name from export_presets.cfg (here: "Android") and an
@@ -136,13 +143,6 @@ jobs:
           fi
           godot-4 --headless "$export_flag" Android "build/${ANDROID_APK_NAME}"
           ls -lh "build/${ANDROID_APK_NAME}"
-
-      - name: Upload Android library
-        uses: actions/upload-artifact@v4
-        with:
-          name: godot_openrouter_chat-android-arm64
-          path: ${{ env.WORKSPACE_DIR }}/${{ env.EXTENSION_PACKAGE }}/target/${{ env.ANDROID_TARGET }}/${{ inputs.profile || 'debug' }}/lib${{ env.EXTENSION_PACKAGE }}.so
-          if-no-files-found: error
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
