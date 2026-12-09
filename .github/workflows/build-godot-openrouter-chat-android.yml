@@ -24,8 +24,7 @@ on:
     branches:
       - 'feat/**'
     paths:
-      - 'BOT_TASKS.MD'
-      - '.github/workflows/opencode-implement.yml'
+      - '.github/workflows/build-godot-openrouter-chat-android.yml'
   workflow_dispatch:
     inputs:
       profile:
