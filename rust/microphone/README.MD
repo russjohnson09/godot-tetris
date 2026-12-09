@@ -4,7 +4,13 @@ A small, sharable Rust library that **detects microphone inputs**: it
 enumerates the system's audio input devices, captures mono `f32` audio
 from the default microphone, and measures level / voice activity
 (peak, RMS, speech-vs-silence) so callers can tell whether a microphone
-is present and whether it is picking up sound.
+is present and whether it is picking up sound. It can also **play
+captured audio back through the default speakers** (`SpeakerPlayback`):
+push mono chunks in, and they are resampled to the output device's
+rate, duplicated to its channels, converted to its sample format and
+played at a settable volume (output devices are enumerated with
+`list_output_devices` / `default_output_device` / `has_output_device`,
+mirroring the input side).
 
 The crate is built as both a shared library (`cdylib` — `.so`/`.dll`/`.dylib`)
 and a normal Rust library (`rlib`), so other projects can either depend on it
@@ -121,6 +127,27 @@ are pure functions over `&[f32]`. Errors are reported as
 microphone, `DeviceEnumeration`/`DeviceConfig`/`StreamBuild`/`StreamPlay`
 for backend failures, `UnsupportedSampleFormat` for exotic device formats.
 
+Play captured audio back through the default speakers as it arrives
+(live monitoring — the `microphone_gui` playback checkbox is built on
+exactly this loop):
+
+```rust
+use microphone::{MicrophoneCapture, SpeakerPlayback};
+use std::time::Duration;
+
+let capture = MicrophoneCapture::start()?;
+let playback = SpeakerPlayback::start(capture.info().sample_rate)?; // default output device
+playback.set_volume(0.5); // 0.0..=1.0, default 1.0
+while let Ok(chunk) = capture.recv_timeout(Duration::from_millis(200)) {
+    playback.push_chunk(&chunk); // resampled to the output device's rate
+}
+# Ok::<(), microphone::MicrophoneError>(())
+```
+
+**Feedback warning:** playing a live microphone through nearby speakers
+feeds the output back into the microphone and can howl loudly — use
+headphones for live monitoring.
+
 Notes on behavior:
 
 - Captured audio is always delivered as **mono, normalized `f32`**
@@ -134,6 +161,12 @@ Notes on behavior:
 - `list_input_devices` does not report ALSA's virtual `null` device (a
   silence generator that exists even with no sound hardware), so a
   headless machine correctly reports no microphone.
+- `SpeakerPlayback` buffers at most about a second of resampled audio
+  (oldest samples dropped past that, an empty buffer plays silence), so
+  a stalled consumer causes a short skip rather than growing lag. The
+  resampler (`LinearResampler`) carries its fractional position across
+  chunks, so capture and output rates can differ (48 kHz mic, 44.1 kHz
+  speakers) with no pitch shift.
 
 ## Demo binary
 
@@ -161,8 +194,9 @@ cargo run -p microphone_ui -- --check   # list devices once; exit 1 if none
 See [`ui/README.MD`](ui/README.MD) for keys, modes and details.
 
 `gui/` additionally contains `microphone_gui`, a windowed egui front
-end built on the same library (device list, live peak/RMS bars,
-level-history graph, speech indicator, threshold slider). It is its
+ end built on the same library (device list, live peak/RMS bars,
+level-history graph, speech indicator, threshold slider, and optional
+playback of the microphone input through the default speakers). It is its
 own Cargo project and a member of the same shared workspace; it does
 not modify the terminal UI above, and needs a display plus eframe's
 windowing libraries to build/run:
@@ -207,9 +241,12 @@ cargo test --workspace     # library + the ui/, gui/ and a4_virtual_mic/ crates'
 ```
 
 The tests cover the parts that need no hardware: peak/RMS measurement,
-speech detection thresholds, the `LevelDetector` hangover, and the
-sample-format conversion/downmixing for `i16`/`u8`/`u16`/`f32` input.
-Device enumeration is smoke-tested only for "does not panic" — whether a
+speech detection thresholds, the `LevelDetector` hangover, the
+sample-format conversion/downmixing for `i16`/`u8`/`u16`/`f32` input,
+the playback `LinearResampler` (equal/down/up rates, chunk-boundary
+continuity, zero-rate sanitization) and the playback buffer (volume,
+sample sanitization, drop-oldest cap). Device enumeration is
+smoke-tested only for "does not panic" — whether a
 microphone is found depends on the machine. Actually capturing audio
 needs a real microphone and a running sound server; use the demo binary
 above to try it on an Ubuntu desktop.
@@ -236,6 +273,10 @@ above to try it on an Ubuntu desktop.
   sound settings, or the level really is below the threshold; lower the
   threshold passed to `detect_for`/`LevelDetector` and re-check with
   `listen` to see the raw peak/RMS numbers.
+- **Loud howl/feedback when playing the mic back through speakers** —
+  the microphone is hearing its own playback. Use headphones for live
+  monitoring, lower the playback volume, or move the microphone away
+  from the speakers.
 - **Device busy / permission errors on Ubuntu** — another application is
   using the raw ALSA device exclusively, or the user lacks audio
   permission. Going through PipeWire/PulseAudio (the default `default`

@@ -8,7 +8,10 @@ is the default, and — while listening — a live peak/RMS meter, a
 level-history graph and a speech-vs-quiet indicator, all driven by the
 library's device enumeration (`list_input_devices`,
 `default_input_device`), capture (`MicrophoneCapture`) and level
-detection (`LevelDetector`) APIs.
+detection (`LevelDetector`) APIs. Optionally it can also **play the
+microphone input back through the default speakers** (the library's
+`SpeakerPlayback`, resampled to the output device's rate) from a
+checkbox + volume slider — live monitoring.
 
 This is its own Cargo project (`gui/Cargo.toml`, package/binary
 `microphone_gui`) and a member of the shared workspace rooted at
@@ -71,7 +74,20 @@ after connecting a microphone or starting a sound server.
   microphone (`MicrophoneCapture`); auto-started on launch when a
   microphone is present, like the terminal UI.
 - **Status line** — the capturing device with its sample rate,
-  channel count and sample format, or why nothing is being captured.
+  channel count and sample format, or why nothing is being captured;
+  when speaker playback is on it also names the playback device, and
+  ticking the playback checkbox before listening says to start
+  listening to hear the microphone.
+- **Play microphone input back through the default speakers** —
+  checkbox that plays whatever the selected microphone hears straight
+  back out of the default speakers, plus a **Playback volume** slider
+  (`0.0..=1.0`, default `1.0`; dragging applies live, the change is
+  logged when the drag ends). Playback follows listening: it opens
+  when capture starts (at the capture's sample rate), stops when
+  capture stops, and restarts at the new rate when you switch devices
+  with **Listen**; the checkbox state itself persists across those.
+  A warning under the checkbox recommends headphones — mic audio
+  through nearby speakers feeds back and howls.
 - **Speech threshold (RMS)** — a slider (dragging updates the
   `LevelDetector` live; the change is logged when the drag ends) plus
   `-`/`+` buttons stepping by `0.005`. Clamped to `0.0..=1.0`, starts
@@ -101,7 +117,8 @@ window.
 
 - **Default** — the egui window above.
 - **`--check`** — prints the enumerated devices and the default
-  microphone once, then exits `0` if a microphone is present and `1`
+  microphone once (plus the default speaker playback would use),
+  then exits `0` if a microphone is present and `1`
   otherwise (the same convention as the terminal UI and the library
   demo binary's `list` command). Needs no display; useful as a smoke
   test.
@@ -127,7 +144,10 @@ The GUI tests need no display and no audio hardware: they cover the
 threshold/level clamping, default-device resolution, history-graph
 point mapping and capping, chunk processing into the level
 detector/counters/history with synthetic samples, the no-microphone
-states, and device-enumeration smoke tests. The egui drawing code
+states, device-enumeration smoke tests, and the speaker-playback state
+machine (desired on/off state vs. live stream, volume clamping,
+playback stopping with capture, clean failure without a device). The
+egui drawing code
 (`App::ui`/`show`) itself is exercised by building/running the binary
 on a desktop (or under `xvfb-run`) — egui state that needs a frame is
 not constructible in a plain unit test.
@@ -143,3 +163,10 @@ notes:
 - **Build fails inside `wgpu`/`winit`/X11 crates** — a `-dev` package
   from the list above is missing; the repo's
   `../../build-scripts/Dockerfile` image installs all of them.
+- **`WGPU error: Failed to create surface...`** — the container/VM has
+  no usable GPU/windowing surface (common under plain `xvfb-run`):
+  the window cannot open there regardless of audio. Use `--check`
+  (which needs no display) or run on a real desktop.
+- **Loud howl with playback on** — the microphone is hearing the
+  speakers. Use headphones, lower the Playback volume, or move the
+  microphone away from the speakers.

@@ -8,8 +8,10 @@
 //! and a speech-vs-quiet indicator, all driven by the library's device
 //! enumeration (`list_input_devices`, `default_input_device`), capture
 //! (`MicrophoneCapture`) and level detection (`LevelDetector`) APIs.
-//! The terminal UI is a separate crate and is not modified by this one;
-//! both front ends sit on the same shared library.
+//! Optionally, the captured audio can also be played back live through
+//! the default speakers (`SpeakerPlayback`) from a checkbox + volume
+//! slider. The terminal UI is a separate crate and is not modified by
+//! this one; both front ends sit on the same shared library.
 //!
 //! ```sh
 //! cargo run -p microphone_gui              # egui window (from rust/microphone)
@@ -29,8 +31,9 @@
 
 use eframe::egui;
 use microphone::{
-    default_input_device, list_input_devices, AudioLevel, CaptureInfo, InputDeviceInfo,
-    LevelDetector, MicrophoneCapture, DEFAULT_THRESHOLD_RMS,
+    default_input_device, default_output_device, list_input_devices, AudioLevel, CaptureInfo,
+    InputDeviceInfo, LevelDetector, MicrophoneCapture, PlaybackInfo, SpeakerPlayback,
+    DEFAULT_PLAYBACK_VOLUME, DEFAULT_THRESHOLD_RMS,
 };
 use std::sync::mpsc::TryRecvError;
 use std::time::Duration;
@@ -71,6 +74,16 @@ fn clamp_level(value: f32) -> f32 {
         value.clamp(0.0, 1.0)
     } else {
         0.0
+    }
+}
+
+/// Clamps a playback volume to `0.0..=1.0`, falling back to
+/// [`DEFAULT_PLAYBACK_VOLUME`] for a non-finite value.
+fn clamp_playback_volume(value: f32) -> f32 {
+    if value.is_finite() {
+        value.clamp(0.0, 1.0)
+    } else {
+        DEFAULT_PLAYBACK_VOLUME
     }
 }
 
@@ -136,6 +149,15 @@ struct MicGuiApp {
     /// Backend id of the device listening, if any (see `listen_on`).
     selected_device_id: Option<String>,
     capture: Option<MicrophoneCapture>,
+    /// Live speaker playback stream, if playing back what the capture
+    /// delivers (see `set_playback_enabled`).
+    playback: Option<SpeakerPlayback>,
+    /// Whether speaker playback is wanted. Persists across capture
+    /// stop/start and device switches (playback then restarts at the new
+    /// capture's sample rate); the stream itself lives in `playback`.
+    playback_enabled: bool,
+    /// Desired playback volume (`0.0..=1.0`); applied to `playback` live.
+    playback_volume: f32,
     detector: LevelDetector,
     threshold: f32,
     level: Option<AudioLevel>,
@@ -154,6 +176,9 @@ impl MicGuiApp {
             default_name: None,
             selected_device_id: None,
             capture: None,
+            playback: None,
+            playback_enabled: false,
+            playback_volume: DEFAULT_PLAYBACK_VOLUME,
             detector: LevelDetector::with_hangover(DEFAULT_THRESHOLD_RMS, HANGOVER_FRAMES),
             threshold: DEFAULT_THRESHOLD_RMS,
             level: None,
@@ -198,6 +223,25 @@ impl MicGuiApp {
         self.selected_device_id.as_deref()
     }
 
+    /// Whether a speaker playback stream is currently playing.
+    fn is_playback_on(&self) -> bool {
+        self.playback.is_some()
+    }
+
+    /// Whether speaker playback is wanted (the checkbox), whether or not
+    /// a stream is currently open (it opens when capture starts).
+    fn playback_enabled(&self) -> bool {
+        self.playback_enabled
+    }
+
+    fn playback_volume(&self) -> f32 {
+        self.playback_volume
+    }
+
+    fn playback_info(&self) -> Option<&PlaybackInfo> {
+        self.playback.as_ref().map(SpeakerPlayback::info)
+    }
+
     fn threshold_rms(&self) -> f32 {
         self.detector.threshold_rms()
     }
@@ -217,7 +261,7 @@ impl MicGuiApp {
     /// One-line status: listening (with capture details), no microphone,
     /// or not listening yet.
     fn status_text(&self) -> String {
-        match self.capture_info() {
+        let base = match self.capture_info() {
             Some(info) => format!(
                 "listening on '{}' ({} Hz, {} channel(s), {})",
                 info.device_name, info.sample_rate, info.channels, info.sample_format
@@ -226,6 +270,16 @@ impl MicGuiApp {
                 "no microphone available — press Refresh after connecting one".to_string()
             }
             None => "not listening — press Start listening".to_string(),
+        };
+        match (self.playback_info(), self.playback_enabled()) {
+            (Some(info), _) => format!(
+                "{base}; playing back through speakers '{}' ({} Hz, {} channel(s), {})",
+                info.device_name, info.sample_rate, info.channels, info.sample_format
+            ),
+            (None, true) => {
+                format!("{base}; speaker playback on — start listening to hear the microphone")
+            }
+            (None, false) => base,
         }
     }
 
@@ -298,6 +352,9 @@ impl MicGuiApp {
                     "listening on '{}' ({} Hz, {} channel(s), {})",
                     info.device_name, info.sample_rate, info.channels, info.sample_format
                 ));
+                if self.playback_enabled() {
+                    self.start_playback_for_capture();
+                }
             }
             Err(error) => {
                 self.log(format!("could not start listening: {error}"));
@@ -305,12 +362,17 @@ impl MicGuiApp {
         }
     }
 
-    /// Stops capturing, if listening. The last level and graph stay
-    /// visible until the next start.
+    /// Stops capturing, if listening, and stops any speaker playback with
+    /// it (the desired playback on/off state is kept: starting listening
+    /// again resumes playback). The last level and graph stay visible
+    /// until the next start.
     fn stop_listening(&mut self) {
         if let Some(capture) = self.capture.take() {
             let name = capture.info().device_name.clone();
             self.log(format!("stopped listening on '{name}'"));
+        }
+        if self.stop_playback_stream() {
+            self.log("speaker playback stopped".to_string());
         }
     }
 
@@ -321,6 +383,87 @@ impl MicGuiApp {
         } else {
             self.start_listening();
         }
+    }
+
+    /// Turns speaker playback on/off (the checkbox). Turning it on while
+    /// listening opens the playback stream at the capture's sample rate;
+    /// turning it on while not listening just records the desired state
+    /// (capture start opens the stream then), so the status line says to
+    /// start listening. Turning it off stops the stream but keeps the
+    /// volume setting. A hardware failure to open the output device is
+    /// logged and leaves the desired state on, so switching device or
+    /// restarting listening retries it.
+    fn set_playback_enabled(&mut self, enabled: bool) {
+        self.playback_enabled = enabled;
+        if enabled {
+            if self.is_playback_on() {
+                return;
+            }
+            if self.is_listening() {
+                self.start_playback_for_capture();
+            } else {
+                self.log(
+                    "speaker playback on — start listening to hear the microphone".to_string(),
+                );
+            }
+        } else {
+            self.stop_playback_stream();
+            self.log("speaker playback off".to_string());
+        }
+    }
+
+    /// Drops the playback stream, if any; returns whether one was open.
+    /// Does not touch the desired on/off state or the volume.
+    fn stop_playback_stream(&mut self) -> bool {
+        self.playback.take().is_some()
+    }
+
+    /// (Re)opens speaker playback for the current capture, at the
+    /// capture's sample rate and the current volume, replacing any
+    /// existing stream (its input rate may no longer match after a
+    /// device switch). Logs why it failed instead of panicking — no
+    /// output device is a normal headless state.
+    fn start_playback_for_capture(&mut self) {
+        self.stop_playback_stream();
+        let Some(info) = self.capture_info().cloned() else {
+            return;
+        };
+        match SpeakerPlayback::start(info.sample_rate) {
+            Ok(playback) => {
+                let playback_info = playback.info().clone();
+                playback.set_volume(self.playback_volume());
+                self.playback = Some(playback);
+                self.log(format!(
+                    "playing back through speakers '{}' ({} Hz, {} channel(s), {})",
+                    playback_info.device_name,
+                    playback_info.sample_rate,
+                    playback_info.channels,
+                    playback_info.sample_format
+                ));
+            }
+            Err(error) => {
+                self.log(format!("could not start speaker playback: {error}"));
+            }
+        }
+    }
+
+    /// Applies a playback volume to the stored setting and any live
+    /// stream, without logging (the slider calls this while dragging).
+    fn apply_playback_volume(&mut self, value: f32) {
+        let clamped = clamp_playback_volume(value);
+        self.playback_volume = clamped;
+        if let Some(playback) = &self.playback {
+            playback.set_volume(clamped);
+        }
+    }
+
+    /// Sets the playback volume, clamped to `0.0..=1.0`, and logs it.
+    fn set_playback_volume(&mut self, value: f32) {
+        self.apply_playback_volume(value);
+        self.log(format!(
+            "playback volume set to {:.3}",
+            self.playback_volume()
+        ));
     }
 
     /// Applies a threshold to the detector and the slider field without
@@ -344,8 +487,9 @@ impl MicGuiApp {
         self.set_threshold(adjusted);
     }
 
-    /// Measures one captured chunk and updates the displayed level and
-    /// the history graph.
+    /// Measures one captured chunk, updates the displayed level and the
+    /// history graph, and — if speaker playback is on — queues the same
+    /// chunk for playback through the default speakers.
     fn process_chunk(&mut self, samples: &[f32]) {
         self.chunks_received += 1;
         self.samples_received += samples.len() as u64;
@@ -353,6 +497,9 @@ impl MicGuiApp {
         push_history(&mut self.peak_history, level.peak);
         push_history(&mut self.rms_history, level.rms);
         self.level = Some(level);
+        if let Some(playback) = &self.playback {
+            playback.push_chunk(samples);
+        }
     }
 
     /// Drains every chunk that has arrived since the last call (without
@@ -377,6 +524,9 @@ impl MicGuiApp {
         }
         if disconnected {
             self.capture = None;
+            if self.stop_playback_stream() {
+                self.log("speaker playback stopped".to_string());
+            }
             self.log("capture stream ended (device removed?)".to_string());
         }
     }
@@ -442,6 +592,38 @@ impl MicGuiApp {
                 }
             });
             ui.label(egui::RichText::new(self.status_text()).strong());
+
+            ui.horizontal(|ui| {
+                let mut enabled = self.playback_enabled();
+                if ui
+                    .checkbox(
+                        &mut enabled,
+                        "Play microphone input back through the default speakers",
+                    )
+                    .changed()
+                {
+                    self.set_playback_enabled(enabled);
+                }
+            });
+            ui.horizontal(|ui| {
+                let slider = ui.add(
+                    egui::Slider::new(&mut self.playback_volume, 0.0..=1.0).text("Playback volume"),
+                );
+                if slider.changed() {
+                    let value = self.playback_volume;
+                    self.apply_playback_volume(value);
+                }
+                if slider.drag_stopped() {
+                    let value = self.playback_volume;
+                    self.set_playback_volume(value);
+                }
+            });
+            if self.playback_enabled() {
+                ui.weak(
+                    "Use headphones for live monitoring — microphone audio played \
+                     through nearby speakers can feedback (howl) loudly.",
+                );
+            }
 
             ui.add_space(4.0);
             ui.horizontal(|ui| {
@@ -539,11 +721,7 @@ impl MicGuiApp {
                             ui.label(egui::RichText::new(name).strong());
                             let active = self.is_listening()
                                 && self.selected_device_id() == Some(device.id.as_str());
-                            let button_label = if active {
-                                "Listening…"
-                            } else {
-                                "Listen"
-                            };
+                            let button_label = if active { "Listening…" } else { "Listen" };
                             if ui.button(button_label).clicked() && !active {
                                 listen_request = Some(device.id.clone());
                             }
@@ -580,7 +758,16 @@ impl MicGuiApp {
                      listening toggles capture on the default microphone; \
                      Refresh devices re-enumerates the system's input \
                      devices; press Listen next to a device in the list \
-                     below to switch listening to it.",
+                      below to switch listening to it. The \
+                      'Play microphone input back through the default \
+                      speakers' checkbox plays whatever the selected \
+                      microphone hears straight back out of the default \
+                      speakers (resampled to that device's rate) at the \
+                      Playback volume — use headphones, or the mic will \
+                      pick its own playback up and howl. Playback follows \
+                      listening: it starts with capture, stops with it, \
+                      and restarts at a new device's rate when you switch \
+                      devices.",
                 );
             });
         });
@@ -610,7 +797,9 @@ fn run_gui() -> eframe::Result {
 
 /// One-shot, non-interactive device report (the `--check` mode). Returns
 /// the process exit code: `0` when a microphone is present, `1` otherwise,
-/// mirroring the library demo binary and the terminal UI.
+/// mirroring the library demo binary and the terminal UI. The default
+/// speaker (where playback would go) is printed too, but does not affect
+/// the exit code — playback is optional.
 fn run_check() -> i32 {
     match list_input_devices() {
         Ok(devices) if !devices.is_empty() => {
@@ -626,6 +815,10 @@ fn run_check() -> i32 {
                 Ok(default) => println!("Default microphone: {}", default.name),
                 Err(error) => println!("Default microphone: none ({error})"),
             }
+            match default_output_device() {
+                Ok(default) => println!("Default speaker: {}", default.name),
+                Err(error) => println!("Default speaker: none ({error})"),
+            }
             0
         }
         Ok(_) => {
@@ -634,6 +827,10 @@ fn run_check() -> i32 {
                 "On Ubuntu, check the mic is connected/enabled and that \
                  PipeWire or PulseAudio is running (`pactl list sources`)."
             );
+            match default_output_device() {
+                Ok(default) => println!("Default speaker: {}", default.name),
+                Err(error) => println!("Default speaker: none ({error})"),
+            }
             1
         }
         Err(error) => {
@@ -646,7 +843,7 @@ fn run_check() -> i32 {
 fn usage() -> &'static str {
     "Usage:\n\
      \x20 microphone_gui            egui window (default)\n\
-     \x20 microphone_gui --check    print input devices once; exit 1 if none found\n\
+     \x20 microphone_gui --check    print input devices and the default speaker once; exit 1 if no microphone found\n\
      \x20 microphone_gui --help     show this help"
 }
 
@@ -842,6 +1039,115 @@ mod tests {
         assert!(!app.is_listening());
         assert_eq!(app.capture_info(), None);
         assert_eq!(app.chunks_received(), 0);
+    }
+
+    #[test]
+    fn clamp_playback_volume_clamps_to_unit_range() {
+        assert_eq!(clamp_playback_volume(0.25), 0.25);
+        assert_eq!(clamp_playback_volume(5.0), 1.0);
+        assert_eq!(clamp_playback_volume(-1.0), 0.0);
+        assert_eq!(clamp_playback_volume(f32::NAN), DEFAULT_PLAYBACK_VOLUME);
+    }
+
+    #[test]
+    fn playback_is_off_and_at_default_volume_by_default() {
+        let app = MicGuiApp::empty();
+        assert!(!app.playback_enabled());
+        assert!(!app.is_playback_on());
+        assert_eq!(app.playback_info(), None);
+        assert_eq!(app.playback_volume(), DEFAULT_PLAYBACK_VOLUME);
+        assert!(!app.status_text().contains("speaker playback"));
+    }
+
+    #[test]
+    fn enabling_playback_without_capture_records_desired_state_only() {
+        let mut app = MicGuiApp::empty();
+        app.set_playback_enabled(true);
+        // No capture is running, so no stream can open yet — on any
+        // machine. The desired state is remembered for capture start.
+        assert!(app.playback_enabled());
+        assert!(!app.is_playback_on());
+        assert!(app.status_text().contains("speaker playback on"));
+        assert!(app
+            .log
+            .iter()
+            .any(|entry| entry.contains("speaker playback on")));
+
+        app.set_playback_enabled(false);
+        assert!(!app.playback_enabled());
+        assert!(!app.is_playback_on());
+        assert!(app
+            .log
+            .iter()
+            .any(|entry| entry.contains("speaker playback off")));
+    }
+
+    #[test]
+    fn set_playback_volume_clamps_syncs_field_and_logs() {
+        let mut app = MicGuiApp::empty();
+        app.set_playback_volume(5.0);
+        assert_eq!(app.playback_volume(), 1.0);
+        app.set_playback_volume(-1.0);
+        assert_eq!(app.playback_volume(), 0.0);
+        app.apply_playback_volume(0.25);
+        assert_eq!(app.playback_volume(), 0.25);
+        // apply_* (the dragging path) must not spam the log.
+        let logged = app.log.len();
+        app.apply_playback_volume(0.5);
+        assert_eq!(app.log.len(), logged);
+    }
+
+    #[test]
+    fn process_chunk_with_playback_wanted_but_no_stream_still_measures() {
+        // Playback wanted but no capture/stream yet: chunks fed in
+        // directly are measured as usual and forwarding is a no-op
+        // (never a panic), whatever the host's audio hardware.
+        let mut app = MicGuiApp::empty();
+        app.set_playback_enabled(true);
+        app.process_chunk(&sine_wave(0.5, 512));
+        assert!(app.level().expect("level").speech_active);
+        assert_eq!(app.chunks_received(), 1);
+        assert!(!app.is_playback_on());
+    }
+
+    #[test]
+    fn failed_listen_keeps_playback_wanted_but_not_on() {
+        let mut app = MicGuiApp::empty();
+        app.set_playback_enabled(true);
+        app.listen_on("__no_such_device__");
+        assert!(app.playback_enabled());
+        assert!(!app.is_playback_on());
+        assert!(app
+            .log
+            .iter()
+            .any(|entry| entry.contains("could not start listening")));
+    }
+
+    #[test]
+    fn stop_listening_stops_active_playback_but_keeps_desired_state() {
+        let mut app = MicGuiApp::empty();
+        match SpeakerPlayback::start(48_000) {
+            Ok(playback) => {
+                app.playback = Some(playback);
+                app.playback_enabled = true;
+                assert!(app.is_playback_on());
+                assert!(app.status_text().contains("playing back through speakers"));
+                app.stop_listening();
+                assert!(!app.is_playback_on());
+                assert!(app.playback_enabled(), "desired state survives");
+                assert!(app
+                    .log
+                    .iter()
+                    .any(|entry| entry.contains("speaker playback stopped")));
+            }
+            Err(_) => {
+                // No output device here (headless CI): the
+                // hardware-free contract above is what matters.
+                app.set_playback_enabled(true);
+                assert!(app.playback_enabled());
+                assert!(!app.is_playback_on());
+            }
+        }
     }
 
     #[test]

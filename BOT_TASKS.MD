@@ -44,4 +44,4 @@
 - [x] Microphone GUI add scroll for the device list.
 - [x] Microphone GUI add the ability to switch the listening on device
 - [x] add a rust project that can act as a new microphone input. It should feed a constant A4 note to the mic.
-- [ ] Microphone GUI should have an option to play the microphone input back to the default speakers
+- [x] Microphone GUI should have an option to play the microphone input back to the default speakers
