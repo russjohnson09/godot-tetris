@@ -160,11 +160,26 @@ cargo run -p microphone_ui -- --check   # list devices once; exit 1 if none
 
 See [`ui/README.MD`](ui/README.MD) for keys, modes and details.
 
+`gui/` additionally contains `microphone_gui`, a windowed egui front
+end built on the same library (device list, live peak/RMS bars,
+level-history graph, speech indicator, threshold slider). It is its
+own Cargo project and a member of the same shared workspace; it does
+not modify the terminal UI above, and needs a display plus eframe's
+windowing libraries to build/run:
+
+```sh
+cargo run -p microphone_gui              # egui window (from rust/microphone/)
+cargo run -p microphone_gui -- --check   # list devices once; exit 1 if none
+```
+
+See [`gui/README.MD`](gui/README.MD) for build dependencies, controls
+and details.
+
 ## Testing
 
 ```sh
 cargo test                 # the microphone library + demo binary
-cargo test --workspace     # library + the ui/ crate's tests
+cargo test --workspace     # library + the ui/ and gui/ crates' tests
 ```
 
 The tests cover the parts that need no hardware: peak/RMS measurement,

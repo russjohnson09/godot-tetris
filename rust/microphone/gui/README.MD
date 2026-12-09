@@ -1,0 +1,144 @@
+# microphone_gui
+
+A windowed **egui GUI** for the [`microphone`](../README.MD) library,
+built with [eframe](https://crates.io/crates/eframe) (egui's native
+windowing framework: winit event loop + wgpu renderer, Wayland/X11 on
+Linux). It lists the system's microphone/input devices, shows which one
+is the default, and — while listening — a live peak/RMS meter, a
+level-history graph and a speech-vs-quiet indicator, all driven by the
+library's device enumeration (`list_input_devices`,
+`default_input_device`), capture (`MicrophoneCapture`) and level
+detection (`LevelDetector`) APIs.
+
+This is its own Cargo project (`gui/Cargo.toml`, package/binary
+`microphone_gui`) and a member of the shared workspace rooted at
+`../Cargo.toml` together with the `microphone` library and the
+`microphone_ui` terminal crate — the same layout as `rust/tetris` and
+`rust/openrouter_chat`. It depends on the library (by path) and on
+`eframe` (which re-exports egui as `eframe::egui`, so the GUI code uses
+`eframe::egui` with no separate egui dependency).
+
+The terminal UI under [`../ui/`](../ui/README.MD) is a separate crate
+and is **not modified** by this GUI: both front ends are independent
+clients of the same library, and the terminal UI still builds and runs
+exactly as before (`cargo run -p microphone_ui`). The GUI needs a
+display; the terminal UI does not.
+
+## Building and running
+
+On Ubuntu the GUI needs everything the library needs
+(`sudo apt install libasound2-dev`, see `../README.MD`) plus the
+windowing/GL development libraries eframe's winit/wgpu backend links
+against. These are the same packages `../../build-scripts/Dockerfile`
+installs for the repo's ggez apps:
+
+```sh
+sudo apt install libasound2-dev libx11-dev libxext-dev libxrandr-dev \
+  libxcursor-dev libxfixes-dev libxi-dev libxinerama-dev \
+  libxkbcommon-dev libwayland-dev wayland-protocols \
+  libegl1-mesa-dev libgl1-mesa-dev libvulkan-dev libxkbcommon-x11-0
+```
+
+(`libxkbcommon-x11-0` is the runtime library winit loads on X11; the
+`-dev` packages alone are not enough to open a window.)
+
+On Windows nothing extra is needed beyond the usual Rust MSVC toolchain
+(WASAPI for audio comes from the `microphone` library's cpal backend,
+and winit/wgpu use the platform windowing/GPU APIs).
+
+```sh
+# from rust/microphone/:
+cargo run -p microphone_gui                # egui window
+cargo run -p microphone_gui -- --check     # list devices once; exit 1 if none
+cargo run -p microphone_gui -- --help
+
+# or from this directory (rust/microphone/gui/):
+cargo run
+cargo run -- --check
+```
+
+`eframe` 0.38 requires a recent Rust (its crate `rust-version` is
+1.95); `cargo` will tell you if the toolchain is too old.
+
+On a desktop with a microphone the GUI starts listening immediately;
+without one (containers, CI, no sound hardware) it still opens and
+shows the "no microphone available" state — press **Refresh devices**
+after connecting a microphone or starting a sound server.
+
+## What the window shows
+
+- **Start/Stop listening** — toggles capture from the default
+  microphone (`MicrophoneCapture`); auto-started on launch when a
+  microphone is present, like the terminal UI.
+- **Status line** — the capturing device with its sample rate,
+  channel count and sample format, or why nothing is being captured.
+- **Speech threshold (RMS)** — a slider (dragging updates the
+  `LevelDetector` live; the change is logged when the drag ends) plus
+  `-`/`+` buttons stepping by `0.005`. Clamped to `0.0..=1.0`, starts
+  at the library default `0.01`.
+- **Peak / RMS bars** — live level of the latest captured chunk
+  (`1.000` is full scale), with numeric readouts.
+- **Speech indicator** — `SPEECH` (green) / `quiet` / `--` before the
+  first chunk. A short hangover bridges pauses between words, via
+  `LevelDetector::with_hangover`.
+- **Level-history graph** — the last 120 chunks' peak (blue) and RMS
+  (amber) levels, with a red line at the current threshold.
+- **Devices (n)** — every input device with its id and a `(default)`
+  marker, plus the default microphone's name; **Refresh devices**
+  re-enumerates.
+- **Events** — the last few actions (devices found, listening started/
+  stopped, threshold changes, stream end).
+- **Help** — a collapsible explanation of the meter and controls.
+
+While listening the window repaints about every 50 ms and drains
+whatever audio chunks have arrived (non-blocking), matching the
+terminal UI's cadence. Capture problems (no device, device unplugged)
+are reported in the status line/event log instead of closing the
+window.
+
+## Modes
+
+- **Default** — the egui window above.
+- **`--check`** — prints the enumerated devices and the default
+  microphone once, then exits `0` if a microphone is present and `1`
+  otherwise (the same convention as the terminal UI and the library
+  demo binary's `list` command). Needs no display; useful as a smoke
+  test.
+- **`--help`** — prints usage.
+
+## Features of the library backend
+
+The GUI uses the `microphone` crate with its default features. On an
+Ubuntu desktop that wants cpal's native PipeWire/PulseAudio host,
+enable the matching feature on the dependency in `Cargo.toml`
+(`microphone = { path = "..", features = ["pipewire"] }`, with the
+`-dev` package from `../README.MD` installed) — or just leave the
+default ALSA device, which the desktop sound server already provides.
+
+## Testing
+
+```sh
+cargo test -p microphone_gui            # from rust/microphone/
+cargo test --workspace                  # library + terminal UI + GUI tests
+```
+
+The GUI tests need no display and no audio hardware: they cover the
+threshold/level clamping, default-device resolution, history-graph
+point mapping and capping, chunk processing into the level
+detector/counters/history with synthetic samples, the no-microphone
+states, and device-enumeration smoke tests. The egui drawing code
+(`App::ui`/`show`) itself is exercised by building/running the binary
+on a desktop (or under `xvfb-run`) — egui state that needs a frame is
+not constructible in a plain unit test.
+
+Troubleshooting capture/device problems (no devices listed, ALSA
+errors, silence, busy device) is covered in `../README.MD`. GUI-specific
+notes:
+
+- **Window fails to open / `could not run the microphone GUI`** — no
+  display (`$DISPLAY`/`$WAYLAND_DISPLAY` unset, e.g. SSH without
+  forwarding or a container): use `--check`, the terminal UI
+  (`cargo run -p microphone_ui`), or run under `xvfb-run`.
+- **Build fails inside `wgpu`/`winit`/X11 crates** — a `-dev` package
+  from the list above is missing; the repo's
+  `../../build-scripts/Dockerfile` image installs all of them.
