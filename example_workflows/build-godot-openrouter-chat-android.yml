@@ -106,6 +106,13 @@ jobs:
           ls -lh "$staged_dir"
           file "$staged_dir/lib${EXTENSION_PACKAGE}.so"
 
+      - name: Build APK with Godot client
+        shell: bash
+        working-directory: ${{ env.WORKSPACE_DIR }}
+        run: |
+          cargo build
+          godot export --target=android --platform=android --apk -p openrouter_chat_godot
+
       - name: Upload Android library
         uses: actions/upload-artifact@v4
         with:
