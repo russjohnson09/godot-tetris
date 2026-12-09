@@ -1,14 +1,16 @@
 # Shared workspace: this package (the `microphone` library + demo binary),
-# the `microphone_ui` terminal crate under `ui/`, and the `microphone_gui`
-# egui crate under `gui/`, following the layout of rust/tetris and
-# rust/openrouter_chat. Use `--workspace`, `-p microphone_ui` or
-# `-p microphone_gui` to build/test the front ends; plain cargo commands
+# the `microphone_ui` terminal crate under `ui/`, the `microphone_gui`
+# egui crate under `gui/`, and the `a4_virtual_mic` virtual-microphone
+# crate under `a4_virtual_mic/`, following the layout of rust/tetris and
+# rust/openrouter_chat. Use `--workspace`, `-p microphone_ui`,
+# `-p microphone_gui` or `-p a4_virtual_mic` to build/test the front ends;
+# plain cargo commands
 # here act on this (root) package, as before. The library is unchanged and
 # can still be depended on by path (`microphone = { path = ".." }` from
-# either front end). The two front ends are independent: the terminal UI
+# either front end). The front ends are independent: the terminal UI
 # under `ui/` does not depend on (and is not modified by) the GUI.
 [workspace]
-members = [".", "ui", "gui"]
+members = [".", "ui", "gui", "a4_virtual_mic"]
 resolver = "2"
 
 [package]

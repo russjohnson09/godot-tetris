@@ -3,6 +3,13 @@
 version = 4
 
 [[package]]
+name = "a4_virtual_mic"
+version = "0.1.0"
+dependencies = [
+ "cpal",
+]
+
+[[package]]
 name = "ab_glyph"
 version = "0.2.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"

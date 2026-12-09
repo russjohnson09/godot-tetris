@@ -175,11 +175,35 @@ cargo run -p microphone_gui -- --check   # list devices once; exit 1 if none
 See [`gui/README.MD`](gui/README.MD) for build dependencies, controls
 and details.
 
+`a4_virtual_mic/` additionally contains `a4_virtual_mic`, the
+output-side counterpart of the two UIs above: a virtual microphone
+that feeds a constant A4 note (440 Hz sine) to any app recording from
+it. It creates the virtual device through the sound server
+(`module-null-sink` + `module-remap-source` via `pactl`, so it appears
+as a normal PulseAudio/PipeWire source named `a4_virtual_mic`) and
+streams the generated tone into it with `paplay`; it also has a cpal
+speaker fallback and a WAV-export mode. It is its own Cargo project
+and a member of the same shared workspace:
+
+```sh
+cargo run -p a4_virtual_mic              # virtual mic, until q+Enter
+cargo run -p a4_virtual_mic -- --duration 30   # virtual mic for 30 s
+cargo run -p a4_virtual_mic -- --check   # pactl/paplay/server report
+cargo run -p a4_virtual_mic -- speaker   # play A4 to the speakers instead
+```
+
+With the virtual mic running (and `pactl set-default-source
+a4_virtual_mic` if you want it as the default), the terminal/gui UIs
+above show it as the default microphone with a constant SPEECH-level
+meter — a handy hardware-free way to exercise this library. See
+[`a4_virtual_mic/README.MD`](a4_virtual_mic/README.MD) for how the
+virtual device works, its modes, and Windows limitations.
+
 ## Testing
 
 ```sh
 cargo test                 # the microphone library + demo binary
-cargo test --workspace     # library + the ui/ and gui/ crates' tests
+cargo test --workspace     # library + the ui/, gui/ and a4_virtual_mic/ crates' tests
 ```
 
 The tests cover the parts that need no hardware: peak/RMS measurement,

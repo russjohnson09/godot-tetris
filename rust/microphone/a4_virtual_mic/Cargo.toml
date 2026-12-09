@@ -1,0 +1,22 @@
+[package]
+name = "a4_virtual_mic"
+version = "0.1.0"
+edition = "2021"
+description = "A virtual microphone fed with a constant A4 note (440 Hz sine): creates a PulseAudio/PipeWire virtual mic source on Ubuntu and streams the tone into it, with a cpal speaker fallback and WAV export"
+
+[lib]
+name = "a4_virtual_mic"
+# cdylib: produces a shared library (.so/.dll/.dylib) other tools can load.
+# rlib: lets other Rust crates in this repo depend on it as a normal library,
+# the same way microphone / soundboard are shared.
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "a4_virtual_mic"
+path = "src/main.rs"
+
+[dependencies]
+# Same cpal version the `microphone` library uses. Here it is only used for
+# the speaker fallback (playing the tone to the default output device);
+# the virtual-microphone path talks to the sound server via `pactl`/`paplay`.
+cpal = "0.18"
