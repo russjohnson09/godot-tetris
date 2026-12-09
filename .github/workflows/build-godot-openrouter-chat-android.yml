@@ -107,8 +107,9 @@ jobs:
         env:
           PROFILE:  ${{ inputs.profile || 'debug' }}
         run: |
+          # ${ANDROID_TARGET}
           set -euo pipefail
-          staged_dir="${WORKSPACE_DIR}/${EXTENSION_PACKAGE}/target/${ANDROID_TARGET}/${PROFILE}"
+          staged_dir="${WORKSPACE_DIR}/${EXTENSION_PACKAGE}/target/${PROFILE}"
           built="${WORKSPACE_DIR}/target/${ANDROID_TARGET}/${PROFILE}/lib${EXTENSION_PACKAGE}.so"
           test -f "$built"
           mkdir -p "$staged_dir"
