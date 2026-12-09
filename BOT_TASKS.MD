@@ -34,3 +34,5 @@
 - [x] update example_workflows\build-godot-openrouter-chat-android.yml to have the android build path match godot_openrouter_chat\OpenRouterChatGodot.gdextension
 - [x] update example_workflows\build-godot-openrouter-chat-android.yml to fix godot build errors in ANDROID_BUILD_ERRORS.MD
 - [x] Create a Dockerfile under build-scripts that uses ubuntu as its base. It should be able to build rust projects with cargo and build godot projects with the godot client. It should include whatever depenencies are required. Document this Dockerfile under build-scripts/README.MD
+
+[ ] init new rust project soundboard. it should be a sharable library that plays twinkle twinkle little star
