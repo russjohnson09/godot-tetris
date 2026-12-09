@@ -8,5 +8,5 @@ linux.debug.x86_64 = "res://../rust/openrouter_chat/target/debug/libopenrouter_c
 linux.release.x86_64 = "res://../rust/openrouter_chat/target/release/libopenrouter_chat_godot.so"
 windows.debug.x86_64 = "res://../rust/openrouter_chat/target/debug/openrouter_chat_godot.dll"
 windows.release.x86_64 = "res://../rust/openrouter_chat/target/debug/openrouter_chat_godot.dll"
-android.debug.arm64 = "res://../rust/openrouter_chat/openrouter_chat_godot/target/aarch64-linux-android/debug/libopenrouter_chat_godot.so"
-android.release.arm64 = "res://../rust/openrouter_chat/openrouter_chat_godot/target/aarch64-linux-android/release/libopenrouter_chat_godot.so"
+android.debug.arm64 = "res://../rust/openrouter_chat/target/debug/libopenrouter_chat_godot.so"
+android.release.arm64 = "res://../rust/openrouter_chat/target/debug/libopenrouter_chat_godot.so"
