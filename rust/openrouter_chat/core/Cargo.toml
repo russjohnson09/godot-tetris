@@ -4,7 +4,12 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-reqwest = { version = "0.12", features = ["blocking", "json"] }
+# rustls instead of reqwest's default native-tls/OpenSSL: pure-Rust TLS lets
+# the same code cross-compile for Android (aarch64-linux-android) with
+# cargo-ndk and no prebuilt OpenSSL for Android. See
+# example_workflows/build-godot-openrouter-chat-android.yml and
+# https://docs.rs/reqwest/latest/reqwest/#tls
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "charset", "rustls-tls-webpki-roots"] }
 serde = { version = "1", features = ["derive"] }
 
 # Secure per-provider API-key storage (see `secret_store` module). Each native

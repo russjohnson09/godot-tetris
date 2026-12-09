@@ -68,11 +68,14 @@ Desktop builds are unchanged (`cargo build -p openrouter_chat_godot` in
 `rust/openrouter_chat`). The `.gdextension` file now also declares Android
 arm64 libraries under
 `rust/openrouter_chat/openrouter_chat_godot/target/aarch64-linux-android/`.
-Note that a full Android build of the extension additionally needs an
-Android-compatible OpenSSL for reqwest's default `native-tls` feature (for
-example via `cargo-ndk` and a prebuilt OpenSSL for Android); the
-`secret_store` Android code itself only depends on `keyring-core` and
-`android-native-keyring-store`.
+An Android build uses `cargo-ndk` (see
+`example_workflows/build-godot-openrouter-chat-android.yml`). `reqwest` is
+configured with `default-features = false` plus the `rustls-tls-webpki-roots`
+feature in both `core/Cargo.toml` and
+`openrouter_chat_godot/Cargo.toml`, so TLS is provided by rustls instead of
+reqwest's default native-tls/OpenSSL — no Android-compatible OpenSSL build
+is needed. The `secret_store` Android code itself only depends on
+`keyring-core` and `android-native-keyring-store`.
 
 ## Verification
 
