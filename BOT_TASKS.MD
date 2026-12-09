@@ -40,3 +40,4 @@
 - [x] rework smash mouth's all star opening melody I think it is off. It isn't recognizable to me.
 - [x] Add a new rust project that is a sharable library that can detect microphone inputs on an ubuntu device. If possible choose a library that will also work on windows but the focus is ubuntu.
 - [x] Add a simple UI that makes use of the microphone library. It should be its own Cargo.toml / project but it can be included in a shared workspace with the microphone library.
+- [ ] Add a new GUI for the microphone library. Do not modify the terminal based UI. egui should be used.
