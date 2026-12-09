@@ -27,3 +27,4 @@
 - [x] reduce duplicate code under rust/openrouter_chat
 - [x] godot_openrouter_chat should be able to store API keys by provider in a secure way using windows and android specific methods
 - [x] res://../rust/othello/target/debug/othello_godot.dll is not built when running cargo build in a windows environment
+- [ ] godot_openrouter_chat The error message on a bad request pushes the screen when it is too long. The error message should wrap to the next line in this case.

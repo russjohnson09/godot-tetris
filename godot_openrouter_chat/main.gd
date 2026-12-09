@@ -96,8 +96,8 @@ func _on_provider_selected(index: int) -> void:
 		model_input.text = "openrouter/free"
 		chat_core.set_model("openrouter/free")
 	else:
-		model_input.text = "gemini-1.5-flash"
-		chat_core.set_model("gemini-1.5-flash")
+		model_input.text = "gemini-flash-lite-latest"
+		chat_core.set_model("gemini-flash-lite-latest")
 	_refresh_api_key_input()
 
 func _on_send_pressed() -> void:
