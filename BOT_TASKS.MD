@@ -38,3 +38,4 @@
 - [x] add smash mouth's all star opening melody to the soundboard
 - [x] soundboard move the notes to their own text files that are human readable tab delimited note sheets and play those instead of having the notes hard coded
 - [x] rework smash mouth's all star opening melody I think it is off. It isn't recognizable to me.
+- [ ] Add a new rust project that is a sharable library that can detect microphone inputs on an ubuntu device. If possible choose a library that will also work on windows but the focus is ubuntu.
