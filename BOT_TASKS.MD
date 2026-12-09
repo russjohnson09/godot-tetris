@@ -41,5 +41,5 @@
 - [x] Add a new rust project that is a sharable library that can detect microphone inputs on an ubuntu device. If possible choose a library that will also work on windows but the focus is ubuntu.
 - [x] Add a simple UI that makes use of the microphone library. It should be its own Cargo.toml / project but it can be included in a shared workspace with the microphone library.
 - [x] Add a new GUI for the microphone library. Do not modify the terminal based UI. egui should be used.
-- [ ] Microphone GUI add scroll for the device list.
+- [x] Microphone GUI add scroll for the device list.
 - [ ] Microphone GUI add the ability to switch the listening on device

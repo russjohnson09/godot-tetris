@@ -85,7 +85,8 @@ after connecting a microphone or starting a sound server.
   (amber) levels, with a red line at the current threshold.
 - **Devices (n)** — every input device with its id and a `(default)`
   marker, plus the default microphone's name; **Refresh devices**
-  re-enumerates.
+  re-enumerates. The list is scrollable vertically when there are many
+  devices.
 - **Events** — the last few actions (devices found, listening started/
   stopped, threshold changes, stream end).
 - **Help** — a collapsible explanation of the meter and controls.

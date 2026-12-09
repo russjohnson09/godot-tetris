@@ -486,28 +486,30 @@ impl MicGuiApp {
 
             ui.separator();
             ui.label(egui::RichText::new(format!("Devices ({}):", self.device_count())).strong());
-            if self.devices.is_empty() {
-                ui.label("(none found)");
-                ui.weak(
-                    "Check a microphone is connected/enabled and a sound \
-                     server is running (e.g. `pactl list sources`), then \
-                     press Refresh devices.",
-                );
-            } else {
-                for device in &self.devices {
-                    ui.horizontal(|ui| {
-                        let name = if device.is_default {
-                            format!("{} (default)", device.name)
-                        } else {
-                            device.name.clone()
-                        };
-                        ui.label(egui::RichText::new(name).strong());
-                    });
-                    if !device.id.is_empty() {
-                        ui.monospace(format!("id: {}", device.id));
+            egui::ScrollArea::new([false, true]).show(ui, |ui| {
+                if self.devices.is_empty() {
+                    ui.label("(none found)");
+                    ui.weak(
+                        "Check a microphone is connected/enabled and a sound \
+                         server is running (e.g. `pactl list sources`), then \
+                         press Refresh devices.",
+                    );
+                } else {
+                    for device in &self.devices {
+                        ui.horizontal(|ui| {
+                            let name = if device.is_default {
+                                format!("{} (default)", device.name)
+                            } else {
+                                device.name.clone()
+                            };
+                            ui.label(egui::RichText::new(name).strong());
+                        });
+                        if !device.id.is_empty() {
+                            ui.monospace(format!("id: {}", device.id));
+                        }
                     }
                 }
-            }
+            });
             ui.label(format!(
                 "Default microphone: {}",
                 self.default_name.as_deref().unwrap_or("none")
