@@ -31,4 +31,4 @@
 - [x] create an example github action with workflow_dispatch that can be used to build out the android version of godot_openrouter_chat place this in example_workflows
 - [x] update example_workflows\build-godot-openrouter-chat-android.yml to build the apk using the godot client
 - [x] update example_workflows\build-godot-openrouter-chat-android.yml to include the built apk file in the artifacts
-- [ ] update example_workflows\build-godot-openrouter-chat-android.yml to have the android build path match godot_openrouter_chat\OpenRouterChatGodot.gdextension
+- [x] update example_workflows\build-godot-openrouter-chat-android.yml to have the android build path match godot_openrouter_chat\OpenRouterChatGodot.gdextension

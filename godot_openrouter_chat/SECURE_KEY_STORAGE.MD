@@ -66,8 +66,9 @@ is called.
 
 Desktop builds are unchanged (`cargo build -p openrouter_chat_godot` in
 `rust/openrouter_chat`). The `.gdextension` file now also declares Android
-arm64 libraries under
-`rust/openrouter_chat/openrouter_chat_godot/target/aarch64-linux-android/`.
+arm64 libraries (`android.debug.arm64` and `android.release.arm64`) at
+`rust/openrouter_chat/target/debug/libopenrouter_chat_godot.so`
+(`res://../rust/openrouter_chat/target/debug/libopenrouter_chat_godot.so`).
 An Android build uses `cargo-ndk` (see
 `example_workflows/build-godot-openrouter-chat-android.yml`). `reqwest` is
 configured with `default-features = false` plus the `rustls-tls-webpki-roots`

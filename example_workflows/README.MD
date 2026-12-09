@@ -42,11 +42,13 @@ extension for Android the same way: Android SDK/NDK 27.2.12479018 via
 
 3. Download the `godot_openrouter_chat-android-arm64-<profile>` artifact
    from the run and unzip it at the repository root. The workflow stages
-   the library at the exact path the `.gdextension` file expects, so the
-   unzip restores:
+   the library at the exact path the `.gdextension` file declares (both
+   `android.debug.arm64` and `android.release.arm64` point at
+   `res://../rust/openrouter_chat/target/debug/libopenrouter_chat_godot.so`),
+   so the unzip restores:
 
    ```
-   rust/openrouter_chat/openrouter_chat_godot/target/aarch64-linux-android/<profile>/libopenrouter_chat_godot.so
+   rust/openrouter_chat/target/debug/libopenrouter_chat_godot.so
    ```
 
    The run also produces the `godot_openrouter_chat-android-apk`
