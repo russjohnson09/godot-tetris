@@ -181,7 +181,7 @@ jobs:
 
       - name: Import project with Godot editor
         shell: bash
-        run: godot --headless --import --path "$GODOT_PROJECT_DIR"
+        run: godot --verbose --headless --import --path "$GODOT_PROJECT_DIR"
 
       # reqwest is built with rustls (default-features = false in
       # rust/openrouter_chat/core/Cargo.toml and
