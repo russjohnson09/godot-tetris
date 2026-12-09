@@ -36,5 +36,5 @@
 - [x] Create a Dockerfile under build-scripts that uses ubuntu as its base. It should be able to build rust projects with cargo and build godot projects with the godot client. It should include whatever depenencies are required. Document this Dockerfile under build-scripts/README.MD
 - [x] init new rust project soundboard. it should be a sharable library that plays twinkle twinkle little star
 - [x] add smash mouth's all star opening melody to the soundboard
-- [ ] soundboard move the notes to their own text files that are human readable tab delimited note sheets and play those instead of having the notes hard coded
+- [x] soundboard move the notes to their own text files that are human readable tab delimited note sheets and play those instead of having the notes hard coded
 - [ ] rework smash mouth's all star opening melody I think it is off. It isn't recognizable to me.

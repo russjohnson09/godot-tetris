@@ -2,49 +2,71 @@
 //!
 //! With no arguments it plays "Twinkle Twinkle Little Star" through the
 //! default audio output device. Pass `allstar` (or `all-star` / `--all-star`)
-//! to play the opening phrase of Smash Mouth's "All Star" instead. Given a
-//! file path argument it instead writes the synthesized WAV to that file
-//! (useful on machines without audio hardware); combining `allstar` with a
-//! path writes the All Star WAV instead of the Twinkle WAV:
+//! to play the opening phrase of Smash Mouth's "All Star" instead. The
+//! built-in tunes are read from the tab-delimited note sheets in `notes/`;
+//! pass a `.tsv` file path to play any note sheet of your own (see
+//! `soundboard::parse_note_sheet` for the format). Given a non-`.tsv` file
+//! path argument it instead writes the synthesized WAV to that file (useful
+//! on machines without audio hardware); combining a flag or sheet with a
+//! path writes that tune's WAV instead:
 //!
 //! ```sh
 //! cargo run --release -- twinkle.wav
 //! cargo run --release            # play Twinkle Twinkle Little Star
 //! cargo run --release -- allstar # play the All Star opening phrase
 //! cargo run --release -- allstar all-star.wav # write the All Star WAV
+//! cargo run --release -- notes/twinkle_twinkle.tsv          # play a sheet
+//! cargo run --release -- my-song.tsv my-song.wav            # sheet -> WAV
 //! ```
 
 use soundboard::{
-    all_star_opening_wav, melody_duration_seconds, twinkle_twinkle_wav, Soundboard,
-    ALL_STAR_OPENING, DEFAULT_BEAT_SECONDS, TWINKLE_TWINKLE,
+    all_star_opening, all_star_opening_wav, load_note_sheet, melody_duration_seconds,
+    synthesize_melody, twinkle_twinkle, twinkle_twinkle_wav, Note, Soundboard,
+    DEFAULT_BEAT_SECONDS,
 };
 use std::time::Duration;
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let play_all_star = args
+    let is_all_star_flag =
+        |arg: &String| matches!(arg.as_str(), "allstar" | "all-star" | "--all-star");
+    let play_all_star = args.iter().any(&is_all_star_flag);
+    // A `.tsv` argument is a note sheet to play; any other positional
+    // argument (as before) is the WAV output path.
+    let sheet_path = args
         .iter()
-        .any(|arg| matches!(arg.as_str(), "allstar" | "all-star" | "--all-star"));
+        .find(|arg| arg.to_ascii_lowercase().ends_with(".tsv"));
     let output_path = args
         .iter()
-        .find(|arg| !matches!(arg.as_str(), "allstar" | "all-star" | "--all-star"));
+        .find(|arg| !is_all_star_flag(arg) && Some(*arg) != sheet_path);
 
-    let (melody_name, melody, wav_bytes) = if play_all_star {
-        (
-            "All Star (opening phrase)",
-            ALL_STAR_OPENING,
-            all_star_opening_wav(),
-        )
-    } else {
-        (
-            "Twinkle Twinkle Little Star",
-            TWINKLE_TWINKLE,
-            twinkle_twinkle_wav(),
-        )
-    };
+    let (melody_name, melody, wav_bytes): (String, Vec<Note>, Vec<u8>) =
+        if let Some(path) = sheet_path {
+            let melody = match load_note_sheet(path) {
+                Ok(melody) => melody,
+                Err(e) => {
+                    eprintln!("Failed to load note sheet {path}: {e}");
+                    std::process::exit(1);
+                }
+            };
+            let wav_bytes = synthesize_melody(&melody, DEFAULT_BEAT_SECONDS);
+            (path.clone(), melody, wav_bytes)
+        } else if play_all_star {
+            (
+                "All Star (opening phrase)".to_string(),
+                all_star_opening(),
+                all_star_opening_wav(),
+            )
+        } else {
+            (
+                "Twinkle Twinkle Little Star".to_string(),
+                twinkle_twinkle(),
+                twinkle_twinkle_wav(),
+            )
+        };
 
     if let Some(path) = output_path {
-        match std::fs::write(path, wav_bytes) {
+        match std::fs::write(path, &wav_bytes) {
             Ok(()) => println!("Wrote {melody_name} WAV to {path}"),
             Err(e) => {
                 eprintln!("Failed to write {path}: {e}");
@@ -62,17 +84,12 @@ fn main() {
         }
     };
 
-    let play_result = if play_all_star {
-        board.play_all_star()
-    } else {
-        board.play_twinkle_twinkle()
-    };
-    if let Err(e) = play_result {
+    if let Err(e) = board.play_wav(&wav_bytes) {
         eprintln!("Failed to play the tune: {e}");
         std::process::exit(1);
     }
 
-    let seconds = melody_duration_seconds(melody, DEFAULT_BEAT_SECONDS);
+    let seconds = melody_duration_seconds(&melody, DEFAULT_BEAT_SECONDS);
     println!("Playing {melody_name} ({seconds:.1}s)…");
     // Playback runs on rodio's mixer thread; keep this process (and the
     // Soundboard holding the device stream) alive until the tune ends.

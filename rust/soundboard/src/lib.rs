@@ -2,8 +2,14 @@
 //!
 //! It synthesizes simple melodies in memory as 16-bit PCM WAV data and can
 //! play them back through the default audio output device (via the `rodio`
-//! crate). It ships with two built-in tunes: "Twinkle Twinkle Little Star"
-//! and the opening phrase of "All Star" by Smash Mouth ([`ALL_STAR_OPENING`]).
+//! crate). Melodies are stored as human-readable, tab-delimited note sheets
+//! (see [`parse_note_sheet`] for the format) rather than hard-coded in Rust:
+//! the built-in tunes ship as `notes/twinkle_twinkle.tsv` ("Twinkle Twinkle
+//! Little Star") and `notes/all_star_opening.tsv` (the opening phrase of
+//! "All Star" by Smash Mouth), embedded in the binary with `include_str!`
+//! and parsed into [`Note`]s on demand. Edit those `.tsv` files to change a
+//! tune — no Rust changes needed — or load your own sheet from disk with
+//! [`load_note_sheet`].
 //!
 //! The crate is built as both a shared library (`cdylib`) and a normal Rust
 //! library (`rlib`), so it can be linked from other Rust projects in this
@@ -20,12 +26,15 @@
 //! ```
 //!
 //! Without any audio hardware involved, the tunes can also be obtained as
-//! raw WAV bytes via [`twinkle_twinkle_wav`] and [`all_star_opening_wav`].
+//! raw WAV bytes via [`twinkle_twinkle_wav`] and [`all_star_opening_wav`],
+//! and arbitrary note sheets can be parsed with [`parse_note_sheet`] or
+//! [`load_note_sheet`] and synthesized with [`synthesize_melody`].
 
 use rodio::decoder::DecoderError;
 use rodio::{Decoder, DeviceSinkBuilder, DeviceSinkError, MixerDeviceSink};
 use std::fmt;
 use std::io::Cursor;
+use std::path::Path;
 
 /// Sample rate (Hz) of synthesized audio.
 pub const SAMPLE_RATE: u32 = 44_100;
@@ -33,7 +42,9 @@ pub const SAMPLE_RATE: u32 = 44_100;
 /// Default duration of one beat (a quarter note) in seconds.
 pub const DEFAULT_BEAT_SECONDS: f32 = 0.5;
 
-// Note frequencies in equal temperament (A4 = 440 Hz), octave 4.
+// Note frequencies in equal temperament (A4 = 440 Hz), octave 4. These are
+// a convenience for building melodies in code; note sheets name pitches
+// directly (e.g. `F#4`) and the parser computes frequencies itself.
 pub const C4: f32 = 261.63;
 pub const D4: f32 = 293.66;
 pub const E4: f32 = 329.63;
@@ -45,7 +56,8 @@ pub const B4: f32 = 493.88;
 /// A single musical note.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Note {
-    /// Pitch of the note in Hertz.
+    /// Pitch of the note in Hertz. `0.0` is a rest (silence) — this is what
+    /// a `R` row in a note sheet parses to.
     pub frequency_hz: f32,
     /// Length of the note in beats (1.0 = one quarter note, 2.0 = one half note).
     pub beats: f32,
@@ -61,95 +73,211 @@ impl Note {
     }
 }
 
-/// "Twinkle Twinkle Little Star" in C major.
-///
-/// Each line of the song is 8 beats long; the last note of every line is a
-/// half note (2 beats). The full melody is 42 notes / 48 beats.
-pub const TWINKLE_TWINKLE: &[Note] = &[
-    // Twinkle, twinkle, little star,
-    Note::new(C4, 1.0),
-    Note::new(C4, 1.0),
-    Note::new(G4, 1.0),
-    Note::new(G4, 1.0),
-    Note::new(A4, 1.0),
-    Note::new(A4, 1.0),
-    Note::new(G4, 2.0),
-    // How I wonder what you are!
-    Note::new(F4, 1.0),
-    Note::new(F4, 1.0),
-    Note::new(E4, 1.0),
-    Note::new(E4, 1.0),
-    Note::new(D4, 1.0),
-    Note::new(D4, 1.0),
-    Note::new(C4, 2.0),
-    // Up above the world so high,
-    Note::new(G4, 1.0),
-    Note::new(G4, 1.0),
-    Note::new(F4, 1.0),
-    Note::new(F4, 1.0),
-    Note::new(E4, 1.0),
-    Note::new(E4, 1.0),
-    Note::new(D4, 2.0),
-    // Like a diamond in the sky,
-    Note::new(G4, 1.0),
-    Note::new(G4, 1.0),
-    Note::new(F4, 1.0),
-    Note::new(F4, 1.0),
-    Note::new(E4, 1.0),
-    Note::new(E4, 1.0),
-    Note::new(D4, 2.0),
-    // Twinkle, twinkle, little star,
-    Note::new(C4, 1.0),
-    Note::new(C4, 1.0),
-    Note::new(G4, 1.0),
-    Note::new(G4, 1.0),
-    Note::new(A4, 1.0),
-    Note::new(A4, 1.0),
-    Note::new(G4, 2.0),
-    // How I wonder what you are!
-    Note::new(F4, 1.0),
-    Note::new(F4, 1.0),
-    Note::new(E4, 1.0),
-    Note::new(E4, 1.0),
-    Note::new(D4, 1.0),
-    Note::new(D4, 1.0),
-    Note::new(C4, 2.0),
-];
+/// Errors that can occur when reading or parsing a note sheet.
+#[derive(Debug)]
+pub enum NoteSheetError {
+    /// The note sheet file could not be read.
+    Io(std::io::Error),
+    /// A line of the note sheet is not a valid note row. `line` is the
+    /// 1-based physical line number, or `0` when the problem is the sheet
+    /// as a whole (e.g. it contains no notes).
+    Parse {
+        /// 1-based line number of the offending row, or 0 for whole-sheet errors.
+        line: usize,
+        /// Human-readable description of what is wrong with the row.
+        message: String,
+    },
+}
 
-/// Opening melody of "All Star" by Smash Mouth (1999), simplified arrangement.
+impl fmt::Display for NoteSheetError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            NoteSheetError::Io(e) => write!(f, "could not read note sheet: {e}"),
+            NoteSheetError::Parse { line: 0, message } => {
+                write!(f, "invalid note sheet: {message}")
+            }
+            NoteSheetError::Parse { line, message } => {
+                write!(f, "invalid note sheet at line {line}: {message}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for NoteSheetError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            NoteSheetError::Io(e) => Some(e),
+            NoteSheetError::Parse { .. } => None,
+        }
+    }
+}
+
+impl From<std::io::Error> for NoteSheetError {
+    fn from(error: std::io::Error) -> Self {
+        NoteSheetError::Io(error)
+    }
+}
+
+fn parse_error(line: usize, message: impl Into<String>) -> NoteSheetError {
+    NoteSheetError::Parse {
+        line,
+        message: message.into(),
+    }
+}
+
+/// Built-in note sheet for "Twinkle Twinkle Little Star" (C major), embedded
+/// from `notes/twinkle_twinkle.tsv`. Each line of the song is 8 beats long;
+/// the last note of every line is a half note (2 beats). The full melody is
+/// 42 notes / 48 beats. Edit the `.tsv` file to change the tune.
+pub const TWINKLE_TWINKLE_SHEET: &str = include_str!("../notes/twinkle_twinkle.tsv");
+
+/// Built-in note sheet for the opening phrase of "All Star" by Smash Mouth
+/// (1999), embedded from `notes/all_star_opening.tsv`. The original is in
+/// F# major; this arrangement is transposed to C major. Only the opening
+/// vocal phrase ("Somebody once told me the world is gonna roll me / I
+/// ain't the sharpest tool in the shed") is included — 22 notes / 16 beats
+/// (4 bars of 4/4), not the full song. Edit the `.tsv` file to change it.
+pub const ALL_STAR_OPENING_SHEET: &str = include_str!("../notes/all_star_opening.tsv");
+
+/// Parses a tab-delimited note sheet into notes.
 ///
-/// The original is in F# major; this arrangement is transposed to C major so
-/// it can be played with the natural-note constants above (`C4`…`B4`), the
-/// same approach already used for [`TWINKLE_TWINKLE`]. Only the opening vocal
-/// phrase ("Somebody once told me the world is gonna roll me / I ain't the
-/// sharpest tool in the shed") is included — 22 notes / 16 beats (4 bars of
-/// 4/4), not the full song.
-pub const ALL_STAR_OPENING: &[Note] = &[
-    // Somebody once told me the world is gonna roll me
-    Note::new(C4, 0.5),
-    Note::new(E4, 0.5),
-    Note::new(G4, 0.5),
-    Note::new(G4, 0.5),
-    Note::new(A4, 0.5),
-    Note::new(G4, 1.0),
-    Note::new(E4, 0.5),
-    Note::new(G4, 0.5),
-    Note::new(A4, 0.5),
-    Note::new(B4, 0.5),
-    Note::new(A4, 0.5),
-    Note::new(G4, 0.5),
-    Note::new(E4, 1.5),
-    // I ain't the sharpest tool in the shed
-    Note::new(G4, 1.0),
-    Note::new(A4, 0.5),
-    Note::new(B4, 0.5),
-    Note::new(B4, 1.0),
-    Note::new(A4, 0.5),
-    Note::new(G4, 1.0),
-    Note::new(E4, 0.5),
-    Note::new(G4, 1.0),
-    Note::new(E4, 2.0),
-];
+/// Format (one note per line, fields separated by tabs):
+///
+/// ```text
+/// # comment lines and blank lines are ignored
+/// note<TAB>beats<TAB>lyric          <- optional header row, ignored
+/// C4<TAB>1<TAB>Twinkle, twinkle...  <- lyric column is documentation only
+/// R<TAB>0.5                         <- `R` (or `REST` / `-`) is a rest
+/// ```
+///
+/// The `lyric` column and any further columns are ignored, so sheets stay
+/// readable for humans. A pitch is a letter `A`–`G` (case-insensitive), an
+/// optional `#` or `b` accidental, and an octave number — e.g. `C4`, `F#4`,
+/// `Bb3`, `C5`. Frequencies use equal temperament with A4 = 440 Hz. `beats`
+/// is the length in quarter notes (`1`, `0.5`, `2`, ...) and must be a
+/// positive number. Windows (CRLF) line endings are accepted.
+///
+/// # Errors
+///
+/// Returns [`NoteSheetError::Parse`] with the offending line number for an
+/// unknown pitch, a missing/invalid/non-positive `beats` value, or a sheet
+/// containing no notes.
+pub fn parse_note_sheet(text: &str) -> Result<Vec<Note>, NoteSheetError> {
+    let mut notes = Vec::new();
+    for (index, raw_line) in text.lines().enumerate() {
+        let line_number = index + 1;
+        let line = raw_line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let mut fields = line.split('\t');
+        let note_field = fields.next().unwrap_or_default().trim();
+        // Optional header row (`note beats lyric ...`) before the first note.
+        if notes.is_empty() && note_field.eq_ignore_ascii_case("note") {
+            continue;
+        }
+        let beats_field = fields.next().map(str::trim).ok_or_else(|| {
+            parse_error(
+                line_number,
+                format!("expected tab-separated `note` and `beats` columns, got `{line}`"),
+            )
+        })?;
+        let frequency_hz = frequency_for_note_name(note_field)
+            .map_err(|message| parse_error(line_number, message))?;
+        let beats: f32 = beats_field.parse().map_err(|_| {
+            parse_error(
+                line_number,
+                format!("`beats` must be a number, got `{beats_field}`"),
+            )
+        })?;
+        if !beats.is_finite() || beats <= 0.0 {
+            return Err(parse_error(
+                line_number,
+                format!("`beats` must be positive, got `{beats_field}`"),
+            ));
+        }
+        notes.push(Note::new(frequency_hz, beats));
+    }
+    if notes.is_empty() {
+        return Err(parse_error(0, "note sheet contains no notes"));
+    }
+    Ok(notes)
+}
+
+/// Loads and parses a note sheet from a file (see [`parse_note_sheet`] for
+/// the format).
+///
+/// # Errors
+///
+/// Returns [`NoteSheetError::Io`] if the file cannot be read, or
+/// [`NoteSheetError::Parse`] if its contents are not a valid note sheet.
+pub fn load_note_sheet(path: impl AsRef<Path>) -> Result<Vec<Note>, NoteSheetError> {
+    let text = std::fs::read_to_string(path)?;
+    parse_note_sheet(&text)
+}
+
+/// Frequency in Hertz for a pitch name such as `C4`, `F#4` or `Bb3`, or
+/// `0.0` for a rest (`R` / `REST` / `-`). Equal temperament, A4 = 440 Hz:
+/// MIDI note numbers map to frequency as `440 * 2^((midi - 69) / 12)`.
+fn frequency_for_note_name(name: &str) -> Result<f32, String> {
+    if name.eq_ignore_ascii_case("R") || name.eq_ignore_ascii_case("REST") || name == "-" {
+        return Ok(0.0);
+    }
+    let mut chars = name.chars();
+    let letter = chars
+        .next()
+        .map(|c| c.to_ascii_uppercase())
+        .filter(|c| ('A'..='G').contains(c))
+        .ok_or_else(|| {
+            format!("unknown note `{name}` (expected a pitch like `C4`/`F#4`, or `R` for a rest)")
+        })?;
+    let semitone = match letter {
+        'C' => 0,
+        'D' => 2,
+        'E' => 4,
+        'F' => 5,
+        'G' => 7,
+        'A' => 9,
+        _ => 11, // 'B'
+    };
+    let rest = chars.as_str();
+    let (accidental, octave_field) = match rest.strip_prefix('#') {
+        Some(after_sharp) => (1, after_sharp),
+        None => match rest.strip_prefix('b') {
+            Some(after_flat) => (-1, after_flat),
+            None => (0, rest),
+        },
+    };
+    let octave: i32 = octave_field
+        .parse()
+        .map_err(|_| format!("note `{name}` is missing a valid octave number"))?;
+    let midi = (octave + 1) * 12 + semitone + accidental;
+    Ok(440.0 * 2f32.powf((midi - 69) as f32 / 12.0))
+}
+
+/// "Twinkle Twinkle Little Star" from the embedded
+/// [`TWINKLE_TWINKLE_SHEET`].
+///
+/// # Panics
+///
+/// Panics if the embedded sheet fails to parse. That cannot happen unless
+/// the shipped `.tsv` is edited into an invalid state; the test suite
+/// parses both embedded sheets to guard against that.
+pub fn twinkle_twinkle() -> Vec<Note> {
+    parse_note_sheet(TWINKLE_TWINKLE_SHEET)
+        .expect("embedded notes/twinkle_twinkle.tsv must be a valid note sheet")
+}
+
+/// Opening phrase of "All Star" by Smash Mouth from the embedded
+/// [`ALL_STAR_OPENING_SHEET`].
+///
+/// # Panics
+///
+/// Panics if the embedded sheet fails to parse; see [`twinkle_twinkle`].
+pub fn all_star_opening() -> Vec<Note> {
+    parse_note_sheet(ALL_STAR_OPENING_SHEET)
+        .expect("embedded notes/all_star_opening.tsv must be a valid note sheet")
+}
 
 /// Total length of a melody in seconds, at the given seconds-per-beat tempo.
 pub fn melody_duration_seconds(notes: &[Note], beat_seconds: f32) -> f32 {
@@ -219,15 +347,16 @@ pub fn synthesize_melody(notes: &[Note], beat_seconds: f32) -> Vec<u8> {
     wav
 }
 
-/// "Twinkle Twinkle Little Star" synthesized at the default tempo.
+/// "Twinkle Twinkle Little Star" (from [`TWINKLE_TWINKLE_SHEET`])
+/// synthesized at the default tempo.
 pub fn twinkle_twinkle_wav() -> Vec<u8> {
-    synthesize_melody(TWINKLE_TWINKLE, DEFAULT_BEAT_SECONDS)
+    synthesize_melody(&twinkle_twinkle(), DEFAULT_BEAT_SECONDS)
 }
 
-/// Opening phrase of "All Star" by Smash Mouth (see [`ALL_STAR_OPENING`])
-/// synthesized at the default tempo.
+/// Opening phrase of "All Star" by Smash Mouth (see
+/// [`ALL_STAR_OPENING_SHEET`]) synthesized at the default tempo.
 pub fn all_star_opening_wav() -> Vec<u8> {
-    synthesize_melody(ALL_STAR_OPENING, DEFAULT_BEAT_SECONDS)
+    synthesize_melody(&all_star_opening(), DEFAULT_BEAT_SECONDS)
 }
 
 /// Errors that can occur when opening the audio device or decoding a sound.
@@ -332,24 +461,34 @@ mod tests {
     use super::*;
     use rodio::Source;
 
+    fn assert_note(note: &Note, expected_frequency_hz: f32, expected_beats: f32) {
+        // Parsed frequencies are computed by formula, so they differ from the
+        // rounded C4..B4 constants by a few thousandths of a Hertz.
+        assert!(
+            (note.frequency_hz - expected_frequency_hz).abs() < 0.01,
+            "frequency was {}, expected {expected_frequency_hz}",
+            note.frequency_hz
+        );
+        assert_eq!(note.beats, expected_beats);
+    }
+
     #[test]
     fn melody_has_expected_notes() {
-        assert_eq!(TWINKLE_TWINKLE.len(), 42);
+        let melody = twinkle_twinkle();
+        assert_eq!(melody.len(), 42);
         // Opens and closes on C4; each line ends on a half note.
-        assert_eq!(TWINKLE_TWINKLE[0], Note::new(C4, 1.0));
-        assert_eq!(TWINKLE_TWINKLE[6], Note::new(G4, 2.0));
-        assert_eq!(TWINKLE_TWINKLE[13], Note::new(C4, 2.0));
-        assert_eq!(TWINKLE_TWINKLE[41], Note::new(C4, 2.0));
+        assert_note(&melody[0], C4, 1.0);
+        assert_note(&melody[6], G4, 2.0);
+        assert_note(&melody[13], C4, 2.0);
+        assert_note(&melody[41], C4, 2.0);
     }
 
     #[test]
     fn melody_is_48_beats_long() {
-        let total_beats: f32 = TWINKLE_TWINKLE.iter().map(|n| n.beats).sum();
+        let melody = twinkle_twinkle();
+        let total_beats: f32 = melody.iter().map(|n| n.beats).sum();
         assert_eq!(total_beats, 48.0);
-        assert_eq!(
-            melody_duration_seconds(TWINKLE_TWINKLE, DEFAULT_BEAT_SECONDS),
-            24.0
-        );
+        assert_eq!(melody_duration_seconds(&melody, DEFAULT_BEAT_SECONDS), 24.0);
     }
 
     #[test]
@@ -396,22 +535,21 @@ mod tests {
 
     #[test]
     fn all_star_opening_has_expected_notes() {
-        assert_eq!(ALL_STAR_OPENING.len(), 22);
+        let melody = all_star_opening();
+        assert_eq!(melody.len(), 22);
         // "Somebody once told me…" opens on C4 and peaks on B4;
         // the phrase ends on E4.
-        assert_eq!(ALL_STAR_OPENING[0], Note::new(C4, 0.5));
-        assert_eq!(ALL_STAR_OPENING[9], Note::new(B4, 0.5));
-        assert_eq!(ALL_STAR_OPENING[21], Note::new(E4, 2.0));
+        assert_note(&melody[0], C4, 0.5);
+        assert_note(&melody[9], B4, 0.5);
+        assert_note(&melody[21], E4, 2.0);
     }
 
     #[test]
     fn all_star_opening_is_16_beats_long() {
-        let total_beats: f32 = ALL_STAR_OPENING.iter().map(|n| n.beats).sum();
+        let melody = all_star_opening();
+        let total_beats: f32 = melody.iter().map(|n| n.beats).sum();
         assert_eq!(total_beats, 16.0);
-        assert_eq!(
-            melody_duration_seconds(ALL_STAR_OPENING, DEFAULT_BEAT_SECONDS),
-            8.0
-        );
+        assert_eq!(melody_duration_seconds(&melody, DEFAULT_BEAT_SECONDS), 8.0);
     }
 
     #[test]
@@ -440,5 +578,81 @@ mod tests {
 
         let decoder = Decoder::new(Cursor::new(wav)).unwrap();
         assert_eq!(decoder.channels().get(), 1);
+    }
+
+    #[test]
+    fn embedded_sheets_parse() {
+        // Guards the shipped .tsv files (and the `expect` in the accessors):
+        // editing notes/*.tsv into an invalid state fails here.
+        assert_eq!(
+            parse_note_sheet(TWINKLE_TWINKLE_SHEET).unwrap(),
+            twinkle_twinkle()
+        );
+        assert_eq!(
+            parse_note_sheet(ALL_STAR_OPENING_SHEET).unwrap(),
+            all_star_opening()
+        );
+    }
+
+    #[test]
+    fn load_note_sheet_reads_embedded_tsv_from_disk() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/notes/twinkle_twinkle.tsv");
+        assert_eq!(load_note_sheet(path).unwrap(), twinkle_twinkle());
+    }
+
+    #[test]
+    fn load_note_sheet_missing_file_is_io_error() {
+        let result = load_note_sheet("notes/does-not-exist.tsv");
+        assert!(matches!(result, Err(NoteSheetError::Io(_))), "{result:?}");
+    }
+
+    #[test]
+    fn parse_note_sheet_handles_pitches_rests_and_lyrics() {
+        let sheet = "# comment\n\nnote\tbeats\tlyric\nC4\t1\tfirst\nF#4\t0.5\nBb3\t2\nR\t1\ta-rest\n c5 \t 1 \textra\tcolumns\n";
+        let notes = parse_note_sheet(sheet).unwrap();
+        assert_eq!(notes.len(), 5);
+        assert_note(&notes[0], 261.63, 1.0); // C4
+        assert_note(&notes[1], 369.99, 0.5); // F#4
+        assert_note(&notes[2], 233.08, 2.0); // Bb3
+        assert_note(&notes[3], 0.0, 1.0); // R rest
+        assert_note(&notes[4], 523.25, 1.0); // lowercase c5, padded fields
+    }
+
+    #[test]
+    fn parse_note_sheet_accepts_crlf_and_no_header() {
+        let notes = parse_note_sheet("C4\t1\r\nG4\t2\r\n").unwrap();
+        assert_eq!(notes.len(), 2);
+        assert_note(&notes[1], G4, 2.0);
+    }
+
+    #[test]
+    fn parse_note_sheet_reports_bad_rows_with_line_numbers() {
+        for (sheet, line) in [
+            ("H4\t1\n", 1),               // unknown pitch
+            ("C4\n", 1),                  // missing beats column
+            ("C4\tone\n", 1),             // non-numeric beats
+            ("C4\t0\n", 1),               // zero beats
+            ("C4\t-1\n", 1),              // negative beats
+            ("C\t1\n", 1),                // missing octave
+            ("# c\n\nC4\t1\nX9\t1\n", 4), // bad row after good rows
+        ] {
+            match parse_note_sheet(sheet) {
+                Err(NoteSheetError::Parse {
+                    line: actual,
+                    message,
+                }) => assert_eq!(actual, line, "{sheet:?} ({message})"),
+                other => panic!("expected parse error for {sheet:?}, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn parse_note_sheet_rejects_empty_sheets() {
+        for sheet in ["", "note\tbeats\n", "# only a comment\n"] {
+            assert!(matches!(
+                parse_note_sheet(sheet),
+                Err(NoteSheetError::Parse { line: 0, .. })
+            ));
+        }
     }
 }

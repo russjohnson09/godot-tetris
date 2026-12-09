@@ -6,13 +6,39 @@ output device (via [rodio](https://crates.io/crates/rodio) 0.23, the same
 audio backend used by `rust/othello`).
 
 It ships with two built-in tunes: **"Twinkle Twinkle Little Star"** and the
-opening phrase of **"All Star" by Smash Mouth** (`ALL_STAR_OPENING`, a
-simplified arrangement transposed from F# major to C major, matching the
-natural-note constants used for Twinkle).
+opening phrase of **"All Star" by Smash Mouth** (a simplified arrangement
+transposed from F# major to C major). The notes for both tunes live in
+human-readable, tab-delimited note sheets — `notes/twinkle_twinkle.tsv` and
+`notes/all_star_opening.tsv` — not in Rust code. They are embedded in the
+binary at compile time (`include_str!`) and parsed into notes on demand, so
+editing a tune only means editing its `.tsv` file.
 
 The crate is built as both a shared library (`cdylib` — `.so`/`.dll`/`.dylib`)
 and a normal Rust library (`rlib`), so other projects can either depend on it
 as a crate or load the shared object.
+
+## Note sheet format
+
+One note per line, fields separated by **tabs**:
+
+```tsv
+# comment lines (starting with '#') and blank lines are ignored
+note	beats	lyric
+C4	1	Twinkle, twinkle, little star,
+R	0.5	a rest
+F#4	2	
+```
+
+- **`note`** — a pitch name: letter `A`–`G` (case-insensitive), optional
+  `#`/`b` accidental, octave number (`C4`, `F#4`, `Bb3`, `c5`). `R`, `REST`
+  or `-` is a rest (silence). Frequencies use equal temperament, A4 = 440 Hz.
+- **`beats`** — length in quarter notes (`1` = quarter, `0.5` = eighth,
+  `2` = half). Must be a positive number.
+- **`lyric`** — optional, for humans only; ignored during playback. Any
+  further columns are ignored too.
+
+The `note/beats/lyric` header row is optional, CRLF line endings are fine,
+and invalid rows are reported with their line number.
 
 ## Usage
 
@@ -40,6 +66,8 @@ std::fs::write("all-star.wav", wav)?;
 
 ### Building your own melody
 
+In code, from individual notes:
+
 ```rust
 use soundboard::{synthesize_melody, Note, C4, E4, G4};
 
@@ -51,6 +79,20 @@ let melody = [
 let wav = synthesize_melody(&melody, 0.5); // 0.5 = seconds per beat
 ```
 
+Or as a note sheet (see the format above) — from a string, or from a file:
+
+```rust
+let notes = soundboard::load_note_sheet("notes/twinkle_twinkle.tsv")?;
+let wav = soundboard::synthesize_melody(&notes, soundboard::DEFAULT_BEAT_SECONDS);
+board.play_wav(&wav)?;
+```
+
+Sheet problems are reported as `soundboard::NoteSheetError` (`Io` when the
+file can't be read, `Parse` with the offending line number otherwise). The
+built-in tunes are also exposed parsed, via `soundboard::twinkle_twinkle()`
+and `soundboard::all_star_opening()`, and their raw sheets via
+`TWINKLE_TWINKLE_SHEET` / `ALL_STAR_OPENING_SHEET`.
+
 ## Demo binary
 
 ```sh
@@ -58,6 +100,8 @@ cargo run --release            # play Twinkle Twinkle Little Star
 cargo run --release -- allstar # play the All Star opening phrase
 cargo run --release -- out.wav # write the Twinkle tune to a WAV file instead
 cargo run --release -- allstar all-star.wav # write the All Star WAV instead
+cargo run --release -- notes/twinkle_twinkle.tsv       # play a note sheet file
+cargo run --release -- my-song.tsv my-song.wav         # note sheet -> WAV file
 ```
 
 ## Testing
@@ -66,6 +110,7 @@ cargo run --release -- allstar all-star.wav # write the All Star WAV instead
 cargo test
 ```
 
-The tests verify the melody data, the synthesized WAV header/sizes, that the
-audio is not silent, and that rodio can decode the generated WAV — none of
-which require audio hardware.
+The tests verify the note-sheet parsing (pitches, rests, error line
+numbers, the shipped `.tsv` files), the synthesized WAV header/sizes, that
+the audio is not silent, and that rodio can decode the generated WAV — none
+of which require audio hardware.
