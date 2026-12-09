@@ -49,3 +49,5 @@
 - [x] soundboard add freak on a leash by korn
 - [x] finish up othello for godot. I should be able to play the game from start to finish and it should have all features already present in the ggez version of this.
 - [x] Look for any duplicate or dead code for othello and othello for godot and clean it up.
+- [ ] Review .github\workflows\opencode-implement.yml for any missing dependencies needed to run godot on the "Run OpenCode implement" step. Output the results to OPENCODE_RUN_GODOT.MD
+- [ ] Update the rust godot othello extension to include a Node2D object that can work as the game board. It should implement everything under  godot_othello\main.tscn and godot_othello\main.gd. The godot othello app should just include this custom object in its tree instead of implementing the main.gd itself.
