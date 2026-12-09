@@ -13,9 +13,10 @@
 #
 # What it produces: libopenrouter_chat_godot.so for Android arm64, staged
 # at the path godot_openrouter_chat/OpenRouterChatGodot.gdextension
-# expects for android.debug.arm64 / android.release.arm64
-# (rust/openrouter_chat/openrouter_chat_godot/target/aarch64-linux-android/
-# <profile>/), plus the Godot APK at
+# declares for both android.debug.arm64 and android.release.arm64
+# ("res://../rust/openrouter_chat/target/debug/libopenrouter_chat_godot.so",
+# i.e. rust/openrouter_chat/target/debug/ from the repository root),
+# plus the Godot APK at
 # godot_openrouter_chat/build/godot_openrouter_chat.apk (from the
 # GODOT_PROJECT_DIR / ANDROID_APK_NAME env vars below), uploaded as the
 # godot_openrouter_chat-android-apk artifact. Building that APK
@@ -80,7 +81,6 @@ jobs:
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
           cargo install cargo-ndk --locked
 
-      #   ERROR: Can't open file from path 'res://../rust/openrouter_chat/openrouter_chat_godot/target/aarch64-linux-android/debug/libopenrouter_chat_godot.so'.
       # reqwest is built with rustls (default-features = false in
       # rust/openrouter_chat/core/Cargo.toml and
       # rust/openrouter_chat/openrouter_chat_godot/Cargo.toml), so no
@@ -98,18 +98,21 @@ jobs:
           cargo ndk -t arm64-v8a build -p "$EXTENSION_PACKAGE" $profile_args
 
       # Cargo (via cargo-ndk) writes to the workspace target directory,
-      # rust/openrouter_chat/target/<target>/<profile>/, while the
-      # .gdextension file points at
-      # rust/openrouter_chat/openrouter_chat_godot/target/<target>/<profile>/.
-      # Stage the library at the .gdextension path so the artifact can be
-      # unzipped at the repository root and used as-is.
+      # rust/openrouter_chat/target/<target>/<profile>/, while
+      # godot_openrouter_chat/OpenRouterChatGodot.gdextension declares both
+      # android.debug.arm64 and android.release.arm64 as
+      # "res://../rust/openrouter_chat/target/debug/libopenrouter_chat_godot.so"
+      # (i.e. rust/openrouter_chat/target/debug/ from the repository root).
+      # Stage the library at that .gdextension path so the artifact can be
+      # unzipped at the repository root and used as-is, regardless of the
+      # Cargo profile built.
       - name: Stage library at the .gdextension path
         shell: bash
         env:
           PROFILE:  ${{ inputs.profile || 'debug' }}
         run: |
           set -euo pipefail
-          staged_dir="${WORKSPACE_DIR}/${EXTENSION_PACKAGE}/target/${ANDROID_TARGET}/${PROFILE}"
+          staged_dir="${WORKSPACE_DIR}/target/debug"
           built="${WORKSPACE_DIR}/target/${ANDROID_TARGET}/${PROFILE}/lib${EXTENSION_PACKAGE}.so"
           test -f "$built"
           mkdir -p "$staged_dir"
@@ -121,7 +124,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: godot_openrouter_chat-android-arm64
-          path: ${{ env.WORKSPACE_DIR }}/${{ env.EXTENSION_PACKAGE }}/target/${{ env.ANDROID_TARGET }}/${{ inputs.profile || 'debug' }}/lib${{ env.EXTENSION_PACKAGE }}.so
+          path: ${{ env.WORKSPACE_DIR }}/target/debug/lib${{ env.EXTENSION_PACKAGE }}.so
           if-no-files-found: error
 
       # Godot 4 exports via --export-debug/--export-release with the
@@ -160,8 +163,8 @@ jobs:
             echo "### godot_openrouter_chat Android arm64 (${PROFILE})"
             echo ""
             echo "Download the workflow artifact and unzip it at the repository root:"
-            echo "it restores \`rust/openrouter_chat/openrouter_chat_godot/target/${ANDROID_TARGET}/${PROFILE}/lib${EXTENSION_PACKAGE}.so\`,"
-            echo "the path declared for \`android.${PROFILE}.arm64\` in \`godot_openrouter_chat/OpenRouterChatGodot.gdextension\`."
+            echo "it restores \`rust/openrouter_chat/target/debug/lib${EXTENSION_PACKAGE}.so\`,"
+            echo "the path declared for both \`android.debug.arm64\` and \`android.release.arm64\` in \`godot_openrouter_chat/OpenRouterChatGodot.gdextension\`."
             echo "Then open \`godot_openrouter_chat\` in Godot to use/export the project."
             echo "The \`godot_openrouter_chat-android-apk\` artifact contains the built APK at"
             echo "\`${GODOT_PROJECT_DIR}/build/${ANDROID_APK_NAME}\`."
