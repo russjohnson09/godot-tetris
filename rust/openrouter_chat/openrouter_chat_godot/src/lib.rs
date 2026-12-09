@@ -1,7 +1,7 @@
 use godot::prelude::*;
 use openrouter_chat_core::{
-    build_client, default_rate_limiter, sanitize_input, spawn_chat_request, ChatMessage,
-    ChatRequestParams, RateLimiter,
+    ChatMessage, ChatRequestParams, RateLimiter, build_client, default_rate_limiter,
+    sanitize_input, secret_store, spawn_chat_request,
 };
 use reqwest::blocking::Client;
 use std::sync::{mpsc, Arc, Mutex};
@@ -36,8 +36,17 @@ impl INode for OpenRouterChatCore {
             client,
             provider: "OpenRouter".into(),
             model: "openrouter/free".into(),
-            openrouter_api_key: std::env::var("OPENROUTER_API_KEY").ok(),
-            google_api_key: std::env::var("GOOGLE_GENERATIVE_AI_API_KEY").ok(),
+            // A key saved in the OS credential store takes precedence over
+            // the environment variable, which remains as a fallback (and is
+            // the only source on platforms without a secure store).
+            openrouter_api_key: secret_store::load_api_key("OpenRouter")
+                .ok()
+                .flatten()
+                .or_else(|| std::env::var("OPENROUTER_API_KEY").ok()),
+            google_api_key: secret_store::load_api_key("Google")
+                .ok()
+                .flatten()
+                .or_else(|| std::env::var("GOOGLE_GENERATIVE_AI_API_KEY").ok()),
             messages: Vec::new(),
             rate_limiter: default_rate_limiter(),
             pending: None,
@@ -89,12 +98,107 @@ impl OpenRouterChatCore {
 
     #[func]
     fn set_openrouter_api_key(&mut self, key: GString) {
-        self.openrouter_api_key = Some(key.to_string());
+        self.openrouter_api_key = non_empty(key.to_string());
     }
 
     #[func]
     fn set_google_api_key(&mut self, key: GString) {
-        self.google_api_key = Some(key.to_string());
+        self.google_api_key = non_empty(key.to_string());
+    }
+
+    /// Whether the running platform has a native secure credential store
+    /// (Windows Credential Manager / Android Keystore) available.
+    #[func]
+    fn secure_storage_supported(&self) -> bool {
+        secret_store::is_supported()
+    }
+
+    /// Persists the in-memory key for `provider` ("OpenRouter" or "Google")
+    /// to the OS credential store. Returns `false` (with `get_last_error()`
+    /// describing why) if no key has been entered or storage fails.
+    #[func]
+    fn store_api_key(&mut self, provider: GString) -> bool {
+        let provider = provider.to_string();
+        let normalized = match secret_store::normalize_provider(&provider) {
+            Ok(normalized) => normalized,
+            Err(e) => {
+                self.last_error = e.into();
+                return false;
+            }
+        };
+        let key = match self.api_key_slot(&normalized) {
+            Some(Some(key)) => key.clone(),
+            _ => {
+                self.last_error = format!("No API key entered to save for {provider}.").into();
+                return false;
+            }
+        };
+        match secret_store::store_api_key(&normalized, &key) {
+            Ok(()) => {
+                self.last_error = "".into();
+                true
+            }
+            Err(e) => {
+                self.last_error = format!("Could not save API key securely: {e}").into();
+                false
+            }
+        }
+    }
+
+    /// Loads the stored key for `provider` into memory, replacing any
+    /// in-memory key for that provider. Returns `false` if none is stored.
+    #[func]
+    fn load_api_key(&mut self, provider: GString) -> bool {
+        let provider_name = provider.to_string();
+        match secret_store::load_api_key(&provider_name) {
+            Ok(Some(key)) => {
+                if let Some(slot) = self.api_key_slot(&provider_name) {
+                    *slot = non_empty(key);
+                }
+                self.last_error = "".into();
+                true
+            }
+            Ok(None) => false,
+            Err(e) => {
+                self.last_error = format!("Could not load saved API key: {e}").into();
+                false
+            }
+        }
+    }
+
+    /// Deletes the stored key for `provider` from the OS credential store and
+    /// clears the in-memory copy for that provider.
+    #[func]
+    fn delete_api_key(&mut self, provider: GString) -> bool {
+        let provider_name = provider.to_string();
+        match secret_store::delete_api_key(&provider_name) {
+            Ok(()) => {
+                if let Some(slot) = self.api_key_slot(&provider_name) {
+                    *slot = None;
+                }
+                self.last_error = "".into();
+                true
+            }
+            Err(e) => {
+                self.last_error = format!("Could not delete saved API key: {e}").into();
+                false
+            }
+        }
+    }
+
+    /// Whether a key for `provider` exists in the OS credential store.
+    /// Never sets `last_error`; safe to poll when switching providers.
+    #[func]
+    fn has_stored_api_key(&self, provider: GString) -> bool {
+        matches!(secret_store::has_api_key(&provider.to_string()), Ok(true))
+    }
+
+    fn api_key_slot(&mut self, provider: &str) -> Option<&mut Option<String>> {
+        match secret_store::normalize_provider(provider).ok()?.as_str() {
+            "openrouter" => Some(&mut self.openrouter_api_key),
+            "google" => Some(&mut self.google_api_key),
+            _ => None,
+        }
     }
 
     #[func]
@@ -156,5 +260,15 @@ impl OpenRouterChatCore {
         } else {
             "".into()
         }
+    }
+}
+
+/// Trims a key entered in the UI; an empty entry means "no key".
+fn non_empty(key: String) -> Option<String> {
+    let trimmed = key.trim().to_string();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed)
     }
 }

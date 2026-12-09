@@ -5,6 +5,8 @@ use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
+pub mod secret_store;
+
 /// Default timeout applied to chat HTTP requests.
 pub const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
 /// Default minimum interval enforced between outbound chat requests.

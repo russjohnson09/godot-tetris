@@ -6,6 +6,8 @@ extends Control
 @onready var provider_option: OptionButton = $VBoxContainer/TopContainer/ProviderOption
 @onready var model_input: LineEdit = $VBoxContainer/TopContainer/ModelInput
 @onready var api_key_input: LineEdit = $VBoxContainer/TopContainer/ApiKeyInput
+@onready var save_key_button: Button = $VBoxContainer/TopContainer/SaveKeyButton
+@onready var clear_key_button: Button = $VBoxContainer/TopContainer/ClearKeyButton
 @onready var status_label: Label = $VBoxContainer/StatusLabel
 
 var chat_core: Node = null
@@ -28,6 +30,10 @@ func _ready() -> void:
 	chat_core.set_model(model_input.text)
 	chat_core.set_provider("OpenRouter")
 
+	var secure_storage_supported: bool = chat_core.secure_storage_supported()
+	save_key_button.disabled = not secure_storage_supported
+	clear_key_button.disabled = not secure_storage_supported
+
 	send_button.pressed.connect(_on_send_pressed)
 	message_input.text_submitted.connect(func(_text): _on_send_pressed())
 
@@ -38,11 +44,48 @@ func _ready() -> void:
 
 	api_key_input.text_changed.connect(func(new_text):
 		if chat_core:
-			if provider_option.get_selected_id() == 0 or provider_option.get_item_text(provider_option.get_selected()) == "OpenRouter":
+			if _current_provider_name() == "OpenRouter":
 				chat_core.set_openrouter_api_key(new_text)
 			else:
 				chat_core.set_google_api_key(new_text)
 	)
+	save_key_button.pressed.connect(_on_save_key_pressed)
+	clear_key_button.pressed.connect(_on_clear_key_pressed)
+	api_key_input.text_submitted.connect(func(_text): _on_save_key_pressed())
+
+	_refresh_api_key_input()
+
+func _current_provider_name() -> String:
+	return provider_option.get_item_text(provider_option.get_selected())
+
+## Loads the selected provider's securely stored key (if any) into the chat
+## core and updates the API-key field to match, without ever displaying a
+## stored key: a saved key is indicated by the placeholder text instead.
+func _refresh_api_key_input() -> void:
+	if not chat_core:
+		return
+	var provider_name = _current_provider_name()
+	chat_core.load_api_key(provider_name)
+	api_key_input.text = ""
+	if chat_core.has_stored_api_key(provider_name):
+		api_key_input.placeholder_text = "Key saved securely for %s — type to replace" % provider_name
+	elif chat_core.secure_storage_supported():
+		api_key_input.placeholder_text = "Enter API key, then Save Key"
+	else:
+		api_key_input.placeholder_text = "Secure storage unavailable on this platform"
+
+func _on_save_key_pressed() -> void:
+	if not chat_core:
+		return
+	# text_changed has already copied the typed key into the chat core.
+	if chat_core.store_api_key(_current_provider_name()):
+		_refresh_api_key_input()
+
+func _on_clear_key_pressed() -> void:
+	if not chat_core:
+		return
+	if chat_core.delete_api_key(_current_provider_name()):
+		_refresh_api_key_input()
 
 func _on_provider_selected(index: int) -> void:
 	if not chat_core:
@@ -55,6 +98,7 @@ func _on_provider_selected(index: int) -> void:
 	else:
 		model_input.text = "gemini-1.5-flash"
 		chat_core.set_model("gemini-1.5-flash")
+	_refresh_api_key_input()
 
 func _on_send_pressed() -> void:
 	if not chat_core:

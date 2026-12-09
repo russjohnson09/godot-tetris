@@ -25,5 +25,5 @@
 - [x] rust/othello add a godot extension for this.
 - [x] Update the existing godot_othello project to make use of the godot extension in rust/othello.
 - [x] reduce duplicate code under rust/openrouter_chat
-- [ ] godot_openrouter_chat should be able to store API keys by provider in a secure way using windows and android specific methods
+- [x] godot_openrouter_chat should be able to store API keys by provider in a secure way using windows and android specific methods
 - [ ] res://../rust/othello/target/debug/othello_godot.dll is not built when running cargo build in a windows environment

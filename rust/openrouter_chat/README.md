@@ -86,3 +86,11 @@ If no choice is returned, it prints `No choices in response`.
 
 - `reqwest = { version = "0.12", features = ["blocking", "json"] }`
 - `serde = { version = "1", features = ["derive"] }`
+
+## Secure API key storage (Godot extension)
+
+The Godot extension (`openrouter_chat_godot`) can store one API key per
+provider (OpenRouter, Google) in the OS credential store — Windows
+Credential Manager on Windows, Android Keystore-encrypted preferences on
+Android, kernel keyutils on Linux — via `openrouter_chat_core::secret_store`.
+See `godot_openrouter_chat/SECURE_KEY_STORAGE.MD` for details.
