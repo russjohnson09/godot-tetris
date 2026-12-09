@@ -1,0 +1,29 @@
+[package]
+name = "microphone"
+version = "0.1.0"
+edition = "2021"
+description = "A small sharable library that detects microphone inputs: enumerates input devices, captures mono f32 audio from the default microphone, and measures level / voice activity. Built on cpal (ALSA on Ubuntu/Linux, WASAPI on Windows)"
+
+[features]
+default = []
+# Ubuntu desktop options: when compiled in, cpal's default host prefers the
+# PipeWire (or PulseAudio) host over ALSA whenever that server is available.
+# Requires the matching -dev package at build time (see README.MD).
+pipewire = ["cpal/pipewire"]
+pulseaudio = ["cpal/pulseaudio"]
+
+[lib]
+name = "microphone"
+# cdylib: produces a shared library (.so/.dll/.dylib) other tools can load.
+# rlib: lets other Rust crates in this repo depend on it as a normal library,
+# the same way soundboard / tetris_core / openrouter_chat_core are shared.
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "microphone"
+path = "src/main.rs"
+
+[dependencies]
+# Same cpal version rust/soundboard's rodio pulls in. cpal picks the right
+# backend per platform: ALSA on Linux/Ubuntu, WASAPI on Windows.
+cpal = "0.18"

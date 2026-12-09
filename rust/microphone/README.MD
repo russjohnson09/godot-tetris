@@ -1,0 +1,188 @@
+# microphone
+
+A small, sharable Rust library that **detects microphone inputs**: it
+enumerates the system's audio input devices, captures mono `f32` audio
+from the default microphone, and measures level / voice activity
+(peak, RMS, speech-vs-silence) so callers can tell whether a microphone
+is present and whether it is picking up sound.
+
+The crate is built as both a shared library (`cdylib` — `.so`/`.dll`/`.dylib`)
+and a normal Rust library (`rlib`), so other projects can either depend on it
+as a crate or load the shared object, the same way `rust/soundboard` is shared.
+
+## Backend choice: cpal
+
+All device access goes through [cpal](https://crates.io/crates/cpal) 0.18
+(the same version this repo's `rodio` in `rust/soundboard` already pulls in).
+cpal is the standard low-level cross-platform audio I/O crate in Rust:
+
+| Platform | Backend cpal uses | Needs |
+| --- | --- | --- |
+| **Ubuntu / Linux** (the focus) | ALSA | `libasound2-dev` at build time (see below); at run time nothing extra on a desktop |
+| Windows | WASAPI | Nothing beyond Windows itself |
+
+On a modern Ubuntu desktop the ALSA `default` capture device is provided
+by [PipeWire](https://pipewire.org) (`pipewire-alsa`) or PulseAudio
+(`module-alsa`), so audio captured through ALSA is routed through the
+desktop sound server — the selected microphone in your system settings is
+the one cpal sees as the default device. No sound-server configuration is
+needed in the common case.
+
+Optional cpal hosts can be compiled in for Ubuntu desktops that run
+PipeWire/PulseAudio natively; when enabled, cpal prefers that host
+whenever its server is available and falls back to ALSA otherwise:
+
+| Feature | Host | Build-time package (Ubuntu) |
+| --- | --- | --- |
+| `pipewire` | PipeWire | `libpipewire-0.3-dev` |
+| `pulseaudio` | PulseAudio | `libpulse-dev` |
+
+```sh
+cargo build --features pipewire   # or: --features pulseaudio
+```
+
+Both features are off by default so the crate builds anywhere plain ALSA
+development files are present.
+
+## Building on Ubuntu
+
+```sh
+sudo apt install build-essential pkg-config libasound2-dev
+cargo build
+```
+
+- `libasound2-dev` is the only audio-specific build dependency (cpal's
+  ALSA backend links against it through `alsa-sys`). Runtime ALSA/PipeWire
+  libraries ship with Ubuntu.
+- A running sound server is needed to actually capture sound on a desktop:
+  PipeWire (default on Ubuntu 22.04+) or PulseAudio. Check with
+  `pactl list sources` or `pw-cli ls Node`. Headless/server installs
+  without a sound server can still capture from a raw ALSA hardware
+  device if one is present and free.
+- The `build-scripts/Dockerfile` image described in `../build-scripts/README.MD`
+  already installs `libasound2-dev` and `libpulse-dev`, so this crate
+  builds there as-is.
+
+On Windows, building needs only the usual Rust MSVC toolchain; WASAPI is
+part of Windows.
+
+## Usage
+
+Is a microphone there at all?
+
+```rust
+use microphone::{default_input_device, has_microphone, list_input_devices};
+
+let devices = list_input_devices()?;      // every input device, default marked
+for device in &devices {
+    println!("{}{}", device.name, if device.is_default { " (default)" } else { "" });
+}
+
+if has_microphone() {
+    println!("default mic: {}", default_input_device()?.name);
+}
+```
+
+Listen briefly and summarize what was heard:
+
+```rust
+use microphone::{detect_for, record_for, DEFAULT_THRESHOLD_RMS};
+use std::time::Duration;
+
+// 3-second listen; speech_active is true when the RMS level reaches the
+// threshold (raise it in a noisy room, lower it for a quiet mic).
+let level = detect_for(Duration::from_secs(3), DEFAULT_THRESHOLD_RMS)?;
+println!("peak={:.3} rms={:.3} speech={}", level.peak, level.rms, level.speech_active);
+
+// Or keep the raw mono f32 samples (-1.0..=1.0):
+let samples = record_for(Duration::from_secs(3))?;
+```
+
+Stream chunks as they arrive and track speech/silence live:
+
+```rust
+use microphone::{LevelDetector, MicrophoneCapture, DEFAULT_THRESHOLD_RMS};
+use std::time::Duration;
+
+let capture = MicrophoneCapture::start()?;   // keeps the stream alive; dropping it stops capture
+println!("listening on {:?} @{} Hz", capture.info().device_name, capture.info().sample_rate);
+
+let mut detector = LevelDetector::with_hangover(DEFAULT_THRESHOLD_RMS, 3);
+while let Ok(chunk) = capture.recv_timeout(Duration::from_millis(200)) {
+    let level = detector.update(&chunk);     // hangover bridges pauses between words
+    println!("peak={:.3} rms={:.3} speech={}", level.peak, level.rms, level.speech_active);
+}
+```
+
+The level math also works on buffers from anywhere (no hardware needed):
+`peak_amplitude`, `rms_level`, and `detect_speech(samples, threshold)`
+are pure functions over `&[f32]`. Errors are reported as
+`microphone::MicrophoneError` — `NoInputDevice` when there is no default
+microphone, `DeviceEnumeration`/`DeviceConfig`/`StreamBuild`/`StreamPlay`
+for backend failures, `UnsupportedSampleFormat` for exotic device formats.
+
+Notes on behavior:
+
+- Captured audio is always delivered as **mono, normalized `f32`**
+  (silence = `0.0`, full scale = `±1.0`): the device stream keeps its
+  native sample rate/format/channels, and samples are converted and
+  downmixed (channels averaged) in the callback. `CaptureInfo` reports
+  the device stream's actual rate/channels/format.
+- The receive side is a bounded channel and the audio callback never
+  blocks: if the consumer falls behind, excess chunks are dropped
+  instead of stalling capture.
+- `list_input_devices` does not report ALSA's virtual `null` device (a
+  silence generator that exists even with no sound hardware), so a
+  headless machine correctly reports no microphone.
+
+## Demo binary
+
+```sh
+cargo run --release              # list input devices (exit 1 if none found)
+cargo run --release -- listen    # live peak/rms/speech per chunk, 5 seconds
+cargo run --release -- listen 10 # ... for 10 seconds
+cargo run --release -- detect    # 3-second summary (peak/rms/speech)
+cargo run --release -- detect 5 0.02  # 5 seconds with an RMS threshold of 0.02
+```
+
+## Testing
+
+```sh
+cargo test
+```
+
+The tests cover the parts that need no hardware: peak/RMS measurement,
+speech detection thresholds, the `LevelDetector` hangover, and the
+sample-format conversion/downmixing for `i16`/`u8`/`u16`/`f32` input.
+Device enumeration is smoke-tested only for "does not panic" — whether a
+microphone is found depends on the machine. Actually capturing audio
+needs a real microphone and a running sound server; use the demo binary
+above to try it on an Ubuntu desktop.
+
+## Troubleshooting
+
+- **`No microphone available` / no devices listed** — no input device is
+  visible to ALSA. Check the microphone is connected and enabled in sound
+  settings, and that PipeWire/PulseAudio is running
+  (`systemctl --user status pipewire pulseaudio`, `pactl list sources`).
+  In a container/VM or CI runner there is usually no sound hardware at
+  all, so this is the expected result there.
+- **ALSA errors on stderr** (`cannot find card '0'`, `Unknown PCM
+  default`) — ALSA prints these from its C library when probing devices
+  on machines with no sound card (common in CI/containers). They are
+  harmless if the application then reports no device; on a desktop with
+  a sound server they should not appear.
+- **`could not get input device configuration`** — a default device
+  exists but cannot be opened for capture (no usable card behind the
+  ALSA `default` PCM, a server install without PipeWire/Pulse). Start a
+  sound server, or select/set a real capture device as default
+  (`pactl set-default-source …`).
+- **Everything reads as silence** — wrong source selected, mic muted in
+  sound settings, or the level really is below the threshold; lower the
+  threshold passed to `detect_for`/`LevelDetector` and re-check with
+  `listen` to see the raw peak/RMS numbers.
+- **Device busy / permission errors on Ubuntu** — another application is
+  using the raw ALSA device exclusively, or the user lacks audio
+  permission. Going through PipeWire/PulseAudio (the default `default`
+  device, or the `pipewire`/`pulseaudio` features) avoids exclusive
+  access.
