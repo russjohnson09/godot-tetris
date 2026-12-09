@@ -61,15 +61,38 @@ extension for Android the same way: Android SDK/NDK 27.2.12479018 via
 
 ### Notes and limitations
 
-- **APK artifact, with prerequisites.** The workflow builds the APK
-  with the Godot client (`godot --headless --export-debug/--export-release
-  Android build/godot_openrouter_chat.apk`, run in `godot_openrouter_chat`)
-  and uploads it as the `godot_openrouter_chat-android-apk` artifact
-  (`if-no-files-found: error`, like the library upload). Producing it
-  additionally needs a `godot` binary on the runner, Godot's Android
-  export templates installed, and an `Android` preset in
-  `godot_openrouter_chat/export_presets.cfg` (which the project does not
-  have yet, plus signing for release builds).
+- **APK artifact, with prerequisites installed by the workflow.** The
+  workflow builds the APK with the Godot client (`godot --headless
+  --export-debug/--export-release Android build/godot_openrouter_chat.apk`,
+  run in `godot_openrouter_chat`) and uploads it as the
+  `godot_openrouter_chat-android-apk` artifact
+  (`if-no-files-found: error`, like the library upload). The `Android`
+  preset exists in `godot_openrouter_chat/export_presets.cfg`. For
+  everything else it installs, in-job: the official **non-mono** Godot
+  editor (`GODOT_VERSION`, 4.7.2 — deliberately not the snap, whose
+  `4.7.2.stable.mono` templates under `~/snap/...` were never installed;
+  see `ANDROID_BUILD_ERRORS.MD`) plus its Android export templates in
+  `~/.local/share/godot/export_templates/4.7.2.stable/`, OpenJDK 17 via
+  `setup-java`, and `platform-tools` / `build-tools;35.0.1` /
+  `platforms;android-35` via `sdkmanager` (per
+  [Godot's Android export docs](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html)).
+  It then writes the Godot editor settings
+  (`~/.config/godot/editor_settings-4.7.tres`:
+  `export/android/java_sdk_path`, `export/android/android_sdk_path`,
+  `export/android/debug_keystore`, `export/android/shutdown_adb_on_exit=false`)
+  and generates a throwaway debug keystore. The release profile reuses
+  that throwaway keystore via the `GODOT_ANDROID_KEYSTORE_RELEASE_*`
+  env vars; supply a real release keystore via secrets before
+  distributing a release APK.
+- **Host library for the editor scan.** The workflow first builds the
+  Linux x86_64 extension and runs `godot --headless --import`, because
+  the editor on the runner resolves `linux.debug.x86_64` — the same
+  `target/debug/libopenrouter_chat_godot.so` path the Android library
+  is later staged at — and otherwise fails its first scan with
+  “Can't open dynamic library”. During the export itself the staged
+  file is the aarch64 Android library, which the x86_64 editor cannot
+  load, so that message can still appear in the export log; it is
+  non-fatal (Godot continues, embeds the Android library, and exits 0).
 - **TLS is rustls, not OpenSSL.** `reqwest` is configured with
   `default-features = false` and the `rustls-tls-webpki-roots` feature in
   `rust/openrouter_chat/core/Cargo.toml` and

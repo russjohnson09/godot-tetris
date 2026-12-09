@@ -32,4 +32,4 @@
 - [x] update example_workflows\build-godot-openrouter-chat-android.yml to build the apk using the godot client
 - [x] update example_workflows\build-godot-openrouter-chat-android.yml to include the built apk file in the artifacts
 - [x] update example_workflows\build-godot-openrouter-chat-android.yml to have the android build path match godot_openrouter_chat\OpenRouterChatGodot.gdextension
-- [ ] update example_workflows\build-godot-openrouter-chat-android.yml to fix godot build errors in ANDROID_BUILD_ERRORS.MD
+- [x] update example_workflows\build-godot-openrouter-chat-android.yml to fix godot build errors in ANDROID_BUILD_ERRORS.MD

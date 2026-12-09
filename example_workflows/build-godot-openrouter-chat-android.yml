@@ -19,11 +19,15 @@
 # plus the Godot APK at
 # godot_openrouter_chat/build/godot_openrouter_chat.apk (from the
 # GODOT_PROJECT_DIR / ANDROID_APK_NAME env vars below), uploaded as the
-# godot_openrouter_chat-android-apk artifact. Building that APK
-# additionally needs a `godot` binary on the runner,
-# Godot export templates, and an "Android" preset in
-# godot_openrouter_chat/export_presets.cfg, which this repo does not have
-# yet. See example_workflows/README.MD.
+# godot_openrouter_chat-android-apk artifact. The "Android" preset
+# already exists in godot_openrouter_chat/export_presets.cfg; the steps
+# below install everything else the export needs (official non-mono
+# Godot editor + matching export templates, JDK 17, Android
+# platform-tools/build-tools/platform, and the Godot editor settings
+# pointing at them). See ANDROID_BUILD_ERRORS.MD for the failure this
+# fixes and example_workflows/README.MD for notes. Godot's Android
+# requirements:
+# https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
 name: Build godot_openrouter_chat (Android arm64) example
 
 on:
@@ -53,6 +57,12 @@ env:
   ANDROID_APK_NAME: godot_openrouter_chat.apk
   ANDROID_TARGET: aarch64-linux-android
   NDK_VERSION: "27.2.12479018"
+  # Keep in sync with config/features ("4.7") in
+  # godot_openrouter_chat/project.godot; the export templates must be
+  # the matching "<version>.stable" set (see the Godot install step).
+  GODOT_VERSION: "4.7.2"
+  ANDROID_BUILD_TOOLS_VERSION: "35.0.1"
+  ANDROID_PLATFORM_VERSION: "35"
 
 jobs:
   build-android:
@@ -61,8 +71,44 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Install godot-4
-        run: sudo snap install godot-4
+      # Do NOT use the snap here (the old `sudo snap install godot-4`):
+      # the snap is the *mono* build (4.7.2.stable.mono), this project
+      # is not C#, and snap confinement puts its data under
+      # ~/snap/godot-4/<rev>/... where the export templates were never
+      # installed -- hence "No export template found at the expected
+      # path: .../export_templates/4.7.2.stable.mono/android_debug.apk"
+      # in ANDROID_BUILD_ERRORS.MD. Download the official non-mono
+      # editor instead and unpack the matching templates (only the
+      # Android ones are needed) where a regular Godot install looks
+      # for them: ~/.local/share/godot/export_templates/<version>.stable/.
+      - name: Install Godot editor and export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          tmp_dir="$(mktemp -d)"
+          curl -fL -o "${tmp_dir}/godot.zip" "${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
+          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$templates_dir"
+          unzip -q "${tmp_dir}/templates.tpz" "templates/android_*.apk" "templates/version.txt" -d "${tmp_dir}/templates"
+          cp "${tmp_dir}"/templates/templates/android_*.apk "${tmp_dir}/templates/templates/version.txt" "$templates_dir/"
+          test -f "$templates_dir/android_debug.apk"
+          test -f "$templates_dir/android_release.apk"
+          "$HOME/.local/bin/godot" --version
+
+      # Godot's Android export requires a Java SDK ("Invalid Java SDK
+      # path in Editor Settings. Missing 'bin' directory!" otherwise);
+      # the docs recommend OpenJDK 17:
+      # https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
+      - name: Install Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -73,13 +119,69 @@ jobs:
 
       # Mirrors .github/workflows/build-extensions.yml: pin the NDK that
       # cargo-ndk will point the Android Rust targets at, and install
-      # cargo-ndk itself.
+      # cargo-ndk itself. Also install the SDK packages Godot's export
+      # validates ("Missing 'platform-tools'/'build-tools' directory",
+      # "Unable to find ... adb/apksigner command", "Unable to open
+      # Android 'build-tools' directory" in ANDROID_BUILD_ERRORS.MD);
+      # setup-android alone does not guarantee these versions.
       - name: Install NDK and cargo-ndk
         shell: bash
         run: |
-          sdkmanager "ndk;${NDK_VERSION}"
+          sdkmanager "platform-tools" "build-tools;${ANDROID_BUILD_TOOLS_VERSION}" "platforms;android-${ANDROID_PLATFORM_VERSION}" "ndk;${NDK_VERSION}"
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
           cargo install cargo-ndk --locked
+
+      # Point the headless editor at the JDK/Android SDK installed
+      # above and provide the debug keystore it signs debug APKs with.
+      # This is the user editor settings file Godot otherwise only
+      # writes/auto-detects on an interactive first run, which is why
+      # the export failed with empty/invalid SDK paths. Keys verified
+      # against Godot 4.7.2's generated editor_settings-4.7.tres;
+      # shutdown_adb_on_exit=false stops the editor killing the adb
+      # server (started here, also a platform-tools sanity check) on
+      # its way out of the ephemeral runner.
+      - name: Configure Godot editor Android settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "${JAVA_HOME}/bin"
+          test -x "${ANDROID_SDK_ROOT}/platform-tools/adb"
+          test -x "${ANDROID_SDK_ROOT}/build-tools/${ANDROID_BUILD_TOOLS_VERSION}/apksigner"
+          "${ANDROID_SDK_ROOT}/platform-tools/adb" start-server
+          keystore_dir="$HOME/.local/share/godot/keystores"
+          mkdir -p "$keystore_dir" "$HOME/.config/godot"
+          if [ ! -f "$keystore_dir/debug.keystore" ]; then
+            "${JAVA_HOME}/bin/keytool" -genkeypair -keystore "$keystore_dir/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          printf '%s\n' \
+            '[gd_resource type="EditorSettings" format=3]' \
+            '' \
+            '[resource]' \
+            "export/android/debug_keystore = \"${keystore_dir}/debug.keystore\"" \
+            'export/android/debug_keystore_pass = "android"' \
+            "export/android/java_sdk_path = \"${JAVA_HOME}\"" \
+            "export/android/android_sdk_path = \"${ANDROID_SDK_ROOT}\"" \
+            'export/android/shutdown_adb_on_exit = false' \
+            > "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
+          cat "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
+
+      # The editor running on this x86_64 Linux runner resolves
+      # linux.debug.x86_64 in the .gdextension file, which points at
+      # the same target/debug/libopenrouter_chat_godot.so the Android
+      # library is staged at below. Without a host build there, the
+      # first editor scan fails with "Can't open dynamic library:
+      # .../target/debug/libopenrouter_chat_godot.so" (see
+      # ANDROID_BUILD_ERRORS.MD). Build the host (debug) library and
+      # import the project while it is in place so that scan is clean;
+      # the Android build below then overwrites that file.
+      - name: Build host extension and import project
+        shell: bash
+        working-directory: ${{ env.WORKSPACE_DIR }}
+        run: cargo build -p "$EXTENSION_PACKAGE"
+
+      - name: Import project with Godot editor
+        shell: bash
+        run: godot --headless --import --path "$GODOT_PROJECT_DIR"
 
       # reqwest is built with rustls (default-features = false in
       # rust/openrouter_chat/core/Cargo.toml and
@@ -132,6 +234,17 @@ jobs:
       # output path relative to the project directory; the target
       # directory must exist first. The output path below is the one
       # the "Upload Android APK" step collects into the artifacts.
+      # Note: by now the shared .gdextension path holds the *Android*
+      # (aarch64) library, which the x86_64 editor cannot dlopen, so
+      # the export scan may still log "Can't open dynamic library"
+      # for linux.debug.x86_64. That message is non-fatal: Godot
+      # continues, embeds the Android library in the APK, and exits 0
+      # (main.gd only reaches the extension via ClassDB at runtime).
+      # Signing uses the throwaway keystore generated above, via the
+      # GODOT_ANDROID_KEYSTORE_* env vars documented at
+      # https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
+      # (release reuses the same throwaway key; supply a real release
+      # keystore through secrets before distributing a release APK).
       - name: Build APK with Godot client
         shell: bash
         working-directory: ${{ env.GODOT_PROJECT_DIR }}
@@ -141,10 +254,18 @@ jobs:
           set -euo pipefail
           mkdir -p build
           export_flag="--export-debug"
+          keystore="$HOME/.local/share/godot/keystores/debug.keystore"
           if [ "$PROFILE" = "release" ]; then
             export_flag="--export-release"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$keystore"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_USER="androiddebugkey"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="android"
+          else
+            export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$keystore"
+            export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+            export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
           fi
-          godot-4 --headless "$export_flag" Android "build/${ANDROID_APK_NAME}"
+          godot --headless "$export_flag" Android "build/${ANDROID_APK_NAME}"
           ls -lh "build/${ANDROID_APK_NAME}"
 
       - name: Upload Android APK
@@ -168,5 +289,6 @@ jobs:
             echo "Then open \`godot_openrouter_chat\` in Godot to use/export the project."
             echo "The \`godot_openrouter_chat-android-apk\` artifact contains the built APK at"
             echo "\`${GODOT_PROJECT_DIR}/build/${ANDROID_APK_NAME}\`."
-            echo "(Building the APK needs a \`godot\` binary, Godot export templates, and an \`Android\` preset in \`export_presets.cfg\`.)"
+            echo "The workflow installs Godot ${GODOT_VERSION} + export templates, JDK 17, and the Android platform-tools/build-tools/platform packages, and configures the Godot editor settings to match."
+            echo "The APK is signed with a throwaway keystore generated in-job (also used for the release profile via env vars) -- supply a real release keystore before distributing it."
           } >> "$GITHUB_STEP_SUMMARY"
