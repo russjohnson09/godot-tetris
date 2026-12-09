@@ -135,8 +135,14 @@ pub const TWINKLE_TWINKLE_SHEET: &str = include_str!("../notes/twinkle_twinkle.t
 /// (1999), embedded from `notes/all_star_opening.tsv`. The original is in
 /// F# major; this arrangement is transposed to C major. Only the opening
 /// vocal phrase ("Somebody once told me the world is gonna roll me / I
-/// ain't the sharpest tool in the shed") is included — 22 notes / 16 beats
-/// (4 bars of 4/4), not the full song. Edit the `.tsv` file to change it.
+/// ain't the sharpest tool in the shed") is included — 23 pitched notes
+/// plus a half-beat breath rest / 14.5 beats, not the full song. The
+/// melody is the one sung on those words (jump up to G4 on "-bod-", step
+/// down through E4/D4 to C4, rise to F4 on "world", and slide down
+/// A3–G3 on "shed"); it was transcribed from the Hooktheory TheoryTab
+/// analysis of the song and cross-checked against a lyric-aligned vocal
+/// line tab (see the header comments in the `.tsv` file for links). Edit
+/// the `.tsv` file to change it.
 pub const ALL_STAR_OPENING_SHEET: &str = include_str!("../notes/all_star_opening.tsv");
 
 /// Parses a tab-delimited note sheet into notes.
@@ -536,20 +542,27 @@ mod tests {
     #[test]
     fn all_star_opening_has_expected_notes() {
         let melody = all_star_opening();
-        assert_eq!(melody.len(), 22);
-        // "Somebody once told me…" opens on C4 and peaks on B4;
-        // the phrase ends on E4.
-        assert_note(&melody[0], C4, 0.5);
-        assert_note(&melody[9], B4, 0.5);
-        assert_note(&melody[21], E4, 2.0);
+        // 23 pitched notes (one per sung syllable, with "shed" sung on
+        // two notes) plus the half-beat breath rest between the lines.
+        assert_eq!(melody.len(), 24);
+        // "Somebody once told me…" opens on C4, jumps up to G4 on
+        // "-bod-", and peaks on F4 on "world"; the half-beat rest at
+        // index 13 is the breath before "I ain't…".
+        assert_note(&melody[0], C4, 1.0);
+        assert_note(&melody[1], G4, 0.5);
+        assert_note(&melody[7], F4, 1.0);
+        assert_note(&melody[13], 0.0, 0.5);
+        // The phrase ends sliding down A3–G3 on "she-d".
+        assert_note(&melody[22], 220.0, 1.0); // A3
+        assert_note(&melody[23], 196.0, 1.0); // G3
     }
 
     #[test]
-    fn all_star_opening_is_16_beats_long() {
+    fn all_star_opening_is_14_and_a_half_beats_long() {
         let melody = all_star_opening();
         let total_beats: f32 = melody.iter().map(|n| n.beats).sum();
-        assert_eq!(total_beats, 16.0);
-        assert_eq!(melody_duration_seconds(&melody, DEFAULT_BEAT_SECONDS), 8.0);
+        assert_eq!(total_beats, 14.5);
+        assert_eq!(melody_duration_seconds(&melody, DEFAULT_BEAT_SECONDS), 7.25);
     }
 
     #[test]
@@ -562,8 +575,8 @@ mod tests {
         let data_size = u32::from_le_bytes(wav[40..44].try_into().unwrap()) as usize;
         assert_eq!(data_size, wav.len() - 44);
 
-        // 16-bit mono samples at SAMPLE_RATE for the full 8 s phrase.
-        let expected_samples = (16.0 * DEFAULT_BEAT_SECONDS * SAMPLE_RATE as f32) as usize;
+        // 16-bit mono samples at SAMPLE_RATE for the full 7.25 s phrase.
+        let expected_samples = (14.5 * DEFAULT_BEAT_SECONDS * SAMPLE_RATE as f32) as usize;
         assert_eq!(data_size, expected_samples * 2);
 
         let mut peak: i32 = 0;

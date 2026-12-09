@@ -1,30 +1,39 @@
-# All Star (opening phrase) — Smash Mouth, simplified arrangement
+# All Star (opening phrase) — Smash Mouth, corrected transcription
 # Tab-delimited note sheet: note <TAB> beats <TAB> lyric
 # Lines starting with '#' and blank lines are ignored. The lyric column is
 # documentation for humans only; it is not used for playback. A note is a
 # pitch name such as C4, F#4 or Bb3, or R for a rest. Beats are a length in
 # quarter notes (1 = quarter note, 0.5 = eighth note, 2 = half note).
 # The original is in F# major; this arrangement is transposed to C major.
+# The lyric column names the syllable sung on each note ("she-d" is sung
+# on two notes, sliding down from A3 to G3), and the R row is the breath
+# before the second line. Transcribed from the Hooktheory TheoryTab
+# analysis of "All Star" (F# major, 104 BPM):
+# https://www.hooktheory.com/theorytab/view/smash-mouth/all-star
+# Pitches cross-checked against the lyric-aligned vocal line tab:
+# https://tabs.ultimate-guitar.com/tab/smash-mouth/all-star-tabs-1933121
 note	beats	lyric
-C4	0.5	Somebody once told me the world is gonna roll me
-E4	0.5	
-G4	0.5	
-G4	0.5	
-A4	0.5	
-G4	1	
-E4	0.5	
-G4	0.5	
-A4	0.5	
-B4	0.5	
-A4	0.5	
-G4	0.5	
-E4	1.5	
-G4	1	I ain't the sharpest tool in the shed
-A4	0.5	
-B4	0.5	
-B4	1	
-A4	0.5	
-G4	1	
-E4	0.5	
-G4	1	
-E4	2	
+C4	1	Some-
+G4	0.5	bod-
+E4	0.5	-y
+E4	1	once
+D4	0.5	told
+C4	0.5	me
+C4	0.5	the
+F4	1	world
+E4	0.5	is
+E4	0.5	gon-
+D4	0.5	-na
+D4	0.5	roll
+C4	0.5	me
+R	0.5	breath rest before "I ain't..."
+C4	0.5	I
+G4	0.5	ain't
+E4	0.5	the
+E4	0.5	sharp-
+D4	0.5	-est
+D4	0.5	tool
+C4	0.5	in
+C4	0.5	the
+A3	1	she-
+G3	1	-d

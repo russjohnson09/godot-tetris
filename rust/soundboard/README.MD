@@ -6,8 +6,12 @@ output device (via [rodio](https://crates.io/crates/rodio) 0.23, the same
 audio backend used by `rust/othello`).
 
 It ships with two built-in tunes: **"Twinkle Twinkle Little Star"** and the
-opening phrase of **"All Star" by Smash Mouth** (a simplified arrangement
-transposed from F# major to C major). The notes for both tunes live in
+opening phrase of **"All Star" by Smash Mouth** (transposed from
+F# major to C major; see the header comments in
+`notes/all_star_opening.tsv` for the transcription sources —
+[Hooktheory TheoryTab](https://www.hooktheory.com/theorytab/view/smash-mouth/all-star)
+and a lyric-aligned vocal line tab on Ultimate Guitar). The notes for
+both tunes live in
 human-readable, tab-delimited note sheets — `notes/twinkle_twinkle.tsv` and
 `notes/all_star_opening.tsv` — not in Rust code. They are embedded in the
 binary at compile time (`include_str!`) and parsed into notes on demand, so

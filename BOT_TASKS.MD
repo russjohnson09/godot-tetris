@@ -37,4 +37,4 @@
 - [x] init new rust project soundboard. it should be a sharable library that plays twinkle twinkle little star
 - [x] add smash mouth's all star opening melody to the soundboard
 - [x] soundboard move the notes to their own text files that are human readable tab delimited note sheets and play those instead of having the notes hard coded
-- [ ] rework smash mouth's all star opening melody I think it is off. It isn't recognizable to me.
+- [x] rework smash mouth's all star opening melody I think it is off. It isn't recognizable to me.
