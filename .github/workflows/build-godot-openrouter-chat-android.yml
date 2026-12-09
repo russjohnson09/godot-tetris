@@ -1,0 +1,124 @@
+# Example: build the Android (arm64-v8a) GDExtension library for
+# godot_openrouter_chat and upload it as a workflow artifact.
+#
+# This file lives in example_workflows/ and is NOT active. To use it, copy
+# it to .github/workflows/ (same filename), then run it manually from the
+# Actions tab ("Build godot_openrouter_chat (Android arm64) example") or
+# with `gh workflow run build-godot-openrouter-chat-android.yml`.
+#
+# It is adapted from .github/workflows/build-extensions.yml, which builds
+# the Tetris extension for Android the same way (setup-android +
+# sdkmanager NDK + cargo-ndk, see https://github.com/bbqsrc/cargo-ndk).
+#
+# What it produces: libopenrouter_chat_godot.so for Android arm64, staged
+# at the path godot_openrouter_chat/OpenRouterChatGodot.gdextension
+# expects for android.debug.arm64 / android.release.arm64
+# (rust/openrouter_chat/openrouter_chat_godot/target/aarch64-linux-android/
+# <profile>/). It does not produce a Godot APK: that additionally needs
+# Godot export templates and an export_presets.cfg, which this repo does
+# not have yet. See example_workflows/README.MD.
+name: Build godot_openrouter_chat (Android arm64) example
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Cargo profile to build (matches the android.debug/release.arm64 entries in the .gdextension file)"
+        required: true
+        default: release
+        type: choice
+        options:
+          - release
+          - debug
+
+permissions:
+  contents: read
+
+env:
+  WORKSPACE_DIR: rust/openrouter_chat
+  EXTENSION_PACKAGE: openrouter_chat_godot
+  ANDROID_TARGET: aarch64-linux-android
+  NDK_VERSION: "27.2.12479018"
+
+jobs:
+  build-android:
+    name: Build Android arm64 (${{ inputs.profile }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ env.ANDROID_TARGET }}
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v4
+
+      # Mirrors .github/workflows/build-extensions.yml: pin the NDK that
+      # cargo-ndk will point the Android Rust targets at, and install
+      # cargo-ndk itself.
+      - name: Install NDK and cargo-ndk
+        shell: bash
+        run: |
+          sdkmanager "ndk;${NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          cargo install cargo-ndk --locked
+
+      # reqwest is built with rustls (default-features = false in
+      # rust/openrouter_chat/core/Cargo.toml and
+      # rust/openrouter_chat/openrouter_chat_godot/Cargo.toml), so no
+      # Android OpenSSL build is needed here.
+      - name: Build Android arm64 extension (${{ inputs.profile }})
+        shell: bash
+        working-directory: ${{ env.WORKSPACE_DIR }}
+        env:
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          profile_args=""
+          if [ "$PROFILE" = "release" ]; then
+            profile_args="--release"
+          fi
+          cargo ndk -t arm64-v8a build -p "$EXTENSION_PACKAGE" $profile_args
+
+      # Cargo (via cargo-ndk) writes to the workspace target directory,
+      # rust/openrouter_chat/target/<target>/<profile>/, while the
+      # .gdextension file points at
+      # rust/openrouter_chat/openrouter_chat_godot/target/<target>/<profile>/.
+      # Stage the library at the .gdextension path so the artifact can be
+      # unzipped at the repository root and used as-is.
+      - name: Stage library at the .gdextension path
+        shell: bash
+        env:
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          set -euo pipefail
+          staged_dir="${WORKSPACE_DIR}/${EXTENSION_PACKAGE}/target/${ANDROID_TARGET}/${PROFILE}"
+          built="${WORKSPACE_DIR}/target/${ANDROID_TARGET}/${PROFILE}/lib${EXTENSION_PACKAGE}.so"
+          test -f "$built"
+          mkdir -p "$staged_dir"
+          cp "$built" "$staged_dir/"
+          ls -lh "$staged_dir"
+          file "$staged_dir/lib${EXTENSION_PACKAGE}.so"
+
+      - name: Upload Android library
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot_openrouter_chat-android-arm64-${{ inputs.profile }}
+          path: ${{ env.WORKSPACE_DIR }}/${{ env.EXTENSION_PACKAGE }}/target/${{ env.ANDROID_TARGET }}/${{ inputs.profile }}/lib${{ env.EXTENSION_PACKAGE }}.so
+          if-no-files-found: error
+
+      - name: Summary
+        shell: bash
+        env:
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          {
+            echo "### godot_openrouter_chat Android arm64 (${PROFILE})"
+            echo ""
+            echo "Download the workflow artifact and unzip it at the repository root:"
+            echo "it restores \`rust/openrouter_chat/openrouter_chat_godot/target/${ANDROID_TARGET}/${PROFILE}/lib${EXTENSION_PACKAGE}.so\`,"
+            echo "the path declared for \`android.${PROFILE}.arm64\` in \`godot_openrouter_chat/OpenRouterChatGodot.gdextension\`."
+            echo "Then open \`godot_openrouter_chat\` in Godot to use/export the project"
+            echo "(a full APK export additionally needs Godot export templates and an \`export_presets.cfg\`)."
+          } >> "$GITHUB_STEP_SUMMARY"
