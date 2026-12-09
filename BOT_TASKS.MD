@@ -30,3 +30,4 @@
 - [x] godot_openrouter_chat The error message on a bad request pushes the screen when it is too long. The error message should wrap to the next line in this case.
 - [x] create an example github action with workflow_dispatch that can be used to build out the android version of godot_openrouter_chat place this in example_workflows
 - [x] update example_workflows\build-godot-openrouter-chat-android.yml to build the apk using the godot client
+- [ ] update example_workflows\build-godot-openrouter-chat-android.yml to include the built apk file in the artifacts.
