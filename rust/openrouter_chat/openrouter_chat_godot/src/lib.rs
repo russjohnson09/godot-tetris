@@ -1,9 +1,10 @@
 use godot::prelude::*;
-use openrouter_chat_core::{ChatMessage, RateLimiter, perform_chat_request, sanitize_input};
+use openrouter_chat_core::{
+    build_client, default_rate_limiter, sanitize_input, spawn_chat_request, ChatMessage,
+    ChatRequestParams, RateLimiter,
+};
 use reqwest::blocking::Client;
 use std::sync::{mpsc, Arc, Mutex};
-use std::thread;
-use std::time::Duration;
 
 struct OpenRouterChatExtension;
 
@@ -28,10 +29,7 @@ pub struct OpenRouterChatCore {
 #[godot_api]
 impl INode for OpenRouterChatCore {
     fn init(base: Base<Node>) -> Self {
-        let client = Client::builder()
-            .timeout(Duration::from_secs(300))
-            .build()
-            .unwrap_or_else(|_| Client::new());
+        let client = build_client();
 
         Self {
             base,
@@ -41,7 +39,7 @@ impl INode for OpenRouterChatCore {
             openrouter_api_key: std::env::var("OPENROUTER_API_KEY").ok(),
             google_api_key: std::env::var("GOOGLE_GENERATIVE_AI_API_KEY").ok(),
             messages: Vec::new(),
-            rate_limiter: Arc::new(Mutex::new(RateLimiter::new(Duration::from_millis(200)))),
+            rate_limiter: default_rate_limiter(),
             pending: None,
             last_error: "".into(),
         }
@@ -114,30 +112,15 @@ impl OpenRouterChatCore {
             content: sanitized.clone(),
         });
 
-        let client = self.client.clone();
-        let provider = self.provider.to_string();
-        let openrouter_api_key = self.openrouter_api_key.clone();
-        let google_api_key = self.google_api_key.clone();
-        let model = self.model.to_string();
-        let messages = self.messages.clone();
-        let rate_limiter = Arc::clone(&self.rate_limiter);
-
-        let (tx, rx) = mpsc::channel();
-        self.pending = Some(rx);
-
-        thread::spawn(move || {
-            let res = perform_chat_request(
-                &client,
-                &provider,
-                &openrouter_api_key,
-                &google_api_key,
-                &model,
-                messages,
-                &rate_limiter,
-            )
-            .map_err(|e| e.to_string());
-            let _ = tx.send(res);
-        });
+        self.pending = Some(spawn_chat_request(ChatRequestParams {
+            client: self.client.clone(),
+            provider: self.provider.to_string(),
+            openrouter_api_key: self.openrouter_api_key.clone(),
+            google_api_key: self.google_api_key.clone(),
+            model: self.model.to_string(),
+            messages: self.messages.clone(),
+            rate_limiter: Arc::clone(&self.rate_limiter),
+        }));
 
         true
     }

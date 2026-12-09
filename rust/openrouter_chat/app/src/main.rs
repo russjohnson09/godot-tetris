@@ -8,11 +8,13 @@ use ggez::{
 };
 use ggez::conf::WindowSetup;
 use std::sync::{mpsc, Arc, Mutex};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use reqwest::blocking::Client;
 use dotenvy::dotenv;
-use openrouter_chat_core::{ChatMessage, RateLimiter, perform_chat_request, sanitize_input};
+use openrouter_chat_core::{
+    build_client, default_rate_limiter, sanitize_input, spawn_chat_request, ChatMessage,
+    ChatRequestParams, RateLimiter,
+};
 
 struct ChatApp {
     gui: Gui,
@@ -51,10 +53,7 @@ impl ChatApp {
             .unwrap_or_else(|_| "OpenRouter".to_string());
         let providers = vec!["OpenRouter".to_string(), "Google".to_string()];
 
-        let client = Client::builder()
-            .timeout(Duration::from_secs(300))
-            .build()
-            .unwrap_or_else(|_| Client::new());
+        let client = build_client();
 
         let (models, model) = if provider == "Google" {
             let models = vec![
@@ -89,7 +88,7 @@ impl ChatApp {
             messages: Vec::new(),
             input: String::new(),
             models,
-            rate_limiter: Arc::new(Mutex::new(RateLimiter::new(Duration::from_millis(200)))),
+            rate_limiter: default_rate_limiter(),
             error: None,
             request_initial_focus: true,
             pending: None,
@@ -126,29 +125,15 @@ impl ChatApp {
         self.input.clear();
         self.request_started = Some(Instant::now());
 
-        let (tx, rx) = mpsc::channel();
-        self.pending = Some(rx);
-
-        let client = self.client.clone();
-        let provider = self.provider.clone();
-        let openrouter_api_key = self.openrouter_api_key.clone();
-        let google_api_key = self.google_api_key.clone();
-        let model = self.model.clone();
-        let messages = self.messages.clone();
-        let rate_limiter = Arc::clone(&self.rate_limiter);
-        thread::spawn(move || {
-            let result = perform_chat_request(
-                &client,
-                &provider,
-                &openrouter_api_key,
-                &google_api_key,
-                &model,
-                messages,
-                &rate_limiter,
-            )
-            .map_err(|e| e.to_string());
-            let _ = tx.send(result);
-        });
+        self.pending = Some(spawn_chat_request(ChatRequestParams {
+            client: self.client.clone(),
+            provider: self.provider.clone(),
+            openrouter_api_key: self.openrouter_api_key.clone(),
+            google_api_key: self.google_api_key.clone(),
+            model: self.model.clone(),
+            messages: self.messages.clone(),
+            rate_limiter: Arc::clone(&self.rate_limiter),
+        }));
     }
 
     fn poll_pending(&mut self) {

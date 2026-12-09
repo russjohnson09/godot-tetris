@@ -1,9 +1,63 @@
 use reqwest::blocking::Client;
 use reqwest::header::HeaderMap;
 use serde::{Deserialize, Serialize};
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
+
+/// Default timeout applied to chat HTTP requests.
+pub const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(300);
+/// Default minimum interval enforced between outbound chat requests.
+pub const DEFAULT_RATE_LIMIT_INTERVAL: Duration = Duration::from_millis(200);
+
+/// Builds the blocking HTTP client used for chat requests with the default
+/// request timeout, falling back to a default client if configuration fails.
+pub fn build_client() -> Client {
+    Client::builder()
+        .timeout(DEFAULT_REQUEST_TIMEOUT)
+        .build()
+        .unwrap_or_else(|_| Client::new())
+}
+
+/// Creates a [`RateLimiter`] using the default request interval, wrapped for
+/// shared use across threads.
+pub fn default_rate_limiter() -> Arc<Mutex<RateLimiter>> {
+    Arc::new(Mutex::new(RateLimiter::new(DEFAULT_RATE_LIMIT_INTERVAL)))
+}
+
+/// Owned inputs required to execute a chat request on a background thread.
+pub struct ChatRequestParams {
+    pub client: Client,
+    pub provider: String,
+    pub openrouter_api_key: Option<String>,
+    pub google_api_key: Option<String>,
+    pub model: String,
+    pub messages: Vec<ChatMessage>,
+    pub rate_limiter: Arc<Mutex<RateLimiter>>,
+}
+
+/// Spawns a chat request on a worker thread and returns a receiver for the
+/// result. This avoids duplicating the thread + mpsc channel pattern across
+/// front-ends (ggez, Godot, etc.).
+pub fn spawn_chat_request(
+    params: ChatRequestParams,
+) -> mpsc::Receiver<Result<String, String>> {
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        let result = perform_chat_request(
+            &params.client,
+            &params.provider,
+            &params.openrouter_api_key,
+            &params.google_api_key,
+            &params.model,
+            params.messages,
+            &params.rate_limiter,
+        )
+        .map_err(|e| e.to_string());
+        let _ = tx.send(result);
+    });
+    rx
+}
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ChatMessage {
