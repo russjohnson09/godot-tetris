@@ -10,6 +10,14 @@ path = "src/lib.rs"
 
 [workspace]
 members = [".", "othello_godot"]
+# Without this, a plain `cargo build` in this root-package workspace defaults
+# to the root package only (`othello_game`) and silently skips the
+# `othello_godot` cdylib, so target/debug/othello_godot.dll (.so on Linux) is
+# never produced. Listing both members makes plain `cargo build` build the
+# game binary and the Godot extension, matching the paths referenced by
+# godot_othello/OthelloGodot.gdextension.
+# See https://doc.rust-lang.org/cargo/reference/workspaces.html
+default-members = [".", "othello_godot"]
 resolver = "2"
 
 [dependencies]
