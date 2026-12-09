@@ -1,4 +1,6 @@
 use godot::prelude::*;
+use godot::classes::{Node2D, INode2D, InputEvent, InputEventKey, InputEventMouseButton, ThemeDb};
+use godot::global::{Key, HorizontalAlignment, MouseButton};
 use othello_game::game::{Board, Player, Cell, GameState};
 use othello_game::ai::Ai;
 
@@ -7,24 +9,370 @@ struct OthelloGodot;
 #[gdextension]
 unsafe impl ExtensionLibrary for OthelloGodot {}
 
+#[derive(Copy, Clone, PartialEq, Eq)]
+enum AppState {
+    StartMenu,
+    Playing,
+    GameOverSummary,
+}
+
+#[derive(Copy, Clone, PartialEq, Eq)]
+enum PlayerType {
+    Human = 0,
+    Ai = 1,
+}
+
 #[derive(GodotClass)]
-#[class(base=Node)]
+#[class(base=Node2D)]
 struct OthelloCore {
-    base: Base<Node>,
+    base: Base<Node2D>,
     board: Board,
+    app_state: AppState,
+    black_type: PlayerType,
+    white_type: PlayerType,
+    ai_timer: f64,
 }
 
 #[godot_api]
-impl INode for OthelloCore {
-    fn init(base: Base<Node>) -> Self {
+impl INode2D for OthelloCore {
+    fn init(base: Base<Node2D>) -> Self {
         Self {
             base,
             board: Board::new(),
+            app_state: AppState::StartMenu,
+            black_type: PlayerType::Human,
+            white_type: PlayerType::Human,
+            ai_timer: 0.0,
         }
     }
 
     fn ready(&mut self) {
-        godot_print!("OthelloCore ready");
+        godot_print!("Othello Godot ready");
+        self.base_mut().set_process(true);
+        self.base_mut().set_process_input(true);
+    }
+
+    fn process(&mut self, delta: f64) {
+        if self.app_state == AppState::Playing {
+            let game_over = match self.board.state {
+                GameState::Playing => false,
+                GameState::GameOver { .. } => true,
+            };
+            if game_over {
+                self.app_state = AppState::GameOverSummary;
+                self.base_mut().queue_redraw();
+                return;
+            }
+
+            let current_player = self.board.current_player;
+            let cur_type = match current_player {
+                Player::Black => self.black_type,
+                Player::White => self.white_type,
+            };
+
+            if cur_type == PlayerType::Ai && !game_over {
+                self.ai_timer += delta;
+                if self.ai_timer >= 0.5 {
+                    self.ai_timer = 0.0;
+                    if let Some((r, c)) = Ai::get_best_move(&self.board, self.board.current_player) {
+                        self.board.make_move(r, c);
+                    }
+                    self.base_mut().queue_redraw();
+                }
+            } else {
+                self.ai_timer = 0.0;
+            }
+        }
+    }
+
+    fn input(&mut self, event: Gd<InputEvent>) {
+        if let Ok(key_event) = event.clone().try_cast::<InputEventKey>() {
+            if key_event.is_pressed() && !key_event.is_echo() {
+                let keycode = key_event.get_keycode();
+                match self.app_state {
+                    AppState::StartMenu => {
+                        if keycode == Key::KEY_1 {
+                            self.black_type = match self.black_type {
+                                PlayerType::Human => PlayerType::Ai,
+                                PlayerType::Ai => PlayerType::Human,
+                            };
+                            self.base_mut().queue_redraw();
+                        } else if keycode == Key::KEY_2 {
+                            self.white_type = match self.white_type {
+                                PlayerType::Human => PlayerType::Ai,
+                                PlayerType::Ai => PlayerType::Human,
+                            };
+                            self.base_mut().queue_redraw();
+                        } else if keycode == Key::ENTER || keycode == Key::KP_ENTER {
+                            self.board = Board::new();
+                            self.app_state = AppState::Playing;
+                            self.ai_timer = 0.0;
+                            self.base_mut().queue_redraw();
+                        }
+                    }
+                    AppState::Playing => {
+                        let game_over = match self.board.state {
+                            GameState::Playing => false,
+                            GameState::GameOver { .. } => true,
+                        };
+                        if game_over {
+                            self.app_state = AppState::GameOverSummary;
+                            self.base_mut().queue_redraw();
+                        } else {
+                            if keycode == Key::R {
+                                let valid_moves = self.board.get_valid_moves(self.board.current_player);
+                                if !valid_moves.is_empty() {
+                                    let idx = (std::time::Instant::now().elapsed().subsec_nanos() as usize) % valid_moves.len();
+                                    let (r, c) = valid_moves[idx];
+                                    self.board.make_move(r, c);
+                                    self.base_mut().queue_redraw();
+                                }
+                            } else if keycode == Key::SPACE {
+                                self.board = Board::new();
+                                self.ai_timer = 0.0;
+                                self.base_mut().queue_redraw();
+                            } else if keycode == Key::ESCAPE || keycode == Key::Q {
+                                self.app_state = AppState::StartMenu;
+                                self.base_mut().queue_redraw();
+                            }
+                        }
+                    }
+                    AppState::GameOverSummary => {
+                        if keycode == Key::R {
+                            self.board = Board::new();
+                            self.app_state = AppState::Playing;
+                            self.ai_timer = 0.0;
+                            self.base_mut().queue_redraw();
+                        } else if keycode == Key::M {
+                            self.app_state = AppState::StartMenu;
+                            self.base_mut().queue_redraw();
+                        }
+                    }
+                }
+            }
+        } else if let Ok(mouse_event) = event.try_cast::<InputEventMouseButton>() {
+            if mouse_event.is_pressed() && mouse_event.get_button_index() == MouseButton::LEFT {
+                if self.app_state == AppState::Playing {
+                    let game_over = match self.board.state {
+                        GameState::Playing => false,
+                        GameState::GameOver { .. } => true,
+                    };
+                    if game_over {
+                        self.app_state = AppState::GameOverSummary;
+                        self.base_mut().queue_redraw();
+                        return;
+                    }
+
+                    let current_player = self.board.current_player;
+                    let cur_type = match current_player {
+                        Player::Black => self.black_type,
+                        Player::White => self.white_type,
+                    };
+
+                    if cur_type == PlayerType::Human {
+                        let viewport_size = self.base().get_viewport_rect().size;
+                        let board_size = 480.0;
+                        let cell_size = 60.0;
+                        let start_x = (viewport_size.x - board_size) / 2.0;
+                        let start_y = 65.0;
+                        let pos = mouse_event.get_position();
+
+                        if pos.x >= start_x && pos.x < start_x + board_size && pos.y >= start_y && pos.y < start_y + board_size {
+                            let c = ((pos.x - start_x) / cell_size).floor() as i32;
+                            let r = ((pos.y - start_y) / cell_size).floor() as i32;
+                            if r >= 0 && r < 8 && c >= 0 && c < 8 {
+                                if self.board.make_move(r as usize, c as usize) {
+                                    self.base_mut().queue_redraw();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fn draw(&mut self) {
+        let viewport_size = self.base().get_viewport_rect().size;
+        // Background
+        self.base_mut().draw_rect(
+            Rect2::new(Vector2::ZERO, viewport_size),
+            Color::from_rgb(0.08, 0.35, 0.2),
+        );
+
+        let board_size = 480.0;
+        let cell_size = 60.0;
+        let start_x = (viewport_size.x - board_size) / 2.0;
+        let start_y = 65.0;
+
+        match self.app_state {
+            AppState::StartMenu => {
+                let font = ThemeDb::singleton().get_fallback_font();
+                if let Some(font) = font {
+                    self.base_mut().draw_string_ex(&font, Vector2::new(viewport_size.x / 2.0 - 100.0, 150.0), "OTHELLO")
+                        .alignment(HorizontalAlignment::LEFT)
+                        .font_size(48)
+                        .modulate(Color::WHITE)
+                        .done();
+
+                    let b_str = if self.black_type == PlayerType::Human { "Black: Human [1]" } else { "Black: AI [1]" };
+                    let w_str = if self.white_type == PlayerType::Human { "White: Human [2]" } else { "White: AI [2]" };
+
+                    self.base_mut().draw_string_ex(&font, Vector2::new(viewport_size.x / 2.0 - 140.0, 240.0), b_str)
+                        .alignment(HorizontalAlignment::LEFT)
+                        .font_size(24)
+                        .modulate(Color::WHITE)
+                        .done();
+                    self.base_mut().draw_string_ex(&font, Vector2::new(viewport_size.x / 2.0 - 140.0, 300.0), w_str)
+                        .alignment(HorizontalAlignment::LEFT)
+                        .font_size(24)
+                        .modulate(Color::WHITE)
+                        .done();
+                    self.base_mut().draw_string_ex(&font, Vector2::new(viewport_size.x / 2.0 - 170.0, 400.0), "Press ENTER to Start Game")
+                        .alignment(HorizontalAlignment::LEFT)
+                        .font_size(24)
+                        .modulate(Color::WHITE)
+                        .done();
+                }
+            }
+            AppState::Playing | AppState::GameOverSummary => {
+                // Board background rect
+                self.base_mut().draw_rect(
+                    Rect2::new(Vector2::new(start_x, start_y), Vector2::new(board_size, board_size)),
+                    Color::from_rgb(0.1, 0.45, 0.25),
+                );
+
+                // Grid lines
+                for i in 0..=8 {
+                    let pos = i as f32 * cell_size;
+                    self.base_mut().draw_line(
+                        Vector2::new(start_x + pos, start_y),
+                        Vector2::new(start_x + pos, start_y + board_size),
+                        Color::BLACK,
+                    );
+                    self.base_mut().draw_line(
+                        Vector2::new(start_x, start_y + pos),
+                        Vector2::new(start_x + board_size, start_y + pos),
+                        Color::BLACK,
+                    );
+                }
+
+                let game_over = match self.board.state {
+                    GameState::Playing => false,
+                    GameState::GameOver { .. } => true,
+                };
+
+                // Valid move indicators
+                if !game_over {
+                    let valid_moves = self.board.get_valid_moves(self.board.current_player);
+                    for (r, c) in valid_moves {
+                        let cx = start_x + c as f32 * cell_size + cell_size / 2.0;
+                        let cy = start_y + r as f32 * cell_size + cell_size / 2.0;
+                        self.base_mut().draw_circle(
+                            Vector2::new(cx, cy),
+                            cell_size * 0.15,
+                            Color::from_rgba(0.0, 0.0, 0.0, 0.3),
+                        );
+                    }
+                }
+
+                // Draw pieces
+                for r in 0..8 {
+                    for c in 0..8 {
+                        let cell_val = match self.board.grid[r][c] {
+                            Cell::Empty => 0,
+                            Cell::Piece(Player::Black) => 1,
+                            Cell::Piece(Player::White) => 2,
+                        };
+                        if cell_val != 0 {
+                            let cx = start_x + c as f32 * cell_size + cell_size / 2.0;
+                            let cy = start_y + r as f32 * cell_size + cell_size / 2.0;
+                            let piece_color = if cell_val == 1 { Color::BLACK } else { Color::WHITE };
+                            let border_color = if cell_val == 1 { Color::WHITE } else { Color::BLACK };
+                            self.base_mut().draw_circle(
+                                Vector2::new(cx, cy),
+                                cell_size * 0.38,
+                                border_color,
+                            );
+                            self.base_mut().draw_circle(
+                                Vector2::new(cx, cy),
+                                cell_size * 0.35,
+                                piece_color,
+                            );
+                        }
+                    }
+                }
+
+                // Status string
+                let (b_count, w_count) = self.board.count_pieces();
+                let cur_p_str = match self.board.current_player {
+                    Player::Black => "Black",
+                    Player::White => "White",
+                };
+
+                let status_str = match self.board.state {
+                    GameState::Playing => {
+                        format!("Turn: {} | Black: {}  White: {} | [R]andom, [Space] Reset", cur_p_str, b_count, w_count)
+                    }
+                    GameState::GameOver { winner } => {
+                        match winner {
+                            Some(Player::Black) => format!("Game Over! Black Wins! (B: {} - W: {})", b_count, w_count),
+                            Some(Player::White) => format!("Game Over! White Wins! (B: {} - W: {})", b_count, w_count),
+                            None => format!("Game Over! It's a Draw! (B: {} - W: {})", b_count, w_count),
+                        }
+                    }
+                };
+
+                let font = ThemeDb::singleton().get_fallback_font();
+                if let Some(font) = font {
+                    self.base_mut().draw_string_ex(&font, Vector2::new(start_x, 35.0), &status_str)
+                        .alignment(HorizontalAlignment::LEFT)
+                        .font_size(20)
+                        .modulate(Color::WHITE)
+                        .done();
+
+                    if self.app_state == AppState::GameOverSummary {
+                        // Dark overlay
+                        self.base_mut().draw_rect(
+                            Rect2::new(Vector2::new(start_x, start_y), Vector2::new(board_size, board_size)),
+                            Color::from_rgba(0.0, 0.0, 0.0, 0.6),
+                        );
+                        // Summary box panel
+                        let box_rect = Rect2::new(Vector2::new(start_x + 40.0, start_y + 120.0), Vector2::new(board_size - 80.0, 220.0));
+                        self.base_mut().draw_rect(box_rect, Color::from_rgba(0.2, 0.2, 0.2, 0.9));
+
+                        let win_msg = match self.board.state {
+                            GameState::GameOver { winner: Some(Player::Black) } => "Black Wins!",
+                            GameState::GameOver { winner: Some(Player::White) } => "White Wins!",
+                            _ => "It's a Draw!",
+                        };
+                        let score_msg = format!("Final Score - Black: {} | White: {}", b_count, w_count);
+                        let opt_msg = "Press [R] to Restart\nPress [M] to Return to Menu";
+
+                        self.base_mut().draw_string_ex(&font, Vector2::new(start_x + 70.0, start_y + 160.0), "GAME OVER")
+                            .alignment(HorizontalAlignment::LEFT)
+                            .font_size(28)
+                            .modulate(Color::WHITE)
+                            .done();
+                        self.base_mut().draw_string_ex(&font, Vector2::new(start_x + 70.0, start_y + 195.0), win_msg)
+                            .alignment(HorizontalAlignment::LEFT)
+                            .font_size(24)
+                            .modulate(Color::YELLOW)
+                            .done();
+                        self.base_mut().draw_string_ex(&font, Vector2::new(start_x + 70.0, start_y + 230.0), &score_msg)
+                            .alignment(HorizontalAlignment::LEFT)
+                            .font_size(18)
+                            .modulate(Color::WHITE)
+                            .done();
+                        self.base_mut().draw_string_ex(&font, Vector2::new(start_x + 70.0, start_y + 280.0), opt_msg)
+                            .alignment(HorizontalAlignment::LEFT)
+                            .font_size(18)
+                            .modulate(Color::LIGHT_GRAY)
+                            .done();
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -33,6 +381,9 @@ impl OthelloCore {
     #[func]
     fn reset(&mut self) {
         self.board = Board::new();
+        self.app_state = AppState::Playing;
+        self.ai_timer = 0.0;
+        self.base_mut().queue_redraw();
     }
 
     #[func]
@@ -40,13 +391,21 @@ impl OthelloCore {
         if r < 0 || r >= 8 || c < 0 || c >= 8 {
             return false;
         }
-        self.board.make_move(r as usize, c as usize)
+        let res = self.board.make_move(r as usize, c as usize);
+        if res {
+            self.base_mut().queue_redraw();
+        }
+        res
     }
 
     #[func]
     fn ai_move(&mut self) -> bool {
         if let Some((r, c)) = Ai::get_best_move(&self.board, self.board.current_player) {
-            self.board.make_move(r, c)
+            let res = self.board.make_move(r, c);
+            if res {
+                self.base_mut().queue_redraw();
+            }
+            res
         } else {
             false
         }
