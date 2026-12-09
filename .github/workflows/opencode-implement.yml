@@ -93,7 +93,9 @@ jobs:
             git push
             
             if cat BOT_TASKS.MD | grep "\[ \]"; then
-              echo "No new tasks; stopping."
+              echo "another round unfinished task found"
+            else
+              echo "no unfinished tasks found"
               break
             fi
           done
