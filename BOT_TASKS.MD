@@ -46,3 +46,4 @@
 - [x] add a rust project that can act as a new microphone input. It should feed a constant A4 note to the mic.
 - [x] Microphone GUI should have an option to play the microphone input back to the default speakers
 - [x] Add some more classic melodies to the soundboard
+- [ ] soundboard add freak on a leash by korn
