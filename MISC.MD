@@ -1,2 +1,3 @@
 - [ ] soundboard that can play midi like melody of smash mouth.
 - [ ] soundboard that acts as a mic input that can redirect some other mic + act as a soundboard.
+- [ ] loss https://en.wikipedia.org/wiki/Loss_(Ctrl%2BAlt%2BDel) pixel art rust library
