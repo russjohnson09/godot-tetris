@@ -1,5 +1,6 @@
 # Example: build the Android (arm64-v8a) GDExtension library for
-# godot_openrouter_chat and upload it as a workflow artifact.
+# godot_openrouter_chat, build the Godot APK, and upload both as
+# workflow artifacts.
 #
 # This file lives in example_workflows/ and is NOT active. To use it, copy
 # it to .github/workflows/ (same filename), then run it manually from the
@@ -14,9 +15,14 @@
 # at the path godot_openrouter_chat/OpenRouterChatGodot.gdextension
 # expects for android.debug.arm64 / android.release.arm64
 # (rust/openrouter_chat/openrouter_chat_godot/target/aarch64-linux-android/
-# <profile>/). It does not produce a Godot APK: that additionally needs
-# Godot export templates and an export_presets.cfg, which this repo does
-# not have yet. See example_workflows/README.MD.
+# <profile>/), plus the Godot APK at
+# godot_openrouter_chat/build/godot_openrouter_chat.apk (from the
+# GODOT_PROJECT_DIR / ANDROID_APK_NAME env vars below), uploaded as the
+# godot_openrouter_chat-android-apk artifact. Building that APK
+# additionally needs a `godot` binary on the runner,
+# Godot export templates, and an "Android" preset in
+# godot_openrouter_chat/export_presets.cfg, which this repo does not have
+# yet. See example_workflows/README.MD.
 name: Build godot_openrouter_chat (Android arm64) example
 
 on:
@@ -42,6 +48,8 @@ permissions:
 env:
   WORKSPACE_DIR: rust/openrouter_chat
   EXTENSION_PACKAGE: openrouter_chat_godot
+  GODOT_PROJECT_DIR: godot_openrouter_chat
+  ANDROID_APK_NAME: godot_openrouter_chat.apk
   ANDROID_TARGET: aarch64-linux-android
   NDK_VERSION: "27.2.12479018"
 
@@ -106,18 +114,38 @@ jobs:
           ls -lh "$staged_dir"
           file "$staged_dir/lib${EXTENSION_PACKAGE}.so"
 
+      # Godot 4 exports via --export-debug/--export-release with the
+      # preset name from export_presets.cfg (here: "Android") and an
+      # output path relative to the project directory; the target
+      # directory must exist first. The output path below is the one
+      # the "Upload Android APK" step collects into the artifacts.
       - name: Build APK with Godot client
         shell: bash
-        working-directory: ${{ env.WORKSPACE_DIR }}
+        working-directory: ${{ env.GODOT_PROJECT_DIR }}
+        env:
+          PROFILE:  ${{ inputs.profile || 'debug' }}
         run: |
-          cargo build
-          godot export --target=android --platform=android --apk -p openrouter_chat_godot
+          set -euo pipefail
+          mkdir -p build
+          export_flag="--export-debug"
+          if [ "$PROFILE" = "release" ]; then
+            export_flag="--export-release"
+          fi
+          godot --headless "$export_flag" Android "build/${ANDROID_APK_NAME}"
+          ls -lh "build/${ANDROID_APK_NAME}"
 
       - name: Upload Android library
         uses: actions/upload-artifact@v4
         with:
           name: godot_openrouter_chat-android-arm64
           path: ${{ env.WORKSPACE_DIR }}/${{ env.EXTENSION_PACKAGE }}/target/${{ env.ANDROID_TARGET }}/${{ inputs.profile || 'debug' }}/lib${{ env.EXTENSION_PACKAGE }}.so
+          if-no-files-found: error
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot_openrouter_chat-android-apk
+          path: ${{ env.GODOT_PROJECT_DIR }}/build/${{ env.ANDROID_APK_NAME }}
           if-no-files-found: error
 
       - name: Summary
@@ -131,6 +159,8 @@ jobs:
             echo "Download the workflow artifact and unzip it at the repository root:"
             echo "it restores \`rust/openrouter_chat/openrouter_chat_godot/target/${ANDROID_TARGET}/${PROFILE}/lib${EXTENSION_PACKAGE}.so\`,"
             echo "the path declared for \`android.${PROFILE}.arm64\` in \`godot_openrouter_chat/OpenRouterChatGodot.gdextension\`."
-            echo "Then open \`godot_openrouter_chat\` in Godot to use/export the project"
-            echo "(a full APK export additionally needs Godot export templates and an \`export_presets.cfg\`)."
+            echo "Then open \`godot_openrouter_chat\` in Godot to use/export the project."
+            echo "The \`godot_openrouter_chat-android-apk\` artifact contains the built APK at"
+            echo "\`${GODOT_PROJECT_DIR}/build/${ANDROID_APK_NAME}\`."
+            echo "(Building the APK needs a \`godot\` binary, Godot export templates, and an \`Android\` preset in \`export_presets.cfg\`.)"
           } >> "$GITHUB_STEP_SUMMARY"
