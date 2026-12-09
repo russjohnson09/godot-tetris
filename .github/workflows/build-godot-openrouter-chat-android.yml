@@ -60,7 +60,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Install godot
+      - name: Install godot-4
         run: sudo snap install godot-4
 
       - uses: dtolnay/rust-toolchain@stable
@@ -133,7 +133,7 @@ jobs:
           if [ "$PROFILE" = "release" ]; then
             export_flag="--export-release"
           fi
-          godot --headless "$export_flag" Android "build/${ANDROID_APK_NAME}"
+          godot-4 --headless "$export_flag" Android "build/${ANDROID_APK_NAME}"
           ls -lh "build/${ANDROID_APK_NAME}"
 
       - name: Upload Android library
