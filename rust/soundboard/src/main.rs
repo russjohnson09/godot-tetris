@@ -20,10 +20,10 @@
 //! ```
 
 use soundboard::{
-    all_star_opening, all_star_opening_wav, load_note_sheet, mary_had_a_little_lamb,
-    mary_had_a_little_lamb_wav, melody_duration_seconds, ode_to_joy, ode_to_joy_wav,
-    synthesize_melody, twinkle_twinkle, twinkle_twinkle_wav, Note, Soundboard,
-    DEFAULT_BEAT_SECONDS,
+    all_star_opening, all_star_opening_wav, freak_on_a_leash, freak_on_a_leash_wav,
+    load_note_sheet, mary_had_a_little_lamb, mary_had_a_little_lamb_wav,
+    melody_duration_seconds, ode_to_joy, ode_to_joy_wav, synthesize_melody,
+    twinkle_twinkle, twinkle_twinkle_wav, Note, Soundboard, DEFAULT_BEAT_SECONDS,
 };
 use std::time::Duration;
 
@@ -35,13 +35,16 @@ fn main() {
         |arg: &String| matches!(arg.as_str(), "mary" | "mary-had-a-little-lamb" | "lamb" | "--mary");
     let is_ode_flag =
         |arg: &String| matches!(arg.as_str(), "ode" | "ode-to-joy" | "beethoven" | "--ode");
+    let is_freak_flag =
+        |arg: &String| matches!(arg.as_str(), "freak" | "freak-on-a-leash" | "korn" | "--freak");
 
     let play_all_star = args.iter().any(&is_all_star_flag);
     let play_mary = args.iter().any(&is_mary_flag);
     let play_ode = args.iter().any(&is_ode_flag);
+    let play_freak = args.iter().any(&is_freak_flag);
 
     let is_melody_flag = |arg: &String| {
-        is_all_star_flag(arg) || is_mary_flag(arg) || is_ode_flag(arg)
+        is_all_star_flag(arg) || is_mary_flag(arg) || is_ode_flag(arg) || is_freak_flag(arg)
     };
 
     // A `.tsv` argument is a note sheet to play; any other positional
@@ -81,6 +84,12 @@ fn main() {
                 "Ode to Joy".to_string(),
                 ode_to_joy(),
                 ode_to_joy_wav(),
+            )
+        } else if play_freak {
+            (
+                "Freak on a Leash".to_string(),
+                freak_on_a_leash(),
+                freak_on_a_leash_wav(),
             )
         } else {
             (

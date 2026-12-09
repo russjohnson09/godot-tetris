@@ -7,7 +7,8 @@
 //! the built-in tunes ship as `notes/twinkle_twinkle.tsv` ("Twinkle Twinkle
 //! Little Star"), `notes/all_star_opening.tsv` (the opening phrase of
 //! "All Star" by Smash Mouth), `notes/mary_had_a_little_lamb.tsv` ("Mary Had
-//! a Little Lamb"), and `notes/ode_to_joy.tsv` (Beethoven's "Ode to Joy"),
+//! a Little Lamb"), `notes/ode_to_joy.tsv` (Beethoven's "Ode to Joy"), and
+//! `notes/freak_on_a_leash.tsv` ("Freak on a Leash" by Korn),
 //! embedded in the binary with `include_str!` and parsed into [`Note`]s on
 //! demand. Edit those `.tsv` files to change a tune — no Rust changes needed
 //! — or load your own sheet from disk with [`load_note_sheet`].
@@ -153,6 +154,10 @@ pub const MARY_HAD_A_LITTLE_LAMB_SHEET: &str = include_str!("../notes/mary_had_a
 /// Built-in note sheet for Beethoven's "Ode to Joy" (C major), embedded
 /// from `notes/ode_to_joy.tsv`.
 pub const ODE_TO_JOY_SHEET: &str = include_str!("../notes/ode_to_joy.tsv");
+
+/// Built-in note sheet for "Freak on a Leash" by Korn (C major), embedded
+/// from `notes/freak_on_a_leash.tsv`.
+pub const FREAK_ON_A_LEASH_SHEET: &str = include_str!("../notes/freak_on_a_leash.tsv");
 
 /// Parses a tab-delimited note sheet into notes.
 ///
@@ -316,6 +321,17 @@ pub fn ode_to_joy() -> Vec<Note> {
         .expect("embedded notes/ode_to_joy.tsv must be a valid note sheet")
 }
 
+/// "Freak on a Leash" from the embedded
+/// [`FREAK_ON_A_LEASH_SHEET`].
+///
+/// # Panics
+///
+/// Panics if the embedded sheet fails to parse.
+pub fn freak_on_a_leash() -> Vec<Note> {
+    parse_note_sheet(FREAK_ON_A_LEASH_SHEET)
+        .expect("embedded notes/freak_on_a_leash.tsv must be a valid note sheet")
+}
+
 /// Total length of a melody in seconds, at the given seconds-per-beat tempo.
 pub fn melody_duration_seconds(notes: &[Note], beat_seconds: f32) -> f32 {
     notes.iter().map(|note| note.beats).sum::<f32>() * beat_seconds
@@ -406,6 +422,12 @@ pub fn mary_had_a_little_lamb_wav() -> Vec<u8> {
 /// synthesized at the default tempo.
 pub fn ode_to_joy_wav() -> Vec<u8> {
     synthesize_melody(&ode_to_joy(), DEFAULT_BEAT_SECONDS)
+}
+
+/// "Freak on a Leash" (from [`FREAK_ON_A_LEASH_SHEET`])
+/// synthesized at the default tempo.
+pub fn freak_on_a_leash_wav() -> Vec<u8> {
+    synthesize_melody(&freak_on_a_leash(), DEFAULT_BEAT_SECONDS)
 }
 
 /// Errors that can occur when opening the audio device or decoding a sound.
@@ -522,6 +544,16 @@ impl Soundboard {
     /// decoded.
     pub fn play_ode_to_joy(&self) -> Result<(), SoundboardError> {
         self.play_wav(&ode_to_joy_wav())
+    }
+
+    /// Plays "Freak on a Leash" at the default tempo.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SoundboardError::Decode`] if the synthesized tune cannot be
+    /// decoded.
+    pub fn play_freak_on_a_leash(&self) -> Result<(), SoundboardError> {
+        self.play_wav(&freak_on_a_leash_wav())
     }
 }
 
@@ -676,12 +708,18 @@ mod tests {
             parse_note_sheet(ODE_TO_JOY_SHEET).unwrap(),
             ode_to_joy()
         );
+        assert_eq!(
+            parse_note_sheet(FREAK_ON_A_LEASH_SHEET).unwrap(),
+            freak_on_a_leash()
+        );
     }
 
     #[test]
     fn load_note_sheet_reads_embedded_tsv_from_disk() {
         let path = concat!(env!("CARGO_MANIFEST_DIR"), "/notes/twinkle_twinkle.tsv");
         assert_eq!(load_note_sheet(path).unwrap(), twinkle_twinkle());
+        let freak_path = concat!(env!("CARGO_MANIFEST_DIR"), "/notes/freak_on_a_leash.tsv");
+        assert_eq!(load_note_sheet(freak_path).unwrap(), freak_on_a_leash());
     }
 
     #[test]
