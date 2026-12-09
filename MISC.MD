@@ -10,3 +10,4 @@ https://forum.godotengine.org/t/how-does-vfx-work-in-godot-for-a-complete-newbie
 
 - [ ] shader in rust that introduces static on the screen. The level of static should be configurable
 
+- [ ] create a plan for the creation of a godot app that builds to android and can store passwords securely. Output this plan to GODOT_ANDROID_PASSWORD_STORE.MD
