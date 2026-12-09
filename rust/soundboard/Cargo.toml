@@ -15,6 +15,11 @@ crate-type = ["cdylib", "rlib"]
 name = "soundboard"
 path = "src/main.rs"
 
+[workspace]
+members = [".", "soundboard_godot"]
+default-members = [".", "soundboard_godot"]
+resolver = "2"
+
 [dependencies]
 # Same audio backend and version as rust/othello.
 rodio = "0.23.0"

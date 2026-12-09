@@ -51,4 +51,4 @@
 - [x] Look for any duplicate or dead code for othello and othello for godot and clean it up.
 - [x] Review .github\workflows\opencode-implement.yml for any missing dependencies needed to run godot on the "Run OpenCode implement" step. Output the results to OPENCODE_RUN_GODOT.MD
 - [x] Update the rust godot othello extension to include a Node2D object that can work as the game board. It should implement everything under  godot_othello\main.tscn and godot_othello\main.gd. The godot othello app should just include this custom object in its tree instead of implementing the main.gd itself.
-- [ ] expose soundboard as a godot extension. Have godot othello use it to play twinkle twinkle little start on game startup.
+- [x] expose soundboard as a godot extension. Have godot othello use it to play twinkle twinkle little start on game startup.

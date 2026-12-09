@@ -3,6 +3,7 @@ use godot::classes::{Node2D, INode2D, InputEvent, InputEventKey, InputEventMouse
 use godot::global::{Key, HorizontalAlignment, MouseButton};
 use othello_game::game::{Board, Player, Cell, GameState};
 use othello_game::ai::Ai;
+use soundboard::Soundboard;
 
 struct OthelloGodot;
 
@@ -31,11 +32,16 @@ struct OthelloCore {
     black_type: PlayerType,
     white_type: PlayerType,
     ai_timer: f64,
+    soundboard: Option<Soundboard>,
 }
 
 #[godot_api]
 impl INode2D for OthelloCore {
     fn init(base: Base<Node2D>) -> Self {
+        let soundboard = Soundboard::new().ok();
+        if let Some(ref sb) = soundboard {
+            let _ = sb.play_twinkle_twinkle();
+        }
         Self {
             base,
             board: Board::new(),
@@ -43,6 +49,7 @@ impl INode2D for OthelloCore {
             black_type: PlayerType::Human,
             white_type: PlayerType::Human,
             ai_timer: 0.0,
+            soundboard,
         }
     }
 
@@ -107,6 +114,9 @@ impl INode2D for OthelloCore {
                             self.board = Board::new();
                             self.app_state = AppState::Playing;
                             self.ai_timer = 0.0;
+                            if let Some(ref sb) = self.soundboard {
+                                let _ = sb.play_twinkle_twinkle();
+                            }
                             self.base_mut().queue_redraw();
                         }
                     }
@@ -130,6 +140,9 @@ impl INode2D for OthelloCore {
                             } else if keycode == Key::SPACE {
                                 self.board = Board::new();
                                 self.ai_timer = 0.0;
+                                if let Some(ref sb) = self.soundboard {
+                                    let _ = sb.play_twinkle_twinkle();
+                                }
                                 self.base_mut().queue_redraw();
                             } else if keycode == Key::ESCAPE || keycode == Key::Q {
                                 self.app_state = AppState::StartMenu;
@@ -142,6 +155,9 @@ impl INode2D for OthelloCore {
                             self.board = Board::new();
                             self.app_state = AppState::Playing;
                             self.ai_timer = 0.0;
+                            if let Some(ref sb) = self.soundboard {
+                                let _ = sb.play_twinkle_twinkle();
+                            }
                             self.base_mut().queue_redraw();
                         } else if keycode == Key::M {
                             self.app_state = AppState::StartMenu;
@@ -383,6 +399,9 @@ impl OthelloCore {
         self.board = Board::new();
         self.app_state = AppState::Playing;
         self.ai_timer = 0.0;
+        if let Some(ref sb) = self.soundboard {
+            let _ = sb.play_twinkle_twinkle();
+        }
         self.base_mut().queue_redraw();
     }
 
