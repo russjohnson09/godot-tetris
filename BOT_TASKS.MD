@@ -47,3 +47,5 @@
 - [x] Microphone GUI should have an option to play the microphone input back to the default speakers
 - [x] Add some more classic melodies to the soundboard
 - [x] soundboard add freak on a leash by korn
+- [ ] finish up othello for godot. I should be able to play the game from start to finish and it should have all features already present in the ggez version of this.
+- [ ] Look for any duplicate or dead code for othello and othello for godot and clean it up.
