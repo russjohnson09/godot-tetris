@@ -75,9 +75,30 @@ jobs:
             echo "Using $MODEL instead"
           fi
 
+          retry() {
+              local max_failures=3
+              local failures=0
+              local sleep_time=10
+              local status
+              while true; do
+                  if "$@"; then
+                      return 0
+                  else
+                      status=$?
+                      ((failures += 1))
+                      if (( failures >= max_failures )); then
+                          echo "command failed"
+                          return "$status"
+                      fi
+                      echo "command failed $failures / $max_failures sleep $sleep_time"
+                      sleep $sleep_time
+                  fi
+              done
+          }
+
           # https://www.mager.co/blog/2026-08-09-opencode-cli-commands/
           while true; do
-            npx opencode run \
+            retry npx opencode run \
               --log-level DEBUG \
               --print-logs \
               --model "$MODEL" \
