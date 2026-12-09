@@ -1,4 +1,8 @@
-- [ ] soundboard that can play midi like melody of smash mouth.
+
+
+- [ ] add a rust project that can act as a new microphone input. It should feed a constant A4 note to the mic.
+
+
 - [ ] soundboard that acts as a mic input that can redirect some other mic + act as a soundboard.
 - [ ] loss https://en.wikipedia.org/wiki/Loss_(Ctrl%2BAlt%2BDel) pixel art rust library
 
