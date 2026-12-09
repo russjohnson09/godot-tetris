@@ -28,4 +28,4 @@
 - [x] godot_openrouter_chat should be able to store API keys by provider in a secure way using windows and android specific methods
 - [x] res://../rust/othello/target/debug/othello_godot.dll is not built when running cargo build in a windows environment
 - [x] godot_openrouter_chat The error message on a bad request pushes the screen when it is too long. The error message should wrap to the next line in this case.
-- [ ] create an example github action with workflow_dispatch that can be used to build out the android version of godot_openrouter_chat
+- [ ] create an example github action with workflow_dispatch that can be used to build out the android version of godot_openrouter_chat place this in example_workflows
