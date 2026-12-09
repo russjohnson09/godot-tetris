@@ -1,0 +1,15 @@
+[package]
+name = "openrouter_chat_godot"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+godot = "0.2"
+openrouter_chat_core = { path = "../core" }
+# Keep in sync with core/Cargo.toml: rustls (not default native-tls/OpenSSL)
+# so this crate can cross-compile for Android. See ../core/Cargo.toml.
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "charset", "rustls-tls-webpki-roots"] }
+serde = { version = "1", features = ["derive"] }

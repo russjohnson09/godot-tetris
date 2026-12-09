@@ -1,0 +1,6 @@
+[workspace]
+members = ["core", "app", "openrouter_chat_godot"]
+resolver = "2"
+
+[patch.crates-io]
+ggegui = { path = "ggegui" }
