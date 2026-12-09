@@ -2,7 +2,8 @@
 //!
 //! It synthesizes simple melodies in memory as 16-bit PCM WAV data and can
 //! play them back through the default audio output device (via the `rodio`
-//! crate). It ships with one built-in tune: "Twinkle Twinkle Little Star".
+//! crate). It ships with two built-in tunes: "Twinkle Twinkle Little Star"
+//! and the opening phrase of "All Star" by Smash Mouth ([`ALL_STAR_OPENING`]).
 //!
 //! The crate is built as both a shared library (`cdylib`) and a normal Rust
 //! library (`rlib`), so it can be linked from other Rust projects in this
@@ -18,8 +19,8 @@
 //! }
 //! ```
 //!
-//! Without any audio hardware involved, the tune can also be obtained as
-//! raw WAV bytes via [`twinkle_twinkle_wav`].
+//! Without any audio hardware involved, the tunes can also be obtained as
+//! raw WAV bytes via [`twinkle_twinkle_wav`] and [`all_star_opening_wav`].
 
 use rodio::decoder::DecoderError;
 use rodio::{Decoder, DeviceSinkBuilder, DeviceSinkError, MixerDeviceSink};
@@ -39,6 +40,7 @@ pub const E4: f32 = 329.63;
 pub const F4: f32 = 349.23;
 pub const G4: f32 = 392.00;
 pub const A4: f32 = 440.00;
+pub const B4: f32 = 493.88;
 
 /// A single musical note.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -114,6 +116,41 @@ pub const TWINKLE_TWINKLE: &[Note] = &[
     Note::new(C4, 2.0),
 ];
 
+/// Opening melody of "All Star" by Smash Mouth (1999), simplified arrangement.
+///
+/// The original is in F# major; this arrangement is transposed to C major so
+/// it can be played with the natural-note constants above (`C4`…`B4`), the
+/// same approach already used for [`TWINKLE_TWINKLE`]. Only the opening vocal
+/// phrase ("Somebody once told me the world is gonna roll me / I ain't the
+/// sharpest tool in the shed") is included — 22 notes / 16 beats (4 bars of
+/// 4/4), not the full song.
+pub const ALL_STAR_OPENING: &[Note] = &[
+    // Somebody once told me the world is gonna roll me
+    Note::new(C4, 0.5),
+    Note::new(E4, 0.5),
+    Note::new(G4, 0.5),
+    Note::new(G4, 0.5),
+    Note::new(A4, 0.5),
+    Note::new(G4, 1.0),
+    Note::new(E4, 0.5),
+    Note::new(G4, 0.5),
+    Note::new(A4, 0.5),
+    Note::new(B4, 0.5),
+    Note::new(A4, 0.5),
+    Note::new(G4, 0.5),
+    Note::new(E4, 1.5),
+    // I ain't the sharpest tool in the shed
+    Note::new(G4, 1.0),
+    Note::new(A4, 0.5),
+    Note::new(B4, 0.5),
+    Note::new(B4, 1.0),
+    Note::new(A4, 0.5),
+    Note::new(G4, 1.0),
+    Note::new(E4, 0.5),
+    Note::new(G4, 1.0),
+    Note::new(E4, 2.0),
+];
+
 /// Total length of a melody in seconds, at the given seconds-per-beat tempo.
 pub fn melody_duration_seconds(notes: &[Note], beat_seconds: f32) -> f32 {
     notes.iter().map(|note| note.beats).sum::<f32>() * beat_seconds
@@ -185,6 +222,12 @@ pub fn synthesize_melody(notes: &[Note], beat_seconds: f32) -> Vec<u8> {
 /// "Twinkle Twinkle Little Star" synthesized at the default tempo.
 pub fn twinkle_twinkle_wav() -> Vec<u8> {
     synthesize_melody(TWINKLE_TWINKLE, DEFAULT_BEAT_SECONDS)
+}
+
+/// Opening phrase of "All Star" by Smash Mouth (see [`ALL_STAR_OPENING`])
+/// synthesized at the default tempo.
+pub fn all_star_opening_wav() -> Vec<u8> {
+    synthesize_melody(ALL_STAR_OPENING, DEFAULT_BEAT_SECONDS)
 }
 
 /// Errors that can occur when opening the audio device or decoding a sound.
@@ -271,6 +314,17 @@ impl Soundboard {
     pub fn play_twinkle_twinkle(&self) -> Result<(), SoundboardError> {
         self.play_wav(&twinkle_twinkle_wav())
     }
+
+    /// Plays the opening phrase of "All Star" by Smash Mouth at the default
+    /// tempo.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SoundboardError::Decode`] if the synthesized tune cannot be
+    /// decoded (not expected in practice, since the bytes are generated here).
+    pub fn play_all_star(&self) -> Result<(), SoundboardError> {
+        self.play_wav(&all_star_opening_wav())
+    }
 }
 
 #[cfg(test)]
@@ -336,6 +390,54 @@ mod tests {
         // Decoding in memory (no audio hardware needed) proves the WAV bytes
         // are well-formed for the same decoder used during playback.
         let wav = twinkle_twinkle_wav();
+        let decoder = Decoder::new(Cursor::new(wav)).unwrap();
+        assert_eq!(decoder.channels().get(), 1);
+    }
+
+    #[test]
+    fn all_star_opening_has_expected_notes() {
+        assert_eq!(ALL_STAR_OPENING.len(), 22);
+        // "Somebody once told me…" opens on C4 and peaks on B4;
+        // the phrase ends on E4.
+        assert_eq!(ALL_STAR_OPENING[0], Note::new(C4, 0.5));
+        assert_eq!(ALL_STAR_OPENING[9], Note::new(B4, 0.5));
+        assert_eq!(ALL_STAR_OPENING[21], Note::new(E4, 2.0));
+    }
+
+    #[test]
+    fn all_star_opening_is_16_beats_long() {
+        let total_beats: f32 = ALL_STAR_OPENING.iter().map(|n| n.beats).sum();
+        assert_eq!(total_beats, 16.0);
+        assert_eq!(
+            melody_duration_seconds(ALL_STAR_OPENING, DEFAULT_BEAT_SECONDS),
+            8.0
+        );
+    }
+
+    #[test]
+    fn all_star_wav_header_and_audio() {
+        let wav = all_star_opening_wav();
+        assert_eq!(&wav[0..4], b"RIFF");
+        assert_eq!(&wav[8..12], b"WAVE");
+        assert_eq!(&wav[36..40], b"data");
+
+        let data_size = u32::from_le_bytes(wav[40..44].try_into().unwrap()) as usize;
+        assert_eq!(data_size, wav.len() - 44);
+
+        // 16-bit mono samples at SAMPLE_RATE for the full 8 s phrase.
+        let expected_samples = (16.0 * DEFAULT_BEAT_SECONDS * SAMPLE_RATE as f32) as usize;
+        assert_eq!(data_size, expected_samples * 2);
+
+        let mut peak: i32 = 0;
+        for chunk in wav[44..].as_chunks::<2>().0 {
+            let sample = i16::from_le_bytes(*chunk) as i32;
+            peak = peak.max(sample.abs());
+        }
+        assert!(
+            peak > 10_000,
+            "peak sample was {peak}, expected audible audio"
+        );
+
         let decoder = Decoder::new(Cursor::new(wav)).unwrap();
         assert_eq!(decoder.channels().get(), 1);
     }

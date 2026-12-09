@@ -37,4 +37,4 @@
 
 [x] init new rust project soundboard. it should be a sharable library that plays twinkle twinkle little star
 
-[ ] add smash mouth's all star opening melody to the soundboard
+[x] add smash mouth's all star opening melody to the soundboard
