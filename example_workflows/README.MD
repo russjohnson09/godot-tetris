@@ -6,7 +6,7 @@ nothing until copied into `.github/workflows/`.
 | File | What it does |
 |---|---|
 | `example-opencode.yml` | Runs OpenCode as a GitHub bot on manual dispatch |
-| `build-godot-openrouter-chat-android.yml` | Builds the `godot_openrouter_chat` GDExtension for Android arm64 and uploads the library as an artifact |
+| `build-godot-openrouter-chat-android.yml` | Builds the `godot_openrouter_chat` GDExtension for Android arm64, builds the Godot APK, and uploads both the library and the APK as artifacts |
 
 ## `build-godot-openrouter-chat-android.yml`
 
@@ -49,16 +49,25 @@ extension for Android the same way: Android SDK/NDK 27.2.12479018 via
    rust/openrouter_chat/openrouter_chat_godot/target/aarch64-linux-android/<profile>/libopenrouter_chat_godot.so
    ```
 
+   The run also produces the `godot_openrouter_chat-android-apk`
+   artifact containing the built APK,
+   `godot_openrouter_chat/build/godot_openrouter_chat.apk` (the
+   `GODOT_PROJECT_DIR`/`ANDROID_APK_NAME` env vars in the workflow).
+
 4. Open `godot_openrouter_chat` in Godot as usual; the Android library
    is picked up from that path when exporting/running on Android.
 
 ### Notes and limitations
 
-- **Extension only, not an APK.** The workflow cross-compiles and uploads
-  the GDExtension `.so`. Producing an installable `.apk`/`.aab`
-  additionally needs Godot's Android export templates installed and an
-  `export_presets.cfg` with an Android preset (plus signing for release
-  builds); `godot_openrouter_chat` does not have an export preset yet.
+- **APK artifact, with prerequisites.** The workflow builds the APK
+  with the Godot client (`godot --headless --export-debug/--export-release
+  Android build/godot_openrouter_chat.apk`, run in `godot_openrouter_chat`)
+  and uploads it as the `godot_openrouter_chat-android-apk` artifact
+  (`if-no-files-found: error`, like the library upload). Producing it
+  additionally needs a `godot` binary on the runner, Godot's Android
+  export templates installed, and an `Android` preset in
+  `godot_openrouter_chat/export_presets.cfg` (which the project does not
+  have yet, plus signing for release builds).
 - **TLS is rustls, not OpenSSL.** `reqwest` is configured with
   `default-features = false` and the `rustls-tls-webpki-roots` feature in
   `rust/openrouter_chat/core/Cargo.toml` and
