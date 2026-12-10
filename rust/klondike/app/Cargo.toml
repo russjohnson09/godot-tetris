@@ -1,0 +1,13 @@
+[package]
+name = "klondike_app"
+version = "0.1.0"
+edition = "2024"
+default-run = "klondike"
+
+[dependencies]
+ggez = "0.10.0"
+klondike_core = { path = "../core" }
+
+[[bin]]
+name = "klondike"
+path = "src/main.rs"
