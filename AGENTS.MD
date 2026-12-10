@@ -4,6 +4,7 @@ Rules:
 - Never modify the .github directory
 - Do not run git commit.
 - Be sure to include high level documentation for anything you are working adding or modifying.
+- Try to keep functions short. Anything over 15 lines should be an indication that something can be broken up into multiple functions. This is a general rule of thumb to keep functions focused on a single task.
 
 Rules Rust:
 - On windows godot's console is under C:\Godot_v4.7.2-stable_win64\Godot_v4.7.2-stable_win64.exe. On ubuntu use godot-4

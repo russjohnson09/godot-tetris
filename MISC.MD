@@ -1,3 +1,8 @@
+
+- [ ] Document the rules and any variations on Klondike solitaire under docs/
+- [ ] Implement a new rust project w/ ggez that can play a game of Kondike Solitaire. Try to keep the core game logic seperate from the ggez display whenever possible.
+- [ ] Create a plan for better enforcing code coverage, linting, and general best practices across all projects in this repo and place this plan under docs.
+
 - [ ] Instead of a single BOT_TASKS.MD move this to a directory.
 
 - [ ] add a rust project that can act as a new microphone input. It should feed a constant A4 note to the mic.
