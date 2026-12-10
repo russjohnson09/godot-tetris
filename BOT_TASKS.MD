@@ -62,4 +62,4 @@
 - [ ] Document the rules and any variations on Klondike solitaire under docs/
 - [ ] Implement a new rust project w/ ggez that can play a game of Kondike Solitaire. Try to keep the core game logic seperate from the ggez display whenever possible.
 - [ ] Create a plan for better enforcing code coverage, linting, and general best practices across all projects in this repo and place this plan under docs.
-- [ ] Create a plan for the creation of a stylophone. How much would it cost and what parts are needed? Would it be cheapest to use something like a raspberry pi pico as the synth. Go into as much detail as needed. Include whatever sources you can find and example parts. 
+- [ ] Create a plan for the creation of a stylophone. How much would it cost and what parts are needed? Would it be cheapest to use something like a raspberry pi pico as the synth. Go into as much detail as needed. Include whatever sources you can find and example parts.  
