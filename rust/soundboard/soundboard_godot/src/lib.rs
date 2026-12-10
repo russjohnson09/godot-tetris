@@ -62,4 +62,11 @@ impl SoundboardNode {
             let _ = board.play_freak_on_a_leash();
         }
     }
+
+    #[func]
+    pub fn play_funkytown(&mut self) {
+        if let Some(ref board) = self.board {
+            let _ = board.play_funkytown();
+        }
+    }
 }

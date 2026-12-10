@@ -7,8 +7,9 @@
 //! the built-in tunes ship as `notes/twinkle_twinkle.tsv` ("Twinkle Twinkle
 //! Little Star"), `notes/all_star_opening.tsv` (the opening phrase of
 //! "All Star" by Smash Mouth), `notes/mary_had_a_little_lamb.tsv` ("Mary Had
-//! a Little Lamb"), `notes/ode_to_joy.tsv` (Beethoven's "Ode to Joy"), and
-//! `notes/freak_on_a_leash.tsv` ("Freak on a Leash" by Korn),
+//! a Little Lamb"), `notes/ode_to_joy.tsv` (Beethoven's "Ode to Joy"),
+//! `notes/freak_on_a_leash.tsv` ("Freak on a Leash" by Korn), and
+//! `notes/funkytown.tsv` (the synth riff from "Funkytown" by Lipps Inc.),
 //! embedded in the binary with `include_str!` and parsed into [`Note`]s on
 //! demand. Edit those `.tsv` files to change a tune — no Rust changes needed
 //! — or load your own sheet from disk with [`load_note_sheet`].
@@ -158,6 +159,14 @@ pub const ODE_TO_JOY_SHEET: &str = include_str!("../notes/ode_to_joy.tsv");
 /// Built-in note sheet for "Freak on a Leash" by Korn (C major), embedded
 /// from `notes/freak_on_a_leash.tsv`.
 pub const FREAK_ON_A_LEASH_SHEET: &str = include_str!("../notes/freak_on_a_leash.tsv");
+
+/// Built-in note sheet for the synth riff from "Funkytown" by Lipps Inc.
+/// (1980), embedded from `notes/funkytown.tsv`. The original is in C minor;
+/// this is a simplified single-line arrangement of the riff that opens the
+/// song: a stutter up from G4 to a peak on Eb5, a stepwise descent, then an
+/// answering phrase settling on the tonic C4 (19 pitched notes plus a
+/// half-beat breath rest / 12 beats). Edit the `.tsv` file to change it.
+pub const FUNKYTOWN_SHEET: &str = include_str!("../notes/funkytown.tsv");
 
 /// Parses a tab-delimited note sheet into notes.
 ///
@@ -332,6 +341,16 @@ pub fn freak_on_a_leash() -> Vec<Note> {
         .expect("embedded notes/freak_on_a_leash.tsv must be a valid note sheet")
 }
 
+/// Synth riff from "Funkytown" from the embedded [`FUNKYTOWN_SHEET`].
+///
+/// # Panics
+///
+/// Panics if the embedded sheet fails to parse.
+pub fn funkytown() -> Vec<Note> {
+    parse_note_sheet(FUNKYTOWN_SHEET)
+        .expect("embedded notes/funkytown.tsv must be a valid note sheet")
+}
+
 /// Total length of a melody in seconds, at the given seconds-per-beat tempo.
 pub fn melody_duration_seconds(notes: &[Note], beat_seconds: f32) -> f32 {
     notes.iter().map(|note| note.beats).sum::<f32>() * beat_seconds
@@ -428,6 +447,12 @@ pub fn ode_to_joy_wav() -> Vec<u8> {
 /// synthesized at the default tempo.
 pub fn freak_on_a_leash_wav() -> Vec<u8> {
     synthesize_melody(&freak_on_a_leash(), DEFAULT_BEAT_SECONDS)
+}
+
+/// Synth riff from "Funkytown" (from [`FUNKYTOWN_SHEET`])
+/// synthesized at the default tempo.
+pub fn funkytown_wav() -> Vec<u8> {
+    synthesize_melody(&funkytown(), DEFAULT_BEAT_SECONDS)
 }
 
 /// Errors that can occur when opening the audio device or decoding a sound.
@@ -554,6 +579,16 @@ impl Soundboard {
     /// decoded.
     pub fn play_freak_on_a_leash(&self) -> Result<(), SoundboardError> {
         self.play_wav(&freak_on_a_leash_wav())
+    }
+
+    /// Plays the synth riff from "Funkytown" at the default tempo.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SoundboardError::Decode`] if the synthesized tune cannot be
+    /// decoded.
+    pub fn play_funkytown(&self) -> Result<(), SoundboardError> {
+        self.play_wav(&funkytown_wav())
     }
 }
 
@@ -689,6 +724,57 @@ mod tests {
     }
 
     #[test]
+    fn funkytown_has_expected_notes() {
+        let melody = funkytown();
+        // 19 pitched notes (the stutter up to the Eb5 peak and the answering
+        // phrase down to C4) plus the half-beat breath rest between them.
+        assert_eq!(melody.len(), 20);
+        // Opens with the G4 stutter, peaks on Eb5, and the half-beat rest at
+        // index 11 is the breath before the answering phrase.
+        assert_note(&melody[0], G4, 0.5);
+        assert_note(&melody[5], 622.25, 1.0); // Eb5
+        assert_note(&melody[11], 0.0, 0.5);
+        // The riff settles on the tonic C4.
+        assert_note(&melody[19], C4, 1.5);
+    }
+
+    #[test]
+    fn funkytown_is_12_beats_long() {
+        let melody = funkytown();
+        let total_beats: f32 = melody.iter().map(|n| n.beats).sum();
+        assert_eq!(total_beats, 12.0);
+        assert_eq!(melody_duration_seconds(&melody, DEFAULT_BEAT_SECONDS), 6.0);
+    }
+
+    #[test]
+    fn funkytown_wav_header_and_audio() {
+        let wav = funkytown_wav();
+        assert_eq!(&wav[0..4], b"RIFF");
+        assert_eq!(&wav[8..12], b"WAVE");
+        assert_eq!(&wav[36..40], b"data");
+
+        let data_size = u32::from_le_bytes(wav[40..44].try_into().unwrap()) as usize;
+        assert_eq!(data_size, wav.len() - 44);
+
+        // 16-bit mono samples at SAMPLE_RATE for the full 6 s riff.
+        let expected_samples = (12.0 * DEFAULT_BEAT_SECONDS * SAMPLE_RATE as f32) as usize;
+        assert_eq!(data_size, expected_samples * 2);
+
+        let mut peak: i32 = 0;
+        for chunk in wav[44..].as_chunks::<2>().0 {
+            let sample = i16::from_le_bytes(*chunk) as i32;
+            peak = peak.max(sample.abs());
+        }
+        assert!(
+            peak > 10_000,
+            "peak sample was {peak}, expected audible audio"
+        );
+
+        let decoder = Decoder::new(Cursor::new(wav)).unwrap();
+        assert_eq!(decoder.channels().get(), 1);
+    }
+
+    #[test]
     fn embedded_sheets_parse() {
         // Guards the shipped .tsv files (and the `expect` in the accessors):
         // editing notes/*.tsv into an invalid state fails here.
@@ -712,6 +798,7 @@ mod tests {
             parse_note_sheet(FREAK_ON_A_LEASH_SHEET).unwrap(),
             freak_on_a_leash()
         );
+        assert_eq!(parse_note_sheet(FUNKYTOWN_SHEET).unwrap(), funkytown());
     }
 
     #[test]
