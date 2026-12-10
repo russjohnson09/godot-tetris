@@ -1,6 +1,6 @@
 
 
-- [ ] The tv static shader feels too uniform. Create a couple different variations of static. Use bigger blockier static patterns with waves to indicate the feeling of some radio waves or television waves coming in and causing interference but not enough for a clear picture. Look through different kinds of noise https://en.wikipedia.org/wiki/Noise_(video). Document this under rust/tv_static_shader/docs.
+
 - [ ] Create a godot extension that can warp the edges of a rectangle similar to how a crt tv might.
 
 - [ ] Create a rust library that creates a minimalist interpretation of Tim Buckley's magnum opus Loss. https://en.wikipedia.org/wiki/Loss_(Ctrl%2BAlt%2BDel) It should be available in a terminal as ascii art and also using egui with the window title Loss.
