@@ -232,7 +232,7 @@ digital audio and stable, programmable tuning.
 
 Paste-ready items for `BOT_TASKS.MD`, in build order:
 
-- [ ] Create `rust/stylophone/` workspace skeleton per `docs/STYLOPHONE_CREATION_PLAN.MD`: `stylophone_core` (note→freq, vibrato, glide, lowpass, note-sheet parsing, host tests) with no hardware dependencies yet.
+- [x] Create `rust/stylophone/` workspace skeleton per `docs/STYLOPHONE_CREATION_PLAN.MD`: `stylophone_core` (note→freq, vibrato, glide, lowpass, note-sheet parsing, host tests) with no hardware dependencies yet.
 - [ ] Add a PIO I2S (or PWM fallback) audio output path to the RP2040 firmware crate and document wiring to the MAX98357A.
 - [ ] Add a demo song in the soundboard tab-delimited note-sheet format (Space Oddity stylophone riff) playable by the stylophone core.
 - [ ] Document the stylophone build (parts, wiring, enclosure) in `rust/stylophone/README.MD`, linking prices back to this plan.
