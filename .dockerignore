@@ -1,0 +1,13 @@
+# Keep the Docker build context small: generated artifacts are rebuilt
+# inside the image (see build-scripts/Dockerfile.record-video).
+.git
+**/.godot
+**/target
+node_modules
+.env
+local
+/android
+/build
+recordings
+**/recordings
+*.mp4

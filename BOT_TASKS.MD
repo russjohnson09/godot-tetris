@@ -53,4 +53,4 @@
 - [x] Update the rust godot othello extension to include a Node2D object that can work as the game board. It should implement everything under  godot_othello\main.tscn and godot_othello\main.gd. The godot othello app should just include this custom object in its tree instead of implementing the main.gd itself.
 - [x] expose soundboard as a godot extension. Have godot othello use it to play twinkle twinkle little start on game startup.
 - [x] godot_othello uses the godot_otello extension for OthelloCode node defined in rust\othello\othello_godot\src\lib.rs but nothing is drawn to the screen and there is no interaction available. Fix this and make the game playable.
-- [ ] Create an example Dockerfile that can build a godot project using the godot client. It should be able to record a video of the game being played.
+- [x] Create an example Dockerfile that can build a godot project using the godot client. It should be able to record a video of the game being played.
