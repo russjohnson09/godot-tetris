@@ -100,6 +100,7 @@ jobs:
           #               --log-level DEBUG \
           while true; do
             retry npx opencode run \
+              --log-level ERROR \
               --print-logs \
               --model "$MODEL" \
               --auto \
