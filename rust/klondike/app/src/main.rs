@@ -15,6 +15,7 @@ use ggez::input::keyboard::{Key, KeyInput};
 use ggez::{Context, ContextBuilder, GameResult};
 use klondike_core::{Autoplay, GameConfig, KlondikeGame, Source, apply_move, is_valid_sequence};
 use layout::Zone;
+use render::DeckStyle;
 use soundboard::Soundboard;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use win_animation::WinAnimation;
@@ -39,6 +40,11 @@ struct KlondikeApp {
     /// playback can finish. `None` on machines with no audio output
     /// device (e.g. headless runs), where the game plays silently.
     soundboard: Option<Soundboard>,
+    /// Card colour scheme (key `C`): traditional two-colour deck or
+    /// the four-color deck where every suit has its own colour.
+    /// Presentation-only — it survives new games and never changes
+    /// the rules.
+    deck_style: DeckStyle,
 }
 
 impl KlondikeApp {
@@ -51,6 +57,7 @@ impl KlondikeApp {
             last_autoplay_step: Instant::now(),
             win_animation: None,
             soundboard: Soundboard::new().ok(),
+            deck_style: DeckStyle::Classic,
         }
     }
 
@@ -285,6 +292,7 @@ impl KlondikeApp {
                     !self.game.config.allow_foundation_retreat
             }
             "p" | "P" => self.toggle_autoplay(),
+            "c" | "C" => self.deck_style = self.deck_style.next(),
             "d" | "D" => self.debug_one_move_from_win(),
             "q" | "Q" => ctx.request_quit(),
             _ => {}
@@ -320,6 +328,7 @@ impl EventHandler for KlondikeApp {
             &self.game,
             self.selection,
             self.autoplay.is_some(),
+            self.deck_style,
             self.win_animation.as_ref(),
         )?;
         canvas.finish(ctx)?;

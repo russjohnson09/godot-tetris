@@ -27,7 +27,7 @@ rust/klondike/
     ├── src/main.rs       input handling (click-select-click, double-click, keys) + win jingle via ../soundboard
     ├── src/layout.rs     board geometry and hit testing
     ├── src/win_animation.rs  "you won" foundation-card takeoff/bounce/trail animation state
-    └── src/render.rs     card/pile/status drawing on a ggez Canvas
+    └── src/render.rs     card/pile/status drawing on a ggez Canvas (classic + four-color deck styles)
 ```
 
 ## Build and run
@@ -38,8 +38,10 @@ cargo run -p klondike_app
 cargo test -p klondike_core
 ```
 
-No assets or fonts are required: cards are drawn as rounded rectangles
-with text labels (e.g. `AS`, `10H`, `KD`) using ggez's built-in font.
+No assets or fonts are required: cards are drawn as rectangles
+with text labels (e.g. `AS`, `10H`, `KD`) using ggez's built-in font,
+in either the classic two-color deck or the four-color deck
+(see "Deck colors" below).
 
 Headless smoke test on a machine without a display/audio device
 (software Vulkan + dummy ALSA + virtual framebuffer):
@@ -61,6 +63,7 @@ xvfb-run -a cargo run -p klondike_app
 | Auto-finish to foundations | `A` |
 | Debug: jump to one move from winning | `D` |
 | Toggle autoplay AI on/off | `P` |
+| Toggle deck colors (classic / four-color) | `C` |
 | Undo | `U` |
 | New game (same draw count) | `R` |
 | New game, draw 1 / draw 3 | `1` / `3` |
@@ -72,7 +75,34 @@ Clicking a tableau card selects the whole valid face-up run starting
 at that card, so sequences can be moved as a unit. Clicking a second
 card re-selects from there if the drop fails. The status line at the
 bottom shows foundation count, stock/waste sizes, move count, draw
-mode, passes used, the retreat setting, and whether autoplay is on.
+mode, passes used, the retreat setting, whether autoplay is on, and
+the active deck style.
+
+## Deck colors
+
+Pressing `C` toggles between two deck colorings (the choice is kept
+across new games and is shown in the status line as `Deck: classic`
+or `Deck: four-color`):
+
+| Suit | Classic (default) | Four-color |
+|------|-------------------|------------|
+| Spades | black | black |
+| Hearts | red | red |
+| Diamonds | red | blue |
+| Clubs | black | green |
+
+In the four-color deck every suit has its own color — as in
+four-color bridge and poker decks — so hearts can be told from
+diamonds, and spades from clubs, without reading the suit letter.
+Empty foundation placeholders use brightened versions of the suit
+colors in this style so they stay readable on the green board, and
+the flying cards in the win animation follow the active style too.
+
+The style is presentation only and never changes the rules: the
+core still groups hearts+diamonds as the "red" suits and
+spades+clubs as the "black" suits for alternating-color tableau
+builds (`Suit::is_red` in `klondike_core`), so a blue diamond still
+builds on a black spade or green club and never on a heart.
 
 Pressing `P` hands the game to the autoplay AI: it makes one move
 every 150 ms until it wins, gets stuck, or you press `P` again (any

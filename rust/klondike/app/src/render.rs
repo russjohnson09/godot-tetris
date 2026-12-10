@@ -37,6 +37,89 @@ fn black_color() -> Color {
     Color::from_rgb(20, 20, 20)
 }
 
+fn diamonds_color() -> Color {
+    Color::from_rgb(25, 80, 210)
+}
+
+fn clubs_color() -> Color {
+    Color::from_rgb(18, 120, 52)
+}
+
+fn empty_slot_label_color() -> Color {
+    Color::from_rgba(255, 255, 255, 160)
+}
+
+/// Which colour scheme face-up cards are drawn with. This is purely a
+/// presentation choice: the alternating red/black tableau rules in
+/// `klondike_core` (`Suit::is_red`) are the same in both styles, so in
+/// the four-color deck a blue diamond still builds on black-group
+/// spades/clubs and never on a heart.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DeckStyle {
+    /// Traditional deck: hearts/diamonds red, spades/clubs black.
+    #[default]
+    Classic,
+    /// Four-color deck: spades black, hearts red, diamonds blue and
+    /// clubs green, so all four suits can be told apart by colour
+    /// alone (as in four-color bridge/poker decks).
+    FourColor,
+}
+
+impl DeckStyle {
+    /// The style to switch to when the player presses `C`.
+    pub fn next(self) -> DeckStyle {
+        match self {
+            DeckStyle::Classic => DeckStyle::FourColor,
+            DeckStyle::FourColor => DeckStyle::Classic,
+        }
+    }
+
+    /// Short name shown in the status line.
+    pub fn label(self) -> &'static str {
+        match self {
+            DeckStyle::Classic => "classic",
+            DeckStyle::FourColor => "four-color",
+        }
+    }
+}
+
+/// Ink colour for a suit's rank/suit text on a white card face.
+fn suit_color(suit: Suit, style: DeckStyle) -> Color {
+    match style {
+        DeckStyle::Classic => {
+            if suit.is_red() {
+                red_color()
+            } else {
+                black_color()
+            }
+        }
+        DeckStyle::FourColor => match suit {
+            Suit::Spades => black_color(),
+            Suit::Hearts => red_color(),
+            Suit::Diamonds => diamonds_color(),
+            Suit::Clubs => clubs_color(),
+        },
+    }
+}
+
+/// Label colour for an empty foundation placeholder. The placeholder
+/// sits on a translucent slot over the green board, where the plain
+/// card-face colours would be hard to read (near-black spades in
+/// particular), so the four-color style uses a brightened version of
+/// each suit's colour; the classic style keeps the original plain
+/// translucent white.
+fn suit_placeholder_color(suit: Suit, style: DeckStyle) -> Color {
+    match style {
+        DeckStyle::Classic => empty_slot_label_color(),
+        DeckStyle::FourColor => match suit {
+            Suit::Spades => Color::from_rgb(190, 190, 190),
+            Suit::Hearts => Color::from_rgb(255, 110, 110),
+            Suit::Diamonds => Color::from_rgb(110, 160, 255),
+            Suit::Clubs => Color::from_rgb(105, 215, 145),
+        },
+    }
+}
+
 fn border_for(selected: bool) -> Color {
     if selected {
         selected_border_color()
@@ -54,16 +137,17 @@ pub fn draw_game(
     game: &KlondikeGame,
     selection: Option<Source>,
     autoplay_on: bool,
+    deck_style: DeckStyle,
     win_animation: Option<&WinAnimation>,
 ) -> GameResult {
     draw_stock(ctx, canvas, game)?;
-    draw_waste(ctx, canvas, game, selection)?;
-    draw_foundations(ctx, canvas, game, selection, win_animation)?;
-    draw_tableau(ctx, canvas, game, selection)?;
+    draw_waste(ctx, canvas, game, selection, deck_style)?;
+    draw_foundations(ctx, canvas, game, selection, deck_style, win_animation)?;
+    draw_tableau(ctx, canvas, game, selection, deck_style)?;
     if let Some(anim) = win_animation {
-        draw_win_animation(ctx, canvas, anim)?;
+        draw_win_animation(ctx, canvas, anim, deck_style)?;
     }
-    draw_status(canvas, game, autoplay_on);
+    draw_status(canvas, game, autoplay_on, deck_style);
     draw_end_message(canvas, game);
     Ok(())
 }
@@ -72,7 +156,7 @@ fn draw_stock(ctx: &mut Context, canvas: &mut Canvas, game: &KlondikeGame) -> Ga
     let (x, y) = layout::stock_pos();
     if game.stock.is_empty() {
         let label = if game.can_redeal() { "Redeal" } else { "Empty" };
-        return draw_empty_slot(ctx, canvas, x, y, label);
+        return draw_empty_slot(ctx, canvas, x, y, label, empty_slot_label_color());
     }
     draw_card_back(ctx, canvas, x, y, false)?;
     draw_text(
@@ -91,14 +175,15 @@ fn draw_waste(
     canvas: &mut Canvas,
     game: &KlondikeGame,
     selection: Option<Source>,
+    deck_style: DeckStyle,
 ) -> GameResult {
     let (x, y) = layout::waste_pos();
     let Some(&top) = game.waste.last() else {
-        draw_empty_slot(ctx, canvas, x, y, "Waste")?;
+        draw_empty_slot(ctx, canvas, x, y, "Waste", empty_slot_label_color())?;
         return Ok(());
     };
     let selected = selection == Some(Source::Waste);
-    draw_card_face(ctx, canvas, top, x, y, selected)
+    draw_card_face(ctx, canvas, top, x, y, selected, deck_style)
 }
 
 fn draw_foundations(
@@ -106,20 +191,29 @@ fn draw_foundations(
     canvas: &mut Canvas,
     game: &KlondikeGame,
     selection: Option<Source>,
+    deck_style: DeckStyle,
     win_animation: Option<&WinAnimation>,
 ) -> GameResult {
     for (index, pile) in game.foundations.iter().enumerate() {
         let (x, y) = layout::foundation_pos(index);
-        let label = format!("A{}", Suit::ALL[index].letter());
+        let suit = Suit::ALL[index];
+        let label = format!("A{}", suit.letter());
         // Cards the win animation has launched are gone from the pile.
         let launched = win_animation.map_or(0, |anim| anim.spawned_from_foundation(index));
         let visible = &pile[..pile.len().saturating_sub(launched)];
         match visible.last() {
             Some(&top) => {
                 let selected = selection == Some(Source::Foundation(index));
-                draw_card_face(ctx, canvas, top, x, y, selected)?;
+                draw_card_face(ctx, canvas, top, x, y, selected, deck_style)?;
             }
-            None => draw_empty_slot(ctx, canvas, x, y, &label)?,
+            None => draw_empty_slot(
+                ctx,
+                canvas,
+                x,
+                y,
+                &label,
+                suit_placeholder_color(suit, deck_style),
+            )?,
         }
     }
     Ok(())
@@ -128,7 +222,12 @@ fn draw_foundations(
 /// The win celebration: fading trail ghosts first (oldest underneath),
 /// then the flying cards themselves, drawn exactly like resting
 /// face-up cards so they read as the same physical cards taking off.
-fn draw_win_animation(ctx: &mut Context, canvas: &mut Canvas, anim: &WinAnimation) -> GameResult {
+fn draw_win_animation(
+    ctx: &mut Context,
+    canvas: &mut Canvas,
+    anim: &WinAnimation,
+    deck_style: DeckStyle,
+) -> GameResult {
     for ghost in anim.ghosts() {
         let (r, g, b) = TRAIL_COLORS[ghost.color_index % TRAIL_COLORS.len()];
         // Cap below full opacity so freshly dropped ghosts soften
@@ -145,7 +244,15 @@ fn draw_win_animation(ctx: &mut Context, canvas: &mut Canvas, anim: &WinAnimatio
         )?;
     }
     for flying in anim.flying_cards() {
-        draw_card_face(ctx, canvas, flying.card, flying.x, flying.y, false)?;
+        draw_card_face(
+            ctx,
+            canvas,
+            flying.card,
+            flying.x,
+            flying.y,
+            false,
+            deck_style,
+        )?;
     }
     Ok(())
 }
@@ -155,9 +262,10 @@ fn draw_tableau(
     canvas: &mut Canvas,
     game: &KlondikeGame,
     selection: Option<Source>,
+    deck_style: DeckStyle,
 ) -> GameResult {
     for (pile_index, pile) in game.tableau.iter().enumerate() {
-        draw_tableau_pile(ctx, canvas, selection, pile_index, pile)?;
+        draw_tableau_pile(ctx, canvas, selection, pile_index, pile, deck_style)?;
     }
     Ok(())
 }
@@ -168,16 +276,17 @@ fn draw_tableau_pile(
     selection: Option<Source>,
     pile_index: usize,
     pile: &[Card],
+    deck_style: DeckStyle,
 ) -> GameResult {
     if pile.is_empty() {
         let (x, y) = layout::tableau_pos(pile_index, 0, pile);
-        return draw_empty_slot(ctx, canvas, x, y, "K");
+        return draw_empty_slot(ctx, canvas, x, y, "K", empty_slot_label_color());
     }
     for (card_index, &card) in pile.iter().enumerate() {
         let (x, y) = layout::tableau_pos(pile_index, card_index, pile);
         let selected = layout::is_selected(selection, pile_index, card_index);
         if card.face_up {
-            draw_card_face(ctx, canvas, card, x, y, selected)?;
+            draw_card_face(ctx, canvas, card, x, y, selected, deck_style)?;
         } else {
             draw_card_back(ctx, canvas, x, y, selected)?;
         }
@@ -186,7 +295,8 @@ fn draw_tableau_pile(
 }
 
 /// A face-up card: white fill, colored border, rank/suit label and a
-/// large suit letter. Colors come from the card's suit (red/black).
+/// large suit letter. The text colour comes from the card's suit
+/// under the active `DeckStyle` (classic two-colour, or four-color).
 fn draw_card_face(
     ctx: &mut Context,
     canvas: &mut Canvas,
@@ -194,6 +304,7 @@ fn draw_card_face(
     x: f32,
     y: f32,
     selected: bool,
+    deck_style: DeckStyle,
 ) -> GameResult {
     let border = border_for(selected);
     fill_rect(
@@ -214,11 +325,7 @@ fn draw_card_face(
         layout::CARD_HEIGHT,
         card_face_color(),
     )?;
-    let color = if card.is_red() {
-        red_color()
-    } else {
-        black_color()
-    };
+    let color = suit_color(card.suit, deck_style);
     draw_text(canvas, &card.label(), x + 8.0, y + 8.0, 28.0, color);
     draw_text(
         canvas,
@@ -275,6 +382,7 @@ fn draw_empty_slot(
     x: f32,
     y: f32,
     label: &str,
+    label_color: Color,
 ) -> GameResult {
     fill_rect(
         ctx,
@@ -285,14 +393,7 @@ fn draw_empty_slot(
         layout::CARD_HEIGHT,
         empty_slot_color(),
     )?;
-    draw_text(
-        canvas,
-        label,
-        x + 10.0,
-        y + 10.0,
-        24.0,
-        Color::from_rgba(255, 255, 255, 160),
-    );
+    draw_text(canvas, label, x + 10.0, y + 10.0, 24.0, label_color);
     Ok(())
 }
 
@@ -319,7 +420,7 @@ fn draw_text(canvas: &mut Canvas, text: &str, x: f32, y: f32, scale: f32, color:
     );
 }
 
-fn draw_status(canvas: &mut Canvas, game: &KlondikeGame, autoplay_on: bool) {
+fn draw_status(canvas: &mut Canvas, game: &KlondikeGame, autoplay_on: bool, deck_style: DeckStyle) {
     let retreat = if game.config.allow_foundation_retreat {
         "on"
     } else {
@@ -327,7 +428,7 @@ fn draw_status(canvas: &mut Canvas, game: &KlondikeGame, autoplay_on: bool) {
     };
     let autoplay = if autoplay_on { "on" } else { "off" };
     let status = format!(
-        "Foundations: {}/52   Stock: {}   Waste: {}   Moves: {}   Draw: {}   Passes: {}   Retreat: {}   Autoplay: {}",
+        "Foundations: {}/52   Stock: {}   Waste: {}   Moves: {}   Draw: {}   Passes: {}   Retreat: {}   Autoplay: {}   Deck: {}",
         game.foundation_count(),
         game.stock.len(),
         game.waste.len(),
@@ -336,6 +437,7 @@ fn draw_status(canvas: &mut Canvas, game: &KlondikeGame, autoplay_on: bool) {
         game.passes_used,
         retreat,
         autoplay,
+        deck_style.label(),
     );
     draw_text(
         canvas,
@@ -346,7 +448,7 @@ fn draw_status(canvas: &mut Canvas, game: &KlondikeGame, autoplay_on: bool) {
         Color::WHITE,
     );
     let help = "Click stock to draw/redeal. Click a card, then a destination. Double-click: send to foundation/tableau. \
-Keys: Space draw, P autoplay, U undo, A auto-finish, D debug near-win, R new, 1/3 draw 1/3, T retreat, Esc clear";
+Keys: Space draw, P autoplay, U undo, A auto-finish, D debug near-win, R new, 1/3 draw 1/3, T retreat, C deck colors, Esc clear";
     draw_text(
         canvas,
         help,
@@ -374,5 +476,72 @@ fn draw_end_message(canvas: &mut Canvas, game: &KlondikeGame) {
             36.0,
             Color::WHITE,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn classic_deck_is_traditional_two_color() {
+        assert_eq!(
+            suit_color(Suit::Hearts, DeckStyle::Classic),
+            suit_color(Suit::Diamonds, DeckStyle::Classic)
+        );
+        assert_eq!(
+            suit_color(Suit::Spades, DeckStyle::Classic),
+            suit_color(Suit::Clubs, DeckStyle::Classic)
+        );
+        assert_ne!(
+            suit_color(Suit::Hearts, DeckStyle::Classic),
+            suit_color(Suit::Spades, DeckStyle::Classic)
+        );
+    }
+
+    #[test]
+    fn four_color_deck_gives_every_suit_its_own_color() {
+        let colors: Vec<Color> = Suit::ALL
+            .iter()
+            .map(|&suit| suit_color(suit, DeckStyle::FourColor))
+            .collect();
+        for (i, &a) in colors.iter().enumerate() {
+            for &b in &colors[i + 1..] {
+                assert_ne!(a, b, "four-color deck must tell every suit apart");
+            }
+        }
+        // The two pre-existing suits keep their traditional colours;
+        // only diamonds (blue) and clubs (green) change.
+        assert_eq!(colors[Suit::Spades.index()], black_color());
+        assert_eq!(colors[Suit::Hearts.index()], red_color());
+        assert_eq!(colors[Suit::Diamonds.index()], diamonds_color());
+        assert_eq!(colors[Suit::Clubs.index()], clubs_color());
+    }
+
+    #[test]
+    fn four_color_placeholders_are_distinct_and_classic_is_plain() {
+        let colors: Vec<Color> = Suit::ALL
+            .iter()
+            .map(|&suit| suit_placeholder_color(suit, DeckStyle::FourColor))
+            .collect();
+        for (i, &a) in colors.iter().enumerate() {
+            for &b in &colors[i + 1..] {
+                assert_ne!(a, b);
+            }
+        }
+        for suit in Suit::ALL {
+            assert_eq!(
+                suit_placeholder_color(suit, DeckStyle::Classic),
+                empty_slot_label_color()
+            );
+        }
+    }
+
+    #[test]
+    fn deck_style_cycles_and_labels() {
+        assert_eq!(DeckStyle::Classic.next(), DeckStyle::FourColor);
+        assert_eq!(DeckStyle::FourColor.next(), DeckStyle::Classic);
+        assert_eq!(DeckStyle::default(), DeckStyle::Classic);
+        assert_ne!(DeckStyle::Classic.label(), DeckStyle::FourColor.label());
     }
 }
