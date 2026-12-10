@@ -157,15 +157,20 @@ pub const MARY_HAD_A_LITTLE_LAMB_SHEET: &str = include_str!("../notes/mary_had_a
 pub const ODE_TO_JOY_SHEET: &str = include_str!("../notes/ode_to_joy.tsv");
 
 /// Built-in note sheet for "Freak on a Leash" by Korn (C major), embedded
-/// from `notes/freak_on_a_leash.tsv`.
+/// from `notes/freak_on_a_leash.tsv`. The syncopated scat breakdown
+/// ("Boom na da no din na na") opens on a tight 0.25-beat rhythm, followed by
+/// the chorus runs ("Something takes a part of me / I guess I was just meant
+/// to be / All this taking a part of me / Guess I'm just messed up") over
+/// 36 beats (46 rows including rests). Edit the `.tsv` file to change it.
 pub const FREAK_ON_A_LEASH_SHEET: &str = include_str!("../notes/freak_on_a_leash.tsv");
 
 /// Built-in note sheet for the synth riff from "Funkytown" by Lipps Inc.
 /// (1980), embedded from `notes/funkytown.tsv`. The original is in C minor;
 /// this is a simplified single-line arrangement of the riff that opens the
-/// song: a stutter up from G4 to a peak on Eb5, a stepwise descent, then an
-/// answering phrase settling on the tonic C4 (19 pitched notes plus a
-/// half-beat breath rest / 12 beats). Edit the `.tsv` file to change it.
+/// song: a fast stutter up from G4 to a peak on Eb5 (0.25-beat stutters make
+/// it recognizable), a stepwise descent, then an answering phrase settling on
+/// the tonic C4 (20 pitched notes plus a half-beat breath rest / 11.25
+/// beats). Edit the `.tsv` file to change it.
 pub const FUNKYTOWN_SHEET: &str = include_str!("../notes/funkytown.tsv");
 
 /// Parses a tab-delimited note sheet into notes.
@@ -726,24 +731,29 @@ mod tests {
     #[test]
     fn funkytown_has_expected_notes() {
         let melody = funkytown();
-        // 19 pitched notes (the stutter up to the Eb5 peak and the answering
-        // phrase down to C4) plus the half-beat breath rest between them.
-        assert_eq!(melody.len(), 20);
-        // Opens with the G4 stutter, peaks on Eb5, and the half-beat rest at
-        // index 11 is the breath before the answering phrase.
-        assert_note(&melody[0], G4, 0.5);
-        assert_note(&melody[5], 622.25, 1.0); // Eb5
-        assert_note(&melody[11], 0.0, 0.5);
+        // Fast three-note G4 stutter, up through C5 to the Eb5 peak, stepwise
+        // descent down to G4, breath rest, then the answering phrase down to C4.
+        assert_eq!(melody.len(), 21);
+        // Opens with the fast G4 stutter, peaks on Eb5 at index 6.
+        assert_note(&melody[0], G4, 0.25);
+        assert_note(&melody[2], G4, 0.25);
+        assert_note(&melody[4], 466.16, 0.25); // Bb4
+        assert_note(&melody[6], 622.25, 1.0); // Eb5
+                                              // The half-beat breath rest follows the descent to G4.
+        assert_note(&melody[12], 0.0, 0.5);
         // The riff settles on the tonic C4.
-        assert_note(&melody[19], C4, 1.5);
+        assert_note(&melody[20], C4, 1.5);
     }
 
     #[test]
-    fn funkytown_is_12_beats_long() {
+    fn funkytown_is_11_and_a_quarter_beats_long() {
         let melody = funkytown();
         let total_beats: f32 = melody.iter().map(|n| n.beats).sum();
-        assert_eq!(total_beats, 12.0);
-        assert_eq!(melody_duration_seconds(&melody, DEFAULT_BEAT_SECONDS), 6.0);
+        assert_eq!(total_beats, 11.25);
+        assert_eq!(
+            melody_duration_seconds(&melody, DEFAULT_BEAT_SECONDS),
+            5.625
+        );
     }
 
     #[test]
@@ -756,8 +766,13 @@ mod tests {
         let data_size = u32::from_le_bytes(wav[40..44].try_into().unwrap()) as usize;
         assert_eq!(data_size, wav.len() - 44);
 
-        // 16-bit mono samples at SAMPLE_RATE for the full 6 s riff.
-        let expected_samples = (12.0 * DEFAULT_BEAT_SECONDS * SAMPLE_RATE as f32) as usize;
+        // 16-bit mono samples at SAMPLE_RATE for the full 5.625 s riff.
+        // Expected size mirrors the synth's per-note rounding (0.25-beat
+        // notes round 5512.5 samples up to 5513, a few samples of drift).
+        let expected_samples: usize = funkytown()
+            .iter()
+            .map(|n| (n.beats * DEFAULT_BEAT_SECONDS * SAMPLE_RATE as f32).round() as usize)
+            .sum();
         assert_eq!(data_size, expected_samples * 2);
 
         let mut peak: i32 = 0;
@@ -790,10 +805,7 @@ mod tests {
             parse_note_sheet(MARY_HAD_A_LITTLE_LAMB_SHEET).unwrap(),
             mary_had_a_little_lamb()
         );
-        assert_eq!(
-            parse_note_sheet(ODE_TO_JOY_SHEET).unwrap(),
-            ode_to_joy()
-        );
+        assert_eq!(parse_note_sheet(ODE_TO_JOY_SHEET).unwrap(), ode_to_joy());
         assert_eq!(
             parse_note_sheet(FREAK_ON_A_LEASH_SHEET).unwrap(),
             freak_on_a_leash()
@@ -807,6 +819,45 @@ mod tests {
         assert_eq!(load_note_sheet(path).unwrap(), twinkle_twinkle());
         let freak_path = concat!(env!("CARGO_MANIFEST_DIR"), "/notes/freak_on_a_leash.tsv");
         assert_eq!(load_note_sheet(freak_path).unwrap(), freak_on_a_leash());
+    }
+
+    #[test]
+    fn freak_on_a_leash_has_expected_notes_and_rhythm() {
+        let melody = freak_on_a_leash();
+        // syncopated scat opens on E4 with 0.25-beat "na da" fragments,
+        // the chorus runs to the D4 "me" (index 22), then three more long
+        // chorus phrases finish on D4 "up".
+        // Beats: scat 3.5 + 3.5, then 8.0 + 0.5 rest, 7.5 + 0.5 rest,
+        // 6.0 + 0.5 rest, 6.0 = 36.0 total (46 rows including rests).
+        assert_eq!(melody.len(), 46);
+        // Scat opens Boom-na-da-no-din-na with a fast 0.25-beat syncopation.
+        assert_note(&melody[0], E4, 0.5);
+        assert_note(&melody[1], E4, 0.25);
+        assert_note(&melody[2], 293.66, 0.25); // D4
+        assert_note(&melody[3], C4, 0.5);
+        // Chorus "Something takes a part of me" runs from index 16.
+        assert_note(&melody[16], C4, 1.0);
+        assert_note(&melody[22], 293.66, 2.0); // D4 "me"
+                                               // Final syllable lands on D4 for half note.
+        assert_note(&melody[45], 293.66, 2.0); // D4 "up"
+        let total_beats: f32 = melody.iter().map(|n| n.beats).sum();
+        assert_eq!(total_beats, 36.0);
+    }
+
+    #[test]
+    fn freak_on_a_leash_wav_header_and_audio() {
+        let wav = freak_on_a_leash_wav();
+        assert_eq!(&wav[0..4], b"RIFF");
+        assert_eq!(&wav[36..40], b"data");
+        let data_size = u32::from_le_bytes(wav[40..44].try_into().unwrap()) as usize;
+        // Per-note rounding (0.25-beat scat fragments) adds a few samples.
+        let expected_samples: usize = freak_on_a_leash()
+            .iter()
+            .map(|n| (n.beats * DEFAULT_BEAT_SECONDS * SAMPLE_RATE as f32).round() as usize)
+            .sum();
+        assert_eq!(data_size, expected_samples * 2);
+        let decoder = Decoder::new(Cursor::new(wav)).unwrap();
+        assert_eq!(decoder.channels().get(), 1);
     }
 
     #[test]
