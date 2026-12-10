@@ -1,0 +1,13 @@
+[configuration]
+
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.3
+reloadable = true
+
+[libraries]
+
+windows.debug.x86_64 = "res://../rust/crt_warp_shader/target/debug/crt_warp_shader.dll"
+windows.release.x86_64 = "res://../rust/crt_warp_shader/target/release/crt_warp_shader.dll"
+
+linux.debug.x86_64 = "res://../rust/crt_warp_shader/target/debug/libcrt_warp_shader.so"
+linux.release.x86_64 = "res://../rust/crt_warp_shader/target/release/libcrt_warp_shader.so"
