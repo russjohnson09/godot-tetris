@@ -1,5 +1,5 @@
 
-
+- [ ] klondike make use of the svg card assets already in the project.
 
 
 - [ ] Maybe move the image resources into its own library?
