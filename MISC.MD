@@ -1,4 +1,3 @@
-- [ ] The crt_warp_shader should impact any child elements. It should warp the entire view and not just act as a color rectangle background.
 - [ ] rust\secure_password_store has an error for ndk-context not initialized but doesn't provide the necessary instructions on how to do this. This directory should include high level instructions on how to do this with godot and include examples under the examples/ directory if necessary.
 - [ ] add another extension rust/tv_static_noise as a godot extension. use this as a part of the pre-existing godot_tv_static_shader
 - [ ] Is there anything that can be done to decrease the compile times of the rust projects? Put findings under docs/cargo-build-time.md. Is there a global cache and does using similar dependencies between projects reduce build time.
