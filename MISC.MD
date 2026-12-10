@@ -1,4 +1,4 @@
-
+- [ ] Instead of a single BOT_TASKS.MD move this to a directory.
 
 - [ ] add a rust project that can act as a new microphone input. It should feed a constant A4 note to the mic.
 
