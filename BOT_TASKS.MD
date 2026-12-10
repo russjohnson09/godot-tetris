@@ -54,7 +54,7 @@
 - [x] expose soundboard as a godot extension. Have godot othello use it to play twinkle twinkle little start on game startup.
 - [x] godot_othello uses the godot_otello extension for OthelloCode node defined in rust\othello\othello_godot\src\lib.rs but nothing is drawn to the screen and there is no interaction available. Fix this and make the game playable.
 - [x] Create an example Dockerfile that can build a godot project using the godot client. It should be able to record a video of the game being played.
-- [ ] Create a new example bear minimum godot extension written in rust. Include a new Dockerfile that can be used to build the sharable library for android devices
+- [x] Create a new example bear minimum godot extension written in rust. Include a new Dockerfile that can be used to build the sharable library for android devices
 - [ ] Create a plan for the creation of a godot extension that can be used to store passwords securely on an android device. The focus should be on ease of use for godot projects. The plan should be written in the docs/ folder
 - [ ] Create a godot extension that acts as a shader. It should introduce television type static and the intensity should be configurable.
 - [ ] Create a new Dockerfile under build-scripts that can build a windows executable from a godot project.
