@@ -1,7 +1,11 @@
 
-- [ ] Document the rules and any variations on Klondike solitaire under docs/
-- [ ] Implement a new rust project w/ ggez that can play a game of Kondike Solitaire. Try to keep the core game logic seperate from the ggez display whenever possible.
-- [ ] Create a plan for better enforcing code coverage, linting, and general best practices across all projects in this repo and place this plan under docs.
+- [ ] Create a rust library that creates a minimalist interpretation of Tim Buckley's magnum opus Loss. https://en.wikipedia.org/wiki/Loss_(Ctrl%2BAlt%2BDel) It should be available in a terminal as ascii art and also using egui with the window title Loss.
+
+- [ ] loss https://en.wikipedia.org/wiki/Loss_(Ctrl%2BAlt%2BDel) pixel art rust library
+
+- [ ] Read docs\ANDROID_SECURE_PASSWORD_STORAGE_PLAN.MD and implement plan 1. Initialize from inside the extension 
+
+
 
 - [ ] Instead of a single BOT_TASKS.MD move this to a directory.
 
@@ -9,7 +13,6 @@
 
 
 - [ ] soundboard that acts as a mic input that can redirect some other mic + act as a soundboard.
-- [ ] loss https://en.wikipedia.org/wiki/Loss_(Ctrl%2BAlt%2BDel) pixel art rust library
 
 
 
