@@ -1,0 +1,15 @@
+[package]
+name = "stylophone_core"
+version = "0.1.0"
+edition = "2021"
+description = "Hardware-independent core for a DIY stylophone: note-to-frequency conversion, vibrato, glide, one-pole lowpass, a square-wave voice, and soundboard-format note-sheet parsing"
+
+[features]
+# Enabled by default so the crate builds and tests on a host (the float
+# helpers `powf`/`rem_euclid` are std-only). The future firmware crate
+# should depend on this crate with `default-features = false` to get the
+# `no_std` build; see `src/lib.rs`.
+default = ["std"]
+std = []
+
+[dependencies]
