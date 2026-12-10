@@ -25,11 +25,37 @@ func _ready() -> void:
 	print("restored intensity: ", rect.intensity)
 	print("shader param after restore: ", material.get_shader_parameter("intensity"))
 
+	# The other static variations (see ../rust/tv_static_shader/docs):
+	# 1 = blocky waves, 2 = weak-signal ghost. `mode` and the wave
+	# parameters are clamped to their ranges, like `intensity`.
+	rect.mode = 1
+	print("blocky waves mode: ", rect.mode)
+	rect.mode = 99
+	print("clamped mode: ", rect.mode)
+	rect.block_size = 999.0
+	print("clamped block size: ", rect.block_size)
+	rect.block_size = 12.0
+	print("block size: ", rect.block_size)
+	rect.wave_frequency = 6.0
+	print("wave frequency: ", rect.wave_frequency)
+	rect.wave_speed = 2.5
+	print("wave speed: ", rect.wave_speed)
+	rect.mode = 2
+	print("weak signal mode: ", rect.mode)
+	print("mode shader param: ", material.get_shader_parameter("mode"))
+
+	# Restore the scene defaults (fine snow).
+	rect.mode = 0
+	rect.block_size = 8.0
+	rect.wave_frequency = 4.0
+	rect.wave_speed = 1.5
+
 	# The identical shader code, from the extension, for use on any node.
 	print("embedded shader code length: ", rect.get_shader_code().length())
 
 	# The same effect without the extension: load tv_static.gdshader onto a
-	# plain ColorRect (bottom strip) through a ShaderMaterial.
+	# plain ColorRect (bottom strip) through a ShaderMaterial, here in the
+	# weak-signal variation (mode 2) so the strip differs from the rect.
 	var plain := ColorRect.new()
 	plain.name = "PlainRectWithShaderFile"
 	plain.color = Color(0.1, 0.05, 0.05, 1)
@@ -41,8 +67,10 @@ func _ready() -> void:
 	var plain_material := ShaderMaterial.new()
 	plain_material.shader = shader
 	plain_material.set_shader_parameter("intensity", 0.3)
+	plain_material.set_shader_parameter("mode", 2)
 	plain.material = plain_material
 
 	print("standalone shader file intensity param: ", plain_material.get_shader_parameter("intensity"))
+	print("standalone shader file mode param: ", plain_material.get_shader_parameter("mode"))
 	print("embedded code matches shader file: ", rect.get_shader_code() == shader.code)
 	print("TV static demo ready")

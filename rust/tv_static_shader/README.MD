@@ -12,20 +12,27 @@ for example to fade a screen into interference, or to show a dead channel.
 | Path | What it is |
 | --- | --- |
 | `Cargo.toml` | Single package, `crate-type = ["cdylib"]`, sole dependency `godot = "0.2"` (same single-crate shape as `rust/example_godot_extension`) |
-| `src/lib.rs` | The whole extension: the `#[gdextension]` entry point, the `TvStaticRect` node (`#[class(base = ColorRect)]`), and its exported `intensity` property with a range-clamping setter |
+| `src/lib.rs` | The whole extension: the `#[gdextension]` entry point, the `TvStaticRect` node (`#[class(base = ColorRect)]`), and its exported shader properties (`intensity`, `mode`, `block_size`, `wave_frequency`, `wave_speed`) with range-clamping setters |
 | `src/tv_static.gdshader` | The canvas-item shader source. Single source of truth: `src/lib.rs` embeds it with `include_str!`, so the built library carries the shader with it and needs no external file at runtime |
+| `docs/STATIC_VARIATIONS.MD` | The three static variations (`mode` 0/1/2) in detail: physical background, per-mode description, uniform reference, usage, and tuning recipes |
 | `../../godot_tv_static_shader/` | Minimal Godot project that uses the extension (see its `README.MD`), including an identical copy of the shader as `tv_static.gdshader` for the no-extension route below |
 
 ## The shader
 
 `shader_type canvas_item`, so it applies to any 2D item (`ColorRect`, `Sprite2D`, `Label`, …):
 
-- Per frame it hashes `FRAGCOORD` plus a frame counter derived from `TIME` (quantized to
-  ~24 steps/second) into a grayscale noise value — the flicker of untuned analog TV.
-- A subtle moving brightness band (`fract(UV.y - TIME * 0.08)`) adds a hint of the rolling
-  interference seen on old CRT broadcasts.
+- The `mode` uniform (`hint_enum`, default `0`) selects one of **three static variations** (see `docs/STATIC_VARIATIONS.MD` for the full description, the physical background in [Noise (video)](https://en.wikipedia.org/wiki/Noise_(video)), and tuning recipes):
+
+  | `mode` | Variation | Look |
+  | --- | --- | --- |
+  | `0` | Fine Snow (default, the original) | Per-pixel white noise quantized to ~24 steps/second, plus a subtle moving brightness band — the flicker of untuned analog TV |
+  | `1` | Blocky Waves | Big posterized blocks (~12 fps) torn sideways in stepped rows, brightened as a diagonal radio-wave front and horizontal interference bands sweep over them — waves arriving, causing interference |
+  | `2` | Weak Signal | Even larger, slower blocks (~8 fps) whose brightness and coverage breathe with the traveling waves: in wave troughs the static thins and the image underneath ghosts through, but never clears — a signal almost locking in |
+
+- In modes 1–2 the waves are evaluated once per block and the gain is posterized with the noise, so the static stays made of flat squares while the brightness zones travel; `block_size` (default `8.0`px, doubled internally in mode 2), `wave_frequency` (default `4.0` cycles per 1000px of travel) and `wave_speed` (default `1.5` cycles/second) shape them.
 - The rect's own incoming `COLOR` is mixed toward that noise:
-  `COLOR.rgb = mix(COLOR.rgb, static_color, intensity)`. Alpha is passed through untouched.
+  `COLOR.rgb = mix(COLOR.rgb, static_color, intensity)` (× a per-block
+  0.45–1.0 wave coverage in mode 2). Alpha is passed through untouched.
 
 `intensity` is a shader uniform (`hint_range(0.0, 1.0, 0.01)`, default `0.75`):
 
@@ -46,11 +53,16 @@ Add a `TvStaticRect` node like any `ColorRect`, anchor/size it as you like, and 
 var rect = $TvStaticRect
 rect.color = Color(0.05, 0.05, 0.1)  # inherited ColorRect color: the image under the static
 rect.intensity = 0.25                # faint interference
+rect.mode = 1                        # blocky waves (0 = fine snow, 2 = weak signal)
+rect.block_size = 12.0               # chunkier blocks (modes 1-2)
+rect.wave_frequency = 6.0            # tighter interference waves
+rect.wave_speed = 2.5                # faster-travelling waves
 rect.intensity = 1.0                 # full static
 ```
 
-- Out-of-range values are clamped to `0.0..=1.0` (`NaN` becomes `0.0`); the change is pushed
-  into the shader uniform immediately, no scene restart needed.
+- Out-of-range values are clamped (`intensity`/`wave_*`/`block_size` to their
+  shader hint ranges with `NaN` falling back to the default, `mode` to `0..=2`);
+  changes are pushed into the shader uniforms immediately, no scene restart needed.
 - The node creates and owns the `ShaderMaterial` it installs on itself. Assigning another
   material to the node is overwritten when the node becomes ready — use
   `rect.get_shader_material()` if you need the installed material (e.g. to share the same
@@ -100,15 +112,24 @@ godot --headless --path godot_tv_static_shader --quit-after 180
 Expected output (also exercises the clamping setter and the standalone shader file):
 
 ```
-TvStaticRect ready (intensity = 0.85)
-initial intensity: 0.85
+TvStaticRect ready (intensity = 1)
+initial intensity: 1.0
 clamped intensity: 1.0
 extension material present: true
 extension shader intensity param: 1.0
 restored intensity: 0.85
 shader param after restore: 0.85
-embedded shader code length: 1504
+blocky waves mode: 1
+clamped mode: 2
+clamped block size: 32.0
+block size: 12.0
+wave frequency: 6.0
+wave speed: 2.5
+weak signal mode: 2
+mode shader param: 2
+embedded shader code length: 7070
 standalone shader file intensity param: 0.3
+standalone shader file mode param: 2
 embedded code matches shader file: true
 TV static demo ready
 ```
@@ -138,13 +159,15 @@ TV static demo ready
 
 ## Verification
 
-- `cargo build` (debug and `--release`) and `cargo test` (intensity clamping, shader source
-  shape) pass; `cargo fmt --check` clean. `cargo clippy` reports only the pre-existing
+- `cargo build` (debug and `--release`) and `cargo test` (intensity/mode/wave
+  clamping, shader source shape including all three mode variations) pass;
+  `cargo fmt --check` clean. `cargo clippy` reports only the pre-existing
   `godot_api` macro-generated `result_large_err` warnings that every other extension in
   this repository also produces; no `#[allow]` was added.
 - Headless Godot run prints the expected block above, including the runtime-clamped
   intensity actually landing in the shader uniform.
 - Rendered under Xvfb with real OpenGL (Mesa llvmpipe): no shader compile errors in the
-  log, and a temporary capture harness (not shipped) confirmed the pixels animate —
-  2308 of 2314 sampled pixels in the static area changed between two captures 0.6 s apart,
-  and all sampled pixels were grayscale.
+  log, and a temporary capture harness (not shipped) confirmed all three modes —
+  the pixels animate between captures 0.37 s apart, mode 0 is fine per-pixel snow,
+  and modes 1–2 are flat blocky squares whose brightness/coverage zones travel with
+  the waves (mode 2's troughs show the underlying color ghosting through).
