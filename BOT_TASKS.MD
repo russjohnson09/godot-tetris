@@ -1,3 +1,1 @@
-- [x] klondike Include a random "fun fact" about solitaire on startup
-- [x] research the types of speech synthesis methods from the 90s. I saw a very impressive version of something that played Tom's Diner acapella using one of these methods. It was pretty remarkable how close it was for all little data was actually being stored. Output findings to docs/
-- [x] The godot extension TvStaticRect is missing descriptions. Add some
+- [ ] klondike add missing svgs for the playing cards and make use of these svgs for the cards displayed in the game
