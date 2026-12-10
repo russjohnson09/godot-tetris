@@ -51,8 +51,10 @@ external dependencies, so the crate is ready to drop into the future
 
 ## Testing
 
+Execute all cargo commands from the repository root:
+
 ```sh
-cargo test
+cargo test --manifest-path rust/stylophone/Cargo.toml
 ```
 
 The host tests cover pitch conversion, note-sheet parsing (pitches,

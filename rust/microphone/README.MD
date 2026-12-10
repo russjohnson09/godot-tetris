@@ -34,6 +34,8 @@ desktop sound server — the selected microphone in your system settings is
 the one cpal sees as the default device. No sound-server configuration is
 needed in the common case.
 
+Execute all cargo commands from the repository root (`--manifest-path rust/microphone/Cargo.toml`).
+
 Optional cpal hosts can be compiled in for Ubuntu desktops that run
 PipeWire/PulseAudio natively; when enabled, cpal prefers that host
 whenever its server is available and falls back to ALSA otherwise:
@@ -44,7 +46,7 @@ whenever its server is available and falls back to ALSA otherwise:
 | `pulseaudio` | PulseAudio | `libpulse-dev` |
 
 ```sh
-cargo build --features pipewire   # or: --features pulseaudio
+cargo build --manifest-path rust/microphone/Cargo.toml --features pipewire   # or: --features pulseaudio
 ```
 
 Both features are off by default so the crate builds anywhere plain ALSA
@@ -54,7 +56,7 @@ development files are present.
 
 ```sh
 sudo apt install build-essential pkg-config libasound2-dev
-cargo build
+cargo build --manifest-path rust/microphone/Cargo.toml
 ```
 
 - `libasound2-dev` is the only audio-specific build dependency (cpal's
@@ -170,12 +172,14 @@ Notes on behavior:
 
 ## Demo binary
 
+Execute all cargo commands from the repository root (`--manifest-path rust/microphone/Cargo.toml`):
+
 ```sh
-cargo run --release              # list input devices (exit 1 if none found)
-cargo run --release -- listen    # live peak/rms/speech per chunk, 5 seconds
-cargo run --release -- listen 10 # ... for 10 seconds
-cargo run --release -- detect    # 3-second summary (peak/rms/speech)
-cargo run --release -- detect 5 0.02  # 5 seconds with an RMS threshold of 0.02
+cargo run --manifest-path rust/microphone/Cargo.toml --release              # list input devices (exit 1 if none found)
+cargo run --manifest-path rust/microphone/Cargo.toml --release -- listen    # live peak/rms/speech per chunk, 5 seconds
+cargo run --manifest-path rust/microphone/Cargo.toml --release -- listen 10 # ... for 10 seconds
+cargo run --manifest-path rust/microphone/Cargo.toml --release -- detect    # 3-second summary (peak/rms/speech)
+cargo run --manifest-path rust/microphone/Cargo.toml --release -- detect 5 0.02  # 5 seconds with an RMS threshold of 0.02
 ```
 
 ## UI
@@ -183,12 +187,12 @@ cargo run --release -- detect 5 0.02  # 5 seconds with an RMS threshold of 0.02
 `ui/` contains `microphone_ui`, a simple terminal UI built on this
 library (device list, live peak/RMS meter, speech indicator). It is
 its own Cargo project and a member of the shared workspace rooted at
-this directory's `Cargo.toml`, alongside the library and demo binary
+`rust/microphone/Cargo.toml`, alongside the library and demo binary
 above:
 
 ```sh
-cargo run -p microphone_ui              # interactive UI (from rust/microphone/)
-cargo run -p microphone_ui -- --check   # list devices once; exit 1 if none
+cargo run --manifest-path rust/microphone/Cargo.toml -p microphone_ui              # interactive UI
+cargo run --manifest-path rust/microphone/Cargo.toml -p microphone_ui -- --check   # list devices once; exit 1 if none
 ```
 
 See [`ui/README.MD`](ui/README.MD) for keys, modes and details.
@@ -202,8 +206,8 @@ not modify the terminal UI above, and needs a display plus eframe's
 windowing libraries to build/run:
 
 ```sh
-cargo run -p microphone_gui              # egui window (from rust/microphone/)
-cargo run -p microphone_gui -- --check   # list devices once; exit 1 if none
+cargo run --manifest-path rust/microphone/Cargo.toml -p microphone_gui              # egui window
+cargo run --manifest-path rust/microphone/Cargo.toml -p microphone_gui -- --check   # list devices once; exit 1 if none
 ```
 
 See [`gui/README.MD`](gui/README.MD) for build dependencies, controls
@@ -220,10 +224,10 @@ speaker fallback and a WAV-export mode. It is its own Cargo project
 and a member of the same shared workspace:
 
 ```sh
-cargo run -p a4_virtual_mic              # virtual mic, until q+Enter
-cargo run -p a4_virtual_mic -- --duration 30   # virtual mic for 30 s
-cargo run -p a4_virtual_mic -- --check   # pactl/paplay/server report
-cargo run -p a4_virtual_mic -- speaker   # play A4 to the speakers instead
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic              # virtual mic, until q+Enter
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --duration 30   # virtual mic for 30 s
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --check   # pactl/paplay/server report
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- speaker   # play A4 to the speakers instead
 ```
 
 With the virtual mic running (and `pactl set-default-source
@@ -236,8 +240,8 @@ virtual device works, its modes, and Windows limitations.
 ## Testing
 
 ```sh
-cargo test                 # the microphone library + demo binary
-cargo test --workspace     # library + the ui/, gui/ and a4_virtual_mic/ crates' tests
+cargo test --manifest-path rust/microphone/Cargo.toml                 # the microphone library + demo binary
+cargo test --manifest-path rust/microphone/Cargo.toml --workspace     # library + the ui/, gui/ and a4_virtual_mic/ crates' tests
 ```
 
 The tests cover the parts that need no hardware: peak/RMS measurement,

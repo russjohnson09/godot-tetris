@@ -34,10 +34,12 @@ rust/klondike/
 
 ## Build and run
 
+Execute all cargo commands from the repository root:
+
 ```bash
-cargo build            # whole workspace (core + app)
-cargo run -p klondike_app
-cargo test -p klondike_core
+cargo build --manifest-path rust/klondike/Cargo.toml            # whole workspace (core + app)
+cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_app
+cargo test --manifest-path rust/klondike/Cargo.toml -p klondike_core
 ```
 
 No assets or fonts are required: cards are drawn as rectangles
@@ -51,7 +53,7 @@ Headless smoke test on a machine without a display/audio device
 ```bash
 ALSA_CONFIG_PATH=<asoundrc-with-null-pcm> \
 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
-xvfb-run -a cargo run -p klondike_app
+xvfb-run -a cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_app
 ```
 
 ## How to play

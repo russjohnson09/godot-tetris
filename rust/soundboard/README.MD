@@ -104,24 +104,26 @@ built-in tunes are also exposed parsed, via `soundboard::twinkle_twinkle()`,
 
 ## Demo binary
 
+Execute all cargo commands from the repository root:
+
 ```sh
-cargo run --release            # play Twinkle Twinkle Little Star
-cargo run --release -- allstar # play the All Star opening phrase
-cargo run --release -- mary    # play Mary Had a Little Lamb
-cargo run --release -- ode     # play Ode to Joy
-cargo run --release -- freak   # play Freak on a Leash
-cargo run --release -- funky   # play the Funkytown synth riff
-cargo run --release -- win     # play the "you win" jingle
-cargo run --release -- out.wav # write the Twinkle tune to a WAV file instead
-cargo run --release -- allstar all-star.wav # write the All Star WAV instead
-cargo run --release -- notes/twinkle_twinkle.tsv       # play a note sheet file
-cargo run --release -- my-song.tsv my-song.wav         # note sheet -> WAV file
+cargo run --manifest-path rust/soundboard/Cargo.toml --release            # play Twinkle Twinkle Little Star
+cargo run --manifest-path rust/soundboard/Cargo.toml --release -- allstar # play the All Star opening phrase
+cargo run --manifest-path rust/soundboard/Cargo.toml --release -- mary    # play Mary Had a Little Lamb
+cargo run --manifest-path rust/soundboard/Cargo.toml --release -- ode     # play Ode to Joy
+cargo run --manifest-path rust/soundboard/Cargo.toml --release -- freak   # play Freak on a Leash
+cargo run --manifest-path rust/soundboard/Cargo.toml --release -- funky   # play the Funkytown synth riff
+cargo run --manifest-path rust/soundboard/Cargo.toml --release -- win     # play the "you win" jingle
+cargo run --manifest-path rust/soundboard/Cargo.toml --release -- out.wav # write the Twinkle tune to a WAV file instead
+cargo run --manifest-path rust/soundboard/Cargo.toml --release -- allstar all-star.wav # write the All Star WAV instead
+cargo run --manifest-path rust/soundboard/Cargo.toml --release -- notes/twinkle_twinkle.tsv       # play a note sheet file
+cargo run --manifest-path rust/soundboard/Cargo.toml --release -- my-song.tsv my-song.wav         # note sheet -> WAV file
 ```
 
 ## Testing
 
 ```sh
-cargo test
+cargo test --manifest-path rust/soundboard/Cargo.toml
 ```
 
 The tests verify the note-sheet parsing (pitches, rests, error line

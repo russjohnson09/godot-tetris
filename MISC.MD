@@ -1,7 +1,7 @@
 
 - [ ] Maybe move the image resources into its own library?
 
-- [ ] Rewrite the readmes with the idea that the cargo run will normally be executed in the root of the repo. Remove the need to cd into the individual directories to follow the instructions.
+- [x] Rewrite the readmes with the idea that the cargo run will normally be executed in the root of the repo. Remove the need to cd into the individual directories to follow the instructions.
 
 
 

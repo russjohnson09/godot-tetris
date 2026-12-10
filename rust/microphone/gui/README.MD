@@ -50,14 +50,14 @@ On Windows nothing extra is needed beyond the usual Rust MSVC toolchain
 and winit/wgpu use the platform windowing/GPU APIs).
 
 ```sh
-# from rust/microphone/:
-cargo run -p microphone_gui                # egui window
-cargo run -p microphone_gui -- --check     # list devices once; exit 1 if none
-cargo run -p microphone_gui -- --help
+# From the repository root:
+cargo run --manifest-path rust/microphone/Cargo.toml -p microphone_gui                # egui window
+cargo run --manifest-path rust/microphone/Cargo.toml -p microphone_gui -- --check     # list devices once; exit 1 if none
+cargo run --manifest-path rust/microphone/Cargo.toml -p microphone_gui -- --help
 
-# or from this directory (rust/microphone/gui/):
-cargo run
-cargo run -- --check
+# Or from rust/microphone/gui/:
+cargo run --manifest-path Cargo.toml
+cargo run --manifest-path Cargo.toml -- --check
 ```
 
 `eframe` 0.38 requires a recent Rust (its crate `rust-version` is
@@ -136,8 +136,8 @@ default ALSA device, which the desktop sound server already provides.
 ## Testing
 
 ```sh
-cargo test -p microphone_gui            # from rust/microphone/
-cargo test --workspace                  # library + terminal UI + GUI tests
+cargo test --manifest-path rust/microphone/Cargo.toml -p microphone_gui
+cargo test --manifest-path rust/microphone/Cargo.toml --workspace
 ```
 
 The GUI tests need no display and no audio hardware: they cover the

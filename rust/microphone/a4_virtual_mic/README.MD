@@ -69,17 +69,17 @@ sudo apt install pulseaudio-utils libasound2-dev
 ## Building and running
 
 ```sh
-# from rust/microphone/:
-cargo run -p a4_virtual_mic                          # virtual mic until q+Enter
-cargo run -p a4_virtual_mic -- --duration 30         # virtual mic for 30 s, then unload
-cargo run -p a4_virtual_mic -- --amplitude 0.25       # quieter tone (peak 0.25)
-cargo run -p a4_virtual_mic -- --check                # pactl/paplay/server/virtual-mic report
-cargo run -p a4_virtual_mic -- --stop                 # unload a leftover virtual mic
-cargo run -p a4_virtual_mic -- speaker [--duration 5] # play A4 to the speakers instead
-cargo run -p a4_virtual_mic -- wav [a4.wav] [--seconds 5]  # write an A4 WAV file
+# From the repository root:
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic                          # virtual mic until q+Enter
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --duration 30         # virtual mic for 30 s, then unload
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --amplitude 0.25       # quieter tone (peak 0.25)
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --check                # pactl/paplay/server/virtual-mic report
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --stop                 # unload a leftover virtual mic
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- speaker [--duration 5] # play A4 to the speakers instead
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- wav [a4.wav] [--seconds 5]  # write an A4 WAV file
 
-# or from this directory (rust/microphone/a4_virtual_mic/):
-cargo run -- --duration 30
+# Or from rust/microphone/a4_virtual_mic/:
+cargo run --manifest-path Cargo.toml -- --duration 30
 ```
 
 Default run: creates the virtual microphone, prints the module indices
@@ -190,8 +190,8 @@ speaker mode. Nothing panics on missing hardware/tools.
 ## Testing
 
 ```sh
-cargo test -p a4_virtual_mic        # from rust/microphone/
-cargo test --workspace              # library + ui/ + gui/ + this crate
+cargo test --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic
+cargo test --manifest-path rust/microphone/Cargo.toml --workspace
 ```
 
 The unit tests need no audio hardware or sound server: tone frequency
