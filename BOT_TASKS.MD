@@ -63,9 +63,15 @@
 - [x] Implement a new rust project w/ ggez that can play a game of Kondike Solitaire. Try to keep the core game logic seperate from the ggez display whenever possible.
 - [x] Create a plan for better enforcing code coverage, linting, and general best practices across all projects in this repo and place this plan under docs.
 - [x] Create a plan for the creation of a stylophone. How much would it cost and what parts are needed? Would it be cheapest to use something like a raspberry pi pico as the synth. Go into as much detail as needed. Include whatever sources you can find and example parts. 
-<<<<<<< HEAD
 - [x] Soundboard freak on a leash and funkytown are not recognizable. Review these and see if they can be improved.
 - [x] The tv static shader feels too uniform. Create a couple different variations of static. Use bigger blockier static patterns with waves to indicate the feeling of some radio waves or television waves coming in and causing interference but not enough for a clear picture. Look through different kinds of noise https://en.wikipedia.org/wiki/Noise_(video). Document this under rust/tv_static_shader/docs.
-=======
 - [x] Create `rust/stylophone/` workspace skeleton per `docs/STYLOPHONE_CREATION_PLAN.MD`: `stylophone_core` (note→freq, vibrato, glide, lowpass, note-sheet parsing, host tests) with no hardware dependencies yet.
->>>>>>> fb1c4f1409a8ec946fb65169bb5619467941bfb9
+- [ ] For klondike find some free to use svgs of cards. Make sure to document where these images are pulled from in /rust/klondike/docs/ASSETS_USED.MD. Include full links.
+- [ ] klondike include a simple AI that can autoplay through the game
+- [ ] klondike include a debug option that sets the game one move away from completion.
+- [ ] klondike add a you won animation for the cards set on the foundation
+- [ ] klondike use the soundboard library to play a you win jingle.
+- [ ] klondike Include a version of the deck that differentiates hearts and diamonds and spades and clubs with their own colors.
+- [ ] klondike Include a random "fun fact" about solitaire on startup
+- [ ] research the types of speech synthesis methods from the 90s. I saw a very impressive version of something that played Tom's Diner acapella using one of these methods. It was pretty remarkable how close it was for all little data was actually being stored. Output findings to docs/
+- [ ] The godot extension TvStaticRect is missing descriptions. Add some.

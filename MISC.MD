@@ -1,12 +1,5 @@
 
 
-- [ ] For klondike find some free to use svgs of cards. Make sure to document where these images are pulled from in /rust/klondike/docs/ASSETS_USED.MD. Include full links.
-- [ ] klondike include a simple AI that can autoplay through the game
-- [ ] klondike include a debug option that sets the game one move away from completion.
-- [ ] klondike add a you won animation for the cards set on the foundation
-- [ ] klondike use the soundboard library to play a you win jingle.
-- [ ] klondike Include a version of the deck that differentiates hearts and diamonds and spades and clubs with their own colors.
-- [ ] klondike Include a random "fun fact" about solitaire on startup
 
 
 - [ ] Maybe move the image resources into its own library?
