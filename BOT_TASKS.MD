@@ -65,7 +65,7 @@
 - [x] Create a plan for the creation of a stylophone. How much would it cost and what parts are needed? Would it be cheapest to use something like a raspberry pi pico as the synth. Go into as much detail as needed. Include whatever sources you can find and example parts. 
 <<<<<<< HEAD
 - [x] Soundboard freak on a leash and funkytown are not recognizable. Review these and see if they can be improved.
-- [ ] The tv static shader feels too uniform. Create a couple different variations of static. Use bigger blockier static patterns with waves to indicate the feeling of some radio waves or television waves coming in and causing interference but not enough for a clear picture. Look through different kinds of noise https://en.wikipedia.org/wiki/Noise_(video). Document this under rust/tv_static_shader/docs.
+- [x] The tv static shader feels too uniform. Create a couple different variations of static. Use bigger blockier static patterns with waves to indicate the feeling of some radio waves or television waves coming in and causing interference but not enough for a clear picture. Look through different kinds of noise https://en.wikipedia.org/wiki/Noise_(video). Document this under rust/tv_static_shader/docs.
 =======
 - [x] Create `rust/stylophone/` workspace skeleton per `docs/STYLOPHONE_CREATION_PLAN.MD`: `stylophone_core` (note→freq, vibrato, glide, lowpass, note-sheet parsing, host tests) with no hardware dependencies yet.
 >>>>>>> fb1c4f1409a8ec946fb65169bb5619467941bfb9
