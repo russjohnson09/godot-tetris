@@ -1,0 +1,228 @@
+//! Klondike Solitaire ggez front-end.
+//!
+//! All rules decisions live in `klondike_core`; this file only turns
+//! mouse clicks and key presses into core API calls (select a source,
+//! then a destination; double-click auto-moves) and asks `render` to
+//! draw the resulting state.
+
+mod layout;
+mod render;
+
+use ggez::event::{self, EventHandler};
+use ggez::graphics::{self, Color};
+use ggez::input::keyboard::{Key, KeyInput};
+use ggez::{Context, ContextBuilder, GameResult};
+use klondike_core::{GameConfig, KlondikeGame, Source, is_valid_sequence};
+use layout::Zone;
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+const DOUBLE_CLICK_WINDOW: Duration = Duration::from_millis(400);
+
+struct KlondikeApp {
+    game: KlondikeGame,
+    selection: Option<Source>,
+    last_click: Option<(Instant, Source)>,
+}
+
+impl KlondikeApp {
+    fn new() -> KlondikeApp {
+        KlondikeApp {
+            game: KlondikeGame::new_game(GameConfig::default(), seed_from_time()),
+            selection: None,
+            last_click: None,
+        }
+    }
+
+    fn new_game(&mut self, draw_count: usize) {
+        let mut config = self.game.config;
+        config.draw_count = draw_count;
+        self.game = KlondikeGame::new_game(config, seed_from_time());
+        self.selection = None;
+        self.last_click = None;
+    }
+
+    fn handle_click(&mut self, point: (f32, f32)) {
+        match layout::hit_test(&self.game, point) {
+            Some(Zone::Stock) => self.click_stock(),
+            Some(Zone::Waste) => self.click_waste(),
+            Some(Zone::Foundation(index)) => self.click_foundation(index),
+            Some(Zone::Tableau { pile, card }) => self.click_tableau(pile, card),
+            None => self.selection = None,
+        }
+    }
+
+    fn click_stock(&mut self) {
+        self.selection = None;
+        self.last_click = None;
+        self.game.draw_from_stock();
+    }
+
+    fn click_waste(&mut self) {
+        if self.game.waste.is_empty() {
+            self.selection = None;
+            return;
+        }
+        self.select_or_auto(Source::Waste);
+    }
+
+    fn click_foundation(&mut self, index: usize) {
+        if let Some(source) = self.selection
+            && self.game.move_to_foundation(source)
+        {
+            self.selection = None;
+            return;
+        }
+        if self.game.config.allow_foundation_retreat
+            && self.game.foundations[index].last().is_some()
+        {
+            self.select_or_auto(Source::Foundation(index));
+        }
+    }
+
+    fn click_tableau(&mut self, pile: usize, card: Option<usize>) {
+        if let Some(source) = self.selection
+            && self.game.move_to_tableau(source, pile)
+        {
+            self.selection = None;
+            self.last_click = None;
+            return;
+        }
+        self.select_from_tableau(pile, card);
+    }
+
+    fn select_from_tableau(&mut self, pile: usize, card: Option<usize>) {
+        let Some(index) = card else {
+            self.selection = None;
+            return;
+        };
+        let run = &self.game.tableau[pile][index..];
+        if run.is_empty() || !is_valid_sequence(run) {
+            self.selection = None;
+            return;
+        }
+        self.select_or_auto(Source::Tableau { pile, start: index });
+    }
+
+    /// Selects `source`, or auto-moves it when it was already selected
+    /// a moment ago (double-click).
+    fn select_or_auto(&mut self, source: Source) {
+        if self.selection == Some(source) && self.is_double_click(source) {
+            self.auto_move(source);
+            self.selection = None;
+            self.last_click = None;
+            return;
+        }
+        self.selection = Some(source);
+        self.last_click = Some((Instant::now(), source));
+    }
+
+    fn is_double_click(&self, source: Source) -> bool {
+        match self.last_click {
+            Some((when, clicked)) => clicked == source && when.elapsed() <= DOUBLE_CLICK_WINDOW,
+            None => false,
+        }
+    }
+
+    /// Double-click move: foundation first for single cards, otherwise
+    /// the first tableau pile that legally accepts the selection.
+    fn auto_move(&mut self, source: Source) {
+        if self.game.move_to_foundation(source) {
+            return;
+        }
+        for dest in 0..self.game.tableau.len() {
+            if self.game.move_to_tableau(source, dest) {
+                return;
+            }
+        }
+    }
+
+    fn handle_key(&mut self, ctx: &mut Context, input: KeyInput) {
+        match input.event.logical_key {
+            Key::Named(key) => self.handle_named_key(key),
+            Key::Character(text) => self.handle_character_key(ctx, &text),
+            _ => {}
+        }
+    }
+
+    fn handle_named_key(&mut self, key: ggez::winit::keyboard::NamedKey) {
+        use ggez::winit::keyboard::NamedKey;
+        match key {
+            NamedKey::Space => self.click_stock(),
+            NamedKey::Escape => self.selection = None,
+            _ => {}
+        }
+    }
+
+    fn handle_character_key(&mut self, ctx: &mut Context, text: &str) {
+        match text {
+            "s" | "S" => self.click_stock(),
+            "u" | "U" => {
+                self.game.undo();
+                self.selection = None;
+            }
+            "a" | "A" => {
+                self.game.auto_to_foundations();
+                self.selection = None;
+            }
+            "r" | "R" => self.new_game(self.game.config.draw_count),
+            "1" => self.new_game(1),
+            "3" => self.new_game(3),
+            "t" | "T" => {
+                self.game.config.allow_foundation_retreat =
+                    !self.game.config.allow_foundation_retreat
+            }
+            "q" | "Q" => ctx.request_quit(),
+            _ => {}
+        }
+    }
+}
+
+fn seed_from_time() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_nanos() as u64)
+        .unwrap_or(0)
+}
+
+impl EventHandler for KlondikeApp {
+    fn update(&mut self, _ctx: &mut Context) -> GameResult {
+        Ok(())
+    }
+
+    fn draw(&mut self, ctx: &mut Context) -> GameResult {
+        let mut canvas = graphics::Canvas::from_frame(ctx, Color::from_rgb(20, 90, 50));
+        render::draw_game(ctx, &mut canvas, &self.game, self.selection)?;
+        canvas.finish(ctx)?;
+        Ok(())
+    }
+
+    fn mouse_button_down_event(
+        &mut self,
+        _ctx: &mut Context,
+        button: ggez::winit::event::MouseButton,
+        x: f32,
+        y: f32,
+    ) -> GameResult {
+        if button == ggez::winit::event::MouseButton::Left {
+            self.handle_click((x, y));
+        }
+        Ok(())
+    }
+
+    fn key_down_event(&mut self, ctx: &mut Context, input: KeyInput, _repeat: bool) -> GameResult {
+        self.handle_key(ctx, input);
+        Ok(())
+    }
+}
+
+pub fn main() -> GameResult {
+    let window_mode =
+        ggez::conf::WindowMode::default().dimensions(layout::WINDOW_WIDTH, layout::WINDOW_HEIGHT);
+    let window_setup = ggez::conf::WindowSetup::default().title("Klondike Solitaire");
+    let cb = ContextBuilder::new("klondike", "ggez")
+        .window_mode(window_mode)
+        .window_setup(window_setup);
+    let (ctx, event_loop) = cb.build()?;
+    let state = KlondikeApp::new();
+    event::run(ctx, event_loop, state)
+}
