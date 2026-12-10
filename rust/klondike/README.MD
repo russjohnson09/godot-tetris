@@ -20,7 +20,9 @@ rust/klondike/
 │   ├── src/card.rs       Card, Suit (rank 1–13, face_up flag)
 │   ├── src/shuffle.rs    ordered deck + seeded SplitMix64 shuffle
 │   ├── src/game.rs       KlondikeGame, GameConfig, Source, move rules, undo
+│   ├── src/ai.rs         Autoplay — simple greedy autoplay AI (see below)
 │   └── tests/game_tests.rs   20 integration tests over hand-built positions
+│   └── tests/autoplay_tests.rs  10 tests: wins, reveals, cycle detection, determinism
 └── app/              klondike_app — ggez 0.10 front-end (binary: klondike)
     ├── src/main.rs       input handling (click-select-click, double-click, keys)
     ├── src/layout.rs     board geometry and hit testing
@@ -56,6 +58,7 @@ xvfb-run -a cargo run -p klondike_app
 | Move the selection | Click the destination tableau pile or foundation |
 | Send to foundation/tableau | Double-click the selection |
 | Auto-finish to foundations | `A` |
+| Toggle autoplay AI on/off | `P` |
 | Undo | `U` |
 | New game (same draw count) | `R` |
 | New game, draw 1 / draw 3 | `1` / `3` |
@@ -67,12 +70,16 @@ Clicking a tableau card selects the whole valid face-up run starting
 at that card, so sequences can be moved as a unit. Clicking a second
 card re-selects from there if the drop fails. The status line at the
 bottom shows foundation count, stock/waste sizes, move count, draw
-mode, passes used, and the retreat setting.
+mode, passes used, the retreat setting, and whether autoplay is on.
+
+Pressing `P` hands the game to the autoplay AI: it makes one move
+every 150 ms until it wins, gets stuck, or you press `P` again (any
+click or other key also returns control to you immediately).
 
 ## Core API sketch
 
 ```rust
-use klondike_core::{GameConfig, KlondikeGame, Source};
+use klondike_core::{Autoplay, GameConfig, KlondikeGame, Source, autoplay};
 
 let mut game = KlondikeGame::new_game(GameConfig::default(), 42); // seeded deal
 game.draw_from_stock();                                            // draw 1 / 3, or redeal
@@ -82,6 +89,9 @@ game.auto_to_foundations();
 game.undo();
 let won = game.is_won();
 let lost = game.is_lost();
+
+// Or let the simple AI play the whole game:
+let report = autoplay(&mut game, 10_000); // { moves, won, hit_step_limit }
 ```
 
 `GameConfig` defaults to the modern casual standard from the rules
@@ -96,3 +106,27 @@ Pile conventions: in every pile vector the last element is the top
 card; tableau face-down cards form a prefix and flip automatically
 when exposed after a move. Every successful action snapshots the
 state first, so `undo()` restores the exact prior position.
+
+## Autoplay AI
+
+`klondike_core::Autoplay` is a deliberately simple greedy player — a
+baseline for watching a game play itself and for tests, not a solver.
+It picks one legal move at a time by fixed priority:
+
+1. Tableau moves that reveal a face-down card.
+2. "Safe" foundation moves (both opposite-colour foundations already
+   at least `rank - 1` high, so the card is never needed as a landing
+   spot again; in a fully revealed endgame every move is safe).
+3. Waste-to-tableau moves.
+4. Other tableau-to-tableau moves.
+5. Foundation retreat moves (when the config allows retreat).
+6. Drawing / redealing the stock.
+7. Unsafe foundation moves, as a last resort.
+
+Greedy play can cycle (shuffling a run back and forth, redealing
+forever), so the AI remembers every position it has produced and
+never revisits one — `Autoplay::play` and the `autoplay` convenience
+wrapper therefore always terminate with a win, a dead end, or the
+caller's step budget. Front-ends that want to show the AI at work can
+step it manually with `next_move` + `apply_move`, as the ggez app
+does for its `P` toggle.

@@ -12,16 +12,22 @@ use ggez::event::{self, EventHandler};
 use ggez::graphics::{self, Color};
 use ggez::input::keyboard::{Key, KeyInput};
 use ggez::{Context, ContextBuilder, GameResult};
-use klondike_core::{GameConfig, KlondikeGame, Source, is_valid_sequence};
+use klondike_core::{Autoplay, GameConfig, KlondikeGame, Source, apply_move, is_valid_sequence};
 use layout::Zone;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 const DOUBLE_CLICK_WINDOW: Duration = Duration::from_millis(400);
 
+/// Pause between two autoplay moves, so the AI's play stays watchable.
+const AUTOPLAY_STEP_INTERVAL: Duration = Duration::from_millis(150);
+
 struct KlondikeApp {
     game: KlondikeGame,
     selection: Option<Source>,
     last_click: Option<(Instant, Source)>,
+    /// `Some` while the greedy AI is driving the game (key `P`).
+    autoplay: Option<Autoplay>,
+    last_autoplay_step: Instant,
 }
 
 impl KlondikeApp {
@@ -30,6 +36,8 @@ impl KlondikeApp {
             game: KlondikeGame::new_game(GameConfig::default(), seed_from_time()),
             selection: None,
             last_click: None,
+            autoplay: None,
+            last_autoplay_step: Instant::now(),
         }
     }
 
@@ -39,9 +47,53 @@ impl KlondikeApp {
         self.game = KlondikeGame::new_game(config, seed_from_time());
         self.selection = None;
         self.last_click = None;
+        self.autoplay = None;
+    }
+
+    fn toggle_autoplay(&mut self) {
+        if self.autoplay.is_some() {
+            self.autoplay = None;
+        } else {
+            self.autoplay = Some(Autoplay::new());
+            self.last_autoplay_step = Instant::now();
+            self.selection = None;
+            self.last_click = None;
+        }
+    }
+
+    /// Applies one AI move per [`AUTOPLAY_STEP_INTERVAL`] while autoplay
+    /// is on; stops (and switches autoplay off) on a win, a loss, or
+    /// when the AI has no unvisited move left.
+    fn step_autoplay(&mut self) {
+        if self.autoplay.is_none() {
+            return;
+        }
+        if self.game.is_won() || self.game.is_lost() {
+            self.autoplay = None;
+            return;
+        }
+        if self.last_autoplay_step.elapsed() < AUTOPLAY_STEP_INTERVAL {
+            return;
+        }
+        let mv = self
+            .autoplay
+            .as_mut()
+            .expect("checked above")
+            .next_move(&self.game);
+        match mv {
+            Some(mv) => {
+                self.last_autoplay_step = Instant::now();
+                apply_move(&mut self.game, mv);
+                self.selection = None;
+                self.last_click = None;
+            }
+            None => self.autoplay = None,
+        }
     }
 
     fn handle_click(&mut self, point: (f32, f32)) {
+        // Manual play always takes over from the AI.
+        self.autoplay = None;
         match layout::hit_test(&self.game, point) {
             Some(Zone::Stock) => self.click_stock(),
             Some(Zone::Waste) => self.click_waste(),
@@ -137,6 +189,15 @@ impl KlondikeApp {
     }
 
     fn handle_key(&mut self, ctx: &mut Context, input: KeyInput) {
+        // Any key other than the autoplay toggle hands control back to
+        // the player.
+        let is_autoplay_toggle = matches!(
+            &input.event.logical_key,
+            Key::Character(text) if text == "p" || text == "P"
+        );
+        if !is_autoplay_toggle {
+            self.autoplay = None;
+        }
         match input.event.logical_key {
             Key::Named(key) => self.handle_named_key(key),
             Key::Character(text) => self.handle_character_key(ctx, &text),
@@ -171,6 +232,7 @@ impl KlondikeApp {
                 self.game.config.allow_foundation_retreat =
                     !self.game.config.allow_foundation_retreat
             }
+            "p" | "P" => self.toggle_autoplay(),
             "q" | "Q" => ctx.request_quit(),
             _ => {}
         }
@@ -186,12 +248,19 @@ fn seed_from_time() -> u64 {
 
 impl EventHandler for KlondikeApp {
     fn update(&mut self, _ctx: &mut Context) -> GameResult {
+        self.step_autoplay();
         Ok(())
     }
 
     fn draw(&mut self, ctx: &mut Context) -> GameResult {
         let mut canvas = graphics::Canvas::from_frame(ctx, Color::from_rgb(20, 90, 50));
-        render::draw_game(ctx, &mut canvas, &self.game, self.selection)?;
+        render::draw_game(
+            ctx,
+            &mut canvas,
+            &self.game,
+            self.selection,
+            self.autoplay.is_some(),
+        )?;
         canvas.finish(ctx)?;
         Ok(())
     }

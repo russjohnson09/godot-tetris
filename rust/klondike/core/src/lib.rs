@@ -17,10 +17,16 @@
 //! - Stock cards turn to the waste `draw_count` at a time (1 or 3);
 //!   only the waste top is playable. Turning the waste into a new stock
 //!   is a redeal, bounded by `pass_limit` when one is configured.
+//!
+//! The [`ai`] module adds a simple greedy [`Autoplay`] player that can
+//! drive any game to completion (or a dead end) using only this API.
 
+pub mod ai;
 pub mod card;
 pub mod game;
 pub mod shuffle;
+
+pub use ai::{Autoplay, AutoplayMove, AutoplayReport, apply_move, autoplay};
 
 pub use card::{Card, Suit};
 pub use game::{

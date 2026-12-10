@@ -67,7 +67,7 @@
 - [x] The tv static shader feels too uniform. Create a couple different variations of static. Use bigger blockier static patterns with waves to indicate the feeling of some radio waves or television waves coming in and causing interference but not enough for a clear picture. Look through different kinds of noise https://en.wikipedia.org/wiki/Noise_(video). Document this under rust/tv_static_shader/docs.
 - [x] Create `rust/stylophone/` workspace skeleton per `docs/STYLOPHONE_CREATION_PLAN.MD`: `stylophone_core` (note→freq, vibrato, glide, lowpass, note-sheet parsing, host tests) with no hardware dependencies yet.
 - [x] For klondike find some free to use svgs of cards. Make sure to document where these images are pulled from in /rust/klondike/docs/ASSETS_USED.MD. Include full links.
-- [ ] klondike include a simple AI that can autoplay through the game
+- [x] klondike include a simple AI that can autoplay through the game
 - [ ] klondike include a debug option that sets the game one move away from completion.
 - [ ] klondike add a you won animation for the cards set on the foundation
 - [ ] klondike use the soundboard library to play a you win jingle.

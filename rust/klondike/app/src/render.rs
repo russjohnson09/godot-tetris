@@ -50,12 +50,13 @@ pub fn draw_game(
     canvas: &mut Canvas,
     game: &KlondikeGame,
     selection: Option<Source>,
+    autoplay_on: bool,
 ) -> GameResult {
     draw_stock(ctx, canvas, game)?;
     draw_waste(ctx, canvas, game, selection)?;
     draw_foundations(ctx, canvas, game, selection)?;
     draw_tableau(ctx, canvas, game, selection)?;
-    draw_status(canvas, game);
+    draw_status(canvas, game, autoplay_on);
     draw_end_message(canvas, game);
     Ok(())
 }
@@ -282,14 +283,15 @@ fn draw_text(canvas: &mut Canvas, text: &str, x: f32, y: f32, scale: f32, color:
     );
 }
 
-fn draw_status(canvas: &mut Canvas, game: &KlondikeGame) {
+fn draw_status(canvas: &mut Canvas, game: &KlondikeGame, autoplay_on: bool) {
     let retreat = if game.config.allow_foundation_retreat {
         "on"
     } else {
         "off"
     };
+    let autoplay = if autoplay_on { "on" } else { "off" };
     let status = format!(
-        "Foundations: {}/52   Stock: {}   Waste: {}   Moves: {}   Draw: {}   Passes used: {}   Foundation retreat: {}",
+        "Foundations: {}/52   Stock: {}   Waste: {}   Moves: {}   Draw: {}   Passes: {}   Retreat: {}   Autoplay: {}",
         game.foundation_count(),
         game.stock.len(),
         game.waste.len(),
@@ -297,6 +299,7 @@ fn draw_status(canvas: &mut Canvas, game: &KlondikeGame) {
         game.config.draw_count,
         game.passes_used,
         retreat,
+        autoplay,
     );
     draw_text(
         canvas,
@@ -307,7 +310,7 @@ fn draw_status(canvas: &mut Canvas, game: &KlondikeGame) {
         Color::WHITE,
     );
     let help = "Click stock to draw/redeal. Click a card, then a destination. Double-click: send to foundation/tableau. \
-Keys: Space draw, U undo, A auto-finish, R new game, 1/3 new game draw 1/3, T retreat, Esc clear";
+Keys: Space draw, P autoplay, U undo, A auto-finish, R new game, 1/3 new game draw 1/3, T retreat, Esc clear";
     draw_text(
         canvas,
         help,
