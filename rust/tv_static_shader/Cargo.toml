@@ -1,0 +1,21 @@
+[package]
+name = "tv_static_shader"
+version = "0.1.0"
+edition = "2021"
+description = "Godot 4 GDExtension that acts as a television-static shader: a ColorRect subclass whose intensity is configurable from the inspector or GDScript."
+
+[lib]
+# cdylib: produces the shared library Godot loads (.so/.dll) — the whole
+# point of a GDExtension. Same single-crate shape as
+# rust/example_godot_extension (no core/rlib/binary crate), because the
+# shader code itself lives in src/tv_static.gdshader and needs no logic
+# crate behind it.
+crate-type = ["cdylib"]
+
+[dependencies]
+# The only dependency. Same version ("0.2") as every other GDExtension in
+# this repository (rust/example_godot_extension, rust/othello/othello_godot,
+# rust/soundboard/soundboard_godot, rust/tetris/tetris_godot,
+# rust/openrouter_chat/openrouter_chat_godot), so cargo shares one
+# downloaded/built copy across all of them.
+godot = "0.2"

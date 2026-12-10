@@ -314,3 +314,33 @@ input-driven play.
 - Nothing in the image is tied to this repository layout beyond the
   versions above — the defaults are mostly useful for the projects and
   workflows in this repo; override the build args for other projects.
+
+## `rust/example_godot_extension/Dockerfile.android` — example: build just the Android `.so` for a Rust GDExtension
+
+For a minimal example that cross-compiles **only the shared library** of a
+Rust GDExtension for Android — no Godot editor, export templates, JDK or SDK
+packages — see
+[`../rust/example_godot_extension/Dockerfile.android`](../rust/example_godot_extension/Dockerfile.android),
+which lives next to the bare-minimum example extension it builds
+(`rust/example_godot_extension`, used by `godot_example_extension/`). Its
+build context is that crate directory; it installs Rust + the matching Rust
+Android target and the Android NDK (r27c / `27.2.12479018`, the same NDK this
+`Dockerfile` and `.github/workflows/build-extensions.yml` pin) plus
+`cargo-ndk`, builds with `cargo ndk -t arm64-v8a`, and on run copies
+`libexample_godot_extension.so` (ARM aarch64 ELF) to a mounted `/out`
+directory for staging at the `android.*.arm64` path the project's
+`.gdextension` file declares. Use the general `Dockerfile` above (or the
+example Android workflow) for the subsequent Godot APK export.
+`CARGO_PROFILE` (`debug`/`release`), `ANDROID_ABI`/`ANDROID_TARGET`
+(`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`) and `ANDROID_NDK_ZIP` are build
+args — see that Dockerfile's header and
+`../rust/example_godot_extension/README.MD`.
+
+```bash
+docker build -f rust/example_godot_extension/Dockerfile.android \
+  -t example-godot-extension/android:example \
+  rust/example_godot_extension
+mkdir -p out
+docker run --rm -v "$PWD/out:/out" example-godot-extension/android:example
+# -> ./out/libexample_godot_extension.so  (stage it per the crate README)
+```

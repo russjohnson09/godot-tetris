@@ -1,0 +1,18 @@
+[package]
+name = "example_godot_extension"
+version = "0.1.0"
+edition = "2021"
+description = "Bare-minimum example Godot 4 GDExtension written in Rust (godot-rust). Copy this crate as the starting point for a new extension."
+
+[lib]
+# cdylib: produces the shared library Godot loads (.so/.dll) — the whole
+# point of a GDExtension. There is deliberately no rlib/binary/core crate:
+# this is the smallest useful shape, one crate and one dependency.
+crate-type = ["cdylib"]
+
+[dependencies]
+# The only dependency. Same version ("0.2") as every other GDExtension in
+# this repository (rust/othello/othello_godot, rust/soundboard/soundboard_godot,
+# rust/tetris/tetris_godot, rust/openrouter_chat/openrouter_chat_godot), so
+# cargo shares one downloaded/built copy across all of them.
+godot = "0.2"
