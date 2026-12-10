@@ -157,6 +157,40 @@ impl KlondikeGame {
         }
     }
 
+    /// A debug position one move away from winning: 51 cards are on
+    /// the foundations and the only card not yet up — the King of
+    /// Spades, face-up on tableau pile 0 — completes the game with a
+    /// single [`move_to_foundation`](Self::move_to_foundation) call.
+    /// The stock, waste, and remaining tableau piles are empty, and
+    /// the move/pass counters and undo history start cleared.
+    ///
+    /// Intended for exercising win handling (end screens, animations,
+    /// sounds, autoplay finish) without playing a whole deal first.
+    pub fn debug_one_move_from_win(config: GameConfig) -> KlondikeGame {
+        let mut game = KlondikeGame::empty(config);
+        for suit in Suit::ALL {
+            let top_rank = if suit == Suit::Spades {
+                CARDS_PER_FOUNDATION as u8 - 1
+            } else {
+                CARDS_PER_FOUNDATION as u8
+            };
+            game.foundations[suit.index()] = (1..=top_rank)
+                .map(|rank| Card::new(suit, rank, true))
+                .collect();
+        }
+        game.tableau[0] = vec![Card::new(Suit::Spades, CARDS_PER_FOUNDATION as u8, true)];
+        game
+    }
+
+    /// Replaces this game's position with the
+    /// [`debug_one_move_from_win`](Self::debug_one_move_from_win) layout,
+    /// preserving the current [`GameConfig`](GameConfig) (draw count,
+    /// pass limit, foundation-retreat setting). Counters and undo
+    /// history are reset, as in a fresh game.
+    pub fn set_debug_one_move_from_win(&mut self) {
+        *self = KlondikeGame::debug_one_move_from_win(self.config);
+    }
+
     /// Foundation pile for `suit`.
     pub fn foundation_for(&self, suit: Suit) -> &Vec<Card> {
         &self.foundations[suit.index()]

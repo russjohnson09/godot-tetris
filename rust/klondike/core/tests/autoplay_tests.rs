@@ -39,6 +39,16 @@ fn ai_plays_the_last_card_to_win() {
 }
 
 #[test]
+fn ai_wins_the_debug_one_move_position_in_one_move() {
+    let mut game = KlondikeGame::debug_one_move_from_win(GameConfig::default());
+    let report = autoplay(&mut game, 10);
+    assert!(report.won);
+    assert_eq!(report.moves, 1);
+    assert!(!report.hit_step_limit);
+    assert!(game.is_won());
+}
+
+#[test]
 fn ai_finishes_a_fully_revealed_endgame() {
     let mut game = KlondikeGame::empty(GameConfig::default());
     foundations_to_queens(&mut game);

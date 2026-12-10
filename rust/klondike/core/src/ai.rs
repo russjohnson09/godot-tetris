@@ -162,8 +162,8 @@ fn candidate_moves(game: &KlondikeGame) -> Vec<AutoplayMove> {
 
     // Waste top onto any tableau pile that accepts it.
     if let Some(&card) = game.waste.last() {
-        for dest in 0..game.tableau.len() {
-            if can_place_on_tableau(card, &game.tableau[dest]) {
+        for (dest, dest_pile) in game.tableau.iter().enumerate() {
+            if can_place_on_tableau(card, dest_pile) {
                 waste_to_tableau_moves.push(AutoplayMove::ToTableau {
                     source: Source::Waste,
                     dest,
@@ -180,8 +180,7 @@ fn candidate_moves(game: &KlondikeGame) -> Vec<AutoplayMove> {
                 continue;
             }
             let reveals = start > 0 && !pile[start - 1].face_up;
-            for dest in 0..game.tableau.len() {
-                let dest_pile = &game.tableau[dest];
+            for (dest, dest_pile) in game.tableau.iter().enumerate() {
                 let is_noop = start == 0 && dest_pile.is_empty();
                 if dest == pile_idx || is_noop || !can_place_on_tableau(pile[start], dest_pile) {
                     continue;
@@ -208,8 +207,8 @@ fn candidate_moves(game: &KlondikeGame) -> Vec<AutoplayMove> {
             let Some(&top) = pile.last() else {
                 continue;
             };
-            for dest in 0..game.tableau.len() {
-                if can_place_on_tableau(top, &game.tableau[dest]) {
+            for (dest, dest_pile) in game.tableau.iter().enumerate() {
+                if can_place_on_tableau(top, dest_pile) {
                     retreat_moves.push(AutoplayMove::ToTableau {
                         source: Source::Foundation(index),
                         dest,

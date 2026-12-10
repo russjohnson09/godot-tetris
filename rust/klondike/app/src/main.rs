@@ -50,6 +50,16 @@ impl KlondikeApp {
         self.autoplay = None;
     }
 
+    /// Debug shortcut (`D`): jump to a position one foundation move
+    /// from winning, keeping the current rules configuration. Lets
+    /// the win state (message, autoplay finish) be reached instantly.
+    fn debug_one_move_from_win(&mut self) {
+        self.game.set_debug_one_move_from_win();
+        self.selection = None;
+        self.last_click = None;
+        self.autoplay = None;
+    }
+
     fn toggle_autoplay(&mut self) {
         if self.autoplay.is_some() {
             self.autoplay = None;
@@ -233,6 +243,7 @@ impl KlondikeApp {
                     !self.game.config.allow_foundation_retreat
             }
             "p" | "P" => self.toggle_autoplay(),
+            "d" | "D" => self.debug_one_move_from_win(),
             "q" | "Q" => ctx.request_quit(),
             _ => {}
         }

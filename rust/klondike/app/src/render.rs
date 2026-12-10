@@ -310,7 +310,7 @@ fn draw_status(canvas: &mut Canvas, game: &KlondikeGame, autoplay_on: bool) {
         Color::WHITE,
     );
     let help = "Click stock to draw/redeal. Click a card, then a destination. Double-click: send to foundation/tableau. \
-Keys: Space draw, P autoplay, U undo, A auto-finish, R new game, 1/3 new game draw 1/3, T retreat, Esc clear";
+Keys: Space draw, P autoplay, U undo, A auto-finish, D debug near-win, R new, 1/3 draw 1/3, T retreat, Esc clear";
     draw_text(
         canvas,
         help,

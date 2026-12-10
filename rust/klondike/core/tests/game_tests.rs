@@ -281,3 +281,79 @@ fn failed_moves_do_not_change_state_or_push_history() {
     assert_eq!(game.moves_made, 0);
     assert!(!game.undo());
 }
+
+#[test]
+fn debug_position_is_one_foundation_move_from_winning() {
+    let mut game = KlondikeGame::debug_one_move_from_win(GameConfig::default());
+    assert_eq!(game.foundation_count(), 51);
+    assert!(!game.is_won());
+    assert!(!game.is_lost());
+    assert!(game.has_legal_moves());
+    // Spades stop at the Queen; the other foundations are complete.
+    assert_eq!(game.foundations[Suit::Spades.index()].len(), 12);
+    assert_eq!(
+        game.foundations[Suit::Spades.index()]
+            .last()
+            .expect("top")
+            .label(),
+        "QS"
+    );
+    for suit in [Suit::Hearts, Suit::Diamonds, Suit::Clubs] {
+        assert_eq!(game.foundations[suit.index()].len(), 13, "{suit:?}");
+    }
+    // The one remaining card is the King of Spades, face-up alone on
+    // tableau pile 0; everything else is empty.
+    assert_eq!(game.tableau[0], vec![card(Suit::Spades, 13)]);
+    assert!(game.tableau[1..].iter().all(|pile| pile.is_empty()));
+    assert!(game.stock.is_empty());
+    assert!(game.waste.is_empty());
+    assert_eq!(game.moves_made, 0);
+    assert_eq!(game.passes_used, 0);
+    // No other action progresses the game: there is nothing to draw,
+    // and relocating the lone King to an empty pile is a no-op.
+    assert!(!game.draw_from_stock());
+    assert!(!game.move_to_tableau(Source::Tableau { pile: 0, start: 0 }, 1));
+    // The single winning move: King of Spades up to its foundation.
+    assert!(game.move_to_foundation(Source::Tableau { pile: 0, start: 0 }));
+    assert_eq!(game.foundation_count(), 52);
+    assert!(game.is_won());
+}
+
+#[test]
+fn debug_position_contains_each_card_exactly_once() {
+    let game = KlondikeGame::debug_one_move_from_win(GameConfig::default());
+    let mut cards: Vec<(Suit, u8)> = game
+        .foundations
+        .iter()
+        .chain(game.tableau.iter())
+        .chain([&game.stock, &game.waste])
+        .flat_map(|pile| pile.iter())
+        .map(|card| (card.suit, card.rank))
+        .collect();
+    cards.sort_by_key(|(suit, rank)| (suit.index(), *rank));
+    let expected: Vec<(Suit, u8)> = Suit::ALL
+        .iter()
+        .flat_map(|suit| (1..=13).map(move |rank| (*suit, rank)))
+        .collect();
+    assert_eq!(cards, expected);
+}
+
+#[test]
+fn setting_debug_position_preserves_config_and_resets_state() {
+    let config = GameConfig {
+        draw_count: 3,
+        pass_limit: Some(2),
+        allow_foundation_retreat: true,
+    };
+    let mut game = KlondikeGame::new_game(config, 42);
+    assert!(game.draw_from_stock(), "game is under way before the reset");
+    game.set_debug_one_move_from_win();
+    assert_eq!(
+        game.config, config,
+        "rules configuration survives the reset"
+    );
+    assert_eq!(game.foundation_count(), 51);
+    assert_eq!(game.moves_made, 0);
+    assert_eq!(game.passes_used, 0);
+    assert!(!game.undo(), "history from the previous deal is discarded");
+}

@@ -21,8 +21,8 @@ rust/klondike/
 │   ├── src/shuffle.rs    ordered deck + seeded SplitMix64 shuffle
 │   ├── src/game.rs       KlondikeGame, GameConfig, Source, move rules, undo
 │   ├── src/ai.rs         Autoplay — simple greedy autoplay AI (see below)
-│   └── tests/game_tests.rs   20 integration tests over hand-built positions
-│   └── tests/autoplay_tests.rs  10 tests: wins, reveals, cycle detection, determinism
+│   └── tests/game_tests.rs   23 integration tests over hand-built positions
+│   └── tests/autoplay_tests.rs  11 tests: wins, reveals, cycle detection, determinism
 └── app/              klondike_app — ggez 0.10 front-end (binary: klondike)
     ├── src/main.rs       input handling (click-select-click, double-click, keys)
     ├── src/layout.rs     board geometry and hit testing
@@ -58,6 +58,7 @@ xvfb-run -a cargo run -p klondike_app
 | Move the selection | Click the destination tableau pile or foundation |
 | Send to foundation/tableau | Double-click the selection |
 | Auto-finish to foundations | `A` |
+| Debug: jump to one move from winning | `D` |
 | Toggle autoplay AI on/off | `P` |
 | Undo | `U` |
 | New game (same draw count) | `R` |
@@ -76,6 +77,15 @@ Pressing `P` hands the game to the autoplay AI: it makes one move
 every 150 ms until it wins, gets stuck, or you press `P` again (any
 click or other key also returns control to you immediately).
 
+Pressing `D` is a debug shortcut: it discards the current deal and
+sets up a position one move from winning — 51 cards on the
+foundations and only the King of Spades left, face-up on the first
+tableau pile. Moving that King to its foundation (click it, then the
+foundation, double-click it, press `A`, or let autoplay finish with
+`P`) wins the game, which makes it easy to reach the win message
+without playing a full deal. The current draw count, pass limit, and
+retreat setting are preserved.
+
 ## Core API sketch
 
 ```rust
@@ -89,6 +99,13 @@ game.auto_to_foundations();
 game.undo();
 let won = game.is_won();
 let lost = game.is_lost();
+
+// Debug position one foundation move from winning (51 cards up, the
+// King of Spades left on tableau pile 0); preserves config when set
+// on an existing game:
+let mut debug = KlondikeGame::debug_one_move_from_win(GameConfig::default());
+debug.move_to_foundation(Source::Tableau { pile: 0, start: 0 }); // now won
+game.set_debug_one_move_from_win();
 
 // Or let the simple AI play the whole game:
 let report = autoplay(&mut game, 10_000); // { moves, won, hit_step_limit }

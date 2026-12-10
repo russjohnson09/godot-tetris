@@ -20,6 +20,11 @@
 //!
 //! The [`ai`] module adds a simple greedy [`Autoplay`] player that can
 //! drive any game to completion (or a dead end) using only this API.
+//!
+//! For exercising win handling without playing a full deal,
+//! [`KlondikeGame::debug_one_move_from_win`] builds (and
+//! [`KlondikeGame::set_debug_one_move_from_win`] installs) a position
+//! that is exactly one foundation move from winning.
 
 pub mod ai;
 pub mod card;
