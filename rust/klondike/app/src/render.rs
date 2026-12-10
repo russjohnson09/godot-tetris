@@ -3,6 +3,7 @@
 //! and in `main.rs` input handling.
 
 use crate::layout;
+use crate::win_animation::{TRAIL_COLORS, WinAnimation};
 use ggez::glam::Vec2;
 use ggez::graphics::{Canvas, Color, DrawMode, DrawParam, Mesh, Rect, Text};
 use ggez::{Context, GameResult};
@@ -45,17 +46,23 @@ fn border_for(selected: bool) -> Color {
 }
 
 /// Draws a complete frame: stock/waste, foundations, tableau, status.
+/// While the win animation is running, cards it has launched are
+/// hidden from their foundations and drawn bouncing over the board.
 pub fn draw_game(
     ctx: &mut Context,
     canvas: &mut Canvas,
     game: &KlondikeGame,
     selection: Option<Source>,
     autoplay_on: bool,
+    win_animation: Option<&WinAnimation>,
 ) -> GameResult {
     draw_stock(ctx, canvas, game)?;
     draw_waste(ctx, canvas, game, selection)?;
-    draw_foundations(ctx, canvas, game, selection)?;
+    draw_foundations(ctx, canvas, game, selection, win_animation)?;
     draw_tableau(ctx, canvas, game, selection)?;
+    if let Some(anim) = win_animation {
+        draw_win_animation(ctx, canvas, anim)?;
+    }
     draw_status(canvas, game, autoplay_on);
     draw_end_message(canvas, game);
     Ok(())
@@ -99,17 +106,46 @@ fn draw_foundations(
     canvas: &mut Canvas,
     game: &KlondikeGame,
     selection: Option<Source>,
+    win_animation: Option<&WinAnimation>,
 ) -> GameResult {
     for (index, pile) in game.foundations.iter().enumerate() {
         let (x, y) = layout::foundation_pos(index);
         let label = format!("A{}", Suit::ALL[index].letter());
-        match pile.last() {
+        // Cards the win animation has launched are gone from the pile.
+        let launched = win_animation.map_or(0, |anim| anim.spawned_from_foundation(index));
+        let visible = &pile[..pile.len().saturating_sub(launched)];
+        match visible.last() {
             Some(&top) => {
                 let selected = selection == Some(Source::Foundation(index));
                 draw_card_face(ctx, canvas, top, x, y, selected)?;
             }
             None => draw_empty_slot(ctx, canvas, x, y, &label)?,
         }
+    }
+    Ok(())
+}
+
+/// The win celebration: fading trail ghosts first (oldest underneath),
+/// then the flying cards themselves, drawn exactly like resting
+/// face-up cards so they read as the same physical cards taking off.
+fn draw_win_animation(ctx: &mut Context, canvas: &mut Canvas, anim: &WinAnimation) -> GameResult {
+    for ghost in anim.ghosts() {
+        let (r, g, b) = TRAIL_COLORS[ghost.color_index % TRAIL_COLORS.len()];
+        // Cap below full opacity so freshly dropped ghosts soften
+        // into the board instead of popping in as solid blocks.
+        let alpha = (ghost.alpha() * 190.0) as u8;
+        fill_rect(
+            ctx,
+            canvas,
+            ghost.x,
+            ghost.y,
+            layout::CARD_WIDTH,
+            layout::CARD_HEIGHT,
+            Color::from_rgba(r, g, b, alpha),
+        )?;
+    }
+    for flying in anim.flying_cards() {
+        draw_card_face(ctx, canvas, flying.card, flying.x, flying.y, false)?;
     }
     Ok(())
 }

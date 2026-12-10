@@ -26,6 +26,7 @@ rust/klondike/
 └── app/              klondike_app — ggez 0.10 front-end (binary: klondike)
     ├── src/main.rs       input handling (click-select-click, double-click, keys)
     ├── src/layout.rs     board geometry and hit testing
+    ├── src/win_animation.rs  "you won" foundation-card takeoff/bounce/trail animation state
     └── src/render.rs     card/pile/status drawing on a ggez Canvas
 ```
 
@@ -85,6 +86,18 @@ foundation, double-click it, press `A`, or let autoplay finish with
 `P`) wins the game, which makes it easy to reach the win message
 without playing a full deal. The current draw count, pass limit, and
 retreat setting are preserved.
+
+Winning plays a celebration in the spirit of the classic solitaire
+animation: the 52 foundation cards take off one at a time (top card
+first, round-robin across the four piles, every 60 ms), bounce
+around the window under gravity leaving fading coloured trails, and
+keep bouncing until you start a new game (`R`) or undo (`U`) out of
+the won position. While a card is flying its foundation pile visibly
+empties. The animation state lives in `app/src/win_animation.rs` as
+pure, clock-free logic (`update(dt)` + accessors); `main.rs` starts
+it when the game becomes won and drops it when it stops being won,
+and `render.rs` only draws it. Reach it quickly with the `D` debug
+shortcut above, then move the last King up (or press `A`).
 
 ## Core API sketch
 

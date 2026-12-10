@@ -7,6 +7,7 @@
 
 mod layout;
 mod render;
+mod win_animation;
 
 use ggez::event::{self, EventHandler};
 use ggez::graphics::{self, Color};
@@ -15,6 +16,7 @@ use ggez::{Context, ContextBuilder, GameResult};
 use klondike_core::{Autoplay, GameConfig, KlondikeGame, Source, apply_move, is_valid_sequence};
 use layout::Zone;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use win_animation::WinAnimation;
 
 const DOUBLE_CLICK_WINDOW: Duration = Duration::from_millis(400);
 
@@ -28,6 +30,9 @@ struct KlondikeApp {
     /// `Some` while the greedy AI is driving the game (key `P`).
     autoplay: Option<Autoplay>,
     last_autoplay_step: Instant,
+    /// `Some` while the game is won: foundation cards take off and
+    /// bounce around the window (see `win_animation`).
+    win_animation: Option<WinAnimation>,
 }
 
 impl KlondikeApp {
@@ -38,6 +43,7 @@ impl KlondikeApp {
             last_click: None,
             autoplay: None,
             last_autoplay_step: Instant::now(),
+            win_animation: None,
         }
     }
 
@@ -48,6 +54,7 @@ impl KlondikeApp {
         self.selection = None;
         self.last_click = None;
         self.autoplay = None;
+        self.win_animation = None;
     }
 
     /// Debug shortcut (`D`): jump to a position one foundation move
@@ -58,6 +65,20 @@ impl KlondikeApp {
         self.selection = None;
         self.last_click = None;
         self.autoplay = None;
+        self.win_animation = None;
+    }
+
+    /// Starts the win animation when the game has just been won and
+    /// drops it as soon as it no longer is (new game, undo, …), so
+    /// the animation's lifetime always follows the game state.
+    fn sync_win_animation(&mut self) {
+        if self.game.is_won() {
+            if self.win_animation.is_none() {
+                self.win_animation = Some(WinAnimation::new(&self.game));
+            }
+        } else {
+            self.win_animation = None;
+        }
     }
 
     fn toggle_autoplay(&mut self) {
@@ -258,7 +279,14 @@ fn seed_from_time() -> u64 {
 }
 
 impl EventHandler for KlondikeApp {
-    fn update(&mut self, _ctx: &mut Context) -> GameResult {
+    fn update(&mut self, ctx: &mut Context) -> GameResult {
+        self.sync_win_animation();
+        if let Some(anim) = &mut self.win_animation {
+            // Cap the step so a long frame cannot fling cards through
+            // walls; the animation sub-steps smaller still internally.
+            let dt = ctx.time.delta().min(Duration::from_millis(50));
+            anim.update(dt);
+        }
         self.step_autoplay();
         Ok(())
     }
@@ -271,6 +299,7 @@ impl EventHandler for KlondikeApp {
             &self.game,
             self.selection,
             self.autoplay.is_some(),
+            self.win_animation.as_ref(),
         )?;
         canvas.finish(ctx)?;
         Ok(())
