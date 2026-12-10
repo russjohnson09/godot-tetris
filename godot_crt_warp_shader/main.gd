@@ -12,4 +12,4 @@ func _ready() -> void:
 	var shader := load("res://crt_warp.gdshader") as Shader
 	print("embedded code matches shader file: ", rect.get_shader_code() == shader.code)
 	print("CRT warp demo ready")
-	get_tree().quit()
+	#get_tree().quit()
