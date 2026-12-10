@@ -363,7 +363,8 @@ impl INode2D for OthelloCore {
                             _ => "It's a Draw!",
                         };
                         let score_msg = format!("Final Score - Black: {} | White: {}", b_count, w_count);
-                        let opt_msg = "Press [R] to Restart\nPress [M] to Return to Menu";
+                        let opt_msg_r = "Press [R] to Restart";
+                        let opt_msg_m = "Press [M] to Return to Menu";
 
                         self.base_mut().draw_string_ex(&font, Vector2::new(start_x + 70.0, start_y + 160.0), "GAME OVER")
                             .alignment(HorizontalAlignment::LEFT)
@@ -380,7 +381,12 @@ impl INode2D for OthelloCore {
                             .font_size(18)
                             .modulate(Color::WHITE)
                             .done();
-                        self.base_mut().draw_string_ex(&font, Vector2::new(start_x + 70.0, start_y + 280.0), opt_msg)
+                        self.base_mut().draw_string_ex(&font, Vector2::new(start_x + 70.0, start_y + 280.0), opt_msg_r)
+                            .alignment(HorizontalAlignment::LEFT)
+                            .font_size(18)
+                            .modulate(Color::LIGHT_GRAY)
+                            .done();
+                        self.base_mut().draw_string_ex(&font, Vector2::new(start_x + 70.0, start_y + 305.0), opt_msg_m)
                             .alignment(HorizontalAlignment::LEFT)
                             .font_size(18)
                             .modulate(Color::LIGHT_GRAY)
