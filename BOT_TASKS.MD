@@ -6,4 +6,4 @@
 - [x] Add a egui interface for the microphone virtual input.
 - [ ] microphone egui should have a search device by name filter
 - [ ]  pactl list sources short | grep a4_virtual_mic works for finding the a4_virtual_mic but I'm not seeing it listed in microphone egui
-- [ ] The virtual microphone should be able to listen in on a different microphone and use its output.
+- [ ] The virtual microphone should be able to listen in on a different microphone and use its output

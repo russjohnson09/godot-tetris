@@ -62,6 +62,13 @@ jobs:
           remaining=$(jq -c '.data.free_model_daily_requests.remaining' <<<"$response")
           if (( remaining > 0 )); then
             echo "Open router has $remaining requests left today"
+          else
+            echo "Openrouter free model exhausted"
+            MODEL=$SECONDARY_MODEL
+            echo "Using $MODEL instead"
+          fi
+
+          print_hours_til_midnight() {
             now=$(date -u +%s)
             midnight=$(date -u -d 'tomorrow 00:00' +%s)
             remaining_seconds_til_midnight=$((midnight - now))
@@ -69,11 +76,10 @@ jobs:
             minutes_til=$(($remaining_seconds_til_midnight / 60))
             echo "Hours until reset $hours_til_midnight"
             echo "Minutes until reset $minutes_til"
-          else
-            echo "Openrouter free model exhausted"
-            MODEL=$SECONDARY_MODEL
-            echo "Using $MODEL instead"
-          fi
+          }
+
+          print_hours_til_midnight
+
 
           retry() {
               local max_failures=3
