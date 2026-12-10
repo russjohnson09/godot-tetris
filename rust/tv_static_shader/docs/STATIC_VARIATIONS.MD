@@ -64,7 +64,9 @@ of any specific noise type above; the mapping is:
 ## The three variations
 
 `mode` is an `int` uniform with a `hint_enum`, so it appears as a dropdown
-on a `ShaderMaterial` and as a dropdown in the inspector on `TvStaticRect`.
+on a `ShaderMaterial`; on the `TvStaticRect` node it is an exported
+`0..=2` range property (a slider in the inspector) whose description
+names the same three values.
 
 ### 0 — Fine Snow (default, unchanged)
 

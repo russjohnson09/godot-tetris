@@ -11,8 +11,8 @@ for example to fade a screen into interference, or to show a dead channel.
 
 | Path | What it is |
 | --- | --- |
-| `Cargo.toml` | Single package, `crate-type = ["cdylib"]`, sole dependency `godot = "0.2"` (same single-crate shape as `rust/example_godot_extension`) |
-| `src/lib.rs` | The whole extension: the `#[gdextension]` entry point, the `TvStaticRect` node (`#[class(base = ColorRect)]`), and its exported shader properties (`intensity`, `mode`, `block_size`, `wave_frequency`, `wave_speed`) with range-clamping setters |
+| `Cargo.toml` | Single package, `crate-type = ["cdylib"]`, sole dependency `godot = "0.2"` with the `register-docs` feature (so the `///` descriptions below reach the Godot editor; see "Editor descriptions") |
+| `src/lib.rs` | The whole extension: the `#[gdextension]` entry point, the `TvStaticRect` node (`#[class(base = ColorRect)]`), and its exported shader properties (`intensity`, `mode`, `block_size`, `wave_frequency`, `wave_speed`) with range-clamping setters. The `///` doc comments on the class, properties and methods are the node's Godot editor descriptions (F1 help, inspector tooltips) |
 | `src/tv_static.gdshader` | The canvas-item shader source. Single source of truth: `src/lib.rs` embeds it with `include_str!`, so the built library carries the shader with it and needs no external file at runtime |
 | `docs/STATIC_VARIATIONS.MD` | The three static variations (`mode` 0/1/2) in detail: physical background, per-mode description, uniform reference, usage, and tuning recipes |
 | `../../godot_tv_static_shader/` | Minimal Godot project that uses the extension (see its `README.MD`), including an identical copy of the shader as `tv_static.gdshader` for the no-extension route below |
@@ -70,6 +70,26 @@ rect.intensity = 1.0                 # full static
 - `rect.get_shader_code()` returns the embedded shader source, for putting the identical
   effect on a plain `Shader` resource (see below).
 - The node is not `@tool`, so the static renders at runtime, not in the editor viewport.
+
+### Editor descriptions (F1 help, inspector tooltips)
+
+The `///` doc comments in `src/lib.rs` — on `TvStaticRect` itself, on each
+exported property (`intensity`, `mode`, `block_size`, `wave_frequency`,
+`wave_speed`) and on `get_shader_material`/`get_shader_code` — are also the
+descriptions Godot shows in the editor: press F1 and search for
+`TvStaticRect`, or hover an exported property in the inspector. That only
+happens because `Cargo.toml` enables godot-rust's `register-docs` feature:
+it compiles the comments to editor-help XML and registers them with the
+editor as the extension loads (the "Documentation" section of the
+[godot-rust book](https://godot-rust.github.io/book/register/classes.html)).
+Without the feature the comments are rustdoc-only and the editor shows the
+class, its properties and its methods with empty descriptions. The feature
+works from Godot 4.3 on, which is why `TvStaticShader.gdextension` declares
+`compatibility_minimum = 4.3`; it adds no runtime dependency (the XML is only
+registered at editor init level, never in exported games). Note Godot does
+not list property setters/getters as individual methods in help, so their
+editor text is the property description above — the setter doc comments in
+`src/lib.rs` document the same clamping for rustdoc readers.
 
 ### 2. The `.gdshader` file, on any `CanvasItem` (no extension needed at runtime)
 
@@ -152,6 +172,10 @@ TV static demo ready
 - **Rect shows its flat `color` with no static, and `intensity` reads correctly** — the
   shader failed to compile (check the Godot log for shader errors) or another material was
   assigned to the node after `ready()`; the node overwrites materials it does not own.
+- **`TvStaticRect` has no descriptions in F1 help / no inspector tooltips** — the extension
+  was built without the `register-docs` feature (check `Cargo.toml`), or the editor is
+  older than Godot 4.3 (`compatibility_minimum = 4.3`). Rebuild the extension and reopen
+  the project in a current editor.
 - **Static does not animate** — you are looking at the editor viewport or a paused tree:
   the noise is driven by the shader's `TIME`, so it only advances while the game runs and
   the tree is not paused (increase `Engine.time_scale` misuse aside, `TIME` itself cannot
@@ -164,6 +188,17 @@ TV static demo ready
   `cargo fmt --check` clean. `cargo clippy` reports only the pre-existing
   `godot_api` macro-generated `result_large_err` warnings that every other extension in
   this repository also produces; no `#[allow]` was added.
+- Editor descriptions verified against Godot 4.7.2 (headless): before the
+  `register-docs` feature, `godot --editor --gdextension-docs --doctool <dir>`
+  on this project produced a `TvStaticRect.xml` with empty brief description,
+  member and method descriptions. With the feature, the XML generated from
+  the doc comments (captured from inside Godot for the check, not shipped)
+  merged into that doctool output fills every one of them — class brief +
+  description, all five exported properties, and `get_shader_material` /
+  `get_shader_code` — while the generated types/defaults stay intact, which
+  is the same merge the editor performs for F1 help and tooltips. (A plain
+  `cargo test` cannot assert this: the generated XML needs a live Godot
+  engine to build, so there is deliberately no unit test for it here.)
 - Headless Godot run prints the expected block above, including the runtime-clamped
   intensity actually landing in the shader uniform.
 - Rendered under Xvfb with real OpenGL (Mesa llvmpipe): no shader compile errors in the

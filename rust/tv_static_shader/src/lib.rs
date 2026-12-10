@@ -30,6 +30,18 @@
 //! `docs/STATIC_VARIATIONS.MD` for the full description, the physical
 //! background (<https://en.wikipedia.org/wiki/Noise_(video)>), and tuning
 //! recipes.
+//!
+//! ## Editor descriptions
+//!
+//! The `///` doc comments on [`TvStaticRect`], its exported properties and
+//! its `#[func]` methods double as the node's descriptions in the Godot
+//! editor: with the `register-docs` cargo feature enabled (see
+//! `Cargo.toml`), godot-rust converts them to editor-help XML and
+//! registers it when the extension loads in the editor, so they appear
+//! in F1 help (search "TvStaticRect") and as inspector tooltips on the
+//! exported properties. <https://godot-rust.github.io/book/register/classes.html>
+//! Without that feature the same comments are rustdoc-only and the
+//! editor shows the class with no descriptions.
 
 use godot::classes::{ColorRect, IColorRect, Material, Shader, ShaderMaterial};
 use godot::prelude::*;
@@ -121,7 +133,7 @@ fn clamp_wave_speed(wave_speed: f64) -> f64 {
 /// (and lazily in the `intensity` setter, so values assigned while a scene
 /// is being instantiated are honoured too). Setting a different material
 /// on the node from the editor/GDScript is therefore overwritten — use
-/// [`TvStaticRect::get_shader_material`] to tweak the installed material,
+/// `TvStaticRect::get_shader_material` to tweak the installed material,
 /// or the standalone `tv_static.gdshader` file on any other `CanvasItem`.
 #[derive(GodotClass)]
 #[class(base = ColorRect)]
@@ -141,8 +153,10 @@ pub struct TvStaticRect {
     /// original), `1` = blocky waves (big torn blocks brightened by a
     /// diagonal wavefront), `2` = weak signal (larger slower blocks that
     /// thin out in wave troughs so the image almost locks in). Shown as a
-    /// dropdown in the inspector; out-of-range values are clamped to
-    /// `0..=2` and forwarded to the shader's `mode` uniform.
+    /// `0..=2` slider in the inspector (the shader's `mode` uniform names
+    /// the same values "Fine Snow", "Blocky Waves" and "Weak Signal");
+    /// out-of-range values are clamped to `0..=2` and forwarded to the
+    /// shader's `mode` uniform.
     #[export(range = (0.0, 2.0, 1.0))]
     #[var(get, set = set_mode)]
     mode: i64,

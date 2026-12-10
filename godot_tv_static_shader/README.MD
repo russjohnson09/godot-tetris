@@ -24,7 +24,10 @@ shader, the node, and the standalone `.gdshader` route.
   `ShaderMaterial`; identical to the copy embedded in the extension
   (`rust/tv_static_shader/src/tv_static.gdshader`) — keep them in sync
 - `TvStaticShader.gdextension` — registers the extension; points at the built libraries
-  under `rust/tv_static_shader/target/...`
+  under `rust/tv_static_shader/target/...`; declares `compatibility_minimum = 4.3`
+  because the extension registers its editor descriptions (F1 help, inspector
+  tooltips for `TvStaticRect` and its exported properties) via godot-rust's
+  `register-docs` feature, which needs Godot 4.3+ in the editor
 
 ## Building and running
 

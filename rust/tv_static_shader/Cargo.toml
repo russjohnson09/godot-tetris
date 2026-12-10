@@ -18,4 +18,16 @@ crate-type = ["cdylib"]
 # rust/soundboard/soundboard_godot, rust/tetris/tetris_godot,
 # rust/openrouter_chat/openrouter_chat_godot), so cargo shares one
 # downloaded/built copy across all of them.
-godot = "0.2"
+#
+# `register-docs` (only enabled here): turns the `///` doc comments on
+# `TvStaticRect`, its exported properties and its `#[func]`s into Godot
+# editor-help XML at compile time and registers it with the editor when
+# the extension loads at editor init level — i.e. the descriptions shown
+# by F1 help and the inspector property tooltips. Without the feature the
+# comments are rustdoc-only and the editor shows TvStaticRect with no
+# descriptions at all. Requires Godot 4.3+ at editor runtime (hence
+# `compatibility_minimum = 4.3` in TvStaticShader.gdextension); the
+# feature itself adds no runtime dependency, only compile-time crates
+# of the godot macros.
+# https://godot-rust.github.io/book/register/classes.html
+godot = { version = "0.2", features = ["register-docs"] }
