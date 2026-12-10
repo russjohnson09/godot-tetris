@@ -69,4 +69,11 @@ impl SoundboardNode {
             let _ = board.play_funkytown();
         }
     }
+
+    #[func]
+    pub fn play_you_win_jingle(&mut self) {
+        if let Some(ref board) = self.board {
+            let _ = board.play_you_win_jingle();
+        }
+    }
 }

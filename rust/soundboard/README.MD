@@ -5,14 +5,16 @@ memory as 16-bit PCM WAV data and can play them through the default audio
 output device (via [rodio](https://crates.io/crates/rodio) 0.23, the same
 audio backend used by `rust/othello`).
 
-It ships with six built-in tunes: **"Twinkle Twinkle Little Star"**, the
+It ships with seven built-in tunes: **"Twinkle Twinkle Little Star"**, the
 opening phrase of **"All Star" by Smash Mouth**, **"Mary Had a Little Lamb"**,
-Beethoven's **"Ode to Joy"**, the riff from **"Freak on a Leash" by Korn**, and
-the synth riff from **"Funkytown" by Lipps Inc.** The notes for all tunes live in
+Beethoven's **"Ode to Joy"**, the riff from **"Freak on a Leash" by Korn**,
+the synth riff from **"Funkytown" by Lipps Inc.**, and an original short
+**"You Win" jingle** (an ascending C-major arpeggio fanfare, used by Klondike
+Solitaire's win celebration). The notes for all tunes live in
 human-readable, tab-delimited note sheets — `notes/twinkle_twinkle.tsv`,
 `notes/all_star_opening.tsv`, `notes/mary_had_a_little_lamb.tsv`,
-`notes/ode_to_joy.tsv`, `notes/freak_on_a_leash.tsv`, and
-`notes/funkytown.tsv` — not in Rust code. They are embedded in the
+`notes/ode_to_joy.tsv`, `notes/freak_on_a_leash.tsv`,
+`notes/funkytown.tsv`, and `notes/you_win_jingle.tsv` — not in Rust code. They are embedded in the
 binary at compile time (`include_str!`) and parsed into notes on demand, so
 editing a tune only means editing its `.tsv` file.
 
@@ -53,6 +55,7 @@ board.play_twinkle_twinkle()?;       // queues the tune (non-blocking)
 board.play_all_star()?;              // queues the All Star opening phrase
 board.play_freak_on_a_leash()?;      // queues the Freak on a Leash riff
 board.play_funkytown()?;             // queues the Funkytown synth riff
+board.play_you_win_jingle()?;        // queues the short "you win" fanfare
 ```
 
 On this crate's own `Soundboard` errors are reported as
@@ -94,8 +97,9 @@ board.play_wav(&wav)?;
 
 Sheet problems are reported as `soundboard::NoteSheetError` (`Io` when the
 file can't be read, `Parse` with the offending line number otherwise). The
-built-in tunes are also exposed parsed, via `soundboard::twinkle_twinkle()`
-and `soundboard::all_star_opening()`, and their raw sheets via
+built-in tunes are also exposed parsed, via `soundboard::twinkle_twinkle()`,
+`soundboard::all_star_opening()`, and `soundboard::you_win_jingle()` (with
+`*_wav()` variants for each), and their raw sheets via
 `TWINKLE_TWINKLE_SHEET` / `ALL_STAR_OPENING_SHEET`.
 
 ## Demo binary
@@ -107,6 +111,7 @@ cargo run --release -- mary    # play Mary Had a Little Lamb
 cargo run --release -- ode     # play Ode to Joy
 cargo run --release -- freak   # play Freak on a Leash
 cargo run --release -- funky   # play the Funkytown synth riff
+cargo run --release -- win     # play the "you win" jingle
 cargo run --release -- out.wav # write the Twinkle tune to a WAV file instead
 cargo run --release -- allstar all-star.wav # write the All Star WAV instead
 cargo run --release -- notes/twinkle_twinkle.tsv       # play a note sheet file

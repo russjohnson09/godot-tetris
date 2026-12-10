@@ -7,6 +7,7 @@ default-run = "klondike"
 [dependencies]
 ggez = "0.10.0"
 klondike_core = { path = "../core" }
+soundboard = { path = "../../soundboard" }
 
 [[bin]]
 name = "klondike"

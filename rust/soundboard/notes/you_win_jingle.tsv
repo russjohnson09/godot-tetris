@@ -1,0 +1,18 @@
+# You Win Jingle — original short fanfare in C major
+# Tab-delimited note sheet: note <TAB> beats <TAB> lyric
+# Lines starting with '#' and blank lines are ignored. The lyric column is
+# documentation for humans only; it is not used for playback. A note is a
+# pitch name such as C4, F#4 or Bb3, or R for a rest. Beats are a length in
+# quarter notes (1 = quarter note, 0.5 = eighth note, 1.5 = dotted quarter).
+# A short ascending C-major arpeggio fanfare: the first rise lands on C5,
+# a breath rest, then a second rise an octave higher ends on held C6.
+note	beats	lyric
+C4	0.5	You
+E4	0.5	win!
+G4	0.5	
+C5	1	
+R	0.5	
+C5	0.5	
+E5	0.5	
+G5	0.5	
+C6	1.5	

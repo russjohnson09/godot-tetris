@@ -12,7 +12,10 @@
 //! `notes/funkytown.tsv` (the synth riff from "Funkytown" by Lipps Inc.),
 //! embedded in the binary with `include_str!` and parsed into [`Note`]s on
 //! demand. Edit those `.tsv` files to change a tune — no Rust changes needed
-//! — or load your own sheet from disk with [`load_note_sheet`].
+//! — or load your own sheet from disk with [`load_note_sheet`]. A seventh
+//! sheet, `notes/you_win_jingle.tsv`, is an original short ascending
+//! C-major arpeggio fanfare for celebrating a win (see
+//! [`you_win_jingle`]).
 //!
 //! The crate is built as both a shared library (`cdylib`) and a normal Rust
 //! library (`rlib`), so it can be linked from other Rust projects in this
@@ -172,6 +175,12 @@ pub const FREAK_ON_A_LEASH_SHEET: &str = include_str!("../notes/freak_on_a_leash
 /// the tonic C4 (20 pitched notes plus a half-beat breath rest / 11.25
 /// beats). Edit the `.tsv` file to change it.
 pub const FUNKYTOWN_SHEET: &str = include_str!("../notes/funkytown.tsv");
+
+/// Built-in note sheet for an original short "you win" jingle, embedded
+/// from `notes/you_win_jingle.tsv`: an ascending C-major arpeggio fanfare
+/// (C4–E4–G4–C5, a breath rest, then C5–E5–G5–C6 held) of 9 rows
+/// including the rest / 6 beats. Edit the `.tsv` file to change it.
+pub const YOU_WIN_JINGLE_SHEET: &str = include_str!("../notes/you_win_jingle.tsv");
 
 /// Parses a tab-delimited note sheet into notes.
 ///
@@ -356,6 +365,17 @@ pub fn funkytown() -> Vec<Note> {
         .expect("embedded notes/funkytown.tsv must be a valid note sheet")
 }
 
+/// Original short "you win" jingle from the embedded
+/// [`YOU_WIN_JINGLE_SHEET`].
+///
+/// # Panics
+///
+/// Panics if the embedded sheet fails to parse.
+pub fn you_win_jingle() -> Vec<Note> {
+    parse_note_sheet(YOU_WIN_JINGLE_SHEET)
+        .expect("embedded notes/you_win_jingle.tsv must be a valid note sheet")
+}
+
 /// Total length of a melody in seconds, at the given seconds-per-beat tempo.
 pub fn melody_duration_seconds(notes: &[Note], beat_seconds: f32) -> f32 {
     notes.iter().map(|note| note.beats).sum::<f32>() * beat_seconds
@@ -458,6 +478,12 @@ pub fn freak_on_a_leash_wav() -> Vec<u8> {
 /// synthesized at the default tempo.
 pub fn funkytown_wav() -> Vec<u8> {
     synthesize_melody(&funkytown(), DEFAULT_BEAT_SECONDS)
+}
+
+/// Original short "you win" jingle (from [`YOU_WIN_JINGLE_SHEET`])
+/// synthesized at the default tempo.
+pub fn you_win_jingle_wav() -> Vec<u8> {
+    synthesize_melody(&you_win_jingle(), DEFAULT_BEAT_SECONDS)
 }
 
 /// Errors that can occur when opening the audio device or decoding a sound.
@@ -594,6 +620,16 @@ impl Soundboard {
     /// decoded.
     pub fn play_funkytown(&self) -> Result<(), SoundboardError> {
         self.play_wav(&funkytown_wav())
+    }
+
+    /// Plays the original short "you win" jingle at the default tempo.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`SoundboardError::Decode`] if the synthesized jingle cannot be
+    /// decoded.
+    pub fn play_you_win_jingle(&self) -> Result<(), SoundboardError> {
+        self.play_wav(&you_win_jingle_wav())
     }
 }
 
@@ -790,6 +826,57 @@ mod tests {
     }
 
     #[test]
+    fn you_win_jingle_has_expected_notes() {
+        let melody = you_win_jingle();
+        // First rise C4-E4-G4-C5, breath rest, second rise an octave
+        // higher C5-E5-G5 ending on held C6.
+        assert_eq!(melody.len(), 9);
+        assert_note(&melody[0], C4, 0.5);
+        assert_note(&melody[1], E4, 0.5);
+        assert_note(&melody[2], G4, 0.5);
+        assert_note(&melody[3], 523.25, 1.0); // C5
+        assert_note(&melody[4], 0.0, 0.5); // breath rest
+        assert_note(&melody[5], 523.25, 0.5); // C5
+        assert_note(&melody[6], 659.26, 0.5); // E5
+        assert_note(&melody[7], 783.99, 0.5); // G5
+        assert_note(&melody[8], 1046.50, 1.5); // C6
+    }
+
+    #[test]
+    fn you_win_jingle_is_6_beats_long() {
+        let melody = you_win_jingle();
+        let total_beats: f32 = melody.iter().map(|n| n.beats).sum();
+        assert_eq!(total_beats, 6.0);
+        assert_eq!(melody_duration_seconds(&melody, DEFAULT_BEAT_SECONDS), 3.0);
+    }
+
+    #[test]
+    fn you_win_jingle_wav_header_and_audio() {
+        let wav = you_win_jingle_wav();
+        assert_eq!(&wav[0..4], b"RIFF");
+        assert_eq!(&wav[8..12], b"WAVE");
+        assert_eq!(&wav[36..40], b"data");
+        let data_size = u32::from_le_bytes(wav[40..44].try_into().unwrap()) as usize;
+        assert_eq!(data_size, wav.len() - 44);
+        let expected_samples: usize = you_win_jingle()
+            .iter()
+            .map(|n| (n.beats * DEFAULT_BEAT_SECONDS * SAMPLE_RATE as f32).round() as usize)
+            .sum();
+        assert_eq!(data_size, expected_samples * 2);
+        let mut peak: i32 = 0;
+        for chunk in wav[44..].as_chunks::<2>().0 {
+            let sample = i16::from_le_bytes(*chunk) as i32;
+            peak = peak.max(sample.abs());
+        }
+        assert!(
+            peak > 10_000,
+            "peak sample was {peak}, expected audible audio"
+        );
+        let decoder = Decoder::new(Cursor::new(wav)).unwrap();
+        assert_eq!(decoder.channels().get(), 1);
+    }
+
+    #[test]
     fn embedded_sheets_parse() {
         // Guards the shipped .tsv files (and the `expect` in the accessors):
         // editing notes/*.tsv into an invalid state fails here.
@@ -811,6 +898,10 @@ mod tests {
             freak_on_a_leash()
         );
         assert_eq!(parse_note_sheet(FUNKYTOWN_SHEET).unwrap(), funkytown());
+        assert_eq!(
+            parse_note_sheet(YOU_WIN_JINGLE_SHEET).unwrap(),
+            you_win_jingle()
+        );
     }
 
     #[test]
@@ -819,6 +910,8 @@ mod tests {
         assert_eq!(load_note_sheet(path).unwrap(), twinkle_twinkle());
         let freak_path = concat!(env!("CARGO_MANIFEST_DIR"), "/notes/freak_on_a_leash.tsv");
         assert_eq!(load_note_sheet(freak_path).unwrap(), freak_on_a_leash());
+        let win_path = concat!(env!("CARGO_MANIFEST_DIR"), "/notes/you_win_jingle.tsv");
+        assert_eq!(load_note_sheet(win_path).unwrap(), you_win_jingle());
     }
 
     #[test]

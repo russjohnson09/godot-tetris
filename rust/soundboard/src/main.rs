@@ -14,6 +14,7 @@
 //! cargo run --release -- twinkle.wav
 //! cargo run --release            # play Twinkle Twinkle Little Star
 //! cargo run --release -- allstar # play the All Star opening phrase
+//! cargo run --release -- win     # play the "you win" jingle
 //! cargo run --release -- allstar all-star.wav # write the All Star WAV
 //! cargo run --release -- notes/twinkle_twinkle.tsv          # play a sheet
 //! cargo run --release -- my-song.tsv my-song.wav            # sheet -> WAV
@@ -23,7 +24,8 @@ use soundboard::{
     all_star_opening, all_star_opening_wav, freak_on_a_leash, freak_on_a_leash_wav, funkytown,
     funkytown_wav, load_note_sheet, mary_had_a_little_lamb, mary_had_a_little_lamb_wav,
     melody_duration_seconds, ode_to_joy, ode_to_joy_wav, synthesize_melody, twinkle_twinkle,
-    twinkle_twinkle_wav, Note, Soundboard, DEFAULT_BEAT_SECONDS,
+    twinkle_twinkle_wav, you_win_jingle, you_win_jingle_wav, Note, Soundboard,
+    DEFAULT_BEAT_SECONDS,
 };
 use std::time::Duration;
 
@@ -43,12 +45,19 @@ fn main() {
             "funky" | "funkytown" | "funky-town" | "lipps" | "--funky"
         )
     };
+    let is_win_flag = |arg: &String| {
+        matches!(
+            arg.as_str(),
+            "win" | "you-win" | "you_win" | "jingle" | "you-win-jingle" | "--win"
+        )
+    };
 
     let play_all_star = args.iter().any(&is_all_star_flag);
     let play_mary = args.iter().any(&is_mary_flag);
     let play_ode = args.iter().any(&is_ode_flag);
     let play_freak = args.iter().any(&is_freak_flag);
     let play_funky = args.iter().any(&is_funky_flag);
+    let play_win = args.iter().any(&is_win_flag);
 
     let is_melody_flag = |arg: &String| {
         is_all_star_flag(arg)
@@ -56,6 +65,7 @@ fn main() {
             || is_ode_flag(arg)
             || is_freak_flag(arg)
             || is_funky_flag(arg)
+            || is_win_flag(arg)
     };
 
     // A `.tsv` argument is a note sheet to play; any other positional
@@ -107,6 +117,12 @@ fn main() {
                 "Funkytown (synth riff)".to_string(),
                 funkytown(),
                 funkytown_wav(),
+            )
+        } else if play_win {
+            (
+                "You Win Jingle".to_string(),
+                you_win_jingle(),
+                you_win_jingle_wav(),
             )
         } else {
             (

@@ -24,7 +24,7 @@ rust/klondike/
 │   └── tests/game_tests.rs   23 integration tests over hand-built positions
 │   └── tests/autoplay_tests.rs  11 tests: wins, reveals, cycle detection, determinism
 └── app/              klondike_app — ggez 0.10 front-end (binary: klondike)
-    ├── src/main.rs       input handling (click-select-click, double-click, keys)
+    ├── src/main.rs       input handling (click-select-click, double-click, keys) + win jingle via ../soundboard
     ├── src/layout.rs     board geometry and hit testing
     ├── src/win_animation.rs  "you won" foundation-card takeoff/bounce/trail animation state
     └── src/render.rs     card/pile/status drawing on a ggez Canvas
@@ -98,6 +98,18 @@ pure, clock-free logic (`update(dt)` + accessors); `main.rs` starts
 it when the game becomes won and drops it when it stops being won,
 and `render.rs` only draws it. Reach it quickly with the `D` debug
 shortcut above, then move the last King up (or press `A`).
+
+Winning also plays a "you win" jingle through the shared
+[`soundboard`](../soundboard) library (`rust/soundboard`): when the
+win animation starts, `main.rs` calls
+`Soundboard::play_you_win_jingle()` — an original 3-second ascending
+C-major arpeggio fanfare from `soundboard`'s
+`notes/you_win_jingle.tsv`, queued asynchronously on rodio's mixer
+thread so the window never freezes. It plays exactly once per entry
+into the won state (undoing out of a win and winning again replays
+it). The soundboard is opened once at startup and held for the app's
+lifetime; on a machine with no audio output device it stays `None`
+and the game simply plays silently.
 
 ## Core API sketch
 

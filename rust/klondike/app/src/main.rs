@@ -15,6 +15,7 @@ use ggez::input::keyboard::{Key, KeyInput};
 use ggez::{Context, ContextBuilder, GameResult};
 use klondike_core::{Autoplay, GameConfig, KlondikeGame, Source, apply_move, is_valid_sequence};
 use layout::Zone;
+use soundboard::Soundboard;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use win_animation::WinAnimation;
 
@@ -33,6 +34,11 @@ struct KlondikeApp {
     /// `Some` while the game is won: foundation cards take off and
     /// bounce around the window (see `win_animation`).
     win_animation: Option<WinAnimation>,
+    /// Soundboard used for the "you win" jingle, opened once at
+    /// startup and kept alive for the app's lifetime so queued
+    /// playback can finish. `None` on machines with no audio output
+    /// device (e.g. headless runs), where the game plays silently.
+    soundboard: Option<Soundboard>,
 }
 
 impl KlondikeApp {
@@ -44,6 +50,7 @@ impl KlondikeApp {
             autoplay: None,
             last_autoplay_step: Instant::now(),
             win_animation: None,
+            soundboard: Soundboard::new().ok(),
         }
     }
 
@@ -70,14 +77,28 @@ impl KlondikeApp {
 
     /// Starts the win animation when the game has just been won and
     /// drops it as soon as it no longer is (new game, undo, …), so
-    /// the animation's lifetime always follows the game state.
+    /// the animation's lifetime always follows the game state. The
+    /// "you win" jingle plays at that same transition — exactly once
+    /// per entry into the won state, and again if the player undoes
+    /// out of a win and wins again.
     fn sync_win_animation(&mut self) {
         if self.game.is_won() {
             if self.win_animation.is_none() {
                 self.win_animation = Some(WinAnimation::new(&self.game));
+                self.play_win_jingle();
             }
         } else {
             self.win_animation = None;
+        }
+    }
+
+    /// Queues the soundboard's "you win" jingle (asynchronous rodio
+    /// playback, so the window never freezes waiting for it). A
+    /// missing audio device — or any decode failure — just leaves
+    /// the win silent; it never blocks or breaks the game.
+    fn play_win_jingle(&self) {
+        if let Some(board) = &self.soundboard {
+            let _ = board.play_you_win_jingle();
         }
     }
 

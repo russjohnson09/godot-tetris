@@ -70,7 +70,7 @@
 - [x] klondike include a simple AI that can autoplay through the game
 - [x] klondike include a debug option that sets the game one move away from completion.
 - [x] klondike add a you won animation for the cards set on the foundation
-- [ ] klondike use the soundboard library to play a you win jingle.
+- [x] klondike use the soundboard library to play a you win jingle.
 - [ ] klondike Include a version of the deck that differentiates hearts and diamonds and spades and clubs with their own colors.
 - [ ] klondike Include a random "fun fact" about solitaire on startup
 - [ ] research the types of speech synthesis methods from the 90s. I saw a very impressive version of something that played Tom's Diner acapella using one of these methods. It was pretty remarkable how close it was for all little data was actually being stored. Output findings to docs/
