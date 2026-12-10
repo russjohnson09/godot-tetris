@@ -10,6 +10,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "a4_virtual_mic_gui"
+version = "0.1.0"
+dependencies = [
+ "a4_virtual_mic",
+ "eframe",
+]
+
+[[package]]
 name = "ab_glyph"
 version = "0.2.32"
 source = "registry+https://github.com/rust-lang/crates.io-index"

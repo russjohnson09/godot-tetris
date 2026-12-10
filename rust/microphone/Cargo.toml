@@ -10,7 +10,7 @@
 # either front end). The front ends are independent: the terminal UI
 # under `ui/` does not depend on (and is not modified by) the GUI.
 [workspace]
-members = [".", "ui", "gui", "a4_virtual_mic"]
+members = [".", "ui", "gui", "a4_virtual_mic", "a4_virtual_mic/gui"]
 resolver = "2"
 
 [package]
