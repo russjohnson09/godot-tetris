@@ -4,15 +4,15 @@
 # documentation for humans only; it is not used for playback. A note is a
 # pitch name such as C4, F#4 or Bb3, or R for a rest. Beats are a length in
 # quarter notes (1 = quarter note, 0.5 = eighth note, 2 = half note).
-# A simplified single-line arrangement of the iconic synth riff that opens
-# the song and runs under the chorus (the original is in C minor): a stutter
-# up G4–C5, a peak on Eb5, a stepwise descent, briefly breathing, then an
-# answering phrase settling down to the tonic C4.
+# Improved arrangement: the opening stutter uses fast 0.25-beat notes to
+# match the iconic synth stutter, then peaks on Eb5, descends stepwise,
+# breathes, and answers down to the tonic C4.
 note	beats	lyric
-G4	0.5	riff:
-G4	0.5	
-Ab4	0.5	
-Bb4	0.5	
+G4	0.25	riff:
+G4	0.25	
+G4	0.25	
+Ab4	0.25	
+Bb4	0.25	
 C5	0.5	
 Eb5	1	peak
 D5	0.5	
