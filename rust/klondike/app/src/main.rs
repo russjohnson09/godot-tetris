@@ -13,7 +13,9 @@ use ggez::event::{self, EventHandler};
 use ggez::graphics::{self, Color};
 use ggez::input::keyboard::{Key, KeyInput};
 use ggez::{Context, ContextBuilder, GameResult};
-use klondike_core::{Autoplay, GameConfig, KlondikeGame, Source, apply_move, is_valid_sequence};
+use klondike_core::{
+    Autoplay, GameConfig, KlondikeGame, Source, apply_move, is_valid_sequence, random_fun_fact,
+};
 use layout::Zone;
 use render::DeckStyle;
 use soundboard::Soundboard;
@@ -45,6 +47,10 @@ struct KlondikeApp {
     /// Presentation-only — it survives new games and never changes
     /// the rules.
     deck_style: DeckStyle,
+    /// Random solitaire fun fact chosen at startup and shown in the
+    /// status area until the first click or key press dismisses it —
+    /// a new game (`R`) does not bring it back.
+    startup_fun_fact: Option<&'static str>,
 }
 
 impl KlondikeApp {
@@ -58,6 +64,7 @@ impl KlondikeApp {
             win_animation: None,
             soundboard: Soundboard::new().ok(),
             deck_style: DeckStyle::Classic,
+            startup_fun_fact: Some(random_fun_fact(seed_from_time())),
         }
     }
 
@@ -151,6 +158,8 @@ impl KlondikeApp {
     }
 
     fn handle_click(&mut self, point: (f32, f32)) {
+        // The first interaction dismisses the startup fun fact.
+        self.startup_fun_fact = None;
         // Manual play always takes over from the AI.
         self.autoplay = None;
         match layout::hit_test(&self.game, point) {
@@ -248,6 +257,8 @@ impl KlondikeApp {
     }
 
     fn handle_key(&mut self, ctx: &mut Context, input: KeyInput) {
+        // The first interaction dismisses the startup fun fact.
+        self.startup_fun_fact = None;
         // Any key other than the autoplay toggle hands control back to
         // the player.
         let is_autoplay_toggle = matches!(
@@ -326,10 +337,13 @@ impl EventHandler for KlondikeApp {
             ctx,
             &mut canvas,
             &self.game,
-            self.selection,
-            self.autoplay.is_some(),
-            self.deck_style,
-            self.win_animation.as_ref(),
+            render::FrameState {
+                selection: self.selection,
+                autoplay_on: self.autoplay.is_some(),
+                deck_style: self.deck_style,
+                win_animation: self.win_animation.as_ref(),
+                startup_fun_fact: self.startup_fun_fact,
+            },
         )?;
         canvas.finish(ctx)?;
         Ok(())
@@ -363,5 +377,8 @@ pub fn main() -> GameResult {
         .window_setup(window_setup);
     let (ctx, event_loop) = cb.build()?;
     let state = KlondikeApp::new();
+    if let Some(fact) = state.startup_fun_fact {
+        println!("Fun fact: {fact}");
+    }
     event::run(ctx, event_loop, state)
 }

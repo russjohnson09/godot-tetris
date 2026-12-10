@@ -21,8 +21,10 @@ rust/klondike/
 │   ├── src/shuffle.rs    ordered deck + seeded SplitMix64 shuffle
 │   ├── src/game.rs       KlondikeGame, GameConfig, Source, move rules, undo
 │   ├── src/ai.rs         Autoplay — simple greedy autoplay AI (see below)
-│   └── tests/game_tests.rs   23 integration tests over hand-built positions
-│   └── tests/autoplay_tests.rs  11 tests: wins, reveals, cycle detection, determinism
+│   ├── src/fun_facts.rs  FUN_FACTS + seeded random_fun_fact pick for the startup fact
+│   ├── tests/game_tests.rs   23 integration tests over hand-built positions
+│   ├── tests/autoplay_tests.rs  11 tests: wins, reveals, cycle detection, determinism
+│   └── tests/fun_fact_tests.rs  3 tests: fact list hygiene, seeded-pick determinism/variety
 └── app/              klondike_app — ggez 0.10 front-end (binary: klondike)
     ├── src/main.rs       input handling (click-select-click, double-click, keys) + win jingle via ../soundboard
     ├── src/layout.rs     board geometry and hit testing
@@ -77,6 +79,12 @@ card re-selects from there if the drop fails. The status line at the
 bottom shows foundation count, stock/waste sizes, move count, draw
 mode, passes used, the retreat setting, whether autoplay is on, and
 the active deck style.
+
+On startup the app also shows a randomly chosen solitaire fun fact
+(`Fun fact: ...`, in yellow under the help line, and printed to the
+console) drawn from `klondike_core::FUN_FACTS`. It stays up until
+the first click or key press dismisses it; starting a new game does
+not bring it back or pick a new one.
 
 ## Deck colors
 

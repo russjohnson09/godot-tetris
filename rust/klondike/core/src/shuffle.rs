@@ -37,7 +37,7 @@ impl SmallRng {
     }
 
     /// Random value in `0..bound` (bound must be non-zero).
-    fn below(&mut self, bound: u64) -> u64 {
+    pub fn below(&mut self, bound: u64) -> u64 {
         self.next_u64() % bound
     }
 }

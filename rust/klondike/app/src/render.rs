@@ -128,6 +128,18 @@ fn border_for(selected: bool) -> Color {
     }
 }
 
+/// Presentation-only state for one frame: everything `draw_game`
+/// needs besides the game itself. `startup_fun_fact` is the random
+/// solitaire fact shown at startup (see `main.rs`); `None` once the
+/// player has interacted.
+pub struct FrameState<'a> {
+    pub selection: Option<Source>,
+    pub autoplay_on: bool,
+    pub deck_style: DeckStyle,
+    pub win_animation: Option<&'a WinAnimation>,
+    pub startup_fun_fact: Option<&'static str>,
+}
+
 /// Draws a complete frame: stock/waste, foundations, tableau, status.
 /// While the win animation is running, cards it has launched are
 /// hidden from their foundations and drawn bouncing over the board.
@@ -135,11 +147,15 @@ pub fn draw_game(
     ctx: &mut Context,
     canvas: &mut Canvas,
     game: &KlondikeGame,
-    selection: Option<Source>,
-    autoplay_on: bool,
-    deck_style: DeckStyle,
-    win_animation: Option<&WinAnimation>,
+    frame: FrameState<'_>,
 ) -> GameResult {
+    let FrameState {
+        selection,
+        autoplay_on,
+        deck_style,
+        win_animation,
+        startup_fun_fact,
+    } = frame;
     draw_stock(ctx, canvas, game)?;
     draw_waste(ctx, canvas, game, selection, deck_style)?;
     draw_foundations(ctx, canvas, game, selection, deck_style, win_animation)?;
@@ -148,6 +164,7 @@ pub fn draw_game(
         draw_win_animation(ctx, canvas, anim, deck_style)?;
     }
     draw_status(canvas, game, autoplay_on, deck_style);
+    draw_startup_fun_fact(canvas, startup_fun_fact);
     draw_end_message(canvas, game);
     Ok(())
 }
@@ -456,6 +473,24 @@ Keys: Space draw, P autoplay, U undo, A auto-finish, D debug near-win, R new, 1/
         layout::WINDOW_HEIGHT - 68.0,
         20.0,
         Color::WHITE,
+    );
+}
+
+/// The random solitaire fun fact shown at startup, under the help
+/// line and in a warm yellow so it stands apart from the white
+/// status/help text. Nothing is drawn once it has been dismissed.
+fn draw_startup_fun_fact(canvas: &mut Canvas, startup_fun_fact: Option<&str>) {
+    let Some(fact) = startup_fun_fact else {
+        return;
+    };
+    let fact = format!("Fun fact: {fact}");
+    draw_text(
+        canvas,
+        &fact,
+        24.0,
+        layout::WINDOW_HEIGHT - 40.0,
+        18.0,
+        Color::from_rgb(255, 225, 130),
     );
 }
 

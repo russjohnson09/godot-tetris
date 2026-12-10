@@ -21,6 +21,10 @@
 //! The [`ai`] module adds a simple greedy [`Autoplay`] player that can
 //! drive any game to completion (or a dead end) using only this API.
 //!
+//! The [`fun_facts`] module holds short, seeded solitaire fun facts
+//! ([`FUN_FACTS`] / [`random_fun_fact`]) for front-ends to show at
+//! startup.
+//!
 //! For exercising win handling without playing a full deal,
 //! [`KlondikeGame::debug_one_move_from_win`] builds (and
 //! [`KlondikeGame::set_debug_one_move_from_win`] installs) a position
@@ -28,12 +32,14 @@
 
 pub mod ai;
 pub mod card;
+pub mod fun_facts;
 pub mod game;
 pub mod shuffle;
 
 pub use ai::{Autoplay, AutoplayMove, AutoplayReport, apply_move, autoplay};
 
 pub use card::{Card, Suit};
+pub use fun_facts::{FUN_FACTS, random_fun_fact};
 pub use game::{
     FoundationIndex, GameConfig, KlondikeGame, Source, TableauIndex, can_place_on_foundation,
     can_place_on_tableau, is_valid_sequence,

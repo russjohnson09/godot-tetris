@@ -1,3 +1,3 @@
-- [ ] klondike Include a random "fun fact" about solitaire on startup
+- [x] klondike Include a random "fun fact" about solitaire on startup
 - [ ] research the types of speech synthesis methods from the 90s. I saw a very impressive version of something that played Tom's Diner acapella using one of these methods. It was pretty remarkable how close it was for all little data was actually being stored. Output findings to docs/
 - [ ] The godot extension TvStaticRect is missing descriptions. Add some
