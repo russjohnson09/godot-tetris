@@ -1,0 +1,19 @@
+[workspace]
+members = [".", "gui"]
+resolver = "2"
+
+[package]
+name = "loss"
+version = "0.1.0"
+edition = "2021"
+description = "A minimalist interpretation of Tim Buckley's Loss in ASCII art and egui"
+
+[lib]
+name = "loss"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "loss"
+path = "src/main.rs"
+
+[dependencies]
