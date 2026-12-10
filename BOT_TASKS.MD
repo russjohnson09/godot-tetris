@@ -1,1 +1,1 @@
-- [ ] klondike add missing svgs for the playing cards and make use of these svgs for the cards displayed in the game
+- [x] klondike add missing svgs for the playing cards and make use of these svgs for the cards displayed in the game

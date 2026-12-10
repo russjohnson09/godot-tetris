@@ -8,6 +8,9 @@ use ggez::glam::Vec2;
 use ggez::graphics::{Canvas, Color, DrawMode, DrawParam, Mesh, Rect, Text};
 use ggez::{Context, GameResult};
 use klondike_core::{Card, KlondikeGame, Source, Suit};
+use resvg::{usvg, tiny_skia};
+use std::collections::HashMap;
+use std::sync::Mutex;
 
 fn card_back_color() -> Color {
     Color::from_rgb(30, 80, 200)
@@ -311,6 +314,71 @@ fn draw_tableau_pile(
     Ok(())
 }
 
+fn card_svg_filename(card: Card) -> String {
+    let rank_name = match card.rank {
+        1 => "Ace",
+        11 => "Jack",
+        12 => "Queen",
+        13 => "King",
+        r => &r.to_string(),
+    };
+    let suit_name = match card.suit {
+        Suit::Spades => "Spades",
+        Suit::Hearts => "Hearts",
+        Suit::Diamonds => "Diamonds",
+        Suit::Clubs => "Clubs",
+    };
+    format!("{}_of_{}.svg", rank_name, suit_name)
+}
+
+fn get_or_load_card_image(ctx: &mut Context, card: Card) -> Result<ggez::graphics::Image, Box<dyn std::error::Error>> {
+    static CACHE: Mutex<Option<HashMap<String, ggez::graphics::Image>>> = Mutex::new(None);
+    
+    let filename = card_svg_filename(card);
+    let mut cache_guard = CACHE.lock().unwrap();
+    let map = cache_guard.get_or_insert_with(HashMap::new);
+    
+    if let Some(img) = map.get(&filename) {
+        return Ok(img.clone());
+    }
+    
+    let paths = [
+        format!("../assets/cards/{}", filename),
+        format!("assets/cards/{}", filename),
+        format!("rust/klondike/assets/cards/{}", filename),
+    ];
+    
+    let mut svg_data = None;
+    for p in &paths {
+        if let Ok(data) = std::fs::read(p) {
+            svg_data = Some(data);
+            break;
+        }
+    }
+    
+    let data = svg_data.ok_or_else(|| format!("SVG file not found for {}", filename))?;
+    
+    let opt = usvg::Options::default();
+    let fontdb = usvg::fontdb::Database::new();
+    let rtree = usvg::Tree::from_data(&data, &opt, &fontdb)?;
+    let size = rtree.size();
+    let mut pixmap = tiny_skia::Pixmap::new(size.width() as u32, size.height() as u32)
+        .ok_or("Failed to create pixmap")?;
+    resvg::render(&rtree, tiny_skia::Transform::default(), &mut pixmap.as_mut());
+    
+    let pixels = pixmap.data();
+    let img = ggez::graphics::Image::from_pixels(
+        ctx,
+        pixels,
+        ggez::graphics::ImageFormat::Rgba8UnormSrgb,
+        size.width() as u32,
+        size.height() as u32,
+    );
+    
+    map.insert(filename, img.clone());
+    Ok(img)
+}
+
 /// A face-up card: white fill, colored border, rank/suit label and a
 /// large suit letter. The text colour comes from the card's suit
 /// under the active `DeckStyle` (classic two-colour, or four-color).
@@ -333,25 +401,37 @@ fn draw_card_face(
         layout::CARD_HEIGHT + 4.0,
         border,
     )?;
-    fill_rect(
-        ctx,
-        canvas,
-        x,
-        y,
-        layout::CARD_WIDTH,
-        layout::CARD_HEIGHT,
-        card_face_color(),
-    )?;
-    let color = suit_color(card.suit, deck_style);
-    draw_text(canvas, &card.label(), x + 8.0, y + 8.0, 28.0, color);
-    draw_text(
-        canvas,
-        &card.suit.letter().to_string(),
-        x + 34.0,
-        y + 52.0,
-        48.0,
-        color,
-    );
+    if let Ok(img) = get_or_load_card_image(ctx, card) {
+        canvas.draw(
+            &img,
+            DrawParam::default()
+                .dest(Vec2::new(x, y))
+                .scale(Vec2::new(
+                    layout::CARD_WIDTH / img.width() as f32,
+                    layout::CARD_HEIGHT / img.height() as f32,
+                )),
+        );
+    } else {
+        fill_rect(
+            ctx,
+            canvas,
+            x,
+            y,
+            layout::CARD_WIDTH,
+            layout::CARD_HEIGHT,
+            card_face_color(),
+        )?;
+        let color = suit_color(card.suit, deck_style);
+        draw_text(canvas, &card.label(), x + 8.0, y + 8.0, 28.0, color);
+        draw_text(
+            canvas,
+            &card.suit.letter().to_string(),
+            x + 34.0,
+            y + 52.0,
+            48.0,
+            color,
+        );
+    }
     Ok(())
 }
 
