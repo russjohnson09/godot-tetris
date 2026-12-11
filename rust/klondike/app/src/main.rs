@@ -723,6 +723,7 @@ mod tests {
 
     /// An app over a hand-built position, with no audio device opened.
     fn app_with(game: KlondikeGame) -> KlondikeApp {
+        let winnable = is_winnable(&game);
         KlondikeApp {
             game,
             selection: None,
@@ -739,6 +740,7 @@ mod tests {
             screenshot_path: None,
             screenshot_frames: 0,
             pending_screenshot: None,
+            winnable,
         }
     }
 
