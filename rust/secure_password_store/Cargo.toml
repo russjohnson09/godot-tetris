@@ -1,0 +1,3 @@
+[workspace]
+members = ["core", "secure_password_store_godot"]
+resolver = "2"
