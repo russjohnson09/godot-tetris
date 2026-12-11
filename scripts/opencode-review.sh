@@ -13,6 +13,9 @@ send_slack_message() {
 }
 
 opencode_stats() {
+    set -x
+    echo "start stats"
+    npx opencode stats --version
     local stats
     stats=$(npx opencode stats --full; printf '.')
     stats=${stats%.}
