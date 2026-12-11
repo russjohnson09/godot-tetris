@@ -453,6 +453,8 @@ name = "secure_password_store_godot"
 version = "0.1.0"
 dependencies = [
  "godot",
+ "jni",
+ "ndk-context",
  "secure_password_store_core",
 ]
 

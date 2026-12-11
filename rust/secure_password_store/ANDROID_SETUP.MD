@@ -8,7 +8,7 @@ with the [`ndk-context`](https://docs.rs/ndk-context) crate. Pick
 
 | Option | What | Java needed? | Export-preset changes? |
 |---|---|---|---|
-| **A (recommended)** | Lazy init from inside the extension ([`examples/android_context_init.rs`](examples/android_context_init.rs)) | No | No |
+| **A (recommended, shipped)** | Lazy init from inside the extension ([`secure_password_store_godot/src/android_context_init.rs`](secure_password_store_godot/src/android_context_init.rs), called from `ready()`; standalone copy in [`examples/android_context_init.rs`](examples/android_context_init.rs)) | No | No |
 | **B (fallback)** | Tiny Godot Android plugin calling the keyring crate's exported JNI init ([`examples/android-plugin/`](examples/android-plugin/)) | Yes, small Java plugin | Yes, enable the plugin |
 | **C (status quo)** | Do nothing; rely on the existing graceful error + your own fallback (env var / re-prompt) | No | No |
 
@@ -41,7 +41,13 @@ Two ground rules for every option:
 ## Option A (recommended): initialize from inside the extension
 
 No Java, no plugin, no export-preset changes. The extension registers
-itself with `ndk-context` lazily on the first store-touching call:
+itself with `ndk-context` lazily, and this is the approach the shipped
+`secure_password_store_godot` crate implements out of the box:
+`SecurePasswordStore::ready()` calls `ensure_android_context()` (in
+[`secure_password_store_godot/src/android_context_init.rs`](secure_password_store_godot/src/android_context_init.rs),
+declared `#[cfg(target_os = "android")]`), which is `OnceLock`-guarded so
+it runs exactly once however many times the node enters the tree. To
+apply the same pattern to your own extension, mirror these three pieces:
 
 1. Add Android-only deps to the extension crate. These are the same
    versions `android-native-keyring-store` 2.x already resolves, so no
@@ -53,13 +59,14 @@ itself with `ndk-context` lazily on the first store-touching call:
    ndk-context = "0.1"
    ```
 
-2. Copy [`examples/android_context_init.rs`](examples/android_context_init.rs)
-   into the crate, declare it `#[cfg(target_os = "android")]`, and call
-   `ensure_android_context()` at the top of the first store-touching
-   method (`store_password`/`get_password`/`has_password`/
-   `delete_password`) or eagerly in `ready()`. It is `OnceLock`-guarded,
-   and it maps every failure onto the same graceful error path the core
-   already has, so a failed init changes nothing except the message.
+2. The crate carries `android_context_init.rs` (a standalone copy lives
+   in [`examples/android_context_init.rs`](examples/android_context_init.rs)
+   for reference), declared `#[cfg(target_os = "android")]`, and calls
+   `ensure_android_context()` eagerly at the top of `ready()` — before
+   any store-touching method can run. A failure is harmless: it is only
+   printed, and the core keeps mapping the missing-context panic onto
+   the same graceful error path, so a failed init changes nothing except
+   the message.
    How it works: `JNI_GetCreatedJavaVMs` finds the process `JavaVM`,
    `ActivityThread.currentApplication()` supplies an `Application`
    (which *is* a `Context` — all the store needs), a global reference
@@ -175,6 +182,12 @@ docker build -f rust/secure_password_store/Dockerfile.android \
 docker build -f rust/secure_password_store/Dockerfile.android \
   --build-arg ANDROID_ABI=x86_64 --build-arg ANDROID_TARGET=x86_64-linux-android \
   -t secure-password-store/android:x86_64 rust/secure_password_store
+
+# Full APK (cross-compile + Godot export) via the demo project's Dockerfile
+docker build -f godot_secure_password_store/Dockerfile \
+  -t secure-password-store/android-apk .
+docker run --rm -v "$PWD/out:/out" secure-password-store/android-apk
+# -> ./out/Secure Password Store.apk
 ```
 
 Then stage the outputs where the `.gdextension` declares them (add

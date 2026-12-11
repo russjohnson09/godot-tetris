@@ -37,17 +37,20 @@ vault.delete_password("api_key")
 contains password material) to tell them apart. `stored`/`deleted`
 signals fire after successful writes.
 
-## Android: one required setup step
+## Android: `ndk-context` is initialized for you (Option A)
 
-> **Read [`ANDROID_SETUP.MD`](ANDROID_SETUP.MD) before shipping on
-> Android.** The Android store needs the host app to have initialized
-> the `ndk-context` crate with a `Context`; a stock Godot export never
-> does, so calls fail gracefully with "…has not initialized an Android
-> context (ndk-context)" until you pick one of the documented options.
-> The recommended fix (Option A) initializes lazily from inside the
-> extension with a few lines of Rust — copy-ready code is in
-> [`examples/`](examples/). Minimum supported version: Android 7
-> (API 24).
+The Android store needs an Android `Context` registered with the
+`ndk-context` crate, which a stock Godot export never does. This
+extension handles it itself: on Android, `SecurePasswordStore::ready()`
+calls `ensure_android_context()`
+([`secure_password_store_godot/src/android_context_init.rs`](secure_password_store_godot/src/android_context_init.rs)),
+which lazily registers the application context via JNI exactly once —
+no Java plugin and no export-preset changes required. If that init ever
+fails, calls degrade to the graceful error surfaced by
+`get_last_error()` and your fallback path takes over. See
+[`ANDROID_SETUP.MD`](ANDROID_SETUP.MD) for the full background, the
+fallback options (Godot Android plugin, graceful degradation), and a
+verification checklist. Minimum supported version: Android 7 (API 24).
 
 ## Building
 
@@ -72,6 +75,15 @@ docker build -f rust/secure_password_store/Dockerfile.android \
 The image's entrypoint copies
 `libsecure_password_store_godot.so` to `/out`; stage it where the
 project's `.gdextension` declares the `android.*` libraries.
+
+Full APK (cross-compile + Godot export in one image, from the repo root):
+
+```bash
+docker build -f godot_secure_password_store/Dockerfile \
+  -t secure-password-store/android-apk .
+docker run --rm -v "$PWD/out:/out" secure-password-store/android-apk
+# -> ./out/Secure Password Store.apk
+```
 
 ## Security notes
 

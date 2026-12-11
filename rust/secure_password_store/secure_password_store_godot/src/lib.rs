@@ -2,6 +2,12 @@ use godot::classes::{INode, Node, ProjectSettings};
 use godot::prelude::*;
 use secure_password_store_core as core;
 
+// Option A: on Android, lazily initialize `ndk-context` from inside the
+// extension so the core store's `SharedPreferences` backend works in a
+// stock Godot export. See `../ANDROID_SETUP.MD`.
+#[cfg(target_os = "android")]
+mod android_context_init;
+
 struct SecurePasswordStoreExtension;
 
 #[gdextension]
@@ -29,6 +35,13 @@ impl INode for SecurePasswordStore {
     }
 
     fn ready(&mut self) {
+        // Option A: initialize the Android context before any store call.
+        // A failure is harmless — the core crate converts the missing-context
+        // panic into a normal error surfaced via `get_last_error()`.
+        #[cfg(target_os = "android")]
+        if let Err(e) = android_context_init::ensure_android_context() {
+            godot_print!("SecurePasswordStore: ndk-context init failed: {e}");
+        }
         godot_print!("SecurePasswordStore ready");
     }
 }
