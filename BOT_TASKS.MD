@@ -27,3 +27,4 @@
 - [ ] klondike find some alternative deck backs and fronts svgs online prefer public domain and creative commons include deatails in the existing docs/ASSETS_USED.MD
 - [ ] implement a new board game Mancala
 - [ ] implement a new checkers board game
+- [ ] add screenshots for any of the games written with ggez
