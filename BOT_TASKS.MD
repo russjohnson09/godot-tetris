@@ -35,4 +35,8 @@
 - [x] investigate ways to reduce cost on backgrounded questions and code requests. Most things I want done can be backgrounded. Read through COST_REDUCTION.MD for details. Output your findings to the same file
 - [x] add a hello_world.md
 - [x] add a hello_world2.md
+- [ ] add a hello_world3.md
+- [ ] add a hello_world4.md
+- [ ] add a hello_world5.md
+- [ ] add a hello_world6.md
 
