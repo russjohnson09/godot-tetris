@@ -8,22 +8,24 @@ A simple Rust CLI chat application that makes requests to the **OpenRouter** AI 
 
 ## Usage
 
+Execute all cargo commands from the repository root.
+
 ### Build
 
 ```bash
-cd rust/openrouter_chat && cargo build
+cargo build --manifest-path rust/openrouter_chat/Cargo.toml
 ```
 
 ### Run
 
 ```bash
-cargo run --bin openrouter_chat
+cargo run --manifest-path rust/openrouter_chat/Cargo.toml --bin openrouter_chat
 ```
 
 Or simply:
 
 ```bash
-cargo run --release -- openrouter_chat
+cargo run --manifest-path rust/openrouter_chat/Cargo.toml --release -- openrouter_chat
 ```
 
 ### Chat window (ggez/egui)

@@ -1,0 +1,11 @@
+[package]
+name = "crt_warp_shader"
+version = "0.1.0"
+edition = "2021"
+description = "Godot 4 GDExtension that acts as a CRT edge-warping (barrel distortion) shader: a ColorRect subclass whose curvature, vignette, and scanlines are configurable from the inspector or GDScript."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+godot = { version = "0.2", features = ["register-docs"] }

@@ -16,6 +16,11 @@ The Dockerfile copies nothing from the build context; everything is
 downloaded and installed during the image build, so you mount this
 repository into the container at run time (see below).
 
+For a focused example that builds one Godot project in the image and
+records a video of it being played, see
+[`Dockerfile.record-video`](#dockerfilerecord-video--example-build-a-godot-project-and-record-gameplay)
+below.
+
 ### What is installed
 
 | Component | Details |
@@ -184,6 +189,111 @@ Windows Rust target), so that export fails at the "copy shared object"
 step even though the Windows Godot template itself is present. Android and
 Linux `.so` libraries are built by the commands above.
 
+## `Dockerfile.record-video` — example: build a Godot project and record gameplay
+
+`Dockerfile.record-video` is a small, self-contained example (built
+from the repository root) that builds `godot_othello` and, when run,
+records an MP4 video of the game being played — no GPU, host display,
+X server, or sound device required. Unlike the general build
+environment above it copies the project sources into the image, skips
+the export templates and Android SDK, and "plays" the game itself.
+
+```bash
+docker build -f build-scripts/Dockerfile.record-video \
+  -t godot-tetris/record-video:example .
+docker run --rm -v "$PWD/recordings:/out" godot-tetris/record-video:example
+# -> ./recordings/godot_othello_gameplay.mp4  (H.264, 1152x648, 30 fps)
+```
+
+### How it works
+
+1. The image installs Rust and the Godot 4.7.2 editor on Ubuntu 24.04,
+   copies `godot_othello/` plus the Rust crates its GDExtension needs
+   (`rust/othello/`, `rust/soundboard/`), builds the extension with
+   `cargo build -p othello_godot`, and imports the project.
+2. At run time, `record-game-video.sh` starts an Xvfb virtual display
+   sized to the game window, starts `ffmpeg` capturing it
+   (`x11grab` → libx264 MP4), and launches the project on that display
+   (Mesa llvmpipe provides software OpenGL).
+3. It then plays the game by sending keystrokes with `xdotool`. For
+   `godot_othello` the default sequence `1 2 Return` toggles both
+   players to AI and starts the game, so the recording shows a full
+   AI-vs-AI match playing itself. Keyboard focus is verified with
+   `xdotool getwindowfocus` before every key — see the gotchas below.
+4. After the gameplay seconds elapse it stops Godot and `ffmpeg`
+   (SIGINT) so the MP4 is finalised, and prints an `ffprobe` summary.
+
+### Configuration
+
+All settings are environment variables read by `record-game-video.sh`:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `RECORD_SECONDS` | `20` | Seconds of gameplay recorded after the keys are sent |
+| `INPUT_KEYS` | `1 2 Return` | Space-separated `xdotool` key names sent, in order |
+| `RECORD_OUTPUT` | `/out/godot_othello_gameplay.mp4` | Output path inside the container (mount a host dir at `/out`) |
+| `GODOT_PROJECT_DIR` | `/workspace/godot_othello` | Project to run |
+| `GODOT_WINDOW_TITLE` | `Godot Othello` | Substring matched against the game window title |
+| `STARTUP_WAIT` | `6` | Seconds to let Godot open before sending keys |
+| `KEY_DELAY` | `0.7` | Seconds between keystrokes |
+| `WIDTH` / `HEIGHT` / `FPS` | `1152` / `648` / `30` | Virtual display and capture size/framerate — match the project's window size |
+
+Shorter/longer clips, e.g.:
+
+```bash
+docker run --rm -e RECORD_SECONDS=60 -v "$PWD/recordings:/out" \
+  godot-tetris/record-video:example
+```
+
+### Container gotchas found while testing this example
+
+- **Import under Xvfb, not `--headless`.** With the official non-mono
+  editor in a bare container, `godot --headless --import` aborts
+  (SIGABRT, no error message) while loading the editor layout and
+  instantiating `OthelloCore` from `main.tscn`; the identical import
+  succeeds under `xvfb-run` (the Dockerfile uses
+  `xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy
+  --import …`). A minimal extension-free project imports headlessly
+  fine, so this is specific to loading this scene/extension.
+- **No sound card → ALSA `null` device.** The image writes
+  `/etc/asound.conf` pointing the default PCM at `null`, so the
+  soundboard's rodio/cpal sink opens successfully and discards its
+  samples instead of failing in a container with no audio hardware.
+  The recording is video-only either way; `--audio-driver Dummy` keeps
+  Godot's own audio server out of the recording run too.
+- **Verify keyboard focus before every key.** Keystrokes sent with a
+  fixed startup sleep alone were silently lost: Godot (re)maps/grabs
+  focus a few seconds after launch under llvmpipe, and Xvfb has no
+  window manager to keep focus on the game. The script now calls
+  `xdotool windowfocus --sync` and checks `getwindowfocus` before each
+  key, parking the pointer over the window as well.
+
+### Adapting it to another project
+
+- Change the `COPY` sources, the `cargo build` manifest/package, and
+  the import path in `Dockerfile.record-video` to your project and its
+  extension (or drop the cargo step for a GDScript-only project).
+- Set `GODOT_PROJECT_DIR`, `WIDTH`/`HEIGHT` (match the project window
+  size), `GODOT_WINDOW_TITLE`, and `INPUT_KEYS` for that game. The
+  shipped defaults play the key-driven `godot_othello` menu; a
+  mouse-driven game needs `xdotool mousemove`/`click` steps added to
+  `record-game-video.sh` in place of (or in addition to) the keys.
+- The example *runs* the project with the editor binary, so no export
+  preset/templates are needed. To record an exported standalone build
+  instead, install the matching export templates as in `Dockerfile`
+  above and launch the exported executable on the Xvfb display.
+
+Limitations: video only (no audio track — containers have no sound
+device to capture from, and the game's sounds are discarded via the
+null device); rendering is software OpenGL (llvmpipe), so heavy games
+may run slower than real time on weak CI machines; the recording
+length is wall-clock (`RECORD_SECONDS` plus startup/key time).
+
+For games that need no input at all, Godot's built-in `--write-movie`
+mode (`godot --help`) renders frames to a video file directly and is
+simpler; this example uses screen capture because it records real,
+input-driven play.
+
 ### Working with the mounted repository
 
 - **Runs as root by default.** The Godot templates, editor settings, and
@@ -204,3 +314,33 @@ Linux `.so` libraries are built by the commands above.
 - Nothing in the image is tied to this repository layout beyond the
   versions above — the defaults are mostly useful for the projects and
   workflows in this repo; override the build args for other projects.
+
+## `rust/example_godot_extension/Dockerfile.android` — example: build just the Android `.so` for a Rust GDExtension
+
+For a minimal example that cross-compiles **only the shared library** of a
+Rust GDExtension for Android — no Godot editor, export templates, JDK or SDK
+packages — see
+[`../rust/example_godot_extension/Dockerfile.android`](../rust/example_godot_extension/Dockerfile.android),
+which lives next to the bare-minimum example extension it builds
+(`rust/example_godot_extension`, used by `godot_example_extension/`). Its
+build context is that crate directory; it installs Rust + the matching Rust
+Android target and the Android NDK (r27c / `27.2.12479018`, the same NDK this
+`Dockerfile` and `.github/workflows/build-extensions.yml` pin) plus
+`cargo-ndk`, builds with `cargo ndk -t arm64-v8a`, and on run copies
+`libexample_godot_extension.so` (ARM aarch64 ELF) to a mounted `/out`
+directory for staging at the `android.*.arm64` path the project's
+`.gdextension` file declares. Use the general `Dockerfile` above (or the
+example Android workflow) for the subsequent Godot APK export.
+`CARGO_PROFILE` (`debug`/`release`), `ANDROID_ABI`/`ANDROID_TARGET`
+(`arm64-v8a`, `armeabi-v7a`, `x86_64`, `x86`) and `ANDROID_NDK_ZIP` are build
+args — see that Dockerfile's header and
+`../rust/example_godot_extension/README.MD`.
+
+```bash
+docker build -f rust/example_godot_extension/Dockerfile.android \
+  -t example-godot-extension/android:example \
+  rust/example_godot_extension
+mkdir -p out
+docker run --rm -v "$PWD/out:/out" example-godot-extension/android:example
+# -> ./out/libexample_godot_extension.so  (stage it per the crate README)
+```

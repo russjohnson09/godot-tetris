@@ -8,26 +8,23 @@ A graphical Othello game implemented in Rust using the `ggez` game engine, featu
 
 ## Building & Startup
 
-1. **Clone or navigate to the project directory:**
+Execute all cargo commands from the repository root:
+
+1. **Generate Assets (Sprites & Sounds):**
+   If assets are not already present in `rust/othello/assets/`, generate them via:
    ```sh
-   cd rust/othello
+   cargo run --manifest-path rust/othello/Cargo.toml --bin generate_assets
+   cargo run --manifest-path rust/othello/Cargo.toml --bin generate_sounds
    ```
 
-2. **Generate Assets (Sprites & Sounds):**
-   If assets are not already present in `./assets/`, generate them via:
+2. **Run Tests:**
    ```sh
-   cargo run --bin generate_assets
-   cargo run --bin generate_sounds
+   cargo test --manifest-path rust/othello/Cargo.toml
    ```
 
-3. **Run Tests:**
+3. **Start the Game:**
    ```sh
-   cargo test
-   ```
-
-4. **Start the Game:**
-   ```sh
-   cargo run
+   cargo run --manifest-path rust/othello/Cargo.toml
    ```
 
 ## Godot Extension (`othello_godot`)
@@ -35,13 +32,13 @@ A graphical Othello game implemented in Rust using the `ggez` game engine, featu
 The `othello_godot/` member is a `cdylib` GDExtension used by the
 `godot_othello` Godot project (`godot_othello/OthelloGodot.gdextension`).
 
-From this directory (`rust/othello`), a plain build produces both the game
+From the repository root, building the workspace produces both the game
 and the extension — the workspace root lists both packages in
-`default-members` (see `Cargo.toml`), so no extra flags are needed:
+`default-members` (see `rust/othello/Cargo.toml`), so no extra flags are needed:
 
 ```sh
-cargo build            # debug extension
-cargo build --release  # release extension
+cargo build --manifest-path rust/othello/Cargo.toml            # debug extension
+cargo build --manifest-path rust/othello/Cargo.toml --release  # release extension
 ```
 
 Artifacts land in the workspace `target/` directory at the paths the
@@ -49,11 +46,13 @@ Artifacts land in the workspace `target/` directory at the paths the
 
 | Platform | Debug | Release |
 |---|---|---|
-| Windows | `target/debug/othello_godot.dll` | `target/release/othello_godot.dll` |
-| Linux | `target/debug/libothello_godot.so` | `target/release/libothello_godot.so` |
+| Windows | `rust/othello/target/debug/othello_godot.dll` | `rust/othello/target/release/othello_godot.dll` |
+| Linux | `rust/othello/target/debug/libothello_godot.so` | `rust/othello/target/release/libothello_godot.so` |
 
-To build only the extension, use `cargo build -p othello_godot`
-(equivalently `cargo build --manifest-path othello_godot/Cargo.toml`).
+To build only the extension, use:
+```sh
+cargo build --manifest-path rust/othello/Cargo.toml -p othello_godot
+```
 
 > Note: without `default-members`, Cargo treats a root-package workspace as
 > defaulting to the root package (`othello_game`) only, so plain

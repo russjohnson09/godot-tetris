@@ -1,0 +1,13 @@
+[package]
+name = "microphone_gui"
+version = "0.1.0"
+edition = "2021"
+description = "egui GUI for the microphone library: lists input devices and shows a live peak/RMS level meter with speech detection, built on eframe/egui plus the microphone library"
+
+[dependencies]
+microphone = { path = ".." }
+# eframe is the egui framework crate: it provides the native window/event
+# loop (winit + wgpu by default, Wayland/X11 on Linux) and re-exports egui
+# as `eframe::egui`, so no separate egui dependency is needed. Pinned to
+# the 0.38 series whose `App::ui` API this crate is written against.
+eframe = "0.38"

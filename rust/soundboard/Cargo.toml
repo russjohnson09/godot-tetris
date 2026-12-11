@@ -1,0 +1,25 @@
+[package]
+name = "soundboard"
+version = "0.1.0"
+edition = "2021"
+description = "A small sharable sound library that synthesizes and plays simple melodies (ships with Twinkle Twinkle Little Star and the opening phrase of All Star by Smash Mouth)"
+
+[lib]
+name = "soundboard"
+# cdylib: produces a shared library (.so/.dll/.dylib) other tools can load.
+# rlib: lets other Rust crates in this repo depend on it as a normal library,
+# the same way tetris_core / openrouter_chat_core are shared.
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "soundboard"
+path = "src/main.rs"
+
+[workspace]
+members = [".", "soundboard_godot"]
+default-members = [".", "soundboard_godot"]
+resolver = "2"
+
+[dependencies]
+# Same audio backend and version as rust/othello.
+rodio = "0.23.0"

@@ -1,0 +1,138 @@
+# Build environment for cross-compiling a Rust GDExtension to Windows
+# and exporting the Godot project for the "Windows Desktop" preset.
+#
+# This Dockerfile is self-contained: its build context is the repository
+# root, so it downloads/installs everything during the image build
+# (no host-built artifacts needed).
+#
+# It produces a Windows .dll for the GDExtension via MinGW cross-compilation
+# and exports the Godot project using the Windows Desktop preset.
+#
+# Useful build args (all optional):
+#   GODOT_VERSION            Godot "<major.minor.patch>" stable release to
+#                            install (editor + matching export templates).
+#                            Default 4.7.2, matching godot_openrouter_chat's
+#                            config/features ("4.7") and the Android workflow.
+#   RUST_TOOLCHAIN           rustup toolchain channel (default: stable)
+#   CARGO_PROFILE            debug (default) or release; selects the
+#                            windows.debug.x86_64 vs windows.release.x86_64
+#                            entry in the project's .gdextension file.
+#
+# Build and run (from the repository root):
+#
+#   docker build -f build-scripts/Dockerfile.windows \
+#     -t godot-tetris/build-windows:latest .
+#
+# To cross-compile the GDExtension and export the Godot project:
+#
+#   docker run --rm -v "$PWD:/workspace" godot-tetris/build-windows:latest \
+#     bash -c '
+#       set -e
+#       cd rust/openrouter_chat && cargo build --target x86_64-pc-windows-gnu -p openrouter_chat_godot
+#       mkdir -p target/x86_64-pc-windows-gnu/debug
+#       cp target/x86_64-pc-windows-gnu/debug/openrouter_chat_godot.dll \
+#          target/debug/openrouter_chat_godot.dll
+#       mkdir -p ../../godot_openrouter_chat/build
+#       cd ../../godot_openrouter_chat && godot --headless --export-debug "Windows Desktop" build/OpenRouter\ Chat\ Godot.exe
+#     '
+#
+# Notes:
+# - The Godot export templates (installed from the official release zip)
+#   include the Windows template, so the Windows Desktop preset works.
+# - The Rust cdylib cross-compiles to x86_64-pc-windows-gnu via MinGW.
+#   The .gdextension file must declare the windows.debug.x86_64 /
+#   windows.release.x86_64 path for the dll (see godot_openrouter_chat/
+#   OpenRouterChatGodot.gdextension).
+# - This image does NOT include Wine; the Windows binary is produced by
+#   Godot's export template, not by running the editor on Windows.
+# - For a release build, add --build-arg CARGO_PROFILE=release and use
+#   --export-release instead of --export-debug.
+
+FROM ubuntu:24.04
+
+ARG GODOT_VERSION=4.7.2
+ARG RUST_TOOLCHAIN=stable
+ARG CARGO_PROFILE=debug
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    TZ=Etc/UTC \
+    CARGO_HOME=/root/.cargo \
+    RUSTUP_HOME=/root/.rustup \
+    PATH=/root/.cargo/bin:/usr/local/bin:${PATH}
+
+# System dependencies:
+#   * base tools: curl/wget/unzip/... for rustup and the Godot download;
+#   * Rust/C toolchain: build-essential, pkg-config, clang/libclang
+#     (for *-sys / bindgen crates), cmake/ninja (for CMake builds),
+#     libssl-dev + perl (for openssl-sys, used via reqwest's native-tls);
+#   * native libraries the Rust crates link against on Linux: SDL2,
+#     ALSA/PulseAudio (ggez / rodio in rust/tetris/app and rust/othello);
+#   * runtime libraries the headless Godot editor binary needs even with
+#     --headless (X11/Wayland client libs, fontconfig, dbus, GL/EGL/Vulkan,
+#     ALSA/Pulse), plus xvfb so non-headless editor runs can use
+#     `xvfb-run` instead of a real display;
+#   * MinGW cross-compiler for building Windows .dll files from Linux:
+#     gcc-mingw-w64 (x86_64 target) and mingw-w64 headers/libs.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates curl wget git file unzip zip xz-utils tar gzip \
+        perl procps python3 \
+        build-essential pkg-config clang libclang-dev cmake ninja-build \
+        libssl-dev \
+        libsdl2-dev libasound2-dev libpulse-dev libudev-dev libdrm-dev \
+        libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+        libxi-dev libxinerama-dev libxkbcommon-dev \
+        libwayland-dev wayland-protocols \
+        libegl1-mesa-dev libgl1-mesa-dev libvulkan-dev \
+        libxkbcommon0 libfontconfig1 libdbus-1-3 \
+        libgl1 libegl1 libvulkan1 libasound2t64 libpulse0 libudev1 \
+        fonts-dejavu-core xvfb \
+        gcc-mingw-w64-x86-64 mingw-w64-x86-64-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Rust (stable by default) via rustup, plus rustfmt/clippy and the Windows
+# target used by the GDExtension cross-build.
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+        | sh -s -- -y --no-modify-path \
+            --default-toolchain "${RUST_TOOLCHAIN}" \
+            --profile minimal \
+            --component rustfmt --component clippy \
+    && rustup target add x86_64-pc-windows-gnu \
+    && cargo --version && rustc --version
+
+# Godot editor (official non-mono Linux build) + matching export templates.
+#
+# Do NOT use a distro/snap `godot` package here: the snap build is the
+# *mono* editor and puts its templates under a snap-confined path. The
+# templates are unzipped to the location a regular (non-snap) install
+# looks, $HOME/.local/share/godot/export_templates/<version>.stable/,
+# with *all* template platforms (Android, Linux, Windows, ...) so any
+# preset in a project's export_presets.cfg can be built.
+RUN set -eux; \
+    base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"; \
+    tmp_dir="$(mktemp -d)"; \
+    curl -fL -o "${tmp_dir}/godot.zip" \
+        "${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"; \
+    unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"; \
+    install -D -m 0755 \
+        "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" \
+        /usr/local/bin/godot; \
+    ln -sf godot /usr/local/bin/godot-4; \
+    curl -fL -o "${tmp_dir}/templates.tpz" \
+        "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"; \
+    templates_dir="/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable"; \
+    mkdir -p "${templates_dir}"; \
+    unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"; \
+    cp -r "${tmp_dir}/templates/templates/." "${templates_dir}/"; \
+    test -f "${templates_dir}/windows_debug.exe"; \
+    test -f "${templates_dir}/windows_release.exe"; \
+    rm -rf "${tmp_dir}"; \
+    godot --version
+
+WORKDIR /workspace
+
+# Default command is an interactive shell. To build & export, run the
+# commands shown in the header comment.
+CMD ["bash"]

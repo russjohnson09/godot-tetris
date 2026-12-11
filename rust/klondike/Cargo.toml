@@ -1,0 +1,3 @@
+[workspace]
+members = ["core", "app", "update_cards"]
+resolver = "2"

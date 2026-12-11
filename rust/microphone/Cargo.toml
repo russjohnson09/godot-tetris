@@ -1,0 +1,51 @@
+# Shared workspace: this package (the `microphone` library + demo binary),
+# the `microphone_ui` terminal crate under `ui/`, the `microphone_gui`
+# egui crate under `gui/`, and the `a4_virtual_mic` virtual-microphone
+# crate under `a4_virtual_mic/`, following the layout of rust/tetris and
+# rust/openrouter_chat. Use `--workspace`, `-p microphone_ui`,
+# `-p microphone_gui` or `-p a4_virtual_mic` to build/test the front ends;
+# plain cargo commands
+# here act on this (root) package, as before. The library is unchanged and
+# can still be depended on by path (`microphone = { path = ".." }` from
+# either front end). The front ends are independent: the terminal UI
+# under `ui/` does not depend on (and is not modified by) the GUI.
+[workspace]
+members = [".", "ui", "gui", "a4_virtual_mic", "a4_virtual_mic/gui"]
+resolver = "2"
+
+[package]
+name = "microphone"
+version = "0.1.0"
+edition = "2021"
+description = "A small sharable library that detects microphone inputs: enumerates input devices, captures mono f32 audio from the default microphone, and measures level / voice activity. Built on cpal (ALSA on Ubuntu/Linux, WASAPI on Windows)"
+
+[features]
+# `pulseaudio` is on by default: cpal 0.18's PulseAudio backend is a
+# pure-Rust protocol client (no `libpulse-dev` needed at build time), so
+# whenever a PulseAudio server — or PipeWire's `pipewire-pulse` — is
+# running, cpal enumerates devices from it (including virtual sources
+# such as the sibling crate's `a4_virtual_mic`, exactly as
+# `pactl list sources` shows them) and falls back to ALSA otherwise.
+# Build with `--no-default-features` for the ALSA-only host.
+default = ["pulseaudio"]
+# Native PipeWire host, opt-in: preferred over the PulseAudio/ALSA hosts
+# whenever its server is available, but needs `libpipewire-0.3-dev` at
+# build time (see README.MD).
+pipewire = ["cpal/pipewire"]
+pulseaudio = ["cpal/pulseaudio"]
+
+[lib]
+name = "microphone"
+# cdylib: produces a shared library (.so/.dll/.dylib) other tools can load.
+# rlib: lets other Rust crates in this repo depend on it as a normal library,
+# the same way soundboard / tetris_core / openrouter_chat_core are shared.
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "microphone"
+path = "src/main.rs"
+
+[dependencies]
+# Same cpal version rust/soundboard's rodio pulls in. cpal picks the right
+# backend per platform: ALSA on Linux/Ubuntu, WASAPI on Windows.
+cpal = "0.18"

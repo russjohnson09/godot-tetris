@@ -15,6 +15,10 @@ contains a few side experiments built while testing the toolchain.
   - `app` — standalone `ggez` client that synthesizes a tone on line clears.
 - `rust/othello/` — Rust logic (and placeholder Godot project `godot_othello/`)
   for an Othello/Reversi implementation.
+- `rust/microphone/` — Cargo workspace with the `microphone` library
+  (cpal-based input-device enumeration, mono capture and level/speech
+  detection, with a demo binary) and `ui/` (`microphone_ui`), a simple
+  terminal UI built on the library.
 - `rust/tetromino_sheet/` — experimental tetromino sprite/data helper.
 - `misc/fibonacci_lib/` — small shareable Rust library computing Fibonacci
   numbers, with documentation under `docs/`.

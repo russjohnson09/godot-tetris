@@ -1,0 +1,151 @@
+# EXAMPLE: build a Godot project and record a video of it being played.
+#
+# This Dockerfile is a self-contained example, built from the repository
+# root. It:
+#   * installs Rust + the Godot 4 editor on Ubuntu 24.04,
+#   * builds godot_othello's Rust GDExtension and imports the project,
+#   * installs the headless recording stack (Xvfb virtual display,
+#     ffmpeg/x11grab screen capture, xdotool keystroke injection, Mesa
+#     software OpenGL -- no GPU or host display required), and
+#   * when the container runs, plays an AI-vs-AI game of Othello by
+#     sending it keystrokes and writes an H.264 MP4 of the gameplay.
+#
+# Build and run (from the repository root):
+#
+#   docker build -f build-scripts/Dockerfile.record-video \
+#     -t godot-tetris/record-video:example .
+#   docker run --rm -v "$PWD/recordings:/out" godot-tetris/record-video:example
+#   # -> ./recordings/godot_othello_gameplay.mp4
+#
+# Recording length and the keystrokes used to "play" are configurable with
+# environment variables (RECORD_SECONDS, INPUT_KEYS, ...). See
+# build-scripts/record-game-video.sh and the "Recording ..." section of
+# build-scripts/README.MD.
+#
+# Unlike build-scripts/Dockerfile (the general build environment, which
+# mounts the repo and exports projects with templates for every platform),
+# this example only needs the editor binary to *run* one project, so it
+# skips the export templates and the Android SDK and stays much smaller.
+# To adapt it to another project: change the COPY sources / cargo build /
+# import paths below, and set GODOT_PROJECT_DIR, WIDTH/HEIGHT and
+# INPUT_KEYS to match that project.
+#
+# Useful build args:
+#   GODOT_VERSION   Godot "<major.minor.patch>" stable release (default
+#                   4.7.2, matching godot_othello's config/features "4.7")
+#   RUST_TOOLCHAIN  rustup toolchain channel (default stable)
+
+FROM ubuntu:24.04
+
+ARG GODOT_VERSION=4.7.2
+ARG RUST_TOOLCHAIN=stable
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    TZ=Etc/UTC \
+    CARGO_HOME=/root/.cargo \
+    RUSTUP_HOME=/root/.rustup \
+    PATH=/root/.cargo/bin:/usr/local/bin:${PATH}
+
+# System dependencies, in groups:
+#   * base tools: curl/wget/unzip/... for rustup and the Godot download;
+#   * Rust/C toolchain: build-essential, pkg-config, clang/libclang
+#     (for *-sys / bindgen crates), perl;
+#   * native libraries the Rust crates link against on Linux: SDL2
+#     (ggez in rust/othello), ALSA (rodio/soundboard), libudev;
+#   * runtime libraries the Godot editor binary needs: X11/Wayland client
+#     libs, fontconfig, dbus, GL/EGL, ALSA/PulseAudio, fonts;
+#   * recording stack: Xvfb (virtual display), ffmpeg (x11grab capture +
+#     libx264 encoding), xdotool (sending keystrokes to the game),
+#     x11-utils (xdpyinfo, used to wait for the display), and Mesa's
+#     software DRI driver so Godot's OpenGL renders without a GPU.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+        ca-certificates curl wget file unzip xz-utils tar gzip \
+        perl procps \
+        build-essential pkg-config clang libclang-dev \
+        libsdl2-dev libasound2-dev libpulse-dev libudev-dev \
+        libx11-6 libxext6 libxrandr2 libxcursor1 libxfixes3 libxi6 \
+        libxinerama1 libxkbcommon0 libfontconfig1 libdbus-1-3 \
+        libgl1 libegl1 libgl1-mesa-dri libasound2t64 libpulse0 libudev1 \
+        fonts-dejavu-core \
+        xvfb x11-utils xdotool ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
+
+# Rust (stable by default) via rustup -- minimal profile, nothing else is
+# needed just to build the extension.
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+        | sh -s -- -y --no-modify-path \
+            --default-toolchain "${RUST_TOOLCHAIN}" \
+            --profile minimal \
+ && cargo --version && rustc --version
+
+# Godot editor (official non-mono Linux build). No export templates: this
+# example runs the project with the editor binary instead of exporting a
+# standalone build. (For export presets, see build-scripts/Dockerfile,
+# which installs the matching templates.)
+RUN set -eux; \
+    base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"; \
+    tmp_dir="$(mktemp -d)"; \
+    curl -fL -o "${tmp_dir}/godot.zip" \
+        "${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"; \
+    unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"; \
+    install -D -m 0755 \
+        "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" \
+        /usr/local/bin/godot; \
+    ln -sf godot /usr/local/bin/godot-4; \
+    rm -rf "${tmp_dir}"; \
+    godot --version; \
+    ffmpeg -version | head -n 1
+
+WORKDIR /workspace
+
+# The project being recorded, plus the Rust crates its GDExtension needs:
+# godot_othello -> rust/othello (othello_game + othello_godot)
+#               -> rust/soundboard (path dependency of othello_godot;
+#                  its note sheets under notes/ are include_str!-ed, so
+#                  the whole crate directory is copied).
+# The .dockerignore at the repository root keeps target/ and .godot/ out
+# of the build context, so these are clean sources.
+COPY godot_othello ./godot_othello
+COPY rust/othello ./rust/othello
+COPY rust/soundboard ./rust/soundboard
+
+# Containers have no sound card. Point ALSA's default device at the
+# discard-everything "null" PCM so libraries that open the default output
+# (rodio/cpal, used by the soundboard linked into the Othello extension)
+# succeed instead of aborting the editor import / game launch. The
+# recording is video-only, so silently discarding the samples is fine.
+RUN printf '%s\n' \
+        'pcm.!default { type null }' \
+        'ctl.!default { type null }' \
+        > /etc/asound.conf
+
+# Build the environment's project: the Rust GDExtension first (without
+# libothello_godot.so Godot substitutes an invisible placeholder node --
+# see godot_othello/README.md), then import the project headlessly so the
+# extension is registered for the recording run.
+RUN cargo build -p othello_godot --manifest-path rust/othello/Cargo.toml
+# Import under Xvfb rather than --headless: in this container the
+# headless editor aborts (SIGABRT, no error message) while loading the
+# editor layout and instantiating OthelloCore from main.tscn, whereas
+# the same import under a virtual display succeeds. --audio-driver Dummy
+# additionally keeps Godot's own audio server out of the way (the
+# recording is video-only; the soundboard still opens the ALSA null
+# device above and discards its samples).
+RUN xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy \
+        --import --path godot_othello
+
+# The recording/playback script (copied last so editing it does not
+# invalidate the expensive build layers above).
+COPY build-scripts/record-game-video.sh /usr/local/bin/record-game-video.sh
+RUN chmod +x /usr/local/bin/record-game-video.sh
+
+# Mount a host directory here to collect the video, e.g.
+#   docker run --rm -v "$PWD/recordings:/out" godot-tetris/record-video:example
+ENV GODOT_PROJECT_DIR=/workspace/godot_othello \
+    RECORD_OUTPUT=/out/godot_othello_gameplay.mp4
+VOLUME ["/out"]
+
+ENTRYPOINT ["/usr/local/bin/record-game-video.sh"]

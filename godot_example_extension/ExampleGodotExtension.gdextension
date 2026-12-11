@@ -1,0 +1,19 @@
+[configuration]
+
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.1
+reloadable = true
+
+[libraries]
+
+windows.debug.x86_64 = "res://../rust/example_godot_extension/target/debug/example_godot_extension.dll"
+windows.release.x86_64 = "res://../rust/example_godot_extension/target/release/example_godot_extension.dll"
+
+linux.debug.x86_64 = "res://../rust/example_godot_extension/target/debug/libexample_godot_extension.so"
+linux.release.x86_64 = "res://../rust/example_godot_extension/target/release/libexample_godot_extension.so"
+
+; Android libraries produced by rust/example_godot_extension/Dockerfile.android
+; (cargo-ndk output, no staging/copy needed — cargo writes them straight to
+; these paths). The filenames match the lib<package>.so cargo produces.
+android.debug.arm64 = "res://../rust/example_godot_extension/target/aarch64-linux-android/debug/libexample_godot_extension.so"
+android.release.arm64 = "res://../rust/example_godot_extension/target/aarch64-linux-android/release/libexample_godot_extension.so"

@@ -1,0 +1,17 @@
+[configuration]
+
+entry_symbol = "gdext_rust_init"
+; 4.3+: the extension registers its editor-help descriptions (F1 help,
+; inspector tooltips) via the register-docs feature, which calls the
+; Godot 4.3+ `editor_help_load_xml_from_utf8_chars_and_len` interface
+; function (see rust/tv_static_shader/Cargo.toml).
+compatibility_minimum = 4.3
+reloadable = true
+
+[libraries]
+
+windows.debug.x86_64 = "res://../rust/tv_static_shader/target/debug/tv_static_shader.dll"
+windows.release.x86_64 = "res://../rust/tv_static_shader/target/release/tv_static_shader.dll"
+
+linux.debug.x86_64 = "res://../rust/tv_static_shader/target/debug/libtv_static_shader.so"
+linux.release.x86_64 = "res://../rust/tv_static_shader/target/release/libtv_static_shader.so"

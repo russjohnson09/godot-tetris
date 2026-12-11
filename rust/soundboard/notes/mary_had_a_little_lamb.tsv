@@ -1,0 +1,33 @@
+# Mary Had a Little Lamb — C major
+# Tab-delimited note sheet: note <TAB> beats <TAB> lyric
+# Lines starting with '#' and blank lines are ignored. The lyric column is
+# documentation for humans only; it is not used for playback. A note is a
+# pitch name such as C4, F#4 or Bb3, or R for a rest. Beats are a length in
+# quarter notes (1 = quarter note, 2 = half note).
+note	beats	lyric
+E4	1	Ma-
+D4	1	-ry
+C4	1	had
+D4	1	a
+E4	1	lit-
+E4	1	-tle
+E4	2	lamb,
+D4	1	lit-
+D4	1	-tle
+D4	2	lamb,
+E4	1	lit-
+G4	1	-tle
+G4	2	lamb,
+E4	1	Ma-
+D4	1	-ry
+C4	1	had
+D4	1	a
+E4	1	lit-
+E4	1	-tle
+E4	1	lamb,
+E4	1	its
+D4	1	fleece
+D4	1	was
+E4	1	white
+D4	1	as
+C4	2	snow.

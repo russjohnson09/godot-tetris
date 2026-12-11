@@ -9,3 +9,4 @@ crate-type = ["cdylib"]
 [dependencies]
 godot = "0.2"
 othello_game = { path = "../" }
+soundboard = { path = "../../soundboard" }

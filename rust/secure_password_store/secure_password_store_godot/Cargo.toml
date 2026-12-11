@@ -1,0 +1,20 @@
+[package]
+name = "secure_password_store_godot"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+godot = "0.2"
+secure_password_store_core = { path = "../core" }
+
+# Option A (see ../ANDROID_SETUP.MD): initialize ndk-context lazily from
+# inside the extension via JNI, so Android storage calls work in a stock
+# Godot export (which never initializes ndk-context itself). These are the
+# same versions android-native-keyring-store 2.x (pulled in by the core
+# crate) already uses, so no new crates enter the tree.
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"

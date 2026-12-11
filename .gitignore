@@ -13,3 +13,4 @@ node_modules
 .godot/
 /android/
 build
+out

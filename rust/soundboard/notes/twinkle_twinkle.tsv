@@ -1,0 +1,49 @@
+# Twinkle Twinkle Little Star — C major
+# Tab-delimited note sheet: note <TAB> beats <TAB> lyric
+# Lines starting with '#' and blank lines are ignored. The lyric column is
+# documentation for humans only; it is not used for playback. A note is a
+# pitch name such as C4, F#4 or Bb3, or R for a rest. Beats are a length in
+# quarter notes (1 = quarter note, 2 = half note).
+note	beats	lyric
+C4	1	Twinkle, twinkle, little star,
+C4	1	
+G4	1	
+G4	1	
+A4	1	
+A4	1	
+G4	2	
+F4	1	How I wonder what you are!
+F4	1	
+E4	1	
+E4	1	
+D4	1	
+D4	1	
+C4	2	
+G4	1	Up above the world so high,
+G4	1	
+F4	1	
+F4	1	
+E4	1	
+E4	1	
+D4	2	
+G4	1	Like a diamond in the sky,
+G4	1	
+F4	1	
+F4	1	
+E4	1	
+E4	1	
+D4	2	
+C4	1	Twinkle, twinkle, little star,
+C4	1	
+G4	1	
+G4	1	
+A4	1	
+A4	1	
+G4	2	
+F4	1	How I wonder what you are!
+F4	1	
+E4	1	
+E4	1	
+D4	1	
+D4	1	
+C4	2	

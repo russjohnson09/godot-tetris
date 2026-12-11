@@ -62,6 +62,13 @@ jobs:
           remaining=$(jq -c '.data.free_model_daily_requests.remaining' <<<"$response")
           if (( remaining > 0 )); then
             echo "Open router has $remaining requests left today"
+          else
+            echo "Openrouter free model exhausted"
+            MODEL=$SECONDARY_MODEL
+            echo "Using $MODEL instead"
+          fi
+
+          print_hours_til_midnight() {
             now=$(date -u +%s)
             midnight=$(date -u -d 'tomorrow 00:00' +%s)
             remaining_seconds_til_midnight=$((midnight - now))
@@ -69,16 +76,37 @@ jobs:
             minutes_til=$(($remaining_seconds_til_midnight / 60))
             echo "Hours until reset $hours_til_midnight"
             echo "Minutes until reset $minutes_til"
-          else
-            echo "Openrouter free model exhausted"
-            MODEL=$SECONDARY_MODEL
-            echo "Using $MODEL instead"
-          fi
+          }
+
+          print_hours_til_midnight
+
+
+          retry() {
+              local max_failures=3
+              local failures=0
+              local sleep_time=10
+              local status
+              while true; do
+                  if "$@"; then
+                      return 0
+                  else
+                      status=$?
+                      ((failures += 1))
+                      if (( failures >= max_failures )); then
+                          echo "command failed"
+                          return "$status"
+                      fi
+                      echo "command failed $failures / $max_failures sleep $sleep_time"
+                      sleep $sleep_time
+                  fi
+              done
+          }
 
           # https://www.mager.co/blog/2026-08-09-opencode-cli-commands/
+          #               --log-level DEBUG \
           while true; do
-            npx opencode run \
-              --log-level DEBUG \
+            retry npx opencode run \
+              --log-level ERROR \
               --print-logs \
               --model "$MODEL" \
               --auto \
@@ -91,6 +119,7 @@ jobs:
             fi
             git commit -F BOT_SUMMARY.MD
             git push
+            rm BOT_SUMMARY.MD
             
             if cat BOT_TASKS.MD | grep "\[ \]"; then
               echo "another round unfinished task found"

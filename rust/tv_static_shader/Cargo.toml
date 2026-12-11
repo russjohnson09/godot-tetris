@@ -1,0 +1,33 @@
+[package]
+name = "tv_static_shader"
+version = "0.1.0"
+edition = "2021"
+description = "Godot 4 GDExtension that acts as a television-static shader: a ColorRect subclass whose intensity is configurable from the inspector or GDScript."
+
+[lib]
+# cdylib: produces the shared library Godot loads (.so/.dll) — the whole
+# point of a GDExtension. Same single-crate shape as
+# rust/example_godot_extension (no core/rlib/binary crate), because the
+# shader code itself lives in src/tv_static.gdshader and needs no logic
+# crate behind it.
+crate-type = ["cdylib"]
+
+[dependencies]
+# The only dependency. Same version ("0.2") as every other GDExtension in
+# this repository (rust/example_godot_extension, rust/othello/othello_godot,
+# rust/soundboard/soundboard_godot, rust/tetris/tetris_godot,
+# rust/openrouter_chat/openrouter_chat_godot), so cargo shares one
+# downloaded/built copy across all of them.
+#
+# `register-docs` (only enabled here): turns the `///` doc comments on
+# `TvStaticRect`, its exported properties and its `#[func]`s into Godot
+# editor-help XML at compile time and registers it with the editor when
+# the extension loads at editor init level — i.e. the descriptions shown
+# by F1 help and the inspector property tooltips. Without the feature the
+# comments are rustdoc-only and the editor shows TvStaticRect with no
+# descriptions at all. Requires Godot 4.3+ at editor runtime (hence
+# `compatibility_minimum = 4.3` in TvStaticShader.gdextension); the
+# feature itself adds no runtime dependency, only compile-time crates
+# of the godot macros.
+# https://godot-rust.github.io/book/register/classes.html
+godot = { version = "0.2", features = ["register-docs"] }

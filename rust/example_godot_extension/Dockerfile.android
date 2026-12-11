@@ -1,0 +1,154 @@
+# EXAMPLE: cross-compile the bare-minimum example_godot_extension
+# GDExtension (this directory) for Android, producing the shared library
+# (`libexample_godot_extension.so`) a Godot Android export needs.
+#
+# This Dockerfile is self-contained: its build context is this directory
+# (rust/example_godot_extension/), so it copies only Cargo.toml + src/ in
+# and needs none of the repository's other crates or the Godot editor —
+# building the `.so` needs neither. (For the full Android APK export,
+# including the Godot editor, export templates and signing, see
+# build-scripts/Dockerfile and
+# example_workflows/build-godot-openrouter-chat-android.yml.)
+#
+# Build and run (from the repository root):
+#
+#   docker build -f rust/example_godot_extension/Dockerfile.android \
+#     -t example-godot-extension/android:example \
+#     rust/example_godot_extension
+#   docker run --rm -v "$PWD/out:/out" example-godot-extension/android:example
+#   # -> ./out/libexample_godot_extension.so  (ELF, ARM aarch64)
+#
+# Then stage the library where
+# godot_example_extension/ExampleGodotExtension.gdextension declares it
+# for android.debug.arm64 / android.release.arm64 (pick the profile you
+# built with CARGO_PROFILE below):
+#
+#   mkdir -p rust/example_godot_extension/target/aarch64-linux-android/debug
+#   cp out/libexample_godot_extension.so \
+#      rust/example_godot_extension/target/aarch64-linux-android/debug/
+#
+# Useful build args:
+#   CARGO_PROFILE       debug (default) or release; selects the
+#                       android.debug.arm64 vs android.release.arm64 entry
+#   ANDROID_ABI         Android ABI to build for (default arm64-v8a).
+#                       ANDROID_TARGET must be its matching Rust target:
+#                         arm64-v8a    -> aarch64-linux-android      (default)
+#                         armeabi-v7a  -> armv7-linux-androideabi    (32-bit;
+#                         x86_64       -> x86_64-linux-android         emulator)
+#                         x86          -> i686-linux-android
+#                       Only arm64-v8a is declared in the example project's
+#                       .gdextension file; add an android.*.x86_64 (etc.)
+#                       entry there to ship another ABI.
+#   ANDROID_TARGET      Rust target triple matching ANDROID_ABI (above)
+#   ANDROID_NDK_ZIP     NDK zip from Google's repository. Default
+#                       android-ndk-r27c-linux.zip is NDK 27.2.12479018 —
+#                       the version pinned by build-scripts/Dockerfile and
+#                       .github/workflows/build-extensions.yml (keep in
+#                       sync). The zip is used directly instead of
+#                       sdkmanager, so no JDK is needed just to cross-build.
+#   RUST_TOOLCHAIN      rustup toolchain channel (default stable)
+#
+# See README.MD in this directory for the non-Docker (host) build and for
+# how to adapt this file to your own extension (package name, ABI).
+
+FROM ubuntu:24.04
+
+ARG RUST_TOOLCHAIN=stable
+ARG CARGO_PROFILE=debug
+ARG ANDROID_ABI=arm64-v8a
+ARG ANDROID_TARGET=aarch64-linux-android
+ARG ANDROID_NDK_ZIP=android-ndk-r27c-linux.zip
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    TZ=Etc/UTC \
+    CARGO_HOME=/root/.cargo \
+    RUSTUP_HOME=/root/.rustup \
+    ANDROID_NDK_HOME=/opt/android-ndk \
+    PATH=/root/.cargo/bin:/usr/local/bin:${PATH}
+
+# Only what the cross-build needs: base tools for rustup/the NDK download,
+# a C toolchain + pkg-config for any build scripts, and `file` to sanity-
+# check the resulting library is really an Android (ARM) ELF. No Java, no
+# Android SDK, no Godot editor — cargo-ndk drives the NDK clang directly.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+        ca-certificates curl wget unzip xz-utils file \
+        build-essential pkg-config \
+ && rm -rf /var/lib/apt/lists/*
+
+# Rust (stable by default) via rustup, plus the Android target triple for
+# ANDROID_ABI. Fail early, with a readable message, if the ABI/target pair
+# does not match (cargo-ndk would otherwise fail later with a linker error
+# that is much harder to decode).
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+        | sh -s -- -y --no-modify-path \
+            --default-toolchain "${RUST_TOOLCHAIN}" \
+            --profile minimal \
+ && rustup target add "${ANDROID_TARGET}" \
+ && case "${ANDROID_ABI}" in \
+        arm64-v8a)   expected=aarch64-linux-android ;; \
+        armeabi-v7a) expected=armv7-linux-androideabi ;; \
+        x86_64)      expected=x86_64-linux-android ;; \
+        x86)         expected=i686-linux-android ;; \
+        *) echo "error: unknown ANDROID_ABI='${ANDROID_ABI}' (expected arm64-v8a, armeabi-v7a, x86_64 or x86)" >&2; exit 1 ;; \
+    esac \
+ && if [ "${expected}" != "${ANDROID_TARGET}" ]; then \
+        echo "error: ANDROID_ABI='${ANDROID_ABI}' needs ANDROID_TARGET='${expected}', got '${ANDROID_TARGET}'" >&2; \
+        exit 1; \
+    fi \
+ && cargo --version && rustc --version
+
+# Android NDK, unzipped straight from Google's repository (no sdkmanager /
+# JDK needed to cross-compile a Rust cdylib). cargo-ndk finds it via
+# ANDROID_NDK_HOME.
+RUN set -eux; \
+    curl -fL -o /tmp/android-ndk.zip \
+        "https://dl.google.com/android/repository/${ANDROID_NDK_ZIP}"; \
+    unzip -q /tmp/android-ndk.zip -d /opt; \
+    rm -f /tmp/android-ndk.zip; \
+    ndk_dir="$(find /opt -maxdepth 1 -type d -name 'android-ndk-*' | head -n 1)"; \
+    test -n "${ndk_dir}"; \
+    mv "${ndk_dir}" "${ANDROID_NDK_HOME}"; \
+    test -x "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/clang"; \
+    "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version | head -n 1
+
+# cargo-ndk (https://github.com/bbqsrc/cargo-ndk): wraps `cargo build` with
+# the right NDK clang/linker, sysroot and API level per ABI. This is the
+# same tool build-scripts/Dockerfile and the Android example workflow use.
+RUN cargo install cargo-ndk --locked \
+ && cargo ndk --version
+
+WORKDIR /src
+
+# The extension crate. This directory's .dockerignore keeps a host-built
+# target/ out of the context, so these are clean sources. To adapt this
+# Dockerfile to another extension in this repository, copy the crates it
+# depends on too (e.g. rust/othello also needs rust/soundboard) and adjust
+# the -p package name in the build step below.
+COPY Cargo.toml ./
+COPY src ./src
+
+# Cross-compile. cargo-ndk drops the library at
+# target/<target>/<profile>/lib<package>.so, exactly where the matching
+# android.debug/release.* entry in the project's .gdextension file points
+# (for this example: target/aarch64-linux-android/<profile>/...).
+RUN set -eux; \
+    profile_flag=""; \
+    case "${CARGO_PROFILE}" in \
+        debug) ;; \
+        release) profile_flag="--release" ;; \
+        *) echo "error: CARGO_PROFILE must be 'debug' or 'release', got '${CARGO_PROFILE}'" >&2; exit 1 ;; \
+    esac; \
+    cargo ndk -t "${ANDROID_ABI}" build -p example_godot_extension ${profile_flag}; \
+    built="/src/target/${ANDROID_TARGET}/${CARGO_PROFILE}/libexample_godot_extension.so"; \
+    test -f "${built}"; \
+    file "${built}"
+
+# Running the image copies the built library to the mounted /out directory
+# (create it on the host first, e.g. `mkdir out`), e.g.:
+#   docker run --rm -v "$PWD/out:/out" example-godot-extension/android:example
+ENV OUTPUT_SO=/src/target/${ANDROID_TARGET}/${CARGO_PROFILE}/libexample_godot_extension.so
+VOLUME ["/out"]
+ENTRYPOINT ["/bin/sh", "-c", "mkdir -p /out && cp \"$OUTPUT_SO\" /out/libexample_godot_extension.so && ls -lh /out/libexample_godot_extension.so && file /out/libexample_godot_extension.so"]
