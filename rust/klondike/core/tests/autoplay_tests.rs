@@ -199,3 +199,21 @@ fn seeded_games_terminate_and_are_deterministic() {
         assert_eq!(first.stock, second.stock, "seed {seed}");
     }
 }
+
+#[test]
+fn test_is_winnable_debug_position() {
+    let game = KlondikeGame::debug_one_move_from_win(GameConfig::default());
+    assert!(klondike_core::is_winnable(&game));
+}
+
+#[test]
+fn test_is_winnable_dead_position() {
+    let config = GameConfig {
+        pass_limit: Some(0),
+        ..GameConfig::default()
+    };
+    let mut game = KlondikeGame::empty(config);
+    game.tableau[0] = vec![card(Suit::Spades, 2)];
+    game.waste = vec![card(Suit::Hearts, 2)];
+    assert!(!klondike_core::is_winnable(&game));
+}

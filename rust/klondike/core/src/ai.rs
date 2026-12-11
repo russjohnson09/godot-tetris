@@ -311,3 +311,45 @@ fn push_pile(key: &mut Vec<u8>, pile: &[Card]) {
         key.push(u8::from(card.face_up));
     }
 }
+
+/// Determines if `game` is winnable with perfect information using a DFS
+/// solver over reachable states up to `max_nodes`.
+pub fn is_winnable(game: &KlondikeGame) -> bool {
+    is_winnable_with_budget(game, 50_000)
+}
+
+pub fn is_winnable_with_budget(game: &KlondikeGame, max_nodes: usize) -> bool {
+    if game.is_won() {
+        return true;
+    }
+    let mut visited = HashSet::new();
+    let mut stack = vec![game.clone()];
+    let mut nodes_visited = 0;
+
+    while let Some(current) = stack.pop() {
+        if current.is_won() {
+            return true;
+        }
+        nodes_visited += 1;
+        if nodes_visited > max_nodes {
+            break;
+        }
+
+        let key = state_key(&current);
+        if !visited.insert(key) {
+            continue;
+        }
+
+        let moves = candidate_moves(&current);
+        for mv in moves.into_iter().rev() {
+            let mut next = current.clone();
+            if apply_move(&mut next, mv) {
+                let next_key = state_key(&next);
+                if !visited.contains(&next_key) {
+                    stack.push(next);
+                }
+            }
+        }
+    }
+    false
+}
