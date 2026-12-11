@@ -61,6 +61,55 @@ under `rust/klondike/assets/cards/`. All are dedicated to the public domain
 | `Queen_of_Hearts.svg` | <https://upload.wikimedia.org/wikipedia/commons/8/8e/Queen_of_Hearts.svg> | CC0 |
 | `Queen_of_Spades.svg` | <https://upload.wikimedia.org/wikipedia/commons/7/77/Queen_of_Spades.svg> | CC0 |
 
+## Alternative Card Backs
+
+The following card back SVGs from Wikimedia Commons' OpenClipart collection
+are also CC0 / public domain. The game currently draws card backs
+programmatically (blue fill with an inner frame in `app/src/render.rs:
+draw_card_back`); these files are provided as drop-in alternatives that
+could be rendered via `resvg`/`usvg` in the same way as the card fronts.
+
+| File | Source | License |
+|------|--------|---------|
+| `Back01.svg` | <https://upload.wikimedia.org/wikipedia/commons/8/8b/Back01.svg> | CC0 |
+| `Back02.svg` | <https://upload.wikimedia.org/wikipedia/commons/1/18/Back02.svg> | CC0 |
+| `Back03.svg` | <https://upload.wikimedia.org/wikipedia/commons/c/cc/Back03.svg> | CC0 |
+| `Back04.svg` | <https://upload.wikimedia.org/wikipedia/commons/9/97/Back04.svg> | CC0 |
+
+These files live alongside the card fronts in `rust/klondike/assets/cards/`.
+
+Additional OpenClipart card backs (Back05.svg–Back10.svg) are available in
+the same Wikimedia Commons category
+(<https://commons.wikimedia.org/wiki/Category:OpenClipart_playing_card_backs>).
+
+## Alternative Card Front Deck
+
+### Vector Playing Cards
+
+An alternative complete front deck is available from the
+**Vector Playing Cards** project
+(<https://github.com/notpeter/Vector-Playing-Cards>), based on the original
+public-domain set at <http://code.google.com/p/vector-playing-cards/>.
+
+- **Cards:** 54 SVGs (52 standard cards + 2 jokers)
+- **Location:** `cards-svg/` directory in the repository
+- **Naming:** `{Rank}{Suit}.svg` (e.g. `AS.svg`, `10H.svg`, `KD.svg`, `Joker1.svg`)
+- **License:** Public domain / CC0 (derived from the original
+  vector-playing-cards collection, which was released into the public domain)
+- **Download base:** <https://raw.githubusercontent.com/notpeter/Vector-Playing-Cards/master/cards-svg/>
+
+Example URLs:
+
+| Example file | URL |
+|--------------|-----|
+| `AS.svg` (Ace of Spades) | <https://raw.githubusercontent.com/notpeter/Vector-Playing-Cards/master/cards-svg/AS.svg> |
+| `10H.svg` (10 of Hearts) | <https://raw.githubusercontent.com/notpeter/Vector-Playing-Cards/master/cards-svg/10H.svg> |
+| `KD.svg` (King of Diamonds) | <https://raw.githubusercontent.com/notpeter/Vector-Playing-Cards/master/cards-svg/KD.svg> |
+
+To switch to this deck, rename the files to the `{Rank}_of_{Suit}.svg`
+pattern used by the game (see `Card::svg_filename` in `core/src/card.rs`)
+or update the loader paths in `app/src/render.rs`.
+
 ## Notes
 
 - All 52 card SVGs were pulled from Wikimedia Commons and are CC0 / public domain
