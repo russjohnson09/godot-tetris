@@ -97,6 +97,9 @@ run_opencode_safely() {
             send_slack_message "failed"
             status=$?
         fi
+
+        opencode_stats
+        
         set +x
         kill "$heartbeat_pid" 2>/dev/null
         wait "$heartbeat_pid" 2>/dev/null
