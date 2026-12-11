@@ -190,6 +190,11 @@ docker run --rm -v "$PWD/out:/out" secure-password-store/android-apk
 # -> ./out/Secure Password Store.apk
 ```
 
+For windows run in powershell and not in the git bash which seems to mangle the volume
+```
+docker run --rm -v "./out:/out" secure-password-store/android-apk
+```
+
 Then stage the outputs where the `.gdextension` declares them (add
 `android.debug.x86_64` / `android.release.x86_64` entries next to the
 existing `arm64` ones) and confirm a store → has → get → delete
