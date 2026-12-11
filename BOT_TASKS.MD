@@ -40,5 +40,5 @@
 - [x] add a hello_world5.md
 - [x] add a hello_world6.md
 - [x] klondike games can be unwinnable even with perfect information (knowing the entire draw pile and the order of the tableau) describe situations where this is possible and put them under rust/klondike/docs. Find and link to research already done on this topic.
-- [ ] klondike determine if a game is unwinnable at start and display whether it is winnable or not on screen.
+- [x] klondike determine if a game is unwinnable at start and display whether it is winnable or not on screen.
 
