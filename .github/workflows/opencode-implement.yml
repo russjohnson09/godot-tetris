@@ -119,6 +119,7 @@ jobs:
             fi
             git commit -F BOT_SUMMARY.MD
             git push
+            rm BOT_SUMMARY.MD
             
             if cat BOT_TASKS.MD | grep "\[ \]"; then
               echo "another round unfinished task found"
