@@ -12,7 +12,10 @@ send_slack_message() {
     bash "$repo_root/scripts/send-slack-message" "$text"
 }
 
-send_slack_message "starting new opencode implement action"
+commit=$(git log -1 --format='%h %s')
+branch="${GITHUB_REF_NAME:-$(git branch --show-current)}"
+
+send_slack_message "$branch $commit"
 send_slack_message "starting new opencode implement action"
 
 git config --global --add safe.directory "$PWD"
