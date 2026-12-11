@@ -32,14 +32,15 @@ variant of the mancala family):
 rust/mancala/
 ├── Cargo.toml          workspace (core + app)
 ├── core/               mancala_core — pure game logic, no dependencies
-│   ├── src/game.rs       MancalaGame, Player, GameState, MoveError/Outcome, sowing/capture/endgame rules, undo
+│   ├── src/game.rs       MancalaGame, Player, GameState, MoveError/Outcome, stepwise sowing (incl. next_sowing_pit, the hand's next target), capture/endgame rules, undo
 │   ├── src/ai.rs         best_move — greedy one-ply AI (see below)
-│   └── tests/game_tests.rs   18 integration tests over hand-built positions
+│   └── tests/game_tests.rs   26 integration tests over hand-built positions
 └── app/                mancala_app — ggez 0.10 front-end (binary: mancala)
-    ├── src/main.rs       app state machine (menu/playing/summary), input, AI pacing
-    ├── src/layout.rs     board geometry and hit testing
+    ├── src/main.rs       app state machine (menu/playing/summary), input, AI pacing, hand-driven sowing
+    ├── src/layout.rs     board geometry and hit testing (incl. index_center for pits and stores)
+    ├── src/hand.rs       moving-hand glide between pits/stores (smoothstep easing, unit-tested)
     ├── src/sound.rs      synthesized seed-drop clack (in-memory WAV via ggez audio)
-    └── src/render.rs     board/pits/stores/seeds drawing, menu and summary screens
+    └── src/render.rs     board/pits/stores/seeds, the sowing hand, menu and summary screens
 ```
 
 Pit indexing: South owns pits `0..6` with store `6`; North owns pits
@@ -90,8 +91,16 @@ xvfb-run -a cargo run --manifest-path rust/mancala/Cargo.toml -p mancala_app
 The current player's playable pits glow gold; hovering one adds a white
 ring. A pale blue ring marks where the last sown seed landed, and a
 message line reports captures ("South captured 6 seeds!") and free
-turns. As seeds are sowed one at a time (see `SOW_INTERVAL` in
-`src/main.rs`), each drop into a pit plays the seed-place clack. The AI moves after a short pause so AI-vs-AI games are easy to
+turns. While a move is being sowed, the mover's hand — sleeved in the
+player's colour on their own side, fingers pointing away from them
+across the board, cupping the seeds still held — glides from the
+source pit to each following pit/store (see `src/hand.rs` and
+`layout::index_center`). A seed drops, with its clack, only when the
+hand arrives over that pit: one drop per 1/2 second (see
+`SOW_INTERVAL` in `src/main.rs`, which is also the hand's glide time
+per leg). After the last seed, the hand rests over the final pit for
+one more interval while the capture/turn resolves, then disappears.
+The AI moves after a short pause so AI-vs-AI games are easy to
 follow.
 
 ## Core API sketch

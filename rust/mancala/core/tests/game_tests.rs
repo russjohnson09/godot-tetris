@@ -311,6 +311,44 @@ fn stepwise_sowing_drops_one_seed_at_a_time() {
 }
 
 #[test]
+fn next_sowing_pit_aims_at_the_upcoming_drop() {
+    let mut game = MancalaGame::new();
+    assert_eq!(game.next_sowing_pit(), None, "no move in progress");
+
+    // South sows pit 5: the hand aims at the store, then 7, 8, 9.
+    game.begin_move(5).expect("pit 5 is playable");
+    assert_eq!(game.sow_position(), Some(5));
+    for expected in [SOUTH_STORE, 7, 8, 9] {
+        assert_eq!(game.next_sowing_pit(), Some(expected));
+        assert_eq!(game.sow_next_seed(), Some(expected));
+    }
+    assert_eq!(
+        game.next_sowing_pit(),
+        None,
+        "hand empty, awaiting resolution"
+    );
+    assert_eq!(game.sow_position(), Some(9));
+    game.finish_move()
+        .expect("hand empty after sowing all seeds");
+    assert_eq!(game.next_sowing_pit(), None);
+}
+
+#[test]
+fn next_sowing_pit_skips_the_opponent_store() {
+    // North sows 8 seeds from pit 12; after landing in pit 5 the
+    // hand must aim past South's store (6) at pit 7.
+    let pits = board([2, 0, 0, 0, 0, 0], 0, [1, 0, 0, 0, 0, 8], 0);
+    let mut game = MancalaGame::from_pits(pits, Player::North);
+    game.begin_move(12).expect("pit 12 is playable");
+    for expected in [13, 0, 1, 2, 3, 4, 5] {
+        assert_eq!(game.sow_next_seed(), Some(expected));
+    }
+    assert_eq!(game.next_sowing_pit(), Some(7));
+    assert!(game.undo());
+    assert_eq!(game.next_sowing_pit(), None, "undo cancels the sow");
+}
+
+#[test]
 fn stepwise_capture_matches_atomic_move() {
     // Same capture position as `last_seed_in_empty_own_pit_captures_opposite`,
     // played both ways: seed by seed must land on exactly the same

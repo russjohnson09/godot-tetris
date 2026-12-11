@@ -68,6 +68,17 @@ pub fn store_center(player: Player) -> (f32, f32) {
     (x, STORE_CENTER_Y)
 }
 
+/// Center of any board index (`0..14`): a pit or a store. Sowing
+/// visits stores as well as pits, so the moving hand aims with this.
+pub fn index_center(index: usize) -> (f32, f32) {
+    debug_assert!(index < 14);
+    match index {
+        i if i == Player::South.store() => store_center(Player::South),
+        i if i == Player::North.store() => store_center(Player::North),
+        _ => pit_center(index),
+    }
+}
+
 /// The playable pit whose circle contains `point`, if any. Stores
 /// are never clickable.
 pub fn hit_test(point: (f32, f32)) -> Option<usize> {

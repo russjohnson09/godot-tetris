@@ -6,6 +6,7 @@
 //! (toggled from the start menu), so a game can be played, watched,
 //! or demoed AI-versus-AI.
 
+mod hand;
 mod layout;
 mod render;
 mod sound;
@@ -20,10 +21,11 @@ use mancala_core::{MancalaGame, MoveOutcome, Player, best_move};
 
 /// Pause before an AI move, so AI-versus-AI games stay watchable.
 const AI_MOVE_DELAY: f32 = 0.6;
-/// Seconds between seeds dropping while a move is sowed: one seed
-/// per 1/2 second. The first seed of a move drops immediately; the
-/// remaining seeds — and the move's resolution on the tick after the
-/// last seed lands — follow at this cadence.
+/// Seconds the sowing hand takes to glide from one pit to the next
+/// — one seed per 1/2 second. A seed drops (and clacks) only when
+/// the hand arrives over its pit; after the last seed the hand
+/// rests over the final pit for one more interval before the move
+/// resolves. See `hand` and `step_sowing`/`finish_sowing`.
 const SOW_INTERVAL: f32 = 0.5;
 /// Seconds a move message ("captured 6!") stays on screen.
 const MESSAGE_DURATION: f32 = 3.0;
@@ -55,9 +57,9 @@ struct MancalaApp {
     message_timer: f32,
     /// Time accumulated towards the next AI move.
     ai_timer: f32,
-    /// Time accumulated towards the next seed drop while a move is
-    /// being sowed (reset by each drop).
-    sow_timer: f32,
+    /// The sowing hand gliding from pit to pit (`None` unless a move
+    /// is being sowed); each leg takes [`SOW_INTERVAL`] seconds.
+    hand: Option<hand::HandAnimation>,
     /// Synthesized clack played as each seed drops into a pit.
     seed_sound: sound::SeedSound,
 }
@@ -74,7 +76,7 @@ impl MancalaApp {
             message: None,
             message_timer: 0.0,
             ai_timer: 0.0,
-            sow_timer: 0.0,
+            hand: None,
             seed_sound: sound::SeedSound::new(ctx),
         }
     }
@@ -102,29 +104,83 @@ impl MancalaApp {
         self.message = None;
         self.message_timer = 0.0;
         self.ai_timer = 0.0;
-        self.sow_timer = 0.0;
+        self.hand = None;
         self.app_state = AppState::Playing;
     }
 
     /// Start sowing `pit` for the current player: pick the seeds up
-    /// and drop the first one straight away. The remaining seeds
-    /// follow one per [`SOW_INTERVAL`] in `update`, and the move
-    /// resolves (capture, turn pass, game end) on the tick after the
-    /// last seed lands — see `step_sowing`/`finish_sowing`.
+    /// and send the hand gliding from that pit towards the next one.
+    /// Each seed drops when the hand arrives over its pit, and the
+    /// move resolves after a short rest over the final pit — see
+    /// `update_hand`/`step_sowing`/`finish_sowing`.
     fn apply_move(&mut self, pit: usize) {
         if self.game.begin_move(pit).is_err() {
             return;
         }
         self.hover_pit = None;
         self.ai_timer = 0.0;
-        self.sow_timer = 0.0;
-        self.step_sowing();
+        self.start_hand();
     }
 
-    /// Advance stepwise sowing by one tick: drop the next seed into
-    /// the following pit (moving the last-pit marker with it and
-    /// playing the seed-drop clack), or resolve the move once the
-    /// hand is empty.
+    /// Spawn the hand over the source pit, aimed at the pit the
+    /// first seed will drop into.
+    fn start_hand(&mut self) {
+        let (Some(source), Some(target)) = (self.game.sow_position(), self.game.next_sowing_pit())
+        else {
+            self.hand = None;
+            return;
+        };
+        let glide = hand::HandAnimation::new(
+            layout::index_center(source),
+            layout::index_center(target),
+            SOW_INTERVAL,
+        );
+        self.hand = Some(glide);
+    }
+
+    /// Advance the hand glide; on arrival drop the seed there.
+    fn update_hand(&mut self, dt: f32) {
+        let arrived = self.hand.as_mut().is_some_and(|hand| hand.update(dt));
+        if arrived {
+            self.on_hand_arrived();
+        }
+    }
+
+    /// The hand reached its pit: drop/resolve that step, then aim
+    /// the hand at the following pit (or rest it where it is once
+    /// the hand is empty, so the resolution lands a beat later).
+    fn on_hand_arrived(&mut self) {
+        self.step_sowing();
+        self.aim_hand_at_next_pit();
+    }
+
+    fn aim_hand_at_next_pit(&mut self) {
+        if !self.game.is_sowing() {
+            self.hand = None;
+            return;
+        }
+        let target = self
+            .game
+            .next_sowing_pit()
+            .or_else(|| self.game.sow_position());
+        if let (Some(hand), Some(target)) = (&mut self.hand, target) {
+            hand.start_leg(layout::index_center(target));
+        }
+    }
+
+    /// Hand position for rendering, while a move is being sowed.
+    fn hand_view(&self) -> Option<render::HandView> {
+        self.hand.as_ref().map(|hand| render::HandView {
+            position: hand.position(),
+            seeds: self.game.seeds_in_hand(),
+            player: self.game.current_player,
+        })
+    }
+
+    /// One sowing step, called when the hand arrives over a pit:
+    /// drop the next seed into the following pit (moving the
+    /// last-pit marker with it and playing the seed-drop clack), or
+    /// resolve the move once the hand is empty.
     fn step_sowing(&mut self) {
         match self.game.sow_next_seed() {
             Some(landed) => {
@@ -166,7 +222,7 @@ impl MancalaApp {
             self.message = None;
             self.message_timer = 0.0;
             self.ai_timer = 0.0;
-            self.sow_timer = 0.0;
+            self.hand = None;
             if self.app_state == AppState::GameOverSummary {
                 self.app_state = AppState::Playing;
             }
@@ -221,13 +277,8 @@ impl EventHandler for MancalaApp {
         }
 
         if self.game.is_sowing() {
-            // One seed per SOW_INTERVAL: drop/resolve a tick each
-            // time the interval elapses.
-            self.sow_timer += dt;
-            if self.sow_timer >= SOW_INTERVAL {
-                self.sow_timer = 0.0;
-                self.step_sowing();
-            }
+            // The hand glides pit to pit; a seed drops on arrival.
+            self.update_hand(dt);
         } else if self.app_state == AppState::Playing
             && !self.game.is_game_over()
             && self.current_is_ai()
@@ -254,6 +305,7 @@ impl EventHandler for MancalaApp {
                     south_ai: self.south_is_ai(),
                     north_ai: self.north_is_ai(),
                     message: self.message.as_deref(),
+                    hand: self.hand_view(),
                 };
                 render::draw_game(ctx, &mut canvas, &self.game, &view)?;
             }

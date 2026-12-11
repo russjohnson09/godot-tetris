@@ -386,6 +386,16 @@ impl MancalaGame {
         self.move_in_progress.map(|progress| progress.position)
     }
 
+    /// Pit the next dropped seed will land in, so a front-end can aim
+    /// its hand (or cursor) at the target before dropping. `None`
+    /// when no move is in progress or the hand is already empty
+    /// (awaiting resolution; [`sow_position`](Self::sow_position) is
+    /// then where the last seed landed).
+    pub fn next_sowing_pit(&self) -> Option<usize> {
+        let progress = self.move_in_progress.as_ref()?;
+        (progress.seeds_left > 0).then(|| next_pit(progress.mover, progress.position))
+    }
+
     /// Take the in-progress move out once its hand is empty, so it
     /// can be resolved (capture, turn pass, endgame).
     fn take_finished_move(&mut self) -> Option<MoveInProgress> {

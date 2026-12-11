@@ -1,7 +1,7 @@
-//! Drawing: wooden board, pits and stores with seeds, highlights,
-//! status/help lines, the start menu, and the game-over summary.
-//! All geometry comes from `layout` so what is drawn is exactly what
-//! hit testing expects.
+//! Drawing: wooden board, pits and stores with seeds, the sowing
+//! hand gliding between them, highlights, status/help lines, the
+//! start menu, and the game-over summary. All geometry comes from
+//! `layout` so what is drawn is exactly what hit testing expects.
 
 use ggez::glam::Vec2;
 use ggez::graphics::{Canvas, Color, DrawMode, DrawParam, Drawable, Mesh, Rect, Text};
@@ -57,10 +57,33 @@ fn label_color() -> Color {
     Color::from_rgb(240, 220, 180)
 }
 
+fn skin_color() -> Color {
+    Color::from_rgb(233, 184, 138)
+}
+
+fn sleeve_south() -> Color {
+    Color::from_rgb(32, 110, 120)
+}
+
+fn sleeve_north() -> Color {
+    Color::from_rgb(130, 45, 60)
+}
+
 const SEED_DOT_RADIUS: f32 = 6.0;
 /// Greatest seed count drawn as dots in one pit/store (the exact
 /// count is always shown as a number on top).
 const MAX_DRAWN_SEEDS: usize = 19;
+
+/// The sowing hand for one frame: fingertip position (pit centre
+/// while gliding, eased between centres), the seeds still held,
+/// and whose hand it is (South fingers point up-board, North's
+/// down-board, sleeves on the player's own side).
+#[derive(Clone, Copy, Debug)]
+pub struct HandView {
+    pub position: (f32, f32),
+    pub seeds: u8,
+    pub player: Player,
+}
 
 /// Presentation state for an in-progress game, beyond the rules
 /// state itself: cursor hover, where the last move ended, who is
@@ -71,6 +94,7 @@ pub struct GameView<'a> {
     pub south_ai: bool,
     pub north_ai: bool,
     pub message: Option<&'a str>,
+    pub hand: Option<HandView>,
 }
 
 /// Everything for an in-progress game: board, status line, optional
@@ -90,6 +114,9 @@ pub fn draw_game(
         view.last_pit,
         interactive,
     )?;
+    if let Some(hand) = view.hand {
+        draw_hand(ctx, canvas, &hand)?;
+    }
     draw_status(canvas, game, view.south_ai, view.north_ai);
     draw_labels(canvas);
     if let Some(text) = view.message {
@@ -418,6 +445,118 @@ fn push_ring(
         let angle = start_angle + i as f32 * std::f32::consts::TAU / dots as f32;
         offsets.push((angle.cos() * radius, angle.sin() * radius));
     }
+}
+
+/// Direction the fingers point: away from the mover's own side —
+/// up-board for South (bottom), down-board for North (top).
+fn hand_toward(player: Player) -> (f32, f32) {
+    match player {
+        Player::South => (0.0, -1.0),
+        Player::North => (0.0, 1.0),
+    }
+}
+
+/// Palm centre behind the fingertip (`tip` is the pit being aimed at).
+fn palm_center(tip: (f32, f32), toward: (f32, f32)) -> (f32, f32) {
+    (tip.0 - toward.0 * 30.0, tip.1 - toward.1 * 30.0)
+}
+
+fn sleeve_color(player: Player) -> Color {
+    match player {
+        Player::South => sleeve_south(),
+        Player::North => sleeve_north(),
+    }
+}
+
+/// The sowing hand on top of the board: shadow, sleeve and cuff on
+/// the mover's side, palm/fingers reaching to the fingertip, and
+/// the seeds still held cupped in the palm.
+fn draw_hand(ctx: &mut Context, canvas: &mut Canvas, hand: &HandView) -> GameResult {
+    let toward = hand_toward(hand.player);
+    let palm = palm_center(hand.position, toward);
+    let shadow_at = (palm.0 + 6.0, palm.1 + 10.0);
+    fill_ellipse(
+        ctx,
+        canvas,
+        shadow_at,
+        36.0,
+        32.0,
+        Color::from_rgba(0, 0, 0, 80),
+    )?;
+    draw_sleeve(ctx, canvas, palm, toward, hand.player)?;
+    draw_palm(ctx, canvas, palm, toward)?;
+    draw_held_seeds(ctx, canvas, palm, toward, hand.seeds)
+}
+
+fn draw_sleeve(
+    ctx: &mut Context,
+    canvas: &mut Canvas,
+    palm: (f32, f32),
+    toward: (f32, f32),
+    player: Player,
+) -> GameResult {
+    let sleeve_at = (palm.0 - toward.0 * 32.0, palm.1 - toward.1 * 32.0);
+    let sleeve = Rect::new(sleeve_at.0 - 22.0, sleeve_at.1 - 20.0, 44.0, 40.0);
+    fill_rect(ctx, canvas, sleeve, sleeve_color(player))?;
+    let cuff_at = (palm.0 - toward.0 * 14.0, palm.1 - toward.1 * 14.0);
+    let cuff = Rect::new(cuff_at.0 - 24.0, cuff_at.1 - 5.0, 48.0, 10.0);
+    fill_rect(ctx, canvas, cuff, label_color())
+}
+
+/// One finger/thumb: a dark outline ellipse under a skin ellipse.
+fn draw_digit(
+    ctx: &mut Context,
+    canvas: &mut Canvas,
+    center: (f32, f32),
+    radius_x: f32,
+    radius_y: f32,
+) -> GameResult {
+    fill_ellipse(
+        ctx,
+        canvas,
+        center,
+        radius_x + 1.5,
+        radius_y + 1.5,
+        pit_color(),
+    )?;
+    fill_ellipse(ctx, canvas, center, radius_x, radius_y, skin_color())
+}
+
+fn draw_palm(
+    ctx: &mut Context,
+    canvas: &mut Canvas,
+    palm: (f32, f32),
+    toward: (f32, f32),
+) -> GameResult {
+    for lateral in [-18.0, -6.0, 6.0, 18.0] {
+        let finger = (palm.0 + lateral, palm.1 + toward.1 * 20.0);
+        draw_digit(ctx, canvas, finger, 6.5, 17.0)?;
+    }
+    let thumb = (palm.0 - 27.0, palm.1 + toward.1 * 10.0);
+    draw_digit(ctx, canvas, thumb, 6.5, 14.0)?;
+    fill_ellipse(ctx, canvas, palm, 30.0, 26.0, pit_color())?;
+    fill_ellipse(ctx, canvas, palm, 28.0, 24.0, skin_color())
+}
+
+/// Cream seed dots still held in the hand, cupped over the palm.
+fn draw_held_seeds(
+    ctx: &mut Context,
+    canvas: &mut Canvas,
+    palm: (f32, f32),
+    toward: (f32, f32),
+    count: u8,
+) -> GameResult {
+    let held_at = (palm.0, palm.1 + toward.1 * 10.0);
+    for (dx, dy) in seed_offsets(count, 14.0) {
+        fill_circle(
+            ctx,
+            canvas,
+            (held_at.0 + dx, held_at.1 + dy),
+            5.0,
+            seed_color(),
+        )?;
+    }
+    Ok(())
 }
 
 fn draw_status(canvas: &mut Canvas, game: &MancalaGame, south_ai: bool, north_ai: bool) {

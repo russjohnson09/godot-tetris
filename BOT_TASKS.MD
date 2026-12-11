@@ -28,6 +28,6 @@
 - [x] implement a new board game Mancala
 - [x] mancala slow down the sowing process. Only sow one per 1/2 second
 - [x] mancala add a sound effect placing seeds.
-- [ ] add a hand that moves across the board while sowing seeds
+- [x] add a hand that moves across the board while sowing seeds
 - [ ] implement a new checkers board game
 - [ ] add screenshots for any of the games written with ggez.
