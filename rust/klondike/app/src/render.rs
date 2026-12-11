@@ -8,7 +8,7 @@ use ggez::glam::Vec2;
 use ggez::graphics::{Canvas, Color, DrawMode, DrawParam, Mesh, Rect, Text};
 use ggez::{Context, GameResult};
 use klondike_core::{Card, KlondikeGame, Source, Suit};
-use resvg::{usvg, tiny_skia};
+use resvg::{tiny_skia, usvg};
 use std::collections::HashMap;
 use std::sync::Mutex;
 
@@ -141,6 +141,7 @@ pub struct FrameState<'a> {
     pub deck_style: DeckStyle,
     pub win_animation: Option<&'a WinAnimation>,
     pub startup_fun_fact: Option<&'static str>,
+    pub show_card_debug: bool,
 }
 
 /// Draws a complete frame: stock/waste, foundations, tableau, status.
@@ -158,15 +159,24 @@ pub fn draw_game(
         deck_style,
         win_animation,
         startup_fun_fact,
+        show_card_debug,
     } = frame;
     draw_stock(ctx, canvas, game)?;
-    draw_waste(ctx, canvas, game, selection, deck_style)?;
-    draw_foundations(ctx, canvas, game, selection, deck_style, win_animation)?;
-    draw_tableau(ctx, canvas, game, selection, deck_style)?;
+    draw_waste(ctx, canvas, game, selection, deck_style, show_card_debug)?;
+    draw_foundations(
+        ctx,
+        canvas,
+        game,
+        selection,
+        deck_style,
+        win_animation,
+        show_card_debug,
+    )?;
+    draw_tableau(ctx, canvas, game, selection, deck_style, show_card_debug)?;
     if let Some(anim) = win_animation {
-        draw_win_animation(ctx, canvas, anim, deck_style)?;
+        draw_win_animation(ctx, canvas, anim, deck_style, show_card_debug)?;
     }
-    draw_status(canvas, game, autoplay_on, deck_style);
+    draw_status(canvas, game, autoplay_on, deck_style, show_card_debug);
     draw_startup_fun_fact(canvas, startup_fun_fact);
     draw_end_message(canvas, game);
     Ok(())
@@ -196,6 +206,7 @@ fn draw_waste(
     game: &KlondikeGame,
     selection: Option<Source>,
     deck_style: DeckStyle,
+    show_card_debug: bool,
 ) -> GameResult {
     let (x, y) = layout::waste_pos();
     let Some(&top) = game.waste.last() else {
@@ -203,7 +214,15 @@ fn draw_waste(
         return Ok(());
     };
     let selected = selection == Some(Source::Waste);
-    draw_card_face(ctx, canvas, top, x, y, selected, deck_style)
+    draw_card_face(
+        ctx,
+        canvas,
+        top,
+        (x, y),
+        selected,
+        deck_style,
+        show_card_debug,
+    )
 }
 
 fn draw_foundations(
@@ -213,6 +232,7 @@ fn draw_foundations(
     selection: Option<Source>,
     deck_style: DeckStyle,
     win_animation: Option<&WinAnimation>,
+    show_card_debug: bool,
 ) -> GameResult {
     for (index, pile) in game.foundations.iter().enumerate() {
         let (x, y) = layout::foundation_pos(index);
@@ -224,7 +244,15 @@ fn draw_foundations(
         match visible.last() {
             Some(&top) => {
                 let selected = selection == Some(Source::Foundation(index));
-                draw_card_face(ctx, canvas, top, x, y, selected, deck_style)?;
+                draw_card_face(
+                    ctx,
+                    canvas,
+                    top,
+                    (x, y),
+                    selected,
+                    deck_style,
+                    show_card_debug,
+                )?;
             }
             None => draw_empty_slot(
                 ctx,
@@ -247,6 +275,7 @@ fn draw_win_animation(
     canvas: &mut Canvas,
     anim: &WinAnimation,
     deck_style: DeckStyle,
+    show_card_debug: bool,
 ) -> GameResult {
     for ghost in anim.ghosts() {
         let (r, g, b) = TRAIL_COLORS[ghost.color_index % TRAIL_COLORS.len()];
@@ -268,10 +297,10 @@ fn draw_win_animation(
             ctx,
             canvas,
             flying.card,
-            flying.x,
-            flying.y,
+            (flying.x, flying.y),
             false,
             deck_style,
+            show_card_debug,
         )?;
     }
     Ok(())
@@ -283,9 +312,18 @@ fn draw_tableau(
     game: &KlondikeGame,
     selection: Option<Source>,
     deck_style: DeckStyle,
+    show_card_debug: bool,
 ) -> GameResult {
     for (pile_index, pile) in game.tableau.iter().enumerate() {
-        draw_tableau_pile(ctx, canvas, selection, pile_index, pile, deck_style)?;
+        draw_tableau_pile(
+            ctx,
+            canvas,
+            selection,
+            pile_index,
+            pile,
+            deck_style,
+            show_card_debug,
+        )?;
     }
     Ok(())
 }
@@ -297,6 +335,7 @@ fn draw_tableau_pile(
     pile_index: usize,
     pile: &[Card],
     deck_style: DeckStyle,
+    show_card_debug: bool,
 ) -> GameResult {
     if pile.is_empty() {
         let (x, y) = layout::tableau_pos(pile_index, 0, pile);
@@ -306,7 +345,15 @@ fn draw_tableau_pile(
         let (x, y) = layout::tableau_pos(pile_index, card_index, pile);
         let selected = layout::is_selected(selection, pile_index, card_index);
         if card.face_up {
-            draw_card_face(ctx, canvas, card, x, y, selected, deck_style)?;
+            draw_card_face(
+                ctx,
+                canvas,
+                card,
+                (x, y),
+                selected,
+                deck_style,
+                show_card_debug,
+            )?;
         } else {
             draw_card_back(ctx, canvas, x, y, selected)?;
         }
@@ -331,23 +378,26 @@ fn card_svg_filename(card: Card) -> String {
     format!("{}_of_{}.svg", rank_name, suit_name)
 }
 
-fn get_or_load_card_image(ctx: &mut Context, card: Card) -> Result<ggez::graphics::Image, Box<dyn std::error::Error>> {
+fn get_or_load_card_image(
+    ctx: &mut Context,
+    card: Card,
+) -> Result<ggez::graphics::Image, Box<dyn std::error::Error>> {
     static CACHE: Mutex<Option<HashMap<String, ggez::graphics::Image>>> = Mutex::new(None);
-    
+
     let filename = card_svg_filename(card);
     let mut cache_guard = CACHE.lock().unwrap();
     let map = cache_guard.get_or_insert_with(HashMap::new);
-    
+
     if let Some(img) = map.get(&filename) {
         return Ok(img.clone());
     }
-    
+
     let paths = [
         format!("../assets/cards/{}", filename),
         format!("assets/cards/{}", filename),
         format!("rust/klondike/assets/cards/{}", filename),
     ];
-    
+
     let mut svg_data = None;
     for p in &paths {
         if let Ok(data) = std::fs::read(p) {
@@ -355,17 +405,21 @@ fn get_or_load_card_image(ctx: &mut Context, card: Card) -> Result<ggez::graphic
             break;
         }
     }
-    
+
     let data = svg_data.ok_or_else(|| format!("SVG file not found for {}", filename))?;
-    
+
     let opt = usvg::Options::default();
     let fontdb = usvg::fontdb::Database::new();
     let rtree = usvg::Tree::from_data(&data, &opt, &fontdb)?;
     let size = rtree.size();
     let mut pixmap = tiny_skia::Pixmap::new(size.width() as u32, size.height() as u32)
         .ok_or("Failed to create pixmap")?;
-    resvg::render(&rtree, tiny_skia::Transform::default(), &mut pixmap.as_mut());
-    
+    resvg::render(
+        &rtree,
+        tiny_skia::Transform::default(),
+        &mut pixmap.as_mut(),
+    );
+
     let pixels = pixmap.data();
     let img = ggez::graphics::Image::from_pixels(
         ctx,
@@ -374,7 +428,7 @@ fn get_or_load_card_image(ctx: &mut Context, card: Card) -> Result<ggez::graphic
         size.width() as u32,
         size.height() as u32,
     );
-    
+
     map.insert(filename, img.clone());
     Ok(img)
 }
@@ -382,15 +436,18 @@ fn get_or_load_card_image(ctx: &mut Context, card: Card) -> Result<ggez::graphic
 /// A face-up card: white fill, colored border, rank/suit label and a
 /// large suit letter. The text colour comes from the card's suit
 /// under the active `DeckStyle` (classic two-colour, or four-color).
+/// When `show_card_debug` is on, the suit/rank text is drawn as an
+/// overlay on top of the SVG image so it can be verified at a glance.
 fn draw_card_face(
     ctx: &mut Context,
     canvas: &mut Canvas,
     card: Card,
-    x: f32,
-    y: f32,
+    pos: (f32, f32),
     selected: bool,
     deck_style: DeckStyle,
+    show_card_debug: bool,
 ) -> GameResult {
+    let (x, y) = pos;
     let border = border_for(selected);
     fill_rect(
         ctx,
@@ -401,16 +458,15 @@ fn draw_card_face(
         layout::CARD_HEIGHT + 4.0,
         border,
     )?;
-    if let Ok(img) = get_or_load_card_image(ctx, card) {
+    let svg_loaded = if let Ok(img) = get_or_load_card_image(ctx, card) {
         canvas.draw(
             &img,
-            DrawParam::default()
-                .dest(Vec2::new(x, y))
-                .scale(Vec2::new(
-                    layout::CARD_WIDTH / img.width() as f32,
-                    layout::CARD_HEIGHT / img.height() as f32,
-                )),
+            DrawParam::default().dest(Vec2::new(x, y)).scale(Vec2::new(
+                layout::CARD_WIDTH / img.width() as f32,
+                layout::CARD_HEIGHT / img.height() as f32,
+            )),
         );
+        true
     } else {
         fill_rect(
             ctx,
@@ -421,6 +477,9 @@ fn draw_card_face(
             layout::CARD_HEIGHT,
             card_face_color(),
         )?;
+        false
+    };
+    if !svg_loaded || show_card_debug {
         let color = suit_color(card.suit, deck_style);
         draw_text(canvas, &card.label(), x + 8.0, y + 8.0, 28.0, color);
         draw_text(
@@ -517,15 +576,22 @@ fn draw_text(canvas: &mut Canvas, text: &str, x: f32, y: f32, scale: f32, color:
     );
 }
 
-fn draw_status(canvas: &mut Canvas, game: &KlondikeGame, autoplay_on: bool, deck_style: DeckStyle) {
+fn draw_status(
+    canvas: &mut Canvas,
+    game: &KlondikeGame,
+    autoplay_on: bool,
+    deck_style: DeckStyle,
+    show_card_debug: bool,
+) {
     let retreat = if game.config.allow_foundation_retreat {
         "on"
     } else {
         "off"
     };
     let autoplay = if autoplay_on { "on" } else { "off" };
+    let card_debug = if show_card_debug { "on" } else { "off" };
     let status = format!(
-        "Foundations: {}/52   Stock: {}   Waste: {}   Moves: {}   Draw: {}   Passes: {}   Retreat: {}   Autoplay: {}   Deck: {}",
+        "Foundations: {}/52   Stock: {}   Waste: {}   Moves: {}   Draw: {}   Passes: {}   Retreat: {}   Autoplay: {}   Deck: {}   CardLabels: {}",
         game.foundation_count(),
         game.stock.len(),
         game.waste.len(),
@@ -535,6 +601,7 @@ fn draw_status(canvas: &mut Canvas, game: &KlondikeGame, autoplay_on: bool, deck
         retreat,
         autoplay,
         deck_style.label(),
+        card_debug,
     );
     draw_text(
         canvas,
@@ -545,7 +612,7 @@ fn draw_status(canvas: &mut Canvas, game: &KlondikeGame, autoplay_on: bool, deck
         Color::WHITE,
     );
     let help = "Click stock to draw/redeal. Click a card, then a destination. Double-click: send to foundation/tableau. \
-Keys: Space draw, P autoplay, U undo, A auto-finish, D debug near-win, R new, 1/3 draw 1/3, T retreat, C deck colors, Esc clear";
+Keys: Space draw, P autoplay, U undo, A auto-finish, D debug near-win, F card labels, R new, 1/3 draw 1/3, T retreat, C deck colors, Esc clear";
     draw_text(
         canvas,
         help,
@@ -658,5 +725,33 @@ mod tests {
         assert_eq!(DeckStyle::FourColor.next(), DeckStyle::Classic);
         assert_eq!(DeckStyle::default(), DeckStyle::Classic);
         assert_ne!(DeckStyle::Classic.label(), DeckStyle::FourColor.label());
+    }
+
+    #[test]
+    fn every_card_maps_to_an_existing_svg_file() {
+        let mut filenames: Vec<String> = Vec::new();
+        for &suit in &Suit::ALL {
+            for rank in 1..=13 {
+                let card = Card::new(suit, rank, true);
+                let filename = card_svg_filename(card);
+                filenames.push(filename.clone());
+                // Same candidate paths the loader tries in
+                // `get_or_load_card_image`.
+                let paths = [
+                    format!("../assets/cards/{}", filename),
+                    format!("assets/cards/{}", filename),
+                    format!("rust/klondike/assets/cards/{}", filename),
+                ];
+                assert!(
+                    paths.iter().any(|p| std::path::Path::new(p).is_file()),
+                    "no SVG asset file found for {} (tried {:?})",
+                    filename,
+                    paths
+                );
+            }
+        }
+        filenames.sort();
+        filenames.dedup();
+        assert_eq!(filenames.len(), 52, "each card must map to its own SVG");
     }
 }

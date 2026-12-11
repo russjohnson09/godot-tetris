@@ -4,7 +4,7 @@
 - [x] Create a rust library that creates a minimalist interpretation of Tim Buckley's magnum opus Loss. https://en.wikipedia.org/wiki/Loss_(Ctrl%2BAlt%2BDel) It should be available in a terminal as ascii art and also using egui with the window title Loss.
 - [x] Read docs\ANDROID_SECURE_PASSWORD_STORAGE_PLAN.MD and implement plan 1. Initialize from inside the extension 
 - [x] Add a egui interface for the microphone virtual input.
-- [ ] klondike. Ensure also that the svgs are aligned with the card types. Add a debug toggle to show / hide the suit and rank of the card as text on the card.
+- [x] klondike. Ensure also that the svgs are aligned with the card types. Add a debug toggle to show / hide the suit and rank of the card as text on the card.
 - [ ] klondike the "fun fact" should be displayed on screen before starting the game.
 - [ ] The crt_warp_shader should impact any child elements. It should warp the entire view and not just act as a color rectangle background.
 - [ ] microphone egui should have a search device by name filter

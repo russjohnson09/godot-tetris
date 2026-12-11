@@ -47,6 +47,10 @@ struct KlondikeApp {
     /// Presentation-only — it survives new games and never changes
     /// the rules.
     deck_style: DeckStyle,
+    /// Debug overlay (key `F`): when on, every face-up card shows its
+    /// suit and rank as text on top of the SVG artwork, so the card
+    /// type can be verified at a glance. Presentation-only.
+    show_card_debug: bool,
     /// Random solitaire fun fact chosen at startup and shown in the
     /// status area until the first click or key press dismisses it —
     /// a new game (`R`) does not bring it back.
@@ -64,6 +68,7 @@ impl KlondikeApp {
             win_animation: None,
             soundboard: Soundboard::new().ok(),
             deck_style: DeckStyle::Classic,
+            show_card_debug: false,
             startup_fun_fact: Some(random_fun_fact(seed_from_time())),
         }
     }
@@ -305,6 +310,7 @@ impl KlondikeApp {
             "p" | "P" => self.toggle_autoplay(),
             "c" | "C" => self.deck_style = self.deck_style.next(),
             "d" | "D" => self.debug_one_move_from_win(),
+            "f" | "F" => self.show_card_debug = !self.show_card_debug,
             "q" | "Q" => ctx.request_quit(),
             _ => {}
         }
@@ -343,6 +349,7 @@ impl EventHandler for KlondikeApp {
                 deck_style: self.deck_style,
                 win_animation: self.win_animation.as_ref(),
                 startup_fun_fact: self.startup_fun_fact,
+                show_card_debug: self.show_card_debug,
             },
         )?;
         canvas.finish(ctx)?;
