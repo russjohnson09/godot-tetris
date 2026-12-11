@@ -37,12 +37,14 @@ send_slack_message() {
     fi
 }
 
-
+send_slack_message "starting new opencode implement action"
+send_slack_message "starting new opencode implement action"
 
 git config --global --add safe.directory "$PWD"
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+# git config --unset --local core.hooksPath
 git config core.hooksPath .githooks
 
 
