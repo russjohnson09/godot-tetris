@@ -2,7 +2,7 @@
 name = "a4_virtual_mic"
 version = "0.1.0"
 edition = "2021"
-description = "A virtual microphone fed with a constant A4 note (440 Hz sine): creates a PulseAudio/PipeWire virtual mic source on Ubuntu and streams the tone into it, with a cpal speaker fallback and WAV export"
+description = "A virtual microphone fed with a constant A4 note (440 Hz sine) or a real microphone listened in on: creates a PulseAudio/PipeWire virtual mic source on Ubuntu and streams the tone (or relays the mic) into it, with a cpal speaker fallback and WAV export"
 
 [lib]
 name = "a4_virtual_mic"

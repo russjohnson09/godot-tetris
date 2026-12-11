@@ -3,7 +3,10 @@
 A Rust project that **acts as a new microphone input**: it creates a
 virtual microphone device and feeds it a **constant A4 note** (440 Hz
 sine wave), so any application recording audio can select the virtual
-mic and will hear a steady A4 tone.
+mic and will hear a steady A4 tone. Alternatively, it can **listen in
+on a different (real) microphone and use that microphone's output** as
+the virtual mic's feed (`--listen` / `--mic`), so apps recording the
+virtual mic hear the real mic relayed through it.
 
 This is the output-side counterpart of the sibling
 [`microphone`](../README.MD) library (which *reads* microphones): this
@@ -50,6 +53,17 @@ Ubuntu) — for a virtual device. This crate uses the standard recipe
 3. The crate streams generated A4 samples into the sink with
    `paplay --raw --format=float32le --rate=48000 --channels=1 --device=a4_virtual_mic_sink`.
 
+4. *(Passthrough mode, instead of step 3)* `pactl load-module module-loopback source=<microphone> sink=a4_virtual_mic_sink latency_msec=50`
+   asks the server to copy a real microphone's output straight into
+   the sink, so the virtual source publishes that microphone. The
+   source defaults to the server's default source (`pactl info`) and
+   can be named explicitly (`--mic <source>`). Naming the virtual
+   microphone itself (or having it set as the server default) is
+   rejected — it would feed the virtual mic's own output back into
+   itself. The relay is server-side, so no capture process, resampling
+   or format conversion is involved; unloading the loopback module
+   stops it.
+
 `pactl` and `paplay` both come from the Ubuntu package
 `pulseaudio-utils` and talk to either a PulseAudio or a
 `pipewire-pulse` server. The description is passed as
@@ -72,6 +86,9 @@ sudo apt install pulseaudio-utils libasound2-dev
 # From the repository root:
 cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic                          # virtual mic until q+Enter
 cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --duration 30         # virtual mic for 30 s, then unload
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --listen               # virtual mic fed by the default microphone instead of A4
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --mic alsa_input.pci.hd_audio_codec-analog-stereo  # …fed by that named microphone
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- listen --duration 30  # same as --listen, as a subcommand
 cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --amplitude 0.25       # quieter tone (peak 0.25)
 cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --check                # pactl/paplay/server/virtual-mic report
 cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --stop                 # unload a leftover virtual mic
@@ -90,6 +107,14 @@ virtual microphone disappears again. If the process is killed (Ctrl-C,
 closed terminal), the modules stay loaded in the server — remove them
 later with `a4_virtual_mic --stop`, which unloads them by name.
 
+With `--listen` (alias `--mic <source>`, or the `listen` subcommand)
+the virtual mic is fed by a real microphone instead of the tone: it
+relays the server's default source, or the `pactl list sources short`
+source named by `--mic`, via a server-side `module-loopback` into the
+virtual sink. On exit the loopback is unloaded first, then the virtual
+mic. `--check` reports which microphone `--listen` would relay by
+default.
+
 `--check` exits `0` when `pactl` exists and a sound server answers, `1`
 otherwise (same convention as the microphone UIs). It also reports
 whether the virtual microphone is currently loaded.
@@ -107,6 +132,15 @@ whether the virtual microphone is currently loaded.
 
 3. Record / watch the level meter: you will see a constant 440 Hz tone
    at the configured amplitude (default peak `0.50`, RMS ≈ `0.35`).
+
+To instead relay a real microphone through the virtual mic (e.g. to
+feed a chosen mic to an app that can only pick certain devices, or to
+process it downstream from one stable virtual device): start with
+`--listen` or `--mic <source>` as above, then select
+**A4_Virtual_Microphone** as before — it now carries that microphone's
+live output. Verify what is being relayed with
+`pactl list modules short | grep loopback`, and stop the relay (and
+the virtual mic) with `q` as usual.
 
 Verify it from the command line (the virtual source is a normal
 PulseAudio/PipeWire source):
@@ -130,6 +164,7 @@ default microphone and show a constant SPEECH-level meter while
 | Mode | What it does |
 | --- | --- |
 | *(default)* `--duration`, `--amplitude` | Virtual microphone as above (unlimited until `q`, or `--duration` seconds). |
+| `--listen` / `listen [--mic <source>] [--duration N]` | Virtual microphone fed by a real microphone: `--listen` relays the server's default source, `--mic <source>` (alias `--source`) relays the named `pactl` source, via a `module-loopback` into the virtual sink instead of the A4 `paplay` stream. Naming the virtual mic itself is rejected to avoid feedback. The egui GUI (`a4_virtual_mic_gui`) has the same choice as a text field + Start/Stop listening button. |
 | `speaker` | No virtual device: plays constant A4 to the default output device (speakers) via cpal, for `--duration` seconds (default 10). A real microphone nearby picks it up acoustically. Works on any platform, which makes it the Windows fallback (see below). |
 | `wav [path] [--seconds N] [--amplitude A]` | Writes the tone as a 16-bit mono WAV (default `a4.wav`, 5 s, 48 kHz). Play it into the virtual sink with any player, e.g. `paplay --device=a4_virtual_mic_sink a4.wav` (loop it with your player's repeat option). Works with no audio hardware at all. |
 | `--check` | Prints pactl/paplay presence, sound-server reachability, and whether the virtual microphone is loaded; exits 1 when the server/tools are missing. |
@@ -150,12 +185,19 @@ tone.fill(&mut chunk);
 assert!((estimate_frequency(&generate_a4(48_000, 0.5, 48_000), 48_000) - 440.0).abs() < 5.0);
 
 // Create the virtual microphone and stream into it:
-use a4_virtual_mic::{A4PaplayPlayer, VirtualMicConfig, VirtualMicrophone};
+use a4_virtual_mic::{A4PaplayPlayer, MicPassthrough, VirtualMicConfig, VirtualMicrophone};
 let config = VirtualMicConfig::default();
 let mic = VirtualMicrophone::create(&config)?;
 let player = A4PaplayPlayer::to_sink(Some(&config.sink_name), 48_000, 0.5)?;
 // … apps now record constant A4 from config.source_name …
 player.stop()?;
+
+// …or listen in on a different microphone and use its output instead:
+let relay = MicPassthrough::start_from_default(&config, None)?; // server default mic
+// let relay = MicPassthrough::start_from_default(&config, Some("alsa_input.usb..."))?;
+println!("virtual mic now carries microphone {:?}", relay.source_name());
+relay.stop()?;
+
 mic.stop()?;   // unloads both modules
 # Ok::<(), a4_virtual_mic::VirtualMicError>(())
 ```
@@ -165,11 +207,16 @@ Key APIs: `ToneGenerator` (continuous sine, `fill`/`fill_interleaved`),
 check), `a4_wav_bytes`, `VirtualMicConfig` (names + pure `pactl`
 argument builders), `VirtualMicrophone::create`/`stop`,
 `unload_virtual_mic_modules` (cleanup by name), `A4PaplayPlayer`
-(the `paplay` feeder thread), and `A4Speaker` (cpal speaker fallback).
+(the `paplay` feeder thread), `A4Speaker` (cpal speaker fallback), and
+`MicPassthrough` (the `module-loopback` relay listening in on a real
+microphone, with `start_from_default`/`resolve_passthrough_source`/
+`default_source`/`list_source_names` helpers for choosing which one).
 Errors are `a4_virtual_mic::VirtualMicError` — `PactlNotFound` /
 `PaplayNotFound` when the tools are missing, `CommandFailed` (with the
 server's stderr text) when a module load is rejected,
-`UnsupportedPlatform` off Unix, and cpal-flavored variants for the
+`UnsupportedPlatform` off Unix, `NoMicrophoneSource` /
+`InvalidPassthroughSource` when no (or a self-referential) microphone
+can be relayed, and cpal-flavored variants for the
 speaker mode. Nothing panics on missing hardware/tools.
 
 ## Platform notes
@@ -199,7 +246,10 @@ The unit tests need no audio hardware or sound server: tone frequency
 across chunks, interleaved filling, parameter sanitization, WAV
 header/samples, `f32le` encoding, `pactl` argument construction
 (including the description sanitization), `pactl list` output parsing,
-and clean-error smoke tests for `pactl`/`paplay`/speaker paths.
+passthrough source resolution (requested vs. server default, and
+rejection of the virtual mic itself), loopback module arguments and
+their priority in `--stop` cleanup, and clean-error smoke tests for
+`pactl`/`paplay`/speaker paths.
 
 The virtual-device path itself was verified end-to-end against a real
 PulseAudio 17 server: the source `a4_virtual_mic` appears in
@@ -241,3 +291,14 @@ through their respective paths.
   or your server routed the null sink to real outputs.
 - **Leftover virtual microphone after Ctrl-C / closed terminal** —
   `cargo run -p a4_virtual_mic -- --stop` unloads it by name.
+- **`--listen` says the chosen microphone is the virtual mic itself** —
+  the server's default source *is* `a4_virtual_mic` (e.g. after
+  `pactl set-default-source a4_virtual_mic`), so relaying it would loop
+  its own output back into itself. Name the real microphone explicitly
+  with `--mic <source>` instead.
+- **Relayed microphone is silent, or the wrong mic is heard** — check
+  which source was chosen: `--check` prints the default `--listen`
+  target, `pactl list modules short | grep loopback` shows the live
+  relay's `source=…`, and `pactl list sources short` lists what can be
+  named with `--mic`. Also confirm that source is not muted
+  (`pactl get-source-mute <source>`).

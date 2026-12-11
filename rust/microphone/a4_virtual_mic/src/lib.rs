@@ -22,6 +22,22 @@
 //! 3. This crate streams the generated A4 samples into the sink with
 //!    `paplay --device=a4_virtual_mic_sink`, so the source delivers constant A4.
 //!
+//! # Listening in on a real microphone (passthrough)
+//!
+//! Instead of (or as an alternative to) the generated tone, the virtual
+//! microphone can *listen in on a different microphone and use its
+//! output*: [`MicPassthrough`] loads `module-loopback` with
+//! `source=<that microphone>` and `sink=a4_virtual_mic_sink`, so the
+//! sound server itself copies the real microphone's audio into the
+//! virtual sink and apps recording the virtual source hear the real mic
+//! (with its latency handled by the server). No extra capture process or
+//! sample-format conversion is involved, and the tools needed are the
+//! same `pactl` the virtual device already requires. The source defaults
+//! to the server's default source (`pactl info`) and can be overridden
+//! with an explicit `pactl list sources` name. A source that *is* the
+//! virtual microphone (or its sink/monitor) is rejected, so the relay
+//! can never feed the virtual mic's own output back into itself.
+//!
 //! Both `pactl` (load/unload modules) and `paplay` (play samples) come from
 //! the `pulseaudio-utils` package on Ubuntu; they work against a
 //! `pipewire-pulse` server too. Building needs the same `libasound2-dev`
@@ -83,6 +99,10 @@ pub const VIRTUAL_SOURCE_NAME: &str = "a4_virtual_mic";
 /// Human-readable description shown for the virtual microphone in sound
 /// settings and app device pickers.
 pub const VIRTUAL_MIC_DESCRIPTION: &str = "A4 Virtual Microphone";
+/// Default `module-loopback` latency (ms) for [`MicPassthrough`]: low
+/// enough to feel live, high enough that the server is not starved of
+/// buffers when the two devices' clocks drift apart.
+pub const DEFAULT_LOOPBACK_LATENCY_MSEC: u32 = 50;
 
 /// Errors that can occur while creating the virtual microphone, streaming
 /// the tone, or playing it through the speakers.
@@ -108,6 +128,12 @@ pub enum VirtualMicError {
     },
     /// No audio output device (for the speaker fallback) is available.
     NoOutputDevice,
+    /// A passthrough source was requested but none could be chosen: no
+    /// explicit source was given and the server reports no default source.
+    NoMicrophoneSource,
+    /// The requested passthrough source is empty or is the virtual
+    /// microphone itself (feeding it back would loop its own output).
+    InvalidPassthroughSource(String),
     /// Getting the output device configuration failed.
     DeviceConfig(cpal::Error),
     /// Building the speaker playback stream failed.
@@ -157,6 +183,17 @@ impl fmt::Display for VirtualMicError {
                 }
             }
             VirtualMicError::NoOutputDevice => write!(f, "no audio output device found"),
+            VirtualMicError::NoMicrophoneSource => write!(
+                f,
+                "no microphone source to listen in on: no source was named and \
+                 the sound server reports no default source"
+            ),
+            VirtualMicError::InvalidPassthroughSource(source) => write!(
+                f,
+                "invalid passthrough microphone source '{source}': name a real \
+                 microphone source from `pactl list sources short`, not the \
+                 virtual microphone itself"
+            ),
             VirtualMicError::DeviceConfig(e) => {
                 write!(f, "could not get output device configuration: {e}")
             }
@@ -185,6 +222,8 @@ impl std::error::Error for VirtualMicError {
             VirtualMicError::UnsupportedPlatform
             | VirtualMicError::CommandFailed { .. }
             | VirtualMicError::NoOutputDevice
+            | VirtualMicError::NoMicrophoneSource
+            | VirtualMicError::InvalidPassthroughSource(_)
             | VirtualMicError::UnsupportedSampleFormat(_) => None,
         }
     }
@@ -505,13 +544,17 @@ fn short_line_fields(line: &str) -> Vec<&str> {
 }
 
 /// Finds the module indices of this crate's virtual-mic modules in
-/// `pactl list modules short` output, returned source module first (it
+/// `pactl list modules short` output, returned loopback module(s) first
+/// ([`MicPassthrough`] relays into our sink), then the source module (it
 /// depends on the sink, so it must be unloaded first), then the sink
 /// module. Matches on the `module-remap-source` /
-/// `module-null-sink` arguments carrying our configured names.
+/// `module-null-sink` arguments carrying our configured names, and on
+/// `module-loopback` arguments carrying our sink name.
 pub fn virtual_mic_module_ids(modules_short_output: &str, config: &VirtualMicConfig) -> Vec<u32> {
     let sink_arg = format!("sink_name={}", config.sink_name);
     let source_arg = format!("source_name={}", config.source_name);
+    let loopback_arg = format!("sink={}", config.sink_name);
+    let mut loopback_ids = Vec::new();
     let mut sink_ids = Vec::new();
     let mut source_ids = Vec::new();
     for line in modules_short_output.lines() {
@@ -530,11 +573,15 @@ pub fn virtual_mic_module_ids(modules_short_output: &str, config: &VirtualMicCon
         match *module {
             "module-remap-source" if arguments.contains(&source_arg) => source_ids.push(id),
             "module-null-sink" if arguments.contains(&sink_arg) => sink_ids.push(id),
+            "module-loopback" if arguments.contains(&loopback_arg) => loopback_ids.push(id),
             _ => {}
         }
     }
-    source_ids.extend(sink_ids);
-    source_ids
+    // Loopbacks first: they feed the sink, so they must go before the
+    // sink (and its remap source) they depend on are unloaded.
+    loopback_ids.extend(source_ids);
+    loopback_ids.extend(sink_ids);
+    loopback_ids
 }
 
 /// Whether `pactl list sources short` output contains a source named
@@ -543,6 +590,102 @@ pub fn list_contains_source(sources_short_output: &str, source_name: &str) -> bo
     sources_short_output.lines().any(|line| {
         let fields = short_line_fields(line);
         fields.get(1) == Some(&source_name)
+    })
+}
+
+/// The source names in `pactl list sources short` output, in listing
+/// order (the unit's name is the second column). Monitor sources
+/// (`<sink>.monitor`) are included: they are real sources a caller may
+/// legitimately relay, and choosing one is the caller's decision.
+pub fn parse_source_names(sources_short_output: &str) -> Vec<String> {
+    sources_short_output
+        .lines()
+        .filter_map(|line| {
+            short_line_fields(line)
+                .get(1)
+                .map(|name| (*name).to_string())
+        })
+        .collect()
+}
+
+/// Parses the `Default Source: <name>` line of `pactl info` output.
+pub fn parse_default_source(pactl_info_output: &str) -> Option<String> {
+    let name = pactl_info_output
+        .lines()
+        .filter_map(|line| line.split_once(':'))
+        .find(|(key, _)| key.trim().eq_ignore_ascii_case("Default Source"))?
+        .1
+        .trim();
+    if name.is_empty() {
+        None
+    } else {
+        Some(name.to_string())
+    }
+}
+
+/// Whether `name` is one of `config`'s own devices (the virtual source,
+/// its sink, or the sink's monitor) — a passthrough must never listen
+/// in on the virtual microphone itself.
+fn is_own_device(name: &str, config: &VirtualMicConfig) -> bool {
+    name == config.source_name || name == config.sink_name || name == config.monitor_source_name()
+}
+
+/// Chooses the microphone a [`MicPassthrough`] will listen in on: the
+/// explicitly requested `source` when given (trimmed, non-empty),
+/// otherwise the sound server's `default_source`. An empty choice is
+/// [`VirtualMicError::NoMicrophoneSource`]; a choice that is the
+/// virtual microphone itself is
+/// [`VirtualMicError::InvalidPassthroughSource`] (it would feed the
+/// virtual mic's output straight back into itself).
+pub fn resolve_passthrough_source(
+    requested: Option<&str>,
+    config: &VirtualMicConfig,
+    default_source: Option<&str>,
+) -> Result<String, VirtualMicError> {
+    let candidate = requested
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .or_else(|| {
+            default_source
+                .map(str::trim)
+                .filter(|name| !name.is_empty())
+        });
+    let candidate = candidate.ok_or(VirtualMicError::NoMicrophoneSource)?;
+    if is_own_device(candidate, config) {
+        return Err(VirtualMicError::InvalidPassthroughSource(
+            candidate.to_string(),
+        ));
+    }
+    Ok(candidate.to_string())
+}
+
+/// `pactl` arguments loading a `module-loopback` that copies the
+/// microphone `source_name` into `sink_name` (the virtual mic's sink),
+/// so the virtual source publishes that microphone's audio. A latency
+/// of `0` falls back to [`DEFAULT_LOOPBACK_LATENCY_MSEC`].
+pub fn loopback_module_args(source_name: &str, sink_name: &str, latency_msec: u32) -> Vec<String> {
+    let latency_msec = if latency_msec == 0 {
+        DEFAULT_LOOPBACK_LATENCY_MSEC
+    } else {
+        latency_msec
+    };
+    vec![
+        "load-module".to_string(),
+        "module-loopback".to_string(),
+        format!("source={source_name}"),
+        format!("sink={sink_name}"),
+        format!("latency_msec={latency_msec}"),
+    ]
+}
+
+/// Reads a module index from `pactl load-module` stdout, or reports the
+/// load as [`VirtualMicError::CommandFailed`] with `args` named.
+fn parse_module_id_or_err(output: &str, args: &[String]) -> Result<u32, VirtualMicError> {
+    parse_module_id(output).ok_or_else(|| VirtualMicError::CommandFailed {
+        program: "pactl".to_string(),
+        args: args.to_vec(),
+        status: "no module index in output".to_string(),
+        stderr: output.trim().to_string(),
     })
 }
 
@@ -604,6 +747,32 @@ pub fn virtual_source_present(source_name: &str) -> bool {
     }
 }
 
+/// The sound server's default source name (from `pactl info`) — the
+/// microphone [`MicPassthrough::start_from_default`] listens in on when
+/// no source is named explicitly.
+///
+/// # Errors
+///
+/// [`VirtualMicError::NoMicrophoneSource`] when the server reports no
+/// default source; the usual `pactl` errors otherwise.
+pub fn default_source() -> Result<String, VirtualMicError> {
+    let info = run_pactl(&["info".to_string()])?;
+    parse_default_source(&info).ok_or(VirtualMicError::NoMicrophoneSource)
+}
+
+/// Every source name the sound server currently lists
+/// (`pactl list sources short`), in listing order — including monitor
+/// sources and, while it is loaded, the virtual microphone itself.
+/// Use it to offer a caller a choice of microphones to listen in on.
+pub fn list_source_names() -> Result<Vec<String>, VirtualMicError> {
+    let listing = run_pactl(&[
+        "list".to_string(),
+        "sources".to_string(),
+        "short".to_string(),
+    ])?;
+    Ok(parse_source_names(&listing))
+}
+
 /// Unloads one module by index (`pactl unload-module <id>`).
 fn unload_module(id: u32) -> Result<(), VirtualMicError> {
     run_pactl(&["unload-module".to_string(), id.to_string()])?;
@@ -611,8 +780,9 @@ fn unload_module(id: u32) -> Result<(), VirtualMicError> {
 }
 
 /// Unloads any virtual-mic modules for `config` that are currently loaded
-/// (found via `pactl list modules short`), source module before sink
-/// module, and returns the unloaded module indices. This is the cleanup
+/// (found via `pactl list modules short`), loopback relays first, then
+/// source module before sink module, and returns the unloaded module
+/// indices. This is the cleanup
 /// path for a run that was killed before it could call
 /// [`VirtualMicrophone::stop`]. Succeeds with an empty list when no such
 /// modules are loaded.
@@ -641,8 +811,9 @@ pub fn unload_virtual_mic_modules(config: &VirtualMicConfig) -> Result<Vec<u32>,
 /// loaded into the sound server via `pactl`.
 ///
 /// Creating it does not start any audio; stream the tone into the sink
-/// with [`A4PaplayPlayer`] (or anything else that plays to that sink).
-/// Call [`stop`](VirtualMicrophone::stop) to unload both modules — e.g.
+/// with [`A4PaplayPlayer`], listen in on a real microphone with
+/// [`MicPassthrough`], or play anything else to that sink. Call
+/// [`stop`](VirtualMicrophone::stop) to unload both modules — e.g.
 /// on shutdown. If the process is killed first, the modules stay loaded
 /// until [`unload_virtual_mic_modules`] (or the demo binary's `--stop`)
 /// removes them.
@@ -665,36 +836,28 @@ impl VirtualMicrophone {
     /// and [`VirtualMicError::CommandFailed`] when the sound server is
     /// unreachable or rejects a module.
     pub fn create(config: &VirtualMicConfig) -> Result<Self, VirtualMicError> {
-        let sink_output = run_pactl(&config.null_sink_args())?;
-        let sink_module_id =
-            parse_module_id(&sink_output).ok_or_else(|| VirtualMicError::CommandFailed {
-                program: "pactl".to_string(),
-                args: config.null_sink_args(),
-                status: "no module index in output".to_string(),
-                stderr: sink_output.trim().to_string(),
-            })?;
-        match run_pactl(&config.remap_source_args()) {
-            Ok(source_output) => match parse_module_id(&source_output) {
-                Some(source_module_id) => Ok(VirtualMicrophone {
-                    config: config.clone(),
-                    sink_module_id,
-                    source_module_id,
-                }),
-                None => {
+        let sink_args = config.null_sink_args();
+        let sink_output = run_pactl(&sink_args)?;
+        let sink_module_id = parse_module_id_or_err(&sink_output, &sink_args)?;
+        let source_args = config.remap_source_args();
+        let source_module_id = match run_pactl(&source_args) {
+            Ok(output) => match parse_module_id_or_err(&output, &source_args) {
+                Ok(id) => id,
+                Err(error) => {
                     let _ = unload_module(sink_module_id);
-                    Err(VirtualMicError::CommandFailed {
-                        program: "pactl".to_string(),
-                        args: config.remap_source_args(),
-                        status: "no module index in output".to_string(),
-                        stderr: source_output.trim().to_string(),
-                    })
+                    return Err(error);
                 }
             },
             Err(error) => {
                 let _ = unload_module(sink_module_id);
-                Err(error)
+                return Err(error);
             }
-        }
+        };
+        Ok(VirtualMicrophone {
+            config: config.clone(),
+            sink_module_id,
+            source_module_id,
+        })
     }
 
     /// The configuration this virtual microphone was created with.
@@ -729,6 +892,135 @@ impl VirtualMicrophone {
             Some(error) => Err(error),
             None => Ok(()),
         }
+    }
+}
+
+/// A `module-loopback` relay listening in on a real microphone: the
+/// sound server copies that microphone's audio into the virtual mic's
+/// sink, so applications recording the virtual source hear the real
+/// microphone instead of the generated A4 tone.
+///
+/// The relay is server-side (see the crate docs), so there is no
+/// capture/playback process to manage here — starting it loads one
+/// module, [`stop`](MicPassthrough::stop) unloads it. Stop the relay
+/// before unloading the virtual microphone it feeds into. If the
+/// process is killed first, the loopback stays loaded until
+/// [`unload_virtual_mic_modules`] (or the demo binary's `--stop`)
+/// removes it by sink name.
+///
+/// ```no_run
+/// use a4_virtual_mic::{MicPassthrough, VirtualMicConfig, VirtualMicrophone};
+/// let config = VirtualMicConfig::default();
+/// let mic = VirtualMicrophone::create(&config)?;
+/// // Relay the default microphone (or name one from `pactl list sources short`):
+/// let relay = MicPassthrough::start_from_default(&config, None)?;
+/// println!("virtual mic now carries {:?}", relay.source_name());
+/// relay.stop()?;
+/// mic.stop()?;
+/// # Ok::<(), a4_virtual_mic::VirtualMicError>(())
+/// ```
+pub struct MicPassthrough {
+    module_id: u32,
+    source_name: String,
+    sink_name: String,
+    latency_msec: u32,
+}
+
+impl MicPassthrough {
+    /// Starts listening in on the microphone `source_name` (a
+    /// `pactl list sources short` name, also called a *source*),
+    /// copying its output into `sink_name` — normally the virtual
+    /// mic's sink ([`VirtualMicConfig::sink_name`]), which must already
+    /// exist. `latency_msec = 0` uses
+    /// [`DEFAULT_LOOPBACK_LATENCY_MSEC`].
+    ///
+    /// # Errors
+    ///
+    /// [`VirtualMicError::InvalidPassthroughSource`] for an empty
+    /// source or one that is the sink itself / its monitor (feeding
+    /// the virtual mic back into itself), and the usual `pactl`
+    /// errors ([`VirtualMicError::PactlNotFound`],
+    /// [`VirtualMicError::CommandFailed`], …) when the module cannot
+    /// be loaded — e.g. the named source is not present.
+    pub fn start(
+        source_name: &str,
+        sink_name: &str,
+        latency_msec: u32,
+    ) -> Result<Self, VirtualMicError> {
+        let source_name = source_name.trim();
+        let sink_name = sink_name.trim();
+        if source_name.is_empty()
+            || source_name == sink_name
+            || source_name == format!("{sink_name}.monitor")
+        {
+            return Err(VirtualMicError::InvalidPassthroughSource(
+                source_name.to_string(),
+            ));
+        }
+        let latency_msec = if latency_msec == 0 {
+            DEFAULT_LOOPBACK_LATENCY_MSEC
+        } else {
+            latency_msec
+        };
+        let args = loopback_module_args(source_name, sink_name, latency_msec);
+        let output = run_pactl(&args)?;
+        let module_id = parse_module_id_or_err(&output, &args)?;
+        Ok(MicPassthrough {
+            module_id,
+            source_name: source_name.to_string(),
+            sink_name: sink_name.to_string(),
+            latency_msec,
+        })
+    }
+
+    /// Starts listening in on a microphone chosen for `config`'s
+    /// virtual sink: `requested` (a source name) when given, otherwise
+    /// the sound server's default source (see [`default_source`]).
+    /// The chosen source is validated with
+    /// [`resolve_passthrough_source`], so naming the virtual
+    /// microphone itself (or having it set as the server default) is
+    /// a clean error instead of a feedback loop.
+    pub fn start_from_default(
+        config: &VirtualMicConfig,
+        requested: Option<&str>,
+    ) -> Result<Self, VirtualMicError> {
+        let requested = requested.map(str::trim).filter(|name| !name.is_empty());
+        let default = match requested {
+            Some(_) => None,
+            None => Some(default_source()?),
+        };
+        let source_name = resolve_passthrough_source(requested, config, default.as_deref())?;
+        MicPassthrough::start(
+            &source_name,
+            &config.sink_name,
+            DEFAULT_LOOPBACK_LATENCY_MSEC,
+        )
+    }
+
+    /// Module index of the loaded `module-loopback`.
+    pub fn module_id(&self) -> u32 {
+        self.module_id
+    }
+
+    /// Name of the microphone being listened in on.
+    pub fn source_name(&self) -> &str {
+        &self.source_name
+    }
+
+    /// Name of the sink the microphone's output is copied into.
+    pub fn sink_name(&self) -> &str {
+        &self.sink_name
+    }
+
+    /// Loopback latency this relay was started with, in milliseconds.
+    pub fn latency_msec(&self) -> u32 {
+        self.latency_msec
+    }
+
+    /// Unloads the loopback module, stopping the relay. Call this
+    /// before unloading the virtual microphone it feeds.
+    pub fn stop(&self) -> Result<(), VirtualMicError> {
+        unload_module(self.module_id)
     }
 }
 
@@ -1251,6 +1543,150 @@ mod tests {
         assert!(!list_contains_source(listing, "a4_virtual_mi"));
         assert!(!list_contains_source(listing, "missing"));
         assert!(!list_contains_source("", "a4_virtual_mic"));
+    }
+
+    #[test]
+    fn parse_source_names_reads_the_name_column_in_order() {
+        let listing = "\
+0\talsa_output.test.analog-stereo.monitor\tmodule-alsa-card.c\ts16le 2ch 48000hz\tRUNNING\n\
+1\talsa_input.test.mono\tmodule-alsa-card.c\ts16le 1ch 44100hz\tIDLE\n";
+        assert_eq!(
+            parse_source_names(listing),
+            vec![
+                "alsa_output.test.analog-stereo.monitor".to_string(),
+                "alsa_input.test.mono".to_string(),
+            ]
+        );
+        assert!(parse_source_names("").is_empty());
+        assert!(parse_source_names("garbage\n").is_empty());
+    }
+
+    #[test]
+    fn parse_default_source_reads_pactl_info_output() {
+        let info = "\
+Server String: /run/user/1000/pulse/native\n\
+Default Sink: alsa_output.test\n\
+Default Source: alsa_input.test.mono\n";
+        assert_eq!(
+            parse_default_source(info),
+            Some("alsa_input.test.mono".to_string())
+        );
+        assert_eq!(parse_default_source("Default Source: \n"), None);
+        assert_eq!(parse_default_source("nope\n"), None);
+        assert_eq!(parse_default_source(""), None);
+    }
+
+    #[test]
+    fn resolve_passthrough_source_prefers_the_requested_microphone() {
+        let config = VirtualMicConfig::default();
+        assert_eq!(
+            resolve_passthrough_source(Some(" usb_mic "), &config, Some("default_mic"))
+                .expect("requested source wins"),
+            "usb_mic"
+        );
+        // Blank requests fall back to the server default source.
+        for blank in [None, Some(""), Some("  ")] {
+            assert_eq!(
+                resolve_passthrough_source(blank, &config, Some("default_mic"))
+                    .expect("default source used"),
+                "default_mic"
+            );
+        }
+        assert!(matches!(
+            resolve_passthrough_source(None, &config, None),
+            Err(VirtualMicError::NoMicrophoneSource)
+        ));
+    }
+
+    #[test]
+    fn resolve_passthrough_source_rejects_the_virtual_microphone_itself() {
+        let config = VirtualMicConfig::default();
+        for own in [
+            "a4_virtual_mic",
+            "a4_virtual_mic_sink",
+            "a4_virtual_mic_sink.monitor",
+        ] {
+            assert!(
+                matches!(
+                    resolve_passthrough_source(Some(own), &config, Some("real_mic")),
+                    Err(VirtualMicError::InvalidPassthroughSource(_))
+                ),
+                "{own} must be rejected when requested"
+            );
+            assert!(
+                matches!(
+                    resolve_passthrough_source(None, &config, Some(own)),
+                    Err(VirtualMicError::InvalidPassthroughSource(_))
+                ),
+                "{own} must be rejected as the server default"
+            );
+        }
+    }
+
+    #[test]
+    fn loopback_module_args_copy_the_microphone_into_the_virtual_sink() {
+        let args = loopback_module_args("usb_mic", "a4_virtual_mic_sink", 30);
+        assert_eq!(args[0], "load-module");
+        assert_eq!(args[1], "module-loopback");
+        assert!(args.iter().any(|a| a == "source=usb_mic"));
+        assert!(args.iter().any(|a| a == "sink=a4_virtual_mic_sink"));
+        assert!(args.iter().any(|a| a == "latency_msec=30"));
+        // Zero latency means "use the default".
+        let defaulted = loopback_module_args("usb_mic", "a4_virtual_mic_sink", 0);
+        assert!(defaulted
+            .iter()
+            .any(|a| *a == format!("latency_msec={DEFAULT_LOOPBACK_LATENCY_MSEC}")));
+    }
+
+    #[test]
+    fn passthrough_start_with_a_self_source_is_a_clean_error() {
+        // Rejected before any pactl call, so this holds on every machine.
+        assert!(matches!(
+            MicPassthrough::start("", "a4_virtual_mic_sink", 0),
+            Err(VirtualMicError::InvalidPassthroughSource(_))
+        ));
+        assert!(matches!(
+            MicPassthrough::start("a4_virtual_mic_sink", "a4_virtual_mic_sink", 0),
+            Err(VirtualMicError::InvalidPassthroughSource(_))
+        ));
+        assert!(matches!(
+            MicPassthrough::start("a4_virtual_mic_sink.monitor", "a4_virtual_mic_sink", 0),
+            Err(VirtualMicError::InvalidPassthroughSource(_))
+        ));
+    }
+
+    #[test]
+    fn passthrough_start_without_a_sound_server_is_a_clean_error() {
+        // Environment-dependent like `create_without_pactl_is_a_clean_error`:
+        // without pactl/a server this must be a clean error, never a panic.
+        match MicPassthrough::start("__no_such_microphone__", VIRTUAL_SINK_NAME, 0) {
+            Ok(relay) => {
+                let _ = relay.stop();
+            }
+            Err(error) => {
+                if !pactl_available() {
+                    assert!(
+                        matches!(
+                            error,
+                            VirtualMicError::PactlNotFound(_)
+                                | VirtualMicError::UnsupportedPlatform
+                        ),
+                        "unexpected error without pactl: {error:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn virtual_mic_module_ids_unload_loopbacks_first() {
+        let listing = "\
+6\tmodule-null-sink\tsink_name=a4_virtual_mic_sink sink_properties=device.description=A4 Virtual Microphone\n\
+7\tmodule-remap-source\tmaster=a4_virtual_mic_sink.monitor source_name=a4_virtual_mic source_properties=device.description=A4 Virtual Microphone\n\
+9\tmodule-loopback\tsource=usb_mic sink=a4_virtual_mic_sink latency_msec=50\n\
+10\tmodule-loopback\tsource=other_mic sink=some_other_sink\n";
+        let config = VirtualMicConfig::default();
+        assert_eq!(virtual_mic_module_ids(listing, &config), vec![9, 7, 6]);
     }
 
     #[test]

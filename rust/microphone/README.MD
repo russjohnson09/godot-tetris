@@ -231,13 +231,19 @@ that feeds a constant A4 note (440 Hz sine) to any app recording from
 it. It creates the virtual device through the sound server
 (`module-null-sink` + `module-remap-source` via `pactl`, so it appears
 as a normal PulseAudio/PipeWire source named `a4_virtual_mic`) and
-streams the generated tone into it with `paplay`; it also has a cpal
+streams the generated tone into it with `paplay`; it can also
+**listen in on a different microphone and use its output** instead —
+`--listen` (or `--mic <source>`) relays a real mic through a
+server-side `module-loopback` into the virtual sink, so apps recording
+the virtual mic hear that mic. It also has a cpal
 speaker fallback and a WAV-export mode. It is its own Cargo project
 and a member of the same shared workspace:
 
 ```sh
 cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic              # virtual mic, until q+Enter
 cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --duration 30   # virtual mic for 30 s
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --listen        # virtual mic fed by the default microphone
+cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --mic <source>   # …fed by that named microphone
 cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- --check   # pactl/paplay/server report
 cargo run --manifest-path rust/microphone/Cargo.toml -p a4_virtual_mic -- speaker   # play A4 to the speakers instead
 ```

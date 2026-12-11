@@ -3,10 +3,11 @@
 //! This is the windowed counterpart of the terminal and CLI front ends in
 //! `../`: it controls creating and stopping the PulseAudio/PipeWire virtual
 //! microphone (`VirtualMicrophone`), streaming a constant A4 (440 Hz) tone
-//! into it (`A4PaplayPlayer`), playing A4 to the default speakers as a
-//! fallback (`A4Speaker`), adjusting amplitude, and inspecting sound-server
-//! and virtual-mic status (`pactl`, `paplay`, `server_reachable`,
-//! `virtual_source_present`).
+//! into it (`A4PaplayPlayer`), listening in on a real microphone instead
+//! (`MicPassthrough` loopback into the virtual sink), playing A4 to the
+//! default speakers as a fallback (`A4Speaker`), adjusting amplitude, and
+//! inspecting sound-server and virtual-mic status (`pactl`, `paplay`,
+//! `server_reachable`, `virtual_source_present`).
 //!
 //! ```sh
 //! cargo run -p a4_virtual_mic_gui              # egui window (from rust/microphone)
@@ -18,8 +19,8 @@
 //! than failing.
 
 use a4_virtual_mic::{
-    pactl_available, paplay_available, server_reachable, virtual_source_present,
-    A4PaplayPlayer, A4Speaker, VirtualMicConfig, VirtualMicrophone, A4_FREQUENCY_HZ,
+    pactl_available, paplay_available, server_reachable, virtual_source_present, A4PaplayPlayer,
+    A4Speaker, MicPassthrough, VirtualMicConfig, VirtualMicrophone, A4_FREQUENCY_HZ,
     DEFAULT_AMPLITUDE, DEFAULT_SAMPLE_RATE,
 };
 use eframe::egui;
@@ -37,11 +38,25 @@ fn clamp_amplitude(value: f32) -> f32 {
     }
 }
 
+/// The microphone source typed into the listening field: the trimmed
+/// text, or `None` when blank (meaning "the sound server's default
+/// source", resolved later by `MicPassthrough::start_from_default`).
+fn requested_mic_source(input: &str) -> Option<&str> {
+    let trimmed = input.trim();
+    if trimmed.is_empty() {
+        None
+    } else {
+        Some(trimmed)
+    }
+}
+
 /// State behind the virtual microphone GUI window.
 struct A4VirtualMicGuiApp {
     config: VirtualMicConfig,
     mic: Option<VirtualMicrophone>,
     player: Option<A4PaplayPlayer>,
+    passthrough: Option<MicPassthrough>,
+    mic_source_input: String,
     speaker: Option<A4Speaker>,
     amplitude: f32,
     pactl_ok: bool,
@@ -58,6 +73,8 @@ impl A4VirtualMicGuiApp {
             config: VirtualMicConfig::default(),
             mic: None,
             player: None,
+            passthrough: None,
+            mic_source_input: String::new(),
             speaker: None,
             amplitude: DEFAULT_AMPLITUDE,
             pactl_ok: false,
@@ -81,15 +98,18 @@ impl A4VirtualMicGuiApp {
     }
 
     fn is_streaming(&self) -> bool {
-        self.player.as_ref().map(A4PaplayPlayer::is_streaming).unwrap_or(false)
+        self.player
+            .as_ref()
+            .map(A4PaplayPlayer::is_streaming)
+            .unwrap_or(false)
+    }
+
+    fn is_listening(&self) -> bool {
+        self.passthrough.is_some()
     }
 
     fn is_speaker_on(&self) -> bool {
         self.speaker.is_some()
-    }
-
-    fn amplitude(&self) -> f32 {
-        self.amplitude
     }
 
     fn log(&mut self, message: String) {
@@ -137,6 +157,7 @@ impl A4VirtualMicGuiApp {
 
     /// Stops and unloads the virtual microphone.
     fn stop_virtual_mic(&mut self) {
+        self.stop_listening();
         self.stop_streaming();
         if let Some(mic) = self.mic.take() {
             match mic.stop() {
@@ -170,6 +191,8 @@ impl A4VirtualMicGuiApp {
                 return;
             }
         }
+        // One feed at a time: the tone replaces any microphone relay.
+        self.stop_listening();
         match A4PaplayPlayer::to_sink(
             Some(&self.config.sink_name),
             DEFAULT_SAMPLE_RATE,
@@ -201,6 +224,61 @@ impl A4VirtualMicGuiApp {
             self.stop_streaming();
         } else {
             self.start_streaming();
+        }
+    }
+
+    /// Starts listening in on a real microphone and feeding its output
+    /// into the virtual mic instead of the A4 tone: the named source
+    /// from the text field, or the sound server's default source when
+    /// the field is blank. Creates the virtual mic first if needed,
+    /// and stops the A4 stream (one feed at a time).
+    fn start_listening(&mut self) {
+        if self.is_listening() {
+            return;
+        }
+        if !self.is_mic_created() {
+            self.create_virtual_mic();
+            if !self.is_mic_created() {
+                return;
+            }
+        }
+        let requested = requested_mic_source(&self.mic_source_input).map(str::to_string);
+        match MicPassthrough::start_from_default(&self.config, requested.as_deref()) {
+            Ok(relay) => {
+                let source = relay.source_name().to_string();
+                self.passthrough = Some(relay);
+                self.stop_streaming();
+                self.log(format!(
+                    "listening in on microphone '{source}' — the virtual mic now carries it"
+                ));
+            }
+            Err(error) => {
+                self.log(format!("could not listen in on a microphone: {error}"));
+            }
+        }
+    }
+
+    /// Stops listening in on a microphone (unloads the loopback).
+    fn stop_listening(&mut self) {
+        if let Some(relay) = self.passthrough.take() {
+            match relay.stop() {
+                Ok(()) => self.log(format!(
+                    "stopped listening in on microphone '{}'",
+                    relay.source_name()
+                )),
+                Err(error) => self.log(format!(
+                    "error stopping microphone relay '{}': {error}",
+                    relay.source_name()
+                )),
+            }
+        }
+    }
+
+    fn toggle_listening(&mut self) {
+        if self.is_listening() {
+            self.stop_listening();
+        } else {
+            self.start_listening();
         }
     }
 
@@ -264,7 +342,11 @@ impl A4VirtualMicGuiApp {
         } else {
             "not streaming"
         };
-        format!("{mic_status}; {stream_status}")
+        let listen_status = match &self.passthrough {
+            Some(relay) => format!("listening in on microphone '{}'", relay.source_name()),
+            None => "not listening in on a microphone".to_string(),
+        };
+        format!("{mic_status}; {stream_status}; {listen_status}")
     }
 
     /// Draws the whole window content into `ui` (called from `App::ui`).
@@ -275,7 +357,8 @@ impl A4VirtualMicGuiApp {
             ui.heading("A4 Virtual Microphone GUI");
             ui.label(egui::RichText::new(
                 "Windowed egui control panel for `a4_virtual_mic` — creates a virtual \
-                 PulseAudio/PipeWire microphone source delivering constant A4 (440 Hz).",
+                 PulseAudio/PipeWire microphone source delivering constant A4 (440 Hz) \
+                 or a real microphone listened in on live.",
             ));
             ui.separator();
 
@@ -332,6 +415,28 @@ impl A4VirtualMicGuiApp {
                 }
             });
 
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.label("Listen in on microphone:");
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.mic_source_input)
+                        .hint_text("source name (empty = server default)")
+                        .desired_width(220.0),
+                );
+                let listen_label = if self.is_listening() {
+                    "Stop listening"
+                } else {
+                    "Start listening"
+                };
+                if ui.button(listen_label).clicked() {
+                    self.toggle_listening();
+                }
+            });
+            ui.label(
+                "Listening in relays that microphone's output into the virtual \
+                 mic (replacing the A4 tone). Source names: `pactl list sources short`.",
+            );
+
             ui.separator();
             ui.label(egui::RichText::new("System check:").strong());
             ui.horizontal(|ui| {
@@ -339,7 +444,11 @@ impl A4VirtualMicGuiApp {
                     "pactl: {} | paplay: {} | server: {} | source present: {}",
                     if self.pactl_ok { "OK" } else { "MISSING" },
                     if self.paplay_ok { "OK" } else { "MISSING" },
-                    if self.server_ok { "reachable" } else { "not reachable" },
+                    if self.server_ok {
+                        "reachable"
+                    } else {
+                        "not reachable"
+                    },
                     if self.source_present { "yes" } else { "no" }
                 ));
             });
@@ -359,9 +468,15 @@ impl A4VirtualMicGuiApp {
                      `module-remap-source` into the sound server.\n\
                      2. Click 'Start A4 stream' to play a continuous 440 Hz sine wave into \
                      the virtual sink using `paplay`.\n\
-                     3. In any other recording app (or `microphone_gui`), select \
-                     'A4 Virtual Microphone' as the input device — it will hear constant A4!\n\
-                     4. Use 'Play to speakers' for hardware testing without sound server modules \
+                     3. Or listen in on a real microphone: type its source name from \
+                     `pactl list sources short` (or leave the field empty for the \
+                     server's default microphone) and click 'Start listening' — \
+                     the virtual mic then carries that microphone's output \
+                     instead of the tone (starting one feed stops the other).\n\
+                     4. In any other recording app (or `microphone_gui`), select \
+                     'A4 Virtual Microphone' as the input device — it will hear \
+                     whatever feed is active!\n\
+                     5. Use 'Play to speakers' for hardware testing without sound server modules \
                      (e.g. on Windows or headless environments).\n\
                      Note: On non-Unix platforms or without pactl/paplay, virtual mic creation \
                      reports clean errors rather than panicking.",
@@ -397,7 +512,10 @@ fn run_check() -> i32 {
     let server = pactl && server_reachable();
     println!("pactl:    {}", if pactl { "available" } else { "MISSING" });
     println!("paplay:   {}", if paplay { "available" } else { "MISSING" });
-    println!("server:   {}", if server { "reachable" } else { "NOT reachable" });
+    println!(
+        "server:   {}",
+        if server { "reachable" } else { "NOT reachable" }
+    );
     if server {
         let present = virtual_source_present(&VirtualMicConfig::default().source_name);
         println!(
@@ -454,19 +572,27 @@ mod tests {
         let app = A4VirtualMicGuiApp::empty();
         assert!(!app.is_mic_created());
         assert!(!app.is_streaming());
+        assert!(!app.is_listening());
         assert!(!app.is_speaker_on());
-        assert_eq!(app.amplitude(), DEFAULT_AMPLITUDE);
+        assert_eq!(app.amplitude, DEFAULT_AMPLITUDE);
+    }
+
+    #[test]
+    fn requested_mic_source_blank_means_the_server_default() {
+        assert_eq!(requested_mic_source(""), None);
+        assert_eq!(requested_mic_source("   "), None);
+        assert_eq!(requested_mic_source(" usb_mic "), Some("usb_mic"));
     }
 
     #[test]
     fn apply_and_set_amplitude_work_correctly() {
         let mut app = A4VirtualMicGuiApp::empty();
         app.apply_amplitude(0.8);
-        assert_eq!(app.amplitude(), 0.8);
+        assert_eq!(app.amplitude, 0.8);
         assert!(app.log.is_empty());
 
         app.set_amplitude(1.5);
-        assert_eq!(app.amplitude(), 1.0);
+        assert_eq!(app.amplitude, 1.0);
         assert!(!app.log.is_empty());
     }
 
@@ -476,5 +602,6 @@ mod tests {
         let status = app.status_text();
         assert!(status.contains("virtual mic not loaded"));
         assert!(status.contains("not streaming"));
+        assert!(status.contains("not listening in on a microphone"));
     }
 }

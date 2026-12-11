@@ -8,6 +8,9 @@
 //! ```sh
 //! cargo run -p a4_virtual_mic                     # virtual mic, until q+Enter
 //! cargo run -p a4_virtual_mic -- --duration 30   # virtual mic for 30 seconds
+//! cargo run -p a4_virtual_mic -- --listen        # virtual mic fed by the default microphone
+//! cargo run -p a4_virtual_mic -- --mic <source>  # virtual mic fed by that named microphone
+//! cargo run -p a4_virtual_mic -- listen [--mic <source>] [--duration 30]
 //! cargo run -p a4_virtual_mic -- --check          # pactl/paplay/server report
 //! cargo run -p a4_virtual_mic -- --stop           # unload a leftover virtual mic
 //! cargo run -p a4_virtual_mic -- speaker          # play A4 to the speakers, 10 s
@@ -19,9 +22,9 @@
 //! clean error and exit 1; `wav` works anywhere. See `README.MD` here.
 
 use a4_virtual_mic::{
-    a4_wav_bytes, pactl_available, paplay_available, server_reachable, unload_virtual_mic_modules,
-    virtual_source_present, A4PaplayPlayer, A4Speaker, VirtualMicConfig, VirtualMicrophone,
-    A4_FREQUENCY_HZ, DEFAULT_AMPLITUDE, DEFAULT_SAMPLE_RATE,
+    a4_wav_bytes, default_source, pactl_available, paplay_available, server_reachable,
+    unload_virtual_mic_modules, virtual_source_present, A4PaplayPlayer, A4Speaker, MicPassthrough,
+    VirtualMicConfig, VirtualMicrophone, A4_FREQUENCY_HZ, DEFAULT_AMPLITUDE, DEFAULT_SAMPLE_RATE,
 };
 use std::io::{BufRead, Write};
 use std::time::{Duration, Instant};
@@ -52,10 +55,15 @@ fn parse_amplitude(text: &str) -> Result<f32, String> {
 }
 
 /// Options shared by the `run` (virtual mic) and `speaker` modes.
-#[derive(Clone, Copy, Debug, PartialEq)]
+/// `listen`/`mic_source` switch the virtual mic's feed from the
+/// generated A4 tone to a real microphone (see [`MicPassthrough`]);
+/// they are meaningless (and ignored) for `speaker` mode parsing.
+#[derive(Clone, Debug, PartialEq)]
 struct PlayOptions {
     duration: Option<Duration>,
     amplitude: f32,
+    listen: bool,
+    mic_source: Option<String>,
 }
 
 impl Default for PlayOptions {
@@ -63,12 +71,16 @@ impl Default for PlayOptions {
         PlayOptions {
             duration: None,
             amplitude: DEFAULT_AMPLITUDE,
+            listen: false,
+            mic_source: None,
         }
     }
 }
 
-/// Parses `--duration <seconds>` / `--seconds <seconds>` and
-/// `--amplitude <0.0..=1.0>` (both `--flag value` and `--flag=value`).
+/// Parses `--duration <seconds>` / `--seconds <seconds>`,
+/// `--amplitude <0.0..=1.0>` (both `--flag value` and `--flag=value`),
+/// the boolean `--listen`, and `--mic <source>` / `--source <source>`
+/// (naming a microphone implies `--listen`).
 /// Returns the options, or an error message to show with the usage text.
 fn parse_play_options(args: &[String]) -> Result<PlayOptions, String> {
     let mut options = PlayOptions::default();
@@ -87,6 +99,17 @@ fn parse_play_options(args: &[String]) -> Result<PlayOptions, String> {
             "--amplitude" => {
                 let value = take_value(args, &mut index, inline_value, name)?;
                 options.amplitude = parse_amplitude(&value)?;
+            }
+            "--listen" => {
+                if inline_value.is_some() {
+                    return Err("flag '--listen' does not take a value".to_string());
+                }
+                options.listen = true;
+            }
+            "--mic" | "--source" => {
+                let value = take_value(args, &mut index, inline_value, name)?;
+                options.mic_source = Some(value);
+                options.listen = true;
             }
             other => return Err(format!("unknown argument '{other}'")),
         }
@@ -116,6 +139,11 @@ fn usage() -> &'static str {
      \x20 a4_virtual_mic [--duration <seconds>] [--amplitude <0.0..=1.0>]\n\
      \x20     create the virtual microphone and stream constant A4 (440 Hz) into it;\n\
      \x20     runs until 'q' + Enter or EOF (with --duration: for that long)\n\
+     \x20 a4_virtual_mic [--listen] [--mic <source>] [--duration <seconds>]\n\
+     \x20     create the virtual microphone fed by a real microphone instead of A4:\n\
+     \x20     --listen relays the sound server's default source, --mic <source>\n\
+     \x20     relays the named pactl source (see `pactl list sources short`);\n\
+     \x20     `listen` as a subcommand is the same as --listen\n\
      \x20 a4_virtual_mic speaker [--duration <seconds>] [--amplitude <0.0..=1.0>]\n\
      \x20     play A4 to the default output device (speakers) instead (default 10 s)\n\
      \x20 a4_virtual_mic wav [path] [--seconds <seconds>] [--amplitude <0.0..=1.0>]\n\
@@ -142,8 +170,9 @@ fn sleep_for(duration: Duration) {
     }
 }
 
-/// Default mode: create the virtual microphone, stream A4 into it, wait,
-/// then unload the modules again. Returns the process exit code.
+/// Default mode: create the virtual microphone, feed it (A4 by
+/// default, or a real microphone with `--listen`/`--mic`), wait, then
+/// unload everything again. Returns the process exit code.
 fn run_virtual(options: PlayOptions) -> i32 {
     let config = VirtualMicConfig::default();
     let mic = match VirtualMicrophone::create(&config) {
@@ -172,19 +201,50 @@ fn run_virtual(options: PlayOptions) -> i32 {
         "  verify with: pactl list sources short | grep {}",
         config.source_name
     );
-    println!("Streaming constant A4 (440 Hz)…");
-
-    let player = match A4PaplayPlayer::to_sink(
-        Some(&config.sink_name),
-        DEFAULT_SAMPLE_RATE,
-        options.amplitude,
-    ) {
-        Ok(player) => player,
-        Err(error) => {
-            eprintln!("Could not start streaming to the virtual sink: {error}");
-            let _ = mic.stop();
-            return 1;
+    // Feed the virtual mic: either listen in on a real microphone
+    // (a server-side loopback into the sink) or stream the A4 tone.
+    let passthrough = if options.listen {
+        match MicPassthrough::start_from_default(&config, options.mic_source.as_deref()) {
+            Ok(relay) => {
+                println!(
+                    "Listening in on microphone '{}' (loopback module {} into sink '{}')…",
+                    relay.source_name(),
+                    relay.module_id(),
+                    config.sink_name
+                );
+                Some(relay)
+            }
+            Err(error) => {
+                eprintln!("Could not listen in on a microphone: {error}");
+                eprintln!(
+                    "Name one explicitly with --mic <source> (see \
+                     `pactl list sources short`), or make another microphone \
+                     the server default (`pactl set-default-source <source>`)."
+                );
+                let _ = mic.stop();
+                return 1;
+            }
         }
+    } else {
+        println!("Streaming constant A4 (440 Hz)…");
+        None
+    };
+
+    let player = if passthrough.is_none() {
+        match A4PaplayPlayer::to_sink(
+            Some(&config.sink_name),
+            DEFAULT_SAMPLE_RATE,
+            options.amplitude,
+        ) {
+            Ok(player) => Some(player),
+            Err(error) => {
+                eprintln!("Could not start streaming to the virtual sink: {error}");
+                let _ = mic.stop();
+                return 1;
+            }
+        }
+    } else {
+        None
     };
 
     match options.duration {
@@ -208,14 +268,29 @@ fn run_virtual(options: PlayOptions) -> i32 {
         }
     }
 
-    if !player.is_streaming() {
-        eprintln!(
-            "Warning: the paplay feeder stopped early — is the sink '{}' present \
-             (`pactl list sinks short`)?",
-            config.sink_name
-        );
+    if let Some(player) = &player {
+        if !player.is_streaming() {
+            eprintln!(
+                "Warning: the paplay feeder stopped early — is the sink '{}' present \
+                 (`pactl list sinks short`)?",
+                config.sink_name
+            );
+        }
     }
-    let _ = player.stop();
+    if let Some(player) = player {
+        let _ = player.stop();
+    }
+    let mut cleanup_failed = false;
+    if let Some(relay) = passthrough {
+        if let Err(error) = relay.stop() {
+            eprintln!(
+                "Could not stop listening in on '{}' ({error}); clean up with:",
+                relay.source_name()
+            );
+            eprintln!("  a4_virtual_mic --stop");
+            cleanup_failed = true;
+        }
+    }
     match mic.stop() {
         Ok(()) => println!("Virtual microphone stopped and unloaded."),
         Err(error) => {
@@ -224,7 +299,11 @@ fn run_virtual(options: PlayOptions) -> i32 {
             return 1;
         }
     }
-    0
+    if cleanup_failed {
+        1
+    } else {
+        0
+    }
 }
 
 /// `speaker` mode: play A4 to the default output device via cpal.
@@ -367,6 +446,10 @@ fn run_check() -> i32 {
                 "not loaded (run without --check to create it)"
             }
         );
+        match default_source() {
+            Ok(source) => println!("microphone `--listen` would relay by default: {source}"),
+            Err(_) => println!("microphone `--listen` would relay by default: none detected"),
+        }
     }
     println!(
         "tone:     constant A4 ({:.0} Hz sine, {} Hz, amplitude {:.2})",
@@ -407,7 +490,10 @@ fn run_stop() -> i32 {
 /// no subcommand, so `a4_virtual_mic --duration 30` must route here too.
 fn is_default_run_flag(arg: &str) -> bool {
     let name = arg.split('=').next().unwrap_or(arg);
-    matches!(name, "--duration" | "--seconds" | "--amplitude")
+    matches!(
+        name,
+        "--duration" | "--seconds" | "--amplitude" | "--listen" | "--mic" | "--source"
+    )
 }
 
 fn main() {
@@ -419,6 +505,13 @@ fn main() {
         },
         Some("--run" | "run") => match parse_play_options(&args[1..]) {
             Ok(options) => run_virtual(options),
+            Err(message) => fail(&message),
+        },
+        Some("listen") => match parse_play_options(&args[1..]) {
+            Ok(mut options) => {
+                options.listen = true;
+                run_virtual(options)
+            }
             Err(message) => fail(&message),
         },
         Some(first) if is_default_run_flag(first) => match parse_play_options(&args) {
@@ -506,10 +599,51 @@ mod tests {
     }
 
     #[test]
+    fn parse_play_options_reads_listen_and_mic_forms() {
+        let args: Vec<String> = ["--listen"].iter().map(|s| s.to_string()).collect();
+        let options = parse_play_options(&args).expect("listen flag");
+        assert!(options.listen);
+        assert_eq!(options.mic_source, None);
+
+        let args: Vec<String> = ["--mic", "usb_mic", "--duration", "5"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let options = parse_play_options(&args).expect("mic flag");
+        assert!(options.listen, "naming a microphone implies listening");
+        assert_eq!(options.mic_source.as_deref(), Some("usb_mic"));
+
+        let args: Vec<String> = ["--source=usb_mic"].iter().map(|s| s.to_string()).collect();
+        let options = parse_play_options(&args).expect("--source alias");
+        assert!(options.listen);
+        assert_eq!(options.mic_source.as_deref(), Some("usb_mic"));
+
+        // Defaults stay in tone mode with no microphone named.
+        let options = PlayOptions::default();
+        assert!(!options.listen);
+        assert_eq!(options.mic_source, None);
+    }
+
+    #[test]
+    fn parse_play_options_rejects_a_value_for_listen() {
+        let args: Vec<String> = ["--listen=true"].iter().map(|s| s.to_string()).collect();
+        assert!(parse_play_options(&args).is_err());
+        let args: Vec<String> = ["--mic"].iter().map(|s| s.to_string()).collect();
+        assert!(parse_play_options(&args).is_err());
+    }
+
+    #[test]
     fn default_run_flags_route_the_no_subcommand_mode() {
         for flag in ["--duration", "--seconds", "--amplitude"] {
             assert!(is_default_run_flag(flag), "{flag}");
             assert!(is_default_run_flag(&format!("{flag}=3")), "{flag}=3");
+        }
+        for flag in ["--listen", "--mic", "--source"] {
+            assert!(is_default_run_flag(flag), "{flag}");
+            assert!(
+                is_default_run_flag(&format!("{flag}=usb_mic")),
+                "{flag}=usb_mic"
+            );
         }
         for other in ["--check", "--stop", "--help", "--bogus", "speaker", "wav"] {
             assert!(!is_default_run_flag(other), "{other}");
@@ -519,7 +653,16 @@ mod tests {
     #[test]
     fn usage_lists_every_mode() {
         let text = usage();
-        for needle in ["speaker", "wav", "--check", "--stop", "--duration", "440"] {
+        for needle in [
+            "speaker",
+            "wav",
+            "--check",
+            "--stop",
+            "--duration",
+            "--listen",
+            "--mic",
+            "440",
+        ] {
             assert!(text.contains(needle), "usage is missing '{needle}'");
         }
     }
