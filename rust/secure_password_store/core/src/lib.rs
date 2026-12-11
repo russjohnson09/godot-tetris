@@ -2,7 +2,10 @@
 //!
 //! Keys are stored in the operating system's native credential store:
 //! - **Windows**: Windows Credential Manager
-//! - **Android**: SharedPreferences encrypted with an Android Keystore key
+//! - **Android**: SharedPreferences encrypted with an Android Keystore key.
+//!   Requires the host app to initialize `ndk-context` with a `Context`
+//!   first (see `rust/secure_password_store/ANDROID_SETUP.MD`); without
+//!   it, store calls return an error instead of panicking.
 //! - **Linux** (development): kernel keyutils keyring
 
 /// Validates and normalizes an entry name.
@@ -144,7 +147,8 @@ fn android_store_new() -> Result<std::sync::Arc<keyring_core::CredentialStore>, 
         Ok(result) => result.map(|store| store as _),
         Err(_) => Err(
             "Android secure storage is unavailable: the host app has not \
-             initialized an Android context (ndk-context)"
+             initialized an Android context (ndk-context). See \
+             rust/secure_password_store/ANDROID_SETUP.MD"
                 .to_string(),
         ),
     }
