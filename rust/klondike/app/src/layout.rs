@@ -14,6 +14,9 @@ const MARGIN_X: f32 = 24.0;
 pub const TOP_Y: f32 = 24.0;
 pub const TABLEAU_Y: f32 = 196.0;
 const FACE_UP_OFFSET: f32 = 30.0;
+/// Vertical step between successive cards of a face-up tableau run;
+/// dragging reuses it so a dragged run keeps its fanned shape.
+pub const RUN_OFFSET_Y: f32 = FACE_UP_OFFSET;
 const FACE_DOWN_OFFSET: f32 = 10.0;
 
 /// Clickable region identified by a mouse press.
@@ -118,5 +121,34 @@ pub fn is_selected(source: Option<Source>, pile: usize, card_index: usize) -> bo
     match source {
         Some(Source::Tableau { pile: p, start }) if p == pile => card_index >= start,
         _ => false,
+    }
+}
+
+/// The cards `source` would move (top waste card, foundation top, or
+/// the tableau run from `start`), in pile order. Empty when the source
+/// pile has no such card. Used to draw the floating run while dragging.
+pub fn source_cards(game: &KlondikeGame, source: Source) -> Vec<Card> {
+    match source {
+        Source::Waste => game.waste.last().copied().into_iter().collect(),
+        Source::Foundation(index) => game.foundations[index]
+            .last()
+            .copied()
+            .into_iter()
+            .collect(),
+        Source::Tableau { pile, start } => game.tableau[pile]
+            .get(start..)
+            .map(<[Card]>::to_vec)
+            .unwrap_or_default(),
+    }
+}
+
+/// Top-left corner of the first (topmost) card of `source`: the
+/// waste/foundation slot, or the run's first tableau card. Dragging
+/// measures its grab offset from this origin.
+pub fn source_pos(game: &KlondikeGame, source: Source) -> (f32, f32) {
+    match source {
+        Source::Waste => waste_pos(),
+        Source::Foundation(index) => foundation_pos(index),
+        Source::Tableau { pile, start } => tableau_pos(pile, start, &game.tableau[pile]),
     }
 }

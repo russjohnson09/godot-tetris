@@ -1,9 +1,13 @@
 //! Klondike Solitaire ggez front-end.
 //!
 //! All rules decisions live in `klondike_core`; this file only turns
-//! mouse clicks and key presses into core API calls (select a source,
-//! then a destination; double-click auto-moves) and asks `render` to
-//! draw the resulting state.
+//! mouse and key input into core API calls and asks `render` to draw
+//! the resulting state. Cards move two ways: drag a card (or run) with
+//! the mouse and release it over a destination, or click to select a
+//! source and then click a destination (double-click auto-moves). A
+//! press that barely moves counts as a click, so both styles share
+//! the same press/release handling (`on_mouse_down` /
+//! `on_mouse_motion` / `on_mouse_up`).
 
 mod layout;
 mod render;
@@ -17,20 +21,52 @@ use klondike_core::{
     Autoplay, GameConfig, KlondikeGame, Source, apply_move, is_valid_sequence, random_fun_fact,
 };
 use layout::Zone;
-use render::DeckStyle;
+use render::{DeckStyle, DragView};
 use soundboard::Soundboard;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use win_animation::WinAnimation;
 
 const DOUBLE_CLICK_WINDOW: Duration = Duration::from_millis(400);
 
+/// Mouse travel (in pixels) after a press before it counts as the
+/// start of a drag instead of a click.
+const DRAG_THRESHOLD: f32 = 6.0;
+
 /// Pause between two autoplay moves, so the AI's play stays watchable.
 const AUTOPLAY_STEP_INTERVAL: Duration = Duration::from_millis(150);
+
+/// A left-button press that has not been released yet. `candidate` is
+/// the movable source under the press, if any: moving past
+/// [`DRAG_THRESHOLD`] turns the press into a drag of that source,
+/// while releasing in place replays it as a plain click.
+#[derive(Clone, Copy, Debug)]
+struct Press {
+    point: (f32, f32),
+    candidate: Option<Source>,
+}
+
+/// A run being dragged: its cards stay in their piles in the core
+/// state (so a cancelled drag needs no undo) and are only drawn
+/// floating at the pointer by `render`. `grab_offset` is where inside
+/// the run's first card the press landed, so the run stays glued to
+/// the mouse exactly where it was grabbed.
+#[derive(Clone, Copy, Debug)]
+struct Drag {
+    source: Source,
+    grab_offset: (f32, f32),
+    pointer: (f32, f32),
+}
 
 struct KlondikeApp {
     game: KlondikeGame,
     selection: Option<Source>,
     last_click: Option<(Instant, Source)>,
+    /// Press in flight between mouse-down and mouse-up. Set on every
+    /// press except the stock (which acts immediately on press, as
+    /// before); decides click-vs-drag on release.
+    press: Option<Press>,
+    /// `Some` while a press has moved far enough to be dragging.
+    drag: Option<Drag>,
     /// `Some` while the greedy AI is driving the game (key `P`).
     autoplay: Option<Autoplay>,
     last_autoplay_step: Instant,
@@ -63,6 +99,8 @@ impl KlondikeApp {
             game: KlondikeGame::new_game(GameConfig::default(), seed_from_time()),
             selection: None,
             last_click: None,
+            press: None,
+            drag: None,
             autoplay: None,
             last_autoplay_step: Instant::now(),
             win_animation: None,
@@ -79,6 +117,8 @@ impl KlondikeApp {
         self.game = KlondikeGame::new_game(config, seed_from_time());
         self.selection = None;
         self.last_click = None;
+        self.press = None;
+        self.drag = None;
         self.autoplay = None;
         self.win_animation = None;
     }
@@ -90,6 +130,8 @@ impl KlondikeApp {
         self.game.set_debug_one_move_from_win();
         self.selection = None;
         self.last_click = None;
+        self.press = None;
+        self.drag = None;
         self.autoplay = None;
         self.win_animation = None;
     }
@@ -129,6 +171,8 @@ impl KlondikeApp {
             self.last_autoplay_step = Instant::now();
             self.selection = None;
             self.last_click = None;
+            self.press = None;
+            self.drag = None;
         }
     }
 
@@ -157,9 +201,136 @@ impl KlondikeApp {
                 apply_move(&mut self.game, mv);
                 self.selection = None;
                 self.last_click = None;
+                self.press = None;
+                self.drag = None;
             }
             None => self.autoplay = None,
         }
+    }
+
+    /// Left button pressed. The stock acts immediately, as before;
+    /// any other zone only records the press — releasing in place
+    /// replays it as a click ([`handle_click`]), while moving past
+    /// [`DRAG_THRESHOLD`] starts dragging the card under the press.
+    /// Clicking empty space still clears the selection right away.
+    fn on_mouse_down(&mut self, point: (f32, f32)) {
+        // The first interaction dismisses the startup fun fact.
+        self.startup_fun_fact = None;
+        // Manual play always takes over from the AI.
+        self.autoplay = None;
+        match layout::hit_test(&self.game, point) {
+            Some(Zone::Stock) => {
+                self.press = None;
+                self.drag = None;
+                self.click_stock();
+            }
+            Some(zone) => {
+                let candidate = self.drag_candidate(zone);
+                self.press = Some(Press { point, candidate });
+                self.drag = None;
+            }
+            None => {
+                self.press = None;
+                self.drag = None;
+                self.selection = None;
+            }
+        }
+    }
+
+    /// Mouse moved. Once a press with a draggable card under it has
+    /// travelled past the threshold, the press becomes a drag and the
+    /// run follows the pointer; before that (or without a candidate)
+    /// motion changes nothing.
+    fn on_mouse_motion(&mut self, point: (f32, f32)) {
+        let Some(press) = self.press else {
+            return;
+        };
+        if let Some(drag) = &mut self.drag {
+            drag.pointer = point;
+            return;
+        }
+        let Some(source) = press.candidate else {
+            return;
+        };
+        let dx = point.0 - press.point.0;
+        let dy = point.1 - press.point.1;
+        if dx * dx + dy * dy < DRAG_THRESHOLD * DRAG_THRESHOLD {
+            return;
+        }
+        let origin = layout::source_pos(&self.game, source);
+        self.selection = Some(source);
+        self.drag = Some(Drag {
+            source,
+            grab_offset: (press.point.0 - origin.0, press.point.1 - origin.1),
+            pointer: point,
+        });
+    }
+
+    /// Left button released. A drag tries to drop its run on the zone
+    /// under the pointer (or, failing that, under the dragged card's
+    /// top-left corner); an invalid drop simply puts the cards back,
+    /// leaving the selection cleared. A press that never became a
+    /// drag is replayed as the original click at the press point.
+    fn on_mouse_up(&mut self, point: (f32, f32)) {
+        if let Some(drag) = self.drag.take() {
+            self.press = None;
+            self.drop_dragged(drag.source, point, drag.grab_offset);
+            return;
+        }
+        if let Some(press) = self.press.take() {
+            self.handle_click(press.point);
+        }
+    }
+
+    /// The source a drag would pick up from `zone`: the waste top, a
+    /// foundation top when retreat is allowed, or a valid face-up
+    /// tableau run starting at the pressed card. `None` for the stock,
+    /// empty slots, and face-down/invalid runs — presses there can
+    /// only ever be clicks.
+    fn drag_candidate(&self, zone: Zone) -> Option<Source> {
+        match zone {
+            Zone::Waste if !self.game.waste.is_empty() => Some(Source::Waste),
+            Zone::Foundation(index)
+                if self.game.config.allow_foundation_retreat
+                    && !self.game.foundations[index].is_empty() =>
+            {
+                Some(Source::Foundation(index))
+            }
+            Zone::Tableau {
+                pile,
+                card: Some(index),
+            } => {
+                let run = &self.game.tableau[pile][index..];
+                (!run.is_empty() && is_valid_sequence(run))
+                    .then_some(Source::Tableau { pile, start: index })
+            }
+            _ => None,
+        }
+    }
+
+    /// Drops the dragged run: a foundation slot takes a single card
+    /// heading up, a tableau pile takes a legal run (dropping a run
+    /// back onto its own pile is a cancel, never a move). The core
+    /// rules have the final say; either way the drag ends with no
+    /// selection, exactly like a completed click-to-move.
+    fn drop_dragged(&mut self, source: Source, point: (f32, f32), grab_offset: (f32, f32)) {
+        let card_origin = (point.0 - grab_offset.0, point.1 - grab_offset.1);
+        let zone = layout::hit_test(&self.game, point)
+            .or_else(|| layout::hit_test(&self.game, card_origin));
+        match zone {
+            Some(Zone::Foundation(_)) => {
+                self.game.move_to_foundation(source);
+            }
+            Some(Zone::Tableau { pile, .. }) => {
+                let own_pile = matches!(source, Source::Tableau { pile: src, .. } if src == pile);
+                if !own_pile {
+                    self.game.move_to_tableau(source, pile);
+                }
+            }
+            _ => {}
+        }
+        self.selection = None;
+        self.last_click = None;
     }
 
     fn handle_click(&mut self, point: (f32, f32)) {
@@ -264,6 +435,11 @@ impl KlondikeApp {
     fn handle_key(&mut self, ctx: &mut Context, input: KeyInput) {
         // The first interaction dismisses the startup fun fact.
         self.startup_fun_fact = None;
+        // A key press cancels any press/drag in flight, so a stale
+        // source can never drop onto a state the key just changed
+        // (undo, new game, …).
+        self.press = None;
+        self.drag = None;
         // Any key other than the autoplay toggle hands control back to
         // the player.
         let is_autoplay_toggle = matches!(
@@ -284,7 +460,11 @@ impl KlondikeApp {
         use ggez::winit::keyboard::NamedKey;
         match key {
             NamedKey::Space => self.click_stock(),
-            NamedKey::Escape => self.selection = None,
+            NamedKey::Escape => {
+                self.selection = None;
+                self.press = None;
+                self.drag = None;
+            }
             _ => {}
         }
     }
@@ -339,6 +519,12 @@ impl EventHandler for KlondikeApp {
 
     fn draw(&mut self, ctx: &mut Context) -> GameResult {
         let mut canvas = graphics::Canvas::from_frame(ctx, Color::from_rgb(20, 90, 50));
+        let drag = self.drag.as_ref().map(|drag| DragView {
+            source: drag.source,
+            cards: layout::source_cards(&self.game, drag.source),
+            x: drag.pointer.0 - drag.grab_offset.0,
+            y: drag.pointer.1 - drag.grab_offset.1,
+        });
         render::draw_game(
             ctx,
             &mut canvas,
@@ -350,6 +536,7 @@ impl EventHandler for KlondikeApp {
                 win_animation: self.win_animation.as_ref(),
                 startup_fun_fact: self.startup_fun_fact,
                 show_card_debug: self.show_card_debug,
+                drag,
             },
         )?;
         canvas.finish(ctx)?;
@@ -364,8 +551,33 @@ impl EventHandler for KlondikeApp {
         y: f32,
     ) -> GameResult {
         if button == ggez::winit::event::MouseButton::Left {
-            self.handle_click((x, y));
+            self.on_mouse_down((x, y));
         }
+        Ok(())
+    }
+
+    fn mouse_button_up_event(
+        &mut self,
+        _ctx: &mut Context,
+        button: ggez::winit::event::MouseButton,
+        x: f32,
+        y: f32,
+    ) -> GameResult {
+        if button == ggez::winit::event::MouseButton::Left {
+            self.on_mouse_up((x, y));
+        }
+        Ok(())
+    }
+
+    fn mouse_motion_event(
+        &mut self,
+        _ctx: &mut Context,
+        x: f32,
+        y: f32,
+        _dx: f32,
+        _dy: f32,
+    ) -> GameResult {
+        self.on_mouse_motion((x, y));
         Ok(())
     }
 
@@ -388,4 +600,260 @@ pub fn main() -> GameResult {
         println!("Fun fact: {fact}");
     }
     event::run(ctx, event_loop, state)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use ggez::winit::keyboard::NamedKey;
+    use klondike_core::{Card, Suit};
+
+    /// An app over a hand-built position, with no audio device opened.
+    fn app_with(game: KlondikeGame) -> KlondikeApp {
+        KlondikeApp {
+            game,
+            selection: None,
+            last_click: None,
+            press: None,
+            drag: None,
+            autoplay: None,
+            last_autoplay_step: Instant::now(),
+            win_animation: None,
+            soundboard: None,
+            deck_style: DeckStyle::Classic,
+            show_card_debug: false,
+            startup_fun_fact: None,
+        }
+    }
+
+    fn center(pos: (f32, f32)) -> (f32, f32) {
+        (
+            pos.0 + layout::CARD_WIDTH / 2.0,
+            pos.1 + layout::CARD_HEIGHT / 2.0,
+        )
+    }
+
+    fn tableau_center(game: &KlondikeGame, pile: usize, index: usize) -> (f32, f32) {
+        center(layout::tableau_pos(pile, index, &game.tableau[pile]))
+    }
+
+    /// 7♥ alone on pile 0, 8♠ on pile 1: the 7♥ can move onto the 8♠.
+    fn two_pile_game() -> KlondikeGame {
+        let mut game = KlondikeGame::empty(GameConfig::default());
+        game.tableau[0] = vec![Card::new(Suit::Hearts, 7, true)];
+        game.tableau[1] = vec![Card::new(Suit::Spades, 8, true)];
+        game
+    }
+
+    fn click(app: &mut KlondikeApp, point: (f32, f32)) {
+        app.on_mouse_down(point);
+        app.on_mouse_up(point);
+    }
+
+    fn drag(app: &mut KlondikeApp, from: (f32, f32), to: (f32, f32)) {
+        app.on_mouse_down(from);
+        app.on_mouse_motion(to);
+        app.on_mouse_up(to);
+    }
+
+    #[test]
+    fn dragging_a_tableau_card_onto_a_pile_moves_it() {
+        let mut app = app_with(two_pile_game());
+        let from = tableau_center(&app.game, 0, 0);
+        let to = tableau_center(&app.game, 1, 0);
+
+        app.on_mouse_down(from);
+        app.on_mouse_motion(to);
+        let drag = app.drag.expect("press past the threshold must drag");
+        assert_eq!(drag.source, Source::Tableau { pile: 0, start: 0 });
+        assert_eq!(app.selection, Some(drag.source));
+        // Nothing has moved in the core state yet.
+        assert_eq!(app.game.tableau[0].len(), 1);
+
+        app.on_mouse_up(to);
+        assert!(app.game.tableau[0].is_empty());
+        assert_eq!(
+            app.game.tableau[1],
+            vec![
+                Card::new(Suit::Spades, 8, true),
+                Card::new(Suit::Hearts, 7, true)
+            ]
+        );
+        assert!(app.drag.is_none());
+        assert_eq!(app.selection, None);
+    }
+
+    #[test]
+    fn dragging_a_multi_card_run_moves_the_whole_run() {
+        let mut game = KlondikeGame::empty(GameConfig::default());
+        game.tableau[0] = vec![
+            Card::new(Suit::Hearts, 8, true),
+            Card::new(Suit::Spades, 7, true),
+        ];
+        game.tableau[1] = vec![Card::new(Suit::Clubs, 9, true)];
+        let mut app = app_with(game);
+        // Press the visible strip of the 8♥: its centre is covered by
+        // the 7♠ fanned on top of it.
+        let (first_x, first_y) = layout::tableau_pos(0, 0, &app.game.tableau[0]);
+        let from = (first_x + layout::CARD_WIDTH / 2.0, first_y + 15.0);
+        let to = tableau_center(&app.game, 1, 0);
+
+        app.on_mouse_down(from);
+        app.on_mouse_motion(to);
+        let source = app.drag.expect("run must be dragging").source;
+        assert_eq!(
+            layout::source_cards(&app.game, source),
+            vec![
+                Card::new(Suit::Hearts, 8, true),
+                Card::new(Suit::Spades, 7, true)
+            ]
+        );
+
+        app.on_mouse_up(to);
+        assert!(app.game.tableau[0].is_empty());
+        assert_eq!(
+            app.game.tableau[1],
+            vec![
+                Card::new(Suit::Clubs, 9, true),
+                Card::new(Suit::Hearts, 8, true),
+                Card::new(Suit::Spades, 7, true)
+            ]
+        );
+    }
+
+    #[test]
+    fn dragging_the_waste_ace_to_its_foundation_moves_it() {
+        let mut game = KlondikeGame::empty(GameConfig::default());
+        game.waste = vec![Card::new(Suit::Hearts, 1, true)];
+        let mut app = app_with(game);
+
+        drag(
+            &mut app,
+            center(layout::waste_pos()),
+            center(layout::foundation_pos(Suit::Hearts.index())),
+        );
+
+        assert_eq!(
+            app.game.foundations[Suit::Hearts.index()],
+            vec![Card::new(Suit::Hearts, 1, true)]
+        );
+        assert!(app.game.waste.is_empty());
+        assert_eq!(app.selection, None);
+    }
+
+    #[test]
+    fn dropping_a_drag_on_empty_space_cancels_it() {
+        let mut app = app_with(two_pile_game());
+        let from = tableau_center(&app.game, 0, 0);
+
+        // Open board between the tableau and the status line.
+        drag(&mut app, from, (500.0, 420.0));
+
+        assert_eq!(app.game.tableau[0], vec![Card::new(Suit::Hearts, 7, true)]);
+        assert_eq!(app.game.tableau[1].len(), 1);
+        assert!(app.drag.is_none());
+        assert_eq!(app.selection, None);
+    }
+
+    #[test]
+    fn dropping_a_drag_on_an_illegal_pile_cancels_it() {
+        let mut app = app_with(two_pile_game());
+        let from = tableau_center(&app.game, 0, 0);
+        let elsewhere = tableau_center(&app.game, 1, 0);
+
+        // Drag out and back: dropping a run onto its own pile is a
+        // cancel, never a move.
+        app.on_mouse_down(from);
+        app.on_mouse_motion(elsewhere);
+        assert!(app.drag.is_some());
+        app.on_mouse_motion(from);
+        app.on_mouse_up(from);
+
+        assert_eq!(app.game.tableau[0], vec![Card::new(Suit::Hearts, 7, true)]);
+        assert_eq!(app.game.tableau[1].len(), 1);
+        assert_eq!(app.selection, None);
+    }
+
+    #[test]
+    fn a_press_that_barely_moves_is_still_a_click() {
+        let mut app = app_with(two_pile_game());
+        let from = tableau_center(&app.game, 0, 0);
+
+        app.on_mouse_down(from);
+        app.on_mouse_motion((from.0 + 2.0, from.1 + 1.0));
+        assert!(app.drag.is_none(), "below the threshold must not drag");
+
+        app.on_mouse_up((from.0 + 2.0, from.1 + 1.0));
+        assert_eq!(app.selection, Some(Source::Tableau { pile: 0, start: 0 }));
+        assert_eq!(app.game.tableau[0].len(), 1);
+    }
+
+    #[test]
+    fn click_select_then_click_destination_still_moves() {
+        let mut app = app_with(two_pile_game());
+        let from = tableau_center(&app.game, 0, 0);
+        let to = tableau_center(&app.game, 1, 0);
+
+        click(&mut app, from);
+        assert_eq!(app.selection, Some(Source::Tableau { pile: 0, start: 0 }));
+        assert_eq!(app.game.tableau[0].len(), 1);
+
+        click(&mut app, to);
+        assert!(app.game.tableau[0].is_empty());
+        assert_eq!(app.game.tableau[1].len(), 2);
+        assert_eq!(app.selection, None);
+    }
+
+    #[test]
+    fn double_click_still_auto_moves() {
+        let mut app = app_with(two_pile_game());
+        let from = tableau_center(&app.game, 0, 0);
+
+        click(&mut app, from);
+        click(&mut app, from);
+
+        // 7♥ cannot head a foundation, so the double-click lands it
+        // on the 8♠ pile instead.
+        assert!(app.game.tableau[0].is_empty());
+        assert_eq!(app.game.tableau[1].len(), 2);
+        assert_eq!(app.selection, None);
+    }
+
+    #[test]
+    fn escape_cancels_a_drag_in_flight() {
+        let mut app = app_with(two_pile_game());
+        let from = tableau_center(&app.game, 0, 0);
+        let to = tableau_center(&app.game, 1, 0);
+
+        app.on_mouse_down(from);
+        app.on_mouse_motion(to);
+        assert!(app.drag.is_some());
+
+        app.handle_named_key(NamedKey::Escape);
+        assert!(app.drag.is_none());
+        assert_eq!(app.selection, None);
+
+        // The late release must not complete the cancelled drag.
+        app.on_mouse_up(to);
+        assert_eq!(app.game.tableau[0], vec![Card::new(Suit::Hearts, 7, true)]);
+        assert_eq!(app.game.tableau[1].len(), 1);
+    }
+
+    #[test]
+    fn stock_press_still_draws_immediately_and_release_is_a_noop() {
+        let mut game = KlondikeGame::empty(GameConfig::default());
+        game.stock = vec![
+            Card::new(Suit::Clubs, 4, false),
+            Card::new(Suit::Diamonds, 9, false),
+        ];
+        let mut app = app_with(game);
+        let stock = center(layout::stock_pos());
+
+        app.on_mouse_down(stock);
+        assert_eq!(app.game.waste, vec![Card::new(Suit::Diamonds, 9, true)]);
+
+        app.on_mouse_up(stock);
+        assert_eq!(app.game.waste.len(), 1);
+        assert_eq!(app.game.stock.len(), 1);
+    }
 }
