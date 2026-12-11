@@ -32,11 +32,11 @@ git config core.hooksPath .githooks
 response=$(curl -fsS https://openrouter.ai/api/v1/key -H "Authorization: Bearer $OPENROUTER_API_KEY")
 remaining=$(jq -c '.data.free_model_daily_requests.remaining' <<<"$response")
 if (( remaining > 0 )); then
-    echo "Open router has $remaining requests left today"
+        send_slack_message "Open router has $remaining requests left today"
     else
-    echo "Openrouter free model exhausted"
-    MODEL=$SECONDARY_MODEL
-    echo "Using $MODEL instead"
+        send_slack_message "Openrouter free model exhausted"
+        MODEL=$SECONDARY_MODEL
+        send_slack_message "Using $MODEL instead"
 fi
 
 print_hours_til_midnight() {
@@ -45,8 +45,8 @@ print_hours_til_midnight() {
     remaining_seconds_til_midnight=$((midnight - now))
     hours_til_midnight=$(($remaining_seconds_til_midnight / 3600))
     minutes_til=$(($remaining_seconds_til_midnight / 60))
-    echo "Hours until reset $hours_til_midnight"
-    echo "Minutes until reset $minutes_til"
+    send_slack_message "Hours until reset $hours_til_midnight"
+    send_slack_message "Minutes until reset $minutes_til"
 }
 
 print_hours_til_midnight
