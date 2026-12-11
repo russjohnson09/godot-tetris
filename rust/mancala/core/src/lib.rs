@@ -7,7 +7,10 @@
 //! the player's own store, capturing across from an empty own pit, and
 //! the endgame sweep when one side runs out of seeds. It has no
 //! rendering or windowing dependencies so the same logic can be driven
-//! by the ggez app in `../app`, another front-end, or tests.
+//! by the ggez app in `../app`, another front-end, or tests. Front-ends
+//! that animate sowing drive moves stepwise (`begin_move` +
+//! `sow_next_seed` + `finish_move`, dropping one seed at a time);
+//! `make_move` is the same move resolved atomically.
 //!
 //! Rules summary:
 //! - South moves first. A move picks up every seed from one of the

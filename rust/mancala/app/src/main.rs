@@ -19,6 +19,11 @@ use mancala_core::{MancalaGame, MoveOutcome, Player, best_move};
 
 /// Pause before an AI move, so AI-versus-AI games stay watchable.
 const AI_MOVE_DELAY: f32 = 0.6;
+/// Seconds between seeds dropping while a move is sowed: one seed
+/// per 1/2 second. The first seed of a move drops immediately; the
+/// remaining seeds — and the move's resolution on the tick after the
+/// last seed lands — follow at this cadence.
+const SOW_INTERVAL: f32 = 0.5;
 /// Seconds a move message ("captured 6!") stays on screen.
 const MESSAGE_DURATION: f32 = 3.0;
 
@@ -49,6 +54,9 @@ struct MancalaApp {
     message_timer: f32,
     /// Time accumulated towards the next AI move.
     ai_timer: f32,
+    /// Time accumulated towards the next seed drop while a move is
+    /// being sowed (reset by each drop).
+    sow_timer: f32,
 }
 
 impl MancalaApp {
@@ -63,6 +71,7 @@ impl MancalaApp {
             message: None,
             message_timer: 0.0,
             ai_timer: 0.0,
+            sow_timer: 0.0,
         }
     }
 
@@ -89,21 +98,45 @@ impl MancalaApp {
         self.message = None;
         self.message_timer = 0.0;
         self.ai_timer = 0.0;
+        self.sow_timer = 0.0;
         self.app_state = AppState::Playing;
     }
 
-    /// Apply a (checked legal) move and update the feedback state:
-    /// last-pit marker, capture/free-turn message, and the jump to
-    /// the summary screen when the game ends.
+    /// Start sowing `pit` for the current player: pick the seeds up
+    /// and drop the first one straight away. The remaining seeds
+    /// follow one per [`SOW_INTERVAL`] in `update`, and the move
+    /// resolves (capture, turn pass, game end) on the tick after the
+    /// last seed lands — see `step_sowing`/`finish_sowing`.
     fn apply_move(&mut self, pit: usize) {
-        let mover = self.game.current_player;
-        let outcome = match self.game.make_move(pit) {
-            Ok(outcome) => outcome,
-            Err(_) => return,
-        };
-        self.last_pit = Some(outcome.last_pit);
+        if self.game.begin_move(pit).is_err() {
+            return;
+        }
         self.hover_pit = None;
         self.ai_timer = 0.0;
+        self.sow_timer = 0.0;
+        self.step_sowing();
+    }
+
+    /// Advance stepwise sowing by one tick: drop the next seed into
+    /// the following pit (moving the last-pit marker with it), or
+    /// resolve the move once the hand is empty.
+    fn step_sowing(&mut self) {
+        match self.game.sow_next_seed() {
+            Some(landed) => {
+                self.last_pit = Some(landed);
+            }
+            None => self.finish_sowing(),
+        }
+    }
+
+    /// Resolve a fully sown move and update the feedback state:
+    /// capture/free-turn message, and the jump to the summary screen
+    /// when the game ends.
+    fn finish_sowing(&mut self) {
+        let mover = self.game.current_player;
+        let Some(outcome) = self.game.finish_move() else {
+            return;
+        };
         self.message = outcome_message(mover, outcome);
         self.message_timer = if self.message.is_some() {
             MESSAGE_DURATION
@@ -127,6 +160,7 @@ impl MancalaApp {
             self.message = None;
             self.message_timer = 0.0;
             self.ai_timer = 0.0;
+            self.sow_timer = 0.0;
             if self.app_state == AppState::GameOverSummary {
                 self.app_state = AppState::Playing;
             }
@@ -180,7 +214,17 @@ impl EventHandler for MancalaApp {
             }
         }
 
-        if self.app_state == AppState::Playing && !self.game.is_game_over() && self.current_is_ai()
+        if self.game.is_sowing() {
+            // One seed per SOW_INTERVAL: drop/resolve a tick each
+            // time the interval elapses.
+            self.sow_timer += dt;
+            if self.sow_timer >= SOW_INTERVAL {
+                self.sow_timer = 0.0;
+                self.step_sowing();
+            }
+        } else if self.app_state == AppState::Playing
+            && !self.game.is_game_over()
+            && self.current_is_ai()
         {
             self.ai_timer += dt;
             if self.ai_timer >= AI_MOVE_DELAY {
@@ -254,7 +298,7 @@ impl EventHandler for MancalaApp {
         x: f32,
         y: f32,
     ) -> GameResult {
-        if self.app_state != AppState::Playing || self.current_is_ai() {
+        if self.app_state != AppState::Playing || self.current_is_ai() || self.game.is_sowing() {
             return Ok(());
         }
         if button == MouseButton::Left

@@ -8,7 +8,8 @@
 //! `north[5 - j]`.
 
 use mancala_core::{
-    GameState, MancalaGame, MoveError, PIT_COUNT, Player, SOUTH_STORE, TOTAL_SEEDS, best_move,
+    GameState, MancalaGame, MoveError, MoveOutcome, PIT_COUNT, Player, SOUTH_STORE, TOTAL_SEEDS,
+    best_move,
 };
 
 /// Assemble a full board from per-side pit arrays and store counts.
@@ -266,4 +267,134 @@ fn ai_self_play_conserves_seeds_and_terminates() {
         Some(Player::North) => assert!(north > south),
         None => assert_eq!(south, north),
     }
+}
+
+/// Drive a move stepwise to completion, returning its outcome: the
+/// front-end form of `make_move` (begin, sow seed by seed, finish).
+fn stepwise_move(game: &mut MancalaGame, pit: usize) -> MoveOutcome {
+    game.begin_move(pit).expect("pit is playable");
+    while game.sow_next_seed().is_some() {}
+    game.finish_move().expect("hand empty after sowing all seeds")
+}
+
+#[test]
+fn stepwise_sowing_drops_one_seed_at_a_time() {
+    let mut game = MancalaGame::new();
+    game.begin_move(0).expect("pit 0 is playable");
+    assert!(game.is_sowing());
+    assert_eq!(game.pits[0], 0, "seeds are picked up at once");
+    assert_eq!(game.seeds_in_hand(), 4);
+    assert_eq!(game.sow_position(), Some(0));
+
+    assert_eq!(game.sow_next_seed(), Some(1));
+    assert_eq!(game.pits[1], 5);
+    assert_eq!(game.seeds_in_hand(), 3);
+    assert_eq!(game.sow_position(), Some(1));
+
+    let mut landed = vec![1];
+    while let Some(pit) = game.sow_next_seed() {
+        landed.push(pit);
+    }
+    assert_eq!(landed, [1, 2, 3, 4]);
+    assert_eq!(game.seeds_in_hand(), 0);
+    assert_eq!(game.sow_next_seed(), None, "hand is empty");
+    assert!(game.is_sowing(), "still awaiting resolution");
+
+    let outcome = game.finish_move().expect("hand empty");
+    assert_eq!(outcome.last_pit, 4);
+    assert_eq!(outcome.captured, 0);
+    assert!(!outcome.extra_turn);
+    assert!(!game.is_sowing());
+    assert_eq!(game.sow_position(), None);
+    assert_eq!(game.pits[1..5], [5, 5, 5, 5]);
+    assert_eq!(game.current_player, Player::North);
+}
+
+#[test]
+fn stepwise_capture_matches_atomic_move() {
+    // Same capture position as `last_seed_in_empty_own_pit_captures_opposite`,
+    // played both ways: seed by seed must land on exactly the same
+    // board, turn, and outcome as the atomic `make_move`.
+    let pits = board([2, 0, 0, 1, 0, 0], 0, [0, 2, 0, 5, 0, 0], 0);
+    let mut stepwise = MancalaGame::from_pits(pits, Player::South);
+    let mut atomic = MancalaGame::from_pits(pits, Player::South);
+
+    let stepwise_outcome = stepwise_move(&mut stepwise, 0);
+    let atomic_outcome = atomic.make_move(0).expect("pit 0 is playable");
+
+    assert_eq!(stepwise_outcome, atomic_outcome);
+    assert_eq!(stepwise_outcome.captured, 6);
+    assert_eq!(stepwise.pits, atomic.pits);
+    assert_eq!(stepwise.current_player, atomic.current_player);
+    assert_eq!(stepwise.state, atomic.state);
+    assert_eq!(stepwise.moves_made, atomic.moves_made);
+}
+
+#[test]
+fn stepwise_final_move_settles_the_game() {
+    // South's only seed goes to the store, ending the game; played
+    // stepwise this must settle exactly like the atomic move.
+    let pits = board([0, 0, 0, 0, 0, 1], 20, [3, 0, 0, 0, 0, 0], 20);
+    let mut game = MancalaGame::from_pits(pits, Player::South);
+    let outcome = stepwise_move(&mut game, 5);
+    assert!(outcome.extra_turn, "last seed landed in the store");
+    assert_eq!(game.scores(), (21, 23));
+    assert_eq!(
+        game.state,
+        GameState::GameOver {
+            winner: Some(Player::North)
+        }
+    );
+}
+
+#[test]
+fn second_move_is_rejected_while_sowing() {
+    let mut game = MancalaGame::new();
+    game.begin_move(0).expect("pit 0 is playable");
+    assert_eq!(game.begin_move(1), Err(MoveError::MoveInProgress));
+    assert_eq!(game.make_move(1), Err(MoveError::MoveInProgress));
+    assert_eq!(game.finish_move(), None, "seeds remain in hand");
+    // The rejected attempts did not disturb the sow in progress.
+    assert_eq!(game.seeds_in_hand(), 4);
+    assert_eq!(game.pits[1], 4);
+
+    while game.sow_next_seed().is_some() {}
+    assert!(game.finish_move().is_some());
+    assert_eq!(game.current_player, Player::North);
+    game.begin_move(7).expect("pit 7 is playable for North");
+}
+
+#[test]
+fn no_moves_are_legal_while_sowing() {
+    let mut game = MancalaGame::new();
+    game.begin_move(0).expect("pit 0 is playable");
+    for pit in 0..PIT_COUNT {
+        assert!(!game.is_legal_move(pit), "pit {pit} must not be legal mid-sow");
+    }
+    assert!(game.legal_moves(Player::South).is_empty());
+    assert!(game.legal_moves(Player::North).is_empty());
+
+    while game.sow_next_seed().is_some() {}
+    game.finish_move().expect("hand empty after sowing all seeds");
+    assert!(!game.legal_moves(Player::North).is_empty());
+}
+
+#[test]
+fn undo_cancels_an_in_progress_sow() {
+    let mut game = MancalaGame::new();
+    game.begin_move(0).expect("pit 0 is playable");
+    assert_eq!(game.sow_next_seed(), Some(1));
+    assert_eq!(game.sow_next_seed(), Some(2));
+
+    assert!(game.undo());
+    assert!(!game.is_sowing());
+    assert_eq!(game.seeds_in_hand(), 0);
+    assert_eq!(game.sow_position(), None);
+    assert_eq!(game.sow_next_seed(), None);
+    assert_eq!(game.finish_move(), None);
+
+    let fresh = MancalaGame::new();
+    assert_eq!(game.pits, fresh.pits);
+    assert_eq!(game.current_player, Player::South);
+    assert_eq!(game.moves_made, 0);
 }

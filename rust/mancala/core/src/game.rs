@@ -104,6 +104,9 @@ pub enum MoveError {
     WrongSide,
     /// The pit holds no seeds to sow.
     EmptyPit,
+    /// A move is already being sown seed by seed (see
+    /// [`MancalaGame::begin_move`]); finish or undo it first.
+    MoveInProgress,
 }
 
 impl fmt::Display for MoveError {
@@ -113,6 +116,7 @@ impl fmt::Display for MoveError {
             MoveError::InvalidPit => "not a playable pit",
             MoveError::WrongSide => "that pit belongs to the other player",
             MoveError::EmptyPit => "that pit is empty",
+            MoveError::MoveInProgress => "a move is already in progress",
         };
         write!(f, "{message}")
     }
@@ -142,6 +146,19 @@ struct Snapshot {
     moves_made: usize,
 }
 
+/// A move started by [`MancalaGame::begin_move`] but not yet resolved:
+/// who is moving, how many picked-up seeds are still in their hand,
+/// and the pit the most recent (or next-to-be-followed) seed drop
+/// anchored on.
+#[derive(Clone, Copy, Debug)]
+struct MoveInProgress {
+    mover: Player,
+    seeds_left: u8,
+    /// Pit the last dropped seed landed in (the source pit before
+    /// the first seed drops).
+    position: usize,
+}
+
 #[derive(Clone, Debug)]
 pub struct MancalaGame {
     /// Seed count of every pit/store, indexed as in the module docs.
@@ -153,6 +170,8 @@ pub struct MancalaGame {
     /// Successful moves taken so far.
     pub moves_made: usize,
     history: Vec<Snapshot>,
+    /// The move currently being sown seed by seed, if any.
+    move_in_progress: Option<MoveInProgress>,
 }
 
 /// The pit across the board from `pit` (both must be non-store pits).
@@ -185,6 +204,7 @@ impl MancalaGame {
             state: GameState::Playing,
             moves_made: 0,
             history: Vec::new(),
+            move_in_progress: None,
         }
     }
 
@@ -199,6 +219,7 @@ impl MancalaGame {
             state: GameState::Playing,
             moves_made: 0,
             history: Vec::new(),
+            move_in_progress: None,
         };
         game.finish_if_side_empty();
         game
@@ -247,9 +268,10 @@ impl MancalaGame {
     }
 
     /// Pits `player` may legally sow from: their own non-empty pits,
-    /// in board order. Empty once the game is over.
+    /// in board order. Empty while a move is being sowed, and once
+    /// the game is over.
     pub fn legal_moves(&self, player: Player) -> Vec<usize> {
-        if self.is_game_over() {
+        if self.is_game_over() || self.is_sowing() {
             return Vec::new();
         }
         player
@@ -258,27 +280,128 @@ impl MancalaGame {
             .collect()
     }
 
-    /// Whether `pit` is currently a legal move for the player to move.
+    /// Whether `pit` is currently a legal move for the player to move
+    /// (never while a move is being sowed, or once the game is over).
     pub fn is_legal_move(&self, pit: usize) -> bool {
         pit < PIT_COUNT
             && !Player::is_store(pit)
             && self.current_player.owns(pit)
             && self.pits[pit] > 0
             && !self.is_game_over()
+            && !self.is_sowing()
     }
 
-    /// Sow pit `pit` for the current player and resolve the turn.
+    /// Sow pit `pit` for the current player and resolve the turn, all
+    /// at once. This is the atomic form of
+    /// [`begin_move`](MancalaGame::begin_move) +
+    /// [`sow_next_seed`](MancalaGame::sow_next_seed) +
+    /// [`finish_move`](MancalaGame::finish_move): front-ends that
+    /// animate sowing drive those three stepwise instead.
     ///
     /// On success returns what the move did ([`MoveOutcome`]); on
     /// failure the game is left untouched and the reason is returned
     /// as a [`MoveError`].
     pub fn make_move(&mut self, pit: usize) -> Result<MoveOutcome, MoveError> {
+        self.begin_move(pit)?;
+        while self.sow_next_seed().is_some() {}
+        // begin_move succeeded and the loop sowed every seed, so the
+        // move is guaranteed ready to resolve.
+        match self.take_finished_move() {
+            Some(progress) => Ok(self.resolve_move(progress)),
+            None => Err(MoveError::MoveInProgress),
+        }
+    }
+
+    /// Begin sowing pit `pit`: validate the move, record the undo
+    /// snapshot, count the move, and pick up every seed into the
+    /// mover's hand (the source pit reads empty from here on). Drop
+    /// the seeds one at a time with
+    /// [`sow_next_seed`](MancalaGame::sow_next_seed), then resolve
+    /// with [`finish_move`](MancalaGame::finish_move) once the hand
+    /// is empty.
+    ///
+    /// Starting a move while another is still being sowed fails with
+    /// [`MoveError::MoveInProgress`].
+    pub fn begin_move(&mut self, pit: usize) -> Result<(), MoveError> {
+        if self.is_sowing() {
+            return Err(MoveError::MoveInProgress);
+        }
         self.check_move(pit)?;
         self.push_snapshot();
         self.moves_made += 1;
-
         let mover = self.current_player;
-        let last_pit = self.sow(pit, mover);
+        let seeds_left = self.pits[pit];
+        self.pits[pit] = 0;
+        self.move_in_progress = Some(MoveInProgress {
+            mover,
+            seeds_left,
+            position: pit,
+        });
+        Ok(())
+    }
+
+    /// Drop one seed of an in-progress move into the next pit
+    /// counterclockwise (skipping the opponent's store). Returns the
+    /// pit the seed landed in, or `None` when no move is in progress
+    /// or the hand is already empty.
+    pub fn sow_next_seed(&mut self) -> Option<usize> {
+        let progress = self.move_in_progress.as_mut()?;
+        if progress.seeds_left == 0 {
+            return None;
+        }
+        progress.position = next_pit(progress.mover, progress.position);
+        progress.seeds_left -= 1;
+        let landed = progress.position;
+        self.pits[landed] += 1;
+        Some(landed)
+    }
+
+    /// Resolve an in-progress move whose hand is empty: apply the
+    /// capture rule, keep or pass the turn, and settle the endgame.
+    /// Returns the move's [`MoveOutcome`], or `None` when no move is
+    /// in progress or seeds remain unsown.
+    pub fn finish_move(&mut self) -> Option<MoveOutcome> {
+        self.take_finished_move()
+            .map(|progress| self.resolve_move(progress))
+    }
+
+    /// Whether a move is currently being sowed seed by seed: started
+    /// by [`begin_move`](MancalaGame::begin_move) and not yet resolved
+    /// by [`finish_move`](MancalaGame::finish_move). True in the brief
+    /// moment after the last seed drops, before resolution.
+    pub fn is_sowing(&self) -> bool {
+        self.move_in_progress.is_some()
+    }
+
+    /// Seeds still in the mover's hand during an in-progress move
+    /// (0 once the hand is empty, or when no move is in progress).
+    pub fn seeds_in_hand(&self) -> u8 {
+        self.move_in_progress.map_or(0, |progress| progress.seeds_left)
+    }
+
+    /// Pit the in-progress sow has reached: the source pit before the
+    /// first seed drops, then the pit each landed seed dropped into.
+    /// `None` when no move is in progress.
+    pub fn sow_position(&self) -> Option<usize> {
+        self.move_in_progress.map(|progress| progress.position)
+    }
+
+    /// Take the in-progress move out once its hand is empty, so it
+    /// can be resolved (capture, turn pass, endgame).
+    fn take_finished_move(&mut self) -> Option<MoveInProgress> {
+        match self.move_in_progress {
+            Some(progress) if progress.seeds_left == 0 => {
+                self.move_in_progress = None;
+                Some(progress)
+            }
+            _ => None,
+        }
+    }
+
+    /// Capture/turn/endgame resolution for a fully sown move.
+    fn resolve_move(&mut self, progress: MoveInProgress) -> MoveOutcome {
+        let mover = progress.mover;
+        let last_pit = progress.position;
         let extra_turn = last_pit == mover.store();
         let captured = self.apply_capture(mover, last_pit);
 
@@ -287,11 +410,11 @@ impl MancalaGame {
         }
         self.finish_if_side_empty();
 
-        Ok(MoveOutcome {
+        MoveOutcome {
             last_pit,
             captured,
             extra_turn,
-        })
+        }
     }
 
     /// Validate a move without changing anything.
@@ -309,21 +432,6 @@ impl MancalaGame {
             return Err(MoveError::EmptyPit);
         }
         Ok(())
-    }
-
-    /// Pick up `start`'s seeds and drop them one per pit
-    /// counterclockwise (skipping the opponent's store). Returns the
-    /// pit the last seed landed in.
-    fn sow(&mut self, start: usize, mover: Player) -> usize {
-        let mut seeds_left = self.pits[start];
-        self.pits[start] = 0;
-        let mut pit = start;
-        while seeds_left > 0 {
-            pit = next_pit(mover, pit);
-            self.pits[pit] += 1;
-            seeds_left -= 1;
-        }
-        pit
     }
 
     /// Capture rule: a last seed landing in a pit that now holds
@@ -389,11 +497,13 @@ impl MancalaGame {
     }
 
     /// Undo the last move, restoring the exact prior position
-    /// (including turn and move count). Returns `false` when there is
-    /// nothing to undo.
+    /// (including turn and move count); also cancels any move still
+    /// being sowed stepwise. Returns `false` when there is nothing
+    /// to undo.
     pub fn undo(&mut self) -> bool {
         match self.history.pop() {
             Some(snapshot) => {
+                self.move_in_progress = None;
                 self.pits = snapshot.pits;
                 self.current_player = snapshot.current_player;
                 self.state = snapshot.state;
