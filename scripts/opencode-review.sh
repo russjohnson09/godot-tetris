@@ -12,11 +12,20 @@ send_slack_message() {
     bash "$repo_root/scripts/send-slack-message" "$text"
 }
 
+opencode_stats() {
+    stats_json=$(npx opencode stats --format json)
+    stats_pretty=$(jq -r 'tojson' <<<"$stats_json")
+
+    message=$(printf '*OpenCode stats*\n```json\n%s\n```' "$stats_pretty")
+    send_slack_message "$message"
+}
+
 commit=$(git log -1 --format='%h %s')
 branch="${GITHUB_REF_NAME:-$(git branch --show-current)}"
 
 send_slack_message "$branch $commit"
 send_slack_message "starting new opencode review action"
+opencode_stats
 
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -64,8 +73,7 @@ run_opencode_safely() {
 
         (
             while sleep 60; do
-                stats=$(opencode stats 2>&1) || stats="Stats unavailable"
-                send_slack_message "*OpenCode run still in progress* — model: \`$MODEL\`\n$stats"
+                opencode_stats
             done
         ) &
         heartbeat_pid=$!
@@ -78,8 +86,10 @@ run_opencode_safely() {
             --model "$MODEL" \
             --auto \
             -- "Review"; then
+            send_slack_message "finished"
             return 0
         else
+            send_slack_message "failed"
             status=$?
         fi
         set +x
@@ -107,24 +117,3 @@ run_opencode_safely() {
 run_opencode_safely
 # https://coderuss.slack.com/archives/G4NKS3G3D
 # 
-
-
-stats_json=$(npx opencode stats --format json)
-stats_pretty=$(jq -r 'tojson' <<<"$stats_json")
-
-message=$(printf '*OpenCode stats*\n```json\n%s\n```' "$stats_pretty")
-
-payload=$(jq -n \
-  --arg channel "$SLACK_CHANNEL_ID" \
-  --arg text "$message" \
-  '{channel: $channel, text: $text}')
-
-slack_response=$(curl -fsS https://slack.com/api/chat.postMessage \
-  -H "Authorization: Bearer $SLACK_BOT_TOKEN" \
-  -H "Content-Type: application/json; charset=utf-8" \
-  --data "$payload")
-
-if [[ $(jq -r '.ok' <<<"$slack_response") != "true" ]]; then
-  echo "Slack message failed: $(jq -r '.error // "unknown error"' <<<"$slack_response")"
-  exit 1
-fi

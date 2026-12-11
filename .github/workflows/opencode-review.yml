@@ -3,8 +3,8 @@ name: opencode-review
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17 * * * *'
+  # schedule:
+  #   - cron: '17 * * * *'
 
 jobs:
   implement:
