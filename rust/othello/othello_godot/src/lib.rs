@@ -33,6 +33,7 @@ struct OthelloCore {
     white_type: PlayerType,
     ai_timer: f64,
     soundboard: Option<Soundboard>,
+    exit_on_game_completion: bool,
 }
 
 #[godot_api]
@@ -50,6 +51,10 @@ impl INode2D for OthelloCore {
             white_type: PlayerType::Human,
             ai_timer: 0.0,
             soundboard,
+            exit_on_game_completion: std::env::var("OTHELLO_EXIT_ON_GAME_COMPLETION")
+                .ok()
+                .map(|v| v == "true")
+                .unwrap_or(false),
         }
     }
 
@@ -67,6 +72,11 @@ impl INode2D for OthelloCore {
             };
             if game_over {
                 self.app_state = AppState::GameOverSummary;
+                if self.exit_on_game_completion {
+                    if let Some(mut tree) = self.base().get_tree() {
+                        tree.quit();
+                    }
+                }
                 self.base_mut().queue_redraw();
                 return;
             }
