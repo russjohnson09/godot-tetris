@@ -66,8 +66,14 @@ under `rust/klondike/assets/cards/`. All are dedicated to the public domain
 - All 52 card SVGs were pulled from Wikimedia Commons and are CC0 / public domain
   (no attribution required).
 - File names follow the pattern `{Rank}_of_{Suit}.svg` (e.g. `Ace_of_Spades.svg`,
-  `10_of_Hearts.svg`), matching `card_svg_filename` in `app/src/render.rs`.
+  `10_of_Hearts.svg`), matching `Card::svg_filename` in `core/src/card.rs`.
 - The `klondike_app` renders cards from these SVGs via `resvg`/`usvg`
   (`app/src/render.rs: get_or_load_card_image`).
+- To refresh these files, run the `klondike_update_cards` binary
+  (`cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_update_cards`
+  from the repository root): it parses this table, downloads at most one
+  card every 5 seconds by default, and honours HTTP 429 `Retry-After`
+  responses with backoff and retries. See "Updating the card SVGs" in
+  `rust/klondike/README.MD`.
 - No attribution is required for any of the above assets, as they are CC0
   public domain.

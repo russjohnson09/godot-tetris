@@ -15,9 +15,9 @@ and win/loss detection.
 
 ```
 rust/klondike/
-├── Cargo.toml        workspace (core + app)
+├── Cargo.toml        workspace (core + app + update_cards)
 ├── core/             klondike_core — pure game logic, no dependencies
-│   ├── src/card.rs       Card, Suit (rank 1–13, face_up flag)
+│   ├── src/card.rs       Card, Suit (rank 1–13, face_up, svg_filename)
 │   ├── src/shuffle.rs    ordered deck + seeded SplitMix64 shuffle
 │   ├── src/game.rs       KlondikeGame, GameConfig, Source, move rules, undo
 │   ├── src/ai.rs         Autoplay — simple greedy autoplay AI (see below)
@@ -25,11 +25,15 @@ rust/klondike/
 │   ├── tests/game_tests.rs   23 integration tests over hand-built positions
 │   ├── tests/autoplay_tests.rs  11 tests: wins, reveals, cycle detection, determinism
 │   └── tests/fun_fact_tests.rs  3 tests: fact list hygiene, seeded-pick determinism/variety
-└── app/              klondike_app — ggez 0.10 front-end (binary: klondike)
-    ├── src/main.rs       input handling (click-select-click, double-click, keys) + win jingle via ../soundboard
-    ├── src/layout.rs     board geometry and hit testing
-    ├── src/win_animation.rs  "you won" foundation-card takeoff/bounce/trail animation state
-    └── src/render.rs     card/pile/status drawing on a ggez Canvas (classic + four-color deck styles)
+├── app/              klondike_app — ggez 0.10 front-end (binary: klondike)
+│   ├── src/main.rs       input handling (click-select-click, double-click, keys) + win jingle via ../soundboard
+│   ├── src/layout.rs     board geometry and hit testing
+│   ├── src/win_animation.rs  "you won" foundation-card takeoff/bounce/trail animation state
+│   ├── src/render.rs     card/pile/status drawing on a ggez Canvas (classic + four-color deck styles)
+│   └── (tests)           tray layout, deck style, and every card maps to an existing SVG
+└── update_cards/     klondike_update_cards — CLI that refreshes assets/cards/ (binary: klondike_update_cards)
+    ├── src/main.rs       parses docs/ASSETS_USED.MD, downloads one SVG every 5 s by default, honours 429 Retry-After
+    └── tests/cli_tests.rs    local-TCP-server tests: pacing, 429 retry, non-SVG rejection, dry-run
 ```
 
 ## Build and run
@@ -37,9 +41,10 @@ rust/klondike/
 Execute all cargo commands from the repository root:
 
 ```bash
-cargo build --manifest-path rust/klondike/Cargo.toml            # whole workspace (core + app)
+cargo build --manifest-path rust/klondike/Cargo.toml            # whole workspace (core + app + update_cards)
 cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_app
 cargo test --manifest-path rust/klondike/Cargo.toml -p klondike_core
+cargo test --manifest-path rust/klondike/Cargo.toml -p klondike_update_cards
 ```
 
 No assets or fonts are required: cards are drawn as rectangles
@@ -55,6 +60,46 @@ ALSA_CONFIG_PATH=<asoundrc-with-null-pcm> \
 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
 xvfb-run -a cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_app
 ```
+
+## Updating the card SVGs
+
+The `klondike_update_cards` binary refreshes the 52 SVGs in
+`rust/klondike/assets/cards/`. It parses the file/URL table in
+`docs/ASSETS_USED.MD` (so that table stays the single source of truth
+for where each card comes from) and re-downloads every card from
+there:
+
+```bash
+cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_update_cards
+```
+
+Run it from the repository root like the other commands; the default
+asset paths are resolved from the crate location, not the current
+directory. Useful options (`--help` for the full list):
+
+| Option | Effect |
+|--------|--------|
+| `--dry-run` | Print what would be downloaded; touch nothing. |
+| `--missing-only` | Skip cards whose SVG already exists and is non-empty — use this to resume an interrupted run. |
+| `--only <name>` | Update just one card (repeatable/comma-separated, `.svg` optional), e.g. `--only Ace_of_Spades`. |
+| `--delay-secs <f>` | Minimum seconds between downloads (default: **5**, so a full refresh takes at least ~4¼ minutes). |
+| `--max-retries <n>` | Retries per card after the first attempt (default: 5). |
+| `--timeout-secs <f>` | Per-request timeout (default: 30). |
+| `--assets-dir <path>`, `--assets-used <path>` | Override the cards directory / asset table. |
+
+Rate limiting is respected rather than fought: downloads are paced to
+one card every 5 seconds by default, and an HTTP 429 response waits
+out the server's `Retry-After` header (delta-seconds or HTTP-date;
+Wikimedia has asked for 600 s) before retrying the same card. Without
+a `Retry-After`, 429s back off exponentially from 30 s (capped at
+600 s; 5xx/network errors back off from the pacing delay, capped at
+60 s). If a card still returns 429 after its retries, the run aborts
+with a non-zero exit instead of hammering the remaining cards — rerun
+with `--missing-only` once the limit lifts. Responses are validated
+as SVGs and written atomically (temp file + rename), so an error page
+or a dropped connection never clobbers a good card. Exit status is
+0 when every selected card is up to date, 1 if any download failed,
+and 2 for argument/setup errors.
 
 ## How to play
 

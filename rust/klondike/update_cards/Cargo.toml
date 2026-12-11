@@ -1,0 +1,14 @@
+[package]
+name = "klondike_update_cards"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "klondike_update_cards"
+path = "src/main.rs"
+
+[dependencies]
+klondike_core = { path = "../core" }
+# Blocking client with pure-Rust TLS, matching rust/openrouter_chat/core:
+# the SVG host is HTTPS-only and no native OpenSSL is needed.
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "rustls-tls-webpki-roots"] }

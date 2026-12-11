@@ -361,30 +361,13 @@ fn draw_tableau_pile(
     Ok(())
 }
 
-fn card_svg_filename(card: Card) -> String {
-    let rank_name = match card.rank {
-        1 => "Ace",
-        11 => "Jack",
-        12 => "Queen",
-        13 => "King",
-        r => &r.to_string(),
-    };
-    let suit_name = match card.suit {
-        Suit::Spades => "Spades",
-        Suit::Hearts => "Hearts",
-        Suit::Diamonds => "Diamonds",
-        Suit::Clubs => "Clubs",
-    };
-    format!("{}_of_{}.svg", rank_name, suit_name)
-}
-
 fn get_or_load_card_image(
     ctx: &mut Context,
     card: Card,
 ) -> Result<ggez::graphics::Image, Box<dyn std::error::Error>> {
     static CACHE: Mutex<Option<HashMap<String, ggez::graphics::Image>>> = Mutex::new(None);
 
-    let filename = card_svg_filename(card);
+    let filename = card.svg_filename();
     let mut cache_guard = CACHE.lock().unwrap();
     let map = cache_guard.get_or_insert_with(HashMap::new);
 
@@ -733,7 +716,7 @@ mod tests {
         for &suit in &Suit::ALL {
             for rank in 1..=13 {
                 let card = Card::new(suit, rank, true);
-                let filename = card_svg_filename(card);
+                let filename = card.svg_filename();
                 filenames.push(filename.clone());
                 // Same candidate paths the loader tries in
                 // `get_or_load_card_image`.
