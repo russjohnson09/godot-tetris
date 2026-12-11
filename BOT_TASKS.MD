@@ -31,7 +31,7 @@
 - [x] add a hand that moves across the board while sowing seeds
 - [x] implement a new checkers board game
 - [x] add screenshots for any of the games written with ggez.
-- [ ] klondike when dragging a card off of the waste pile, the card underneath it should be visible.
+- [x] klondike when dragging a card off of the waste pile, the card underneath it should be visible.
 - [ ] klondike determine if a game is unwinnable at start and display whether it is winnable or not on screen
 - [ ] move all godot projects under a shared folder godot
 - [ ] Search for duplicate code and missing test coverage. Create a plan for addressing this under docs/CODE_HEALTH_CHECK.MD

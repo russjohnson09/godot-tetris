@@ -242,17 +242,23 @@ fn draw_waste(
     } = view;
     let (x, y) = layout::waste_pos();
     // While the waste top is being dragged it floats with the mouse,
-    // leaving an empty slot behind.
-    let top = if drag_source == Some(Source::Waste) {
-        None
+    // revealing the card underneath it in the waste pile if any remain.
+    let (top, selected) = if drag_source == Some(Source::Waste) {
+        (
+            if game.waste.len() > 1 {
+                game.waste.get(game.waste.len() - 2)
+            } else {
+                None
+            },
+            false,
+        )
     } else {
-        game.waste.last()
+        (game.waste.last(), selection == Some(Source::Waste))
     };
     let Some(&top) = top else {
         draw_empty_slot(ctx, canvas, x, y, "Waste", empty_slot_label_color())?;
         return Ok(());
     };
-    let selected = selection == Some(Source::Waste);
     draw_card_face(
         ctx,
         canvas,
