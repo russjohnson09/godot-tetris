@@ -1,5 +1,14 @@
 
 
+
+- [ ] klondike when dragging a card off of the waste pile, the card underneath it should be visible.
+
+- [ ] move all godot projects under a shared folder godot
+
+- [ ] create a godot extension for klondike
+
+- [ ] determine if a solitaire game is unwinnable at start and display that it is on screen.
+
 - [ ] https://runebitdice.itch.io/copperwood-mokume-d20 new rust project that can simulate a d20 role using this sprite sheet for the anmiation be sure that the next number shown is actually next to the previous number.
 
 

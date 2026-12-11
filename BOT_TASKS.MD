@@ -26,5 +26,8 @@
 - [x] klondike make the cards draggable instead of just clicking on one location to another.
 - [x] klondike find some alternative deck backs and fronts svgs online prefer public domain and creative commons include deatails in the existing docs/ASSETS_USED.MD
 - [x] implement a new board game Mancala
+- [ ] mancala slow down the sowing process. Only sow one per 1/2 second
+- [ ] mancala add a sound effect placing seeds.
+- [ ] add a hand that moves across the board while sowing seeds
 - [ ] implement a new checkers board game
 - [ ] add screenshots for any of the games written with ggez.
