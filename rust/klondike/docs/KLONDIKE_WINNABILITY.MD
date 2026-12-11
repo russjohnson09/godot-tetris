@@ -7,8 +7,8 @@ Even when playing with **perfect information** (where the player or solver knows
 ## 1. Research and Academic Context
 
 Extensive computational and mathematical research has been conducted on the solvability of Klondike Solitaire:
-- **NP-Completeness:** Research by computational complexity theorists (such as Bob Hearn and Erik Demaine in their work on *Games, Puzzles, and Computation*, and studies on patience games) demonstrates that generalized solitaire games, including Klondike, are NP-complete. 
-- **Winnability Rates (Perfect Information):** Automated solvers (such as those developed for *PySolFC* and dedicated high-performance Klondike solvers) reveal that under standard draw-1 rules with unlimited passes, approximately **79% to 82%** of all random deals are winnable with perfect information. Approximately **18% to 21%** of deals are strictly unwinnable regardless of the strategy employed. Under draw-3 rules or strict pass limits, the win rate drops significantly.
+- **NP-Completeness:** Research by computational complexity theorists (such as Bob Hearn and Erik Demaine in their work on [*Games, Puzzles, and Computation*](https://www.crcpress.com/Games-Puzzles-and-Computation/Hearn-Demaine/p/book/9781568813226), and academic studies on patience games) demonstrates that generalized solitaire games, including Klondike, are NP-complete. 
+- **Winnability Rates (Perfect Information):** Automated solvers (such as those developed for [*PySolFC*](https://pysolfc.sourceforge.net/) and Shlomi Fish's [Solitaire Solver collection](https://www.shlomifish.org/open-source/projects/solitaire/)) reveal that under standard draw-1 rules with unlimited passes, approximately **79% to 82%** of all random deals are winnable with perfect information. Approximately **18% to 21%** of deals are strictly unwinnable regardless of the strategy employed. Under draw-3 rules or strict pass limits, the win rate drops significantly. (For general rules and variations, see [Pagat Solitaire: Klondike](https://www.pagat.com/solitaire/klondike.html) and [Wikipedia: Klondike (solitaire)](https://en.wikipedia.org/wiki/Klondike_(solitaire))).
 
 ---
 
@@ -37,3 +37,12 @@ A face-down card in the tableau can only be flipped when every card above it on 
 
 ## 3. Summary
 Perfect information changes Klondike from a game of chance and probabilistic guessing into a deterministic puzzle. However, combinatorial constraints, stock cyclic ordering, and strict alternation rules ensure that omniscience alone cannot overcome fundamentally deadlocked deals.
+
+---
+
+## 4. References & External Sources
+
+- **PySolFC & Solitaire Solver Statistics:** [PySolFC SourceForge Project](https://pysolfc.sourceforge.net/) and Shlomi Fish's [Solitaire Solver Documentation](https://www.shlomifish.org/open-source/projects/solitaire/), documenting automated solver win rates (~79-82% winnable under open-deck / perfect information conditions).
+- **Complexity Theory:** Bob Hearn and Erik Demaine, [*Games, Puzzles, and Computation*](https://www.crcpress.com/Games-Puzzles-and-Computation/Hearn-Demaine/p/book/9781568813226) (A. K. Peters, 2009), detailing the computational complexity and NP-completeness of patience and solitaire card games.
+- **Rules and Variations:** [Pagat Solitaire: Klondike](https://www.pagat.com/solitaire/klondike.html) for standard rules, draw-1/draw-3 mechanics, and pass limits.
+- **Encyclopedic Overview:** [Wikipedia: Klondike (solitaire)](https://en.wikipedia.org/wiki/Klondike_(solitaire)).
