@@ -38,6 +38,7 @@ rust/mancala/
 └── app/                mancala_app — ggez 0.10 front-end (binary: mancala)
     ├── src/main.rs       app state machine (menu/playing/summary), input, AI pacing
     ├── src/layout.rs     board geometry and hit testing
+    ├── src/sound.rs      synthesized seed-drop clack (in-memory WAV via ggez audio)
     └── src/render.rs     board/pits/stores/seeds drawing, menu and summary screens
 ```
 
@@ -58,7 +59,11 @@ cargo test --manifest-path rust/mancala/Cargo.toml -p mancala_core
 
 No assets or fonts are required: the board is drawn with ggez meshes
 and the built-in font — pits show their seeds as cream dots with the
-exact count on top.
+exact count on top. Sound needs no audio files either: each seed drop
+plays a short synthesized clack (decaying resonant partials plus a
+noise click, generated in memory as WAV bytes in `src/sound.rs` and
+played through ggez's built-in audio), slightly pitch-shifted per
+drop so a long sow does not sound mechanical.
 
 Headless smoke test on a machine without a display/audio device
 (software Vulkan + dummy ALSA + virtual framebuffer):
@@ -85,7 +90,8 @@ xvfb-run -a cargo run --manifest-path rust/mancala/Cargo.toml -p mancala_app
 The current player's playable pits glow gold; hovering one adds a white
 ring. A pale blue ring marks where the last sown seed landed, and a
 message line reports captures ("South captured 6 seeds!") and free
-turns. The AI moves after a short pause so AI-vs-AI games are easy to
+turns. As seeds are sowed one at a time (see `SOW_INTERVAL` in
+`src/main.rs`), each drop into a pit plays the seed-place clack. The AI moves after a short pause so AI-vs-AI games are easy to
 follow.
 
 ## Core API sketch

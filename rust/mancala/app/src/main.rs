@@ -8,6 +8,7 @@
 
 mod layout;
 mod render;
+mod sound;
 
 use ggez::event::{self, EventHandler};
 use ggez::graphics;
@@ -57,10 +58,12 @@ struct MancalaApp {
     /// Time accumulated towards the next seed drop while a move is
     /// being sowed (reset by each drop).
     sow_timer: f32,
+    /// Synthesized clack played as each seed drops into a pit.
+    seed_sound: sound::SeedSound,
 }
 
 impl MancalaApp {
-    fn new() -> MancalaApp {
+    fn new(ctx: &Context) -> MancalaApp {
         MancalaApp {
             app_state: AppState::StartMenu,
             south_type: PlayerType::Human,
@@ -72,6 +75,7 @@ impl MancalaApp {
             message_timer: 0.0,
             ai_timer: 0.0,
             sow_timer: 0.0,
+            seed_sound: sound::SeedSound::new(ctx),
         }
     }
 
@@ -118,12 +122,14 @@ impl MancalaApp {
     }
 
     /// Advance stepwise sowing by one tick: drop the next seed into
-    /// the following pit (moving the last-pit marker with it), or
-    /// resolve the move once the hand is empty.
+    /// the following pit (moving the last-pit marker with it and
+    /// playing the seed-drop clack), or resolve the move once the
+    /// hand is empty.
     fn step_sowing(&mut self) {
         match self.game.sow_next_seed() {
             Some(landed) => {
                 self.last_pit = Some(landed);
+                self.seed_sound.play();
             }
             None => self.finish_sowing(),
         }
@@ -335,5 +341,6 @@ pub fn main() -> GameResult {
                 .dimensions(layout::WINDOW_WIDTH, layout::WINDOW_HEIGHT),
         );
     let (ctx, event_loop) = cb.build()?;
-    event::run(ctx, event_loop, MancalaApp::new())
+    let app = MancalaApp::new(&ctx);
+    event::run(ctx, event_loop, app)
 }
