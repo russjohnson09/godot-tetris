@@ -11,4 +11,4 @@ if [[ -z "$branch" ]]; then
 fi
 
 git push origin "HEAD:$branch"
-bash "$repo_root/scripts/send-slack-message" "✅ Pushed commit: $commit"
+bash "$repo_root/scripts/send-slack-message" "Pushed commit: $commit"

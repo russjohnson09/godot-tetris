@@ -4,37 +4,12 @@ set +x
 
 
 SLACK_THREAD_TS=""
+repo_root=$(git rev-parse --show-toplevel)
 
 send_slack_message() {
     local text=$1
-    local payload
-    local response
-
     echo $text
-
-    payload=$(jq -n \
-        --arg channel "$SLACK_CHANNEL_ID" \
-        --arg text "$text" \
-        --arg thread_ts "$SLACK_THREAD_TS" \
-        'if $thread_ts == ""
-         then {channel: $channel, text: $text}
-         else {channel: $channel, text: $text, thread_ts: $thread_ts}
-         end')
-
-    response=$(curl -fsS https://slack.com/api/chat.postMessage \
-        -H "Authorization: Bearer $SLACK_BOT_TOKEN" \
-        -H "Content-Type: application/json; charset=utf-8" \
-        --data "$payload")
-
-    if [[ $(jq -r '.ok' <<<"$response") != "true" ]]; then
-        echo "Slack message failed: $(jq -r '.error // "unknown error"' <<<"$response")"
-        return 1
-    fi
-
-    # The first message starts the thread; reuse its timestamp for subsequent posts.
-    if [[ -z "$SLACK_THREAD_TS" ]]; then
-        SLACK_THREAD_TS=$(jq -er '.ts' <<<"$response")
-    fi
+    bash "$repo_root/scripts/send-slack-message" "$text"
 }
 
 send_slack_message "starting new opencode implement action"
