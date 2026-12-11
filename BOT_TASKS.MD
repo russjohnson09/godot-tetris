@@ -8,5 +8,5 @@
 - [x] klondike the "fun fact" should be displayed on screen before starting the game.
 - [x] The crt_warp_shader should impact any child elements. It should warp the entire view and not just act as a color rectangle background.
 - [x] microphone egui should have a search device by name filter
-- [ ] pactl list sources short | grep a4_virtual_mic works for finding the a4_virtual_mic but I'm not seeing it listed in microphone egui
+- [x] pactl list sources short | grep a4_virtual_mic works for finding the a4_virtual_mic but I'm not seeing it listed in microphone egui
 - [ ] The virtual microphone should be able to listen in on a different microphone and use its output

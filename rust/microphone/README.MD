@@ -24,33 +24,42 @@ cpal is the standard low-level cross-platform audio I/O crate in Rust:
 
 | Platform | Backend cpal uses | Needs |
 | --- | --- | --- |
-| **Ubuntu / Linux** (the focus) | ALSA | `libasound2-dev` at build time (see below); at run time nothing extra on a desktop |
+| **Ubuntu / Linux** (the focus) | PulseAudio host by default (default `pulseaudio` feature), falling back to ALSA | `libasound2-dev` at build time (for the always-compiled ALSA fallback backend); at run time a PulseAudio/`pipewire-pulse` server to use the PA host, nothing extra otherwise |
 | Windows | WASAPI | Nothing beyond Windows itself |
 
-On a modern Ubuntu desktop the ALSA `default` capture device is provided
-by [PipeWire](https://pipewire.org) (`pipewire-alsa`) or PulseAudio
-(`module-alsa`), so audio captured through ALSA is routed through the
-desktop sound server — the selected microphone in your system settings is
-the one cpal sees as the default device. No sound-server configuration is
-needed in the common case.
+By default the crate enables cpal's `pulseaudio` feature, so when a
+PulseAudio server (or PipeWire's `pipewire-pulse`) is running, devices are
+enumerated from the server itself — the same list `pactl list sources`
+shows, virtual sources included — and cpal falls back to ALSA when no
+server answers. On a modern Ubuntu desktop the ALSA `default` capture
+device is likewise provided by [PipeWire](https://pipewire.org)
+(`pipewire-alsa`) or PulseAudio (`module-alsa`), so audio captured through
+ALSA is routed through the desktop sound server too — the selected
+microphone in your system settings is the one cpal sees as the default
+device. No sound-server configuration is needed in the common case.
 
 Execute all cargo commands from the repository root (`--manifest-path rust/microphone/Cargo.toml`).
 
-Optional cpal hosts can be compiled in for Ubuntu desktops that run
-PipeWire/PulseAudio natively; when enabled, cpal prefers that host
-whenever its server is available and falls back to ALSA otherwise:
+Optional cpal hosts for Ubuntu desktops; when a host's server is
+available cpal prefers it and falls back to the next one (PipeWire →
+PulseAudio → ALSA):
 
-| Feature | Host | Build-time package (Ubuntu) |
-| --- | --- | --- |
-| `pipewire` | PipeWire | `libpipewire-0.3-dev` |
-| `pulseaudio` | PulseAudio | `libpulse-dev` |
+| Feature | Host | Default? | Build-time package (Ubuntu) |
+| --- | --- | --- | --- |
+| `pulseaudio` | PulseAudio (pure-Rust protocol client; also talks to `pipewire-pulse`) | **yes** | none — cpal 0.18's backend needs no `libpulse-dev` |
+| `pipewire` | PipeWire | no | `libpipewire-0.3-dev` |
 
 ```sh
-cargo build --manifest-path rust/microphone/Cargo.toml --features pipewire   # or: --features pulseaudio
+cargo build --manifest-path rust/microphone/Cargo.toml --features pipewire            # native PipeWire host instead
+cargo build --manifest-path rust/microphone/Cargo.toml --no-default-features          # ALSA-only host
 ```
 
-Both features are off by default so the crate builds anywhere plain ALSA
-development files are present.
+With `pulseaudio` on (the default), virtual sources created with `pactl`
+— such as the sibling `a4_virtual_mic` crate's `a4_virtual_mic` — appear
+in the device list just like `pactl list sources` shows them; there is no
+longer any need to enable a feature (or install a `-dev` package) for
+that. The ALSA backend is always compiled in as the fallback host, so
+`libasound2-dev` remains the only audio build dependency either way.
 
 ## Building on Ubuntu
 
@@ -60,16 +69,19 @@ cargo build --manifest-path rust/microphone/Cargo.toml
 ```
 
 - `libasound2-dev` is the only audio-specific build dependency (cpal's
-  ALSA backend links against it through `alsa-sys`). Runtime ALSA/PipeWire
-  libraries ship with Ubuntu.
+  ALSA backend — always compiled in as the fallback host — links against
+  it through `alsa-sys`; the default `pulseaudio` backend is pure Rust
+  and needs no `libpulse-dev`). Runtime ALSA/PipeWire libraries ship
+  with Ubuntu.
 - A running sound server is needed to actually capture sound on a desktop:
   PipeWire (default on Ubuntu 22.04+) or PulseAudio. Check with
   `pactl list sources` or `pw-cli ls Node`. Headless/server installs
   without a sound server can still capture from a raw ALSA hardware
   device if one is present and free.
 - The `build-scripts/Dockerfile` image described in `../build-scripts/README.MD`
-  already installs `libasound2-dev` and `libpulse-dev`, so this crate
-  builds there as-is.
+  already installs `libasound2-dev` (and `libpulse-dev`, which the
+  pure-Rust `pulseaudio` backend no longer needs), so this crate builds
+  there as-is.
 
 On Windows, building needs only the usual Rust MSVC toolchain; WASAPI is
 part of Windows.

@@ -23,14 +23,22 @@
 //! All device access goes through the [`cpal`](https://crates.io/crates/cpal)
 //! crate, so the same code runs on the supported platforms:
 //!
-//! - **Ubuntu / Linux** — cpal's ALSA backend. On a modern Ubuntu desktop
-//!   the ALSA `default` device is provided by PipeWire (`pipewire-alsa`)
-//!   or PulseAudio (`pulseaudio` module-alsa), so capture routes through
-//!   the desktop sound server with no extra configuration. Building needs
-//!   the ALSA development package, `sudo apt install libasound2-dev`.
-//!   Compiling with `--features pipewire` (needs `libpipewire-0.3-dev`) or
-//!   `--features pulseaudio` (needs `libpulse-dev`) makes cpal prefer that
-//!   native host whenever its server is running.
+//! - **Ubuntu / Linux** — by default (the `pulseaudio` feature, on unless
+//!   `--no-default-features` is passed) cpal prefers its PulseAudio host:
+//!   cpal 0.18's backend is a pure-Rust PulseAudio-protocol client needing
+//!   no development package, and it works against both a real PulseAudio
+//!   server and PipeWire's `pipewire-pulse`, so devices are enumerated
+//!   from the sound server — including virtual sources such as the
+//!   sibling crate's `a4_virtual_mic`, exactly as `pactl list sources`
+//!   shows them. When no such server is running cpal falls back to its
+//!   ALSA backend, whose `default` device on a modern Ubuntu desktop is
+//!   itself provided by PipeWire (`pipewire-alsa`) or PulseAudio
+//!   (`pulseaudio` module-alsa), so capture routes through the desktop
+//!   sound server either way. Building needs the ALSA development
+//!   package, `sudo apt install libasound2-dev` (the ALSA backend is
+//!   always compiled in as the fallback host). `--features pipewire`
+//!   (needs `libpipewire-0.3-dev`) prefers the native PipeWire host over
+//!   both whenever its server is running.
 //! - **Windows** — cpal's WASAPI backend, which ships with Windows; no
 //!   extra SDK or driver is needed for the default microphone.
 //!
@@ -192,6 +200,12 @@ fn device_info(device: &cpal::Device, is_default: bool) -> InputDeviceInfo {
 
 /// Lists every audio input device (microphone) on this system, marking the
 /// default one.
+///
+/// With the default `pulseaudio` feature, devices are enumerated from the
+/// running sound server (PulseAudio or PipeWire's `pipewire-pulse`) when
+/// one is available — so virtual sources such as `a4_virtual_mic` appear
+/// alongside hardware ones, matching `pactl list sources` — and from ALSA
+/// otherwise.
 ///
 /// An empty vector means no input device was found — the normal result on
 /// a machine without a microphone or sound hardware (see

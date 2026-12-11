@@ -101,12 +101,16 @@ in that terminal.
 
 ## Features of the library backend
 
-The UI uses the `microphone` crate with its default features. On an
-Ubuntu desktop that wants cpal's native PipeWire/PulseAudio host,
-enable the matching feature on the dependency in `ui/Cargo.toml`
-(`microphone = { path = "..", features = ["pipewire"] }`, with the
-`-dev` package from `../README.MD` installed) — or just leave the
-default ALSA device, which the desktop sound server already provides.
+The UI uses the `microphone` crate with its default features, which
+include cpal's `pulseaudio` host: on an Ubuntu desktop with a running
+PulseAudio server (or PipeWire's `pipewire-pulse`), devices are
+enumerated from the sound server — the same list `pactl list sources`
+shows, including virtual sources like the sibling crate's
+`a4_virtual_mic` — with cpal's ALSA host as the fallback when no server
+answers (so headless/CI machines behave as before). The native PipeWire
+host remains opt-in: enable the `pipewire` feature on the dependency in
+`ui/Cargo.toml` (`microphone = { path = "..", features = ["pipewire"] }`,
+with `libpipewire-0.3-dev` installed; see `../README.MD`).
 
 ## Testing
 

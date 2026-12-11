@@ -20,10 +20,17 @@ edition = "2021"
 description = "A small sharable library that detects microphone inputs: enumerates input devices, captures mono f32 audio from the default microphone, and measures level / voice activity. Built on cpal (ALSA on Ubuntu/Linux, WASAPI on Windows)"
 
 [features]
-default = []
-# Ubuntu desktop options: when compiled in, cpal's default host prefers the
-# PipeWire (or PulseAudio) host over ALSA whenever that server is available.
-# Requires the matching -dev package at build time (see README.MD).
+# `pulseaudio` is on by default: cpal 0.18's PulseAudio backend is a
+# pure-Rust protocol client (no `libpulse-dev` needed at build time), so
+# whenever a PulseAudio server — or PipeWire's `pipewire-pulse` — is
+# running, cpal enumerates devices from it (including virtual sources
+# such as the sibling crate's `a4_virtual_mic`, exactly as
+# `pactl list sources` shows them) and falls back to ALSA otherwise.
+# Build with `--no-default-features` for the ALSA-only host.
+default = ["pulseaudio"]
+# Native PipeWire host, opt-in: preferred over the PulseAudio/ALSA hosts
+# whenever its server is available, but needs `libpipewire-0.3-dev` at
+# build time (see README.MD).
 pipewire = ["cpal/pipewire"]
 pulseaudio = ["cpal/pulseaudio"]
 
