@@ -46,13 +46,21 @@ run_opencode_safely() {
 
     start_head=$(git rev-parse HEAD)
 
+    local prompt
+    prompt=$(<BOT_TASKS.MD)
+
+    if [[ -z "$prompt" ]]; then
+        echo "BOT_TASKS.MD is empty or unreadable"
+        return 1
+    fi
+
     while true; do
         if npx opencode run \
             --log-level ERROR \
             --print-logs \
             --model "$MODEL" \
             --auto \
-            "$(cat BOT_TASKS.MD)"; then
+            "$prompt"; then
             return 0
         else
             status=$?
