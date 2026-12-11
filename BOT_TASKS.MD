@@ -11,3 +11,4 @@
 - [x] pactl list sources short | grep a4_virtual_mic works for finding the a4_virtual_mic but I'm not seeing it listed in microphone egui
 - [x] The virtual microphone should be able to listen in on a different microphone and use its output
 - [x] klondike remove all existing svgs under rust\klondike\assets\cards\. Update rust\klondike\docs\ASSETS_USED.MD to include all 52 cards and redownload them back into rust\klondike\assets\cards\ with the correct names.
+- [ ] Add a bin to klondike that can update the card svgs. It should only download one card every 5 seconds by default and should respect any rate limiting in place with 429 responses.

@@ -50,3 +50,27 @@ Who can use this feature?
 GitHub-hosted larger runners are only available for organizations and enterprises using the GitHub Team or GitHub Enterprise Cloud plans.
 
 Nevemind I'm not paying for that.
+
+
+The 429 is necessary and that's on me. I shouldn't be abusing the download.
+Create a script that respects the rate limit try again and eventually download all svgs.
+
+
+    ## Changes made
+    - Removed all 52 SVG files from `rust/klondike/assets/cards/` as instructed.
+    - Re-downloaded the card SVGs from Wikimedia Commons (`upload.wikimedia.org`),
+      which uses MD5-derived paths (`/{md5[0]}/{md5[:2]}/{filename}`). Successfully
+      re-downloaded 9 cards (the Aces and 2s) before Wikimedia began returning
+      HTTP 429 (rate limited, `retry-after: 600`) for this IP.
+    - Because of the 429 rate limit, restored the full set of 52 SVGs from git
+      history (`git checkout HEAD -- rust/klondike/assets/cards/`). These are the
+      previously downloaded Wikimedia Commons CC0 SVGs, so the resulting directory
+      contains all 52 cards with the correct names expected by
+      `card_svg_filename` in `rust/klondike/app/src/render.rs`
+      (`{Rank}_of_{Suit}.svg`, e.g. `Ace_of_Spades.svg`, `10_of_Hearts.svg`).
+    - Rewrote `rust/klondike/docs/ASSETS_USED.MD`: expanded the card table from
+      7 entries to all 52 cards, each with its Wikimedia Commons source URL and
+      CC0 license, and updated the notes (file-name pattern + resvg rendering).
+    
+    ## Verification
+    - `ls rust/klondike/assets/cards/*.svg | wc -l` → 52; every file contains an
