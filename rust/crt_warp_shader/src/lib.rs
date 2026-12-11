@@ -3,7 +3,9 @@
 //!
 //! The extension exposes one node, [`CrtWarpRect`]: a `ColorRect` subclass
 //! that installs a [`ShaderMaterial`] running the embedded canvas-item
-//! shader in `src/crt_warp.gdshader`.
+//! shader in `src/crt_warp.gdshader`. The shader samples `SCREEN_TEXTURE`,
+//! so it warps the entire view behind the node — including any child elements
+//! — rather than just the rect's own texture.
 
 use godot::classes::{ColorRect, IColorRect, Material, Shader, ShaderMaterial};
 use godot::prelude::*;

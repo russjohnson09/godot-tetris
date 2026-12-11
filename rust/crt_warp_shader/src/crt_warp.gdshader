@@ -23,7 +23,7 @@ void fragment() {
 	if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) {
 		COLOR = vec4(0.0, 0.0, 0.0, 1.0);
 	} else {
-		vec4 col = (textureSize(TEXTURE, 0).x > 1) ? texture(TEXTURE, uv) * COLOR : COLOR;
+		vec4 col = (textureSize(SCREEN_TEXTURE, 0).x > 1) ? texture(SCREEN_TEXTURE, uv) * COLOR : COLOR;
 		
 		if (scanlines_enabled) {
 			float s = sin(uv.y * scanline_density * 6.2831853);
