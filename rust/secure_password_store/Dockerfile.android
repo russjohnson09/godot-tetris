@@ -5,6 +5,7 @@ ARG CARGO_PROFILE=debug
 ARG ANDROID_ABI=arm64-v8a
 ARG ANDROID_TARGET=aarch64-linux-android
 ARG ANDROID_NDK_ZIP=android-ndk-r27c-linux.zip
+ARG CARGO_PACKAGE=secure_password_store_godot
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
@@ -17,8 +18,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-        ca-certificates curl wget unzip xz-utils file \
-        build-essential pkg-config \
+     ca-certificates curl wget unzip xz-utils file \
+     build-essential pkg-config \
  && rm -rf /var/lib/apt/lists/*
 
 RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
@@ -27,15 +28,15 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
             --profile minimal \
  && rustup target add "${ANDROID_TARGET}" \
  && case "${ANDROID_ABI}" in \
-        arm64-v8a)   expected=aarch64-linux-android ;; \
-        armeabi-v7a) expected=armv7-linux-androideabi ;; \
-        x86_64)      expected=x86_64-linux-android ;; \
-        x86)         expected=i686-linux-android ;; \
-        *) echo "error: unknown ANDROID_ABI='${ANDROID_ABI}'" >&2; exit 1 ;; \
-    esac \
+     arm64-v8a)   expected=aarch64-linux-android ;; \
+     armeabi-v7a) expected=armv7-linux-androideabi ;; \
+     x86_64)      expected=x86_64-linux-android ;; \
+     x86)         expected=i686-linux-android ;; \
+     *) echo "error: unknown ANDROID_ABI='${ANDROID_ABI}'" >&2; exit 1 ;; \
+ esac \
  && if [ "${expected}" != "${ANDROID_TARGET}" ]; then \
-        echo "error: ABI/target mismatch" >&2; exit 1; \
-    fi \
+     echo "error: ABI/target mismatch" >&2; exit 1; \
+ fi \
  && cargo --version && rustc --version
 
 RUN set -eux; \
@@ -53,8 +54,7 @@ RUN cargo install cargo-ndk --locked \
 
 WORKDIR /src
 
-COPY core ./core
-COPY secure_password_store_godot ./secure_password_store_godot
+COPY . .
 
 RUN set -eux; \
     profile_flag=""; \
@@ -63,11 +63,11 @@ RUN set -eux; \
         release) profile_flag="--release" ;; \
         *) echo "error: invalid CARGO_PROFILE" >&2; exit 1 ;; \
     esac; \
-    cargo ndk -t "${ANDROID_ABI}" build -p secure_password_store_godot ${profile_flag}; \
-    built="/src/secure_password_store_godot/target/${ANDROID_TARGET}/${CARGO_PROFILE}/libsecure_password_store_godot.so"; \
+    cargo ndk -t "${ANDROID_ABI}" build -p ${CARGO_PACKAGE} ${profile_flag}; \
+    built="/src/${CARGO_PACKAGE}/target/${ANDROID_TARGET}/${CARGO_PROFILE}/lib${CARGO_PACKAGE}.so"; \
     test -f "${built}"; \
     file "${built}"
 
-ENV OUTPUT_SO=/src/secure_password_store_godot/target/${ANDROID_TARGET}/${CARGO_PROFILE}/libsecure_password_store_godot.so
+ENV OUTPUT_SO=/src/${CARGO_PACKAGE}/target/${ANDROID_TARGET}/${CARGO_PROFILE}/lib${CARGO_PACKAGE}.so
 VOLUME ["/out"]
-ENTRYPOINT ["/bin/sh", "-c", "mkdir -p /out && cp \"$OUTPUT_SO\" /out/libsecure_password_store_godot.so && ls -lh /out/libsecure_password_store_godot.so && file /out/libsecure_password_store_godot.so"]
+ENTRYPOINT ["/bin/sh", "-c", "mkdir -p /out && cp \"$OUTPUT_SO\" /out/lib${CARGO_PACKAGE}.so && ls -lh /out/lib${CARGO_PACKAGE}.so && file /out/lib${CARGO_PACKAGE}.so"]

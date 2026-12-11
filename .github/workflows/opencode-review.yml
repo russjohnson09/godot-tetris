@@ -3,19 +3,33 @@ name: opencode-review
 
 on:
   workflow_dispatch:
-  # pull_request:
-  #   types: [opened, synchronize, reopened, ready_for_review]
+  schedule:
+    - cron: '17 * * * *'
 
 jobs:
-  review:
+  implement:
+    timeout-minutes: 360 # 6 hour timeout
     runs-on: ubuntu-latest
-    # permissions:
-    #   contents: read
-    #   pull-requests: read
-    #   issues: write
-    #   id-token: write
+    permissions:
+      contents: write # required for push to work.
     steps:
+
+
+      # I'm still going to include the same environment so that opencode can execute these if it
+      # helps in the review. I might remove them?
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - name: Install sound
+        run: |
+          sudo apt update
+          sudo apt install libudev-dev libasound2-dev pkg-config -y
+      - name: Install godot
+        run: sudo snap install godot-4
+
       - uses: actions/checkout@v6
+        with:
+            # include token to allow commits
+            token: ${{ secrets.GITHUB_TOKEN }}
+        
       - name: Set up Node.js from .nvmrc
         uses: actions/setup-node@v4
         with:
@@ -25,16 +39,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run OpenCode Review
+      - name: Run OpenCode implement
+        # https://coderuss.slack.com/archives/G4NKS3G3D
+        run: bash ./scripts/opencode-review.sh
         env:
-          # GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          # https://aistudio.google.com/api-keys
-          # https://console.groq.com/dashboard/usage?tab=cost
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}       
+          SLACK_CHANNEL_ID: G4NKS3G3D
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+          GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
           MODEL: openrouter/openrouter/free
+          SECONDARY_MODEL: google/gemini-flash-lite-latest
+
+      - name: Create issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          echo $MODEL
-          npx opencode run \
-            --model "$MODEL" \
-            --auto \
-            "Review code chages against the main branch. Store any review notes to the GITHUB_STEP_SUMMARY environment variable"
+          timestamp=$(date -u '+%Y-%m-%d %H:%M UTC')
+          gh issue create \
+            --title "OpenCode review" \
+            --body-file OPENCODE-ISSUE-REVIEW.md

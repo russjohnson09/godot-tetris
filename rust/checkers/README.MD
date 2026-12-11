@@ -1,0 +1,150 @@
+# Checkers (English draughts)
+
+A playable checkers game — the standard **English draughts** rules
+on an 8x8 board — built as a small Rust workspace. The rules state
+lives in a display-independent core crate (`checkers_core`); the
+ggez app (`checkers_app`) only renders that state and translates
+clicks/keys into core API calls. This mirrors the layout used by
+`rust/mancala` and `rust/klondike` (`core` + `app`).
+
+## Screenshot
+
+![Checkers opening position](screenshots/checkers.png)
+
+Regenerate all ggez game screenshots with
+`build-scripts/capture-ggez-screenshots.sh` from the repository
+root (see `docs/SCREENSHOTS.MD`).
+
+Rules follow English draughts as described at
+<https://en.wikipedia.org/wiki/English_draughts> (fetched via the
+Wikipedia API while implementing; the rules notes are in
+`core/src/lib.rs`):
+
+- Twelve men per side on the dark squares of the three home ranks.
+  Red (bottom) moves first in this implementation, so the player at
+  the bottom starts.
+- A man steps one square diagonally **forward**; a king (crowned
+  man) steps one square diagonally in any direction. A jump moves
+  over a diagonally adjacent enemy piece onto the empty square
+  beyond it, removing the jumped piece. Men jump forward only;
+  kings jump in any direction; any piece may jump a king.
+- **Jumping is mandatory**: if any capture exists, only captures
+  are legal. After a jump, if the same piece can jump again it
+  must continue the multi-jump (the player chooses the piece and
+  the branch, but must complete the chosen sequence).
+- A man reaching the far rank — by step or jump — is crowned and
+  the turn **ends immediately**; it cannot jump back out as a king
+  in the same turn.
+- Win by capturing every enemy piece or leaving the opponent with
+  no legal move.
+
+## Layout
+
+```
+rust/checkers/
+├── Cargo.toml          workspace (core + app)
+├── core/               checkers_core — pure game logic, no dependencies
+│   ├── src/game.rs       CheckersGame, Color, Piece, Square/Hop, MoveError/StepOutcome/Turn, mandatory-capture + maximal-turn enumeration, stepwise hops, undo
+│   ├── src/ai.rs         best_turn — greedy one-ply AI (see below)
+│   └── tests/game_tests.rs   23 integration tests over hand-built positions
+└── app/                checkers_app — ggez 0.10 front-end (binary: checkers)
+    ├── src/main.rs       app state machine (menu/playing/summary), click-to-select/move input, paced AI turn playback
+    ├── src/layout.rs     board geometry and hit testing
+    ├── src/sound.rs      synthesized step/capture knocks (in-memory WAV via ggez audio)
+    └── src/render.rs     board squares, men/kings, selection/destination highlights, menu and summary screens
+```
+
+Board coordinates are `(file, rank)` with files `0..8` left-to-right
+and ranks `0..8` top-to-bottom as seen from Red's side (Red at the
+bottom, ranks 5..8; Black at the top, ranks 0..3). Only dark squares
+(`(file + rank) % 2 == 1`) ever hold pieces. Red advances toward
+decreasing rank, Black toward increasing rank.
+
+## Build and run
+
+Execute all cargo commands from the repository root:
+
+```bash
+cargo build --manifest-path rust/checkers/Cargo.toml            # whole workspace (core + app)
+cargo run --manifest-path rust/checkers/Cargo.toml -p checkers_app
+cargo test --manifest-path rust/checkers/Cargo.toml -p checkers_core
+```
+
+No assets or fonts are required: the board and pieces are drawn
+with ggez meshes and the built-in font (kings are marked with five
+crown dots). Sound needs no audio files either: each step/capture
+plays a short synthesized knock (generated in memory as WAV bytes
+in `src/sound.rs` and played through ggez's built-in audio).
+
+Headless smoke test on a machine without a display/audio device
+(software Vulkan + dummy ALSA + virtual framebuffer):
+
+```bash
+ALSA_CONFIG_PATH=<asoundrc-with-null-pcm> \
+VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
+xvfb-run -a cargo run --manifest-path rust/checkers/Cargo.toml -p checkers_app
+```
+
+## How to play
+
+| Action | Input |
+|--------|-------|
+| Start the game | `Enter` (in the menu) |
+| Toggle Red Human/AI | `1` (in the menu) |
+| Toggle Black Human/AI | `2` (in the menu) |
+| Move a piece | Click one of your pieces, then a highlighted square (gold dot = step, orange ring = jump) |
+| New game (same settings) | `Space`, or `R` on the summary screen |
+| Undo last hop | `U` |
+| Back to menu | `Esc` / `Q`, or `M` on the summary screen |
+| Quit | `Esc` / `Q` in the menu |
+
+The selected piece is ringed in gold and its legal destinations are
+marked. When a capture is available, only capturing pieces can be
+selected and only jumps are highlighted (captures are mandatory).
+After a jump that opens another jump with the same piece, that
+piece stays selected — a "jump again!" message prompts the human to
+continue the multi-jump with the same piece. Promoting a man shows
+crown dots and reports "crowned a king!". The AI plays its whole
+turn one hop at a time (about 0.45 s per hop) after a short pause,
+so multi-jumps are easy to follow.
+
+## Core API sketch
+
+```rust
+use checkers_core::{CheckersGame, Color, best_turn};
+
+let mut game = CheckersGame::new();            // standard starting position
+let turns = game.legal_turns();                // complete turns for the side to move
+game.make_turn(&turns[0])?;                    // play one whole turn
+
+// Front-ends that animate hops drive single steps instead:
+let outcome = game.make_step((2, 5), (1, 4))?; // one diagonal step
+if outcome.must_jump_again { /* same piece must jump again */ }
+
+// Let the greedy AI choose a turn:
+let turn = best_turn(&game, game.current_player);
+let won = game.winner();                       // Some(color) / None (playing)
+game.undo();                                   // exact prior position restored
+
+// Replay a custom position (tests, puzzles, front-ends):
+let game = CheckersGame::from_board(board, Color::Red);
+```
+
+Illegal hops (`make_step` on an opponent/light/empty square, a
+non-capturing move while a capture exists, choosing another piece
+mid-multi-jump, moving after the game ends) fail with a
+`MoveError` and leave the game untouched; every successful hop
+snapshots the state first, so `undo()` restores the exact prior
+position — including mid-multi-jump state.
+
+## AI
+
+`checkers_core::best_turn` is a deliberately simple one-ply greedy
+player — a baseline for watching a game play itself and for tests,
+not a solver (the same spirit as the AI in `rust/othello` and
+`rust/mancala`). It simulates every complete legal turn on a clone
+of the game and scores the result from the mover's point of view:
+material dominates (king = 3, man = 1), with advancement and
+mobility terms. Because it chooses among *complete* turns from
+`legal_turns`, it always finishes a multi-jump it starts. Returns
+`None` when the player has no legal turn.

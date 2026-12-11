@@ -1,0 +1,13 @@
+[package]
+name = "checkers_app"
+version = "0.1.0"
+edition = "2024"
+default-run = "checkers"
+
+[dependencies]
+ggez = "0.10.0"
+checkers_core = { path = "../core" }
+
+[[bin]]
+name = "checkers"
+path = "src/main.rs"

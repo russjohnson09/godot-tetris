@@ -6,6 +6,14 @@ The rules state lives in a display-independent core crate
 state and translates clicks/keys into core API calls. This mirrors
 the layout used by `rust/openrouter_chat` (`core` + `app`).
 
+## Screenshot
+
+![Klondike Solitaire fresh deal](screenshots/klondike.png)
+
+Regenerate all ggez game screenshots with
+`build-scripts/capture-ggez-screenshots.sh` from the repository
+root (see `docs/SCREENSHOTS.MD`).
+
 Rules follow `docs/KLONDIKE_SOLITAIRE_RULES.MD` at the repository root:
 seven tableau piles, four Ace→King foundations, stock/waste with
 draw-1 or draw-3, optional pass limits, optional foundation retreat,
@@ -26,7 +34,7 @@ rust/klondike/
 │   ├── tests/autoplay_tests.rs  11 tests: wins, reveals, cycle detection, determinism
 │   └── tests/fun_fact_tests.rs  3 tests: fact list hygiene, seeded-pick determinism/variety
 ├── app/              klondike_app — ggez 0.10 front-end (binary: klondike)
-│   ├── src/main.rs       input handling (click-select-click, double-click, keys) + win jingle via ../soundboard
+│   ├── src/main.rs       input handling (drag-and-drop, click-select-click, double-click, keys) + win jingle via ../soundboard
 │   ├── src/layout.rs     board geometry and hit testing
 │   ├── src/win_animation.rs  "you won" foundation-card takeoff/bounce/trail animation state
 │   ├── src/render.rs     card/pile/status drawing on a ggez Canvas (classic + four-color deck styles)
@@ -106,6 +114,7 @@ and 2 for argument/setup errors.
 | Action | Input |
 |--------|-------|
 | Draw from stock / redeal | Click the stock pile, or `Space` / `S` |
+| Drag a card or run to a destination | Press a face-up tableau card, the waste top, or (with retreat on) a foundation top, move the mouse, and release over the destination pile or foundation |
 | Select a card or run | Click a face-up tableau card, the waste top, or (with retreat on) a foundation top |
 | Move the selection | Click the destination tableau pile or foundation |
 | Send to foundation/tableau | Double-click the selection |
@@ -126,6 +135,19 @@ card re-selects from there if the drop fails. The status line at the
 bottom shows foundation count, stock/waste sizes, move count, draw
 mode, passes used, the retreat setting, whether autoplay is on, and
 the active deck style.
+
+Cards can also be dragged: press a draggable card (the waste top, a
+foundation top with retreat on, or a face-up tableau card — the whole
+valid run above it comes along) and move the mouse more than a few
+pixels; the picked-up cards then float under the pointer, fanned as
+in the pile, with their originals hidden until you let go. Releasing
+over a foundation or tableau pile moves the cards there if the core
+rules allow it; releasing anywhere else (or on an illegal pile, or
+back on the run's own pile) puts them back and clears the selection.
+`Esc` cancels a drag in flight. A press released in place is still a
+plain click, so click-select-click and double-click auto-move keep
+working exactly as before, and clicking the stock still draws the
+moment the button goes down.
 
 On startup the app also shows a randomly chosen solitaire fun fact
 (`Fun fact: ...`, in yellow under the help line, and printed to the

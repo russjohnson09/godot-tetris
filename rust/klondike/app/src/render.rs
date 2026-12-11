@@ -134,7 +134,8 @@ fn border_for(selected: bool) -> Color {
 /// Presentation-only state for one frame: everything `draw_game`
 /// needs besides the game itself. `startup_fun_fact` is the random
 /// solitaire fact shown at startup (see `main.rs`); `None` once the
-/// player has interacted.
+/// player has interacted. `drag` is the run currently following the
+/// mouse while dragging (`None` in click mode).
 pub struct FrameState<'a> {
     pub selection: Option<Source>,
     pub autoplay_on: bool,
@@ -142,6 +143,31 @@ pub struct FrameState<'a> {
     pub win_animation: Option<&'a WinAnimation>,
     pub startup_fun_fact: Option<&'static str>,
     pub show_card_debug: bool,
+    pub drag: Option<DragView>,
+    pub winnable: bool,
+}
+
+/// The cards that left their pile to follow the mouse while dragging,
+/// drawn floating on top of the board at `(x, y)` (the first card's
+/// top-left corner; later cards fan out below it). Their originals
+/// are hidden in their piles for the duration of the drag.
+#[derive(Clone, Debug)]
+pub struct DragView {
+    pub source: Source,
+    pub cards: Vec<Card>,
+    pub x: f32,
+    pub y: f32,
+}
+
+/// Per-frame presentation state shared by every pile's drawing: the
+/// click selection, the source being dragged (its cards are hidden
+/// in place), the deck colour scheme, and the card-label debug flag.
+#[derive(Clone, Copy)]
+struct PileView {
+    selection: Option<Source>,
+    drag_source: Option<Source>,
+    deck_style: DeckStyle,
+    show_card_debug: bool,
 }
 
 /// Draws a complete frame: stock/waste, foundations, tableau, status.
@@ -160,23 +186,27 @@ pub fn draw_game(
         win_animation,
         startup_fun_fact,
         show_card_debug,
+        drag,
+        winnable,
     } = frame;
-    draw_stock(ctx, canvas, game)?;
-    draw_waste(ctx, canvas, game, selection, deck_style, show_card_debug)?;
-    draw_foundations(
-        ctx,
-        canvas,
-        game,
+    let drag_source = drag.as_ref().map(|drag| drag.source);
+    let view = PileView {
         selection,
+        drag_source,
         deck_style,
-        win_animation,
         show_card_debug,
-    )?;
-    draw_tableau(ctx, canvas, game, selection, deck_style, show_card_debug)?;
+    };
+    draw_stock(ctx, canvas, game)?;
+    draw_waste(ctx, canvas, game, view)?;
+    draw_foundations(ctx, canvas, game, view, win_animation)?;
+    draw_tableau(ctx, canvas, game, view)?;
     if let Some(anim) = win_animation {
         draw_win_animation(ctx, canvas, anim, deck_style, show_card_debug)?;
     }
-    draw_status(canvas, game, autoplay_on, deck_style, show_card_debug);
+    if let Some(drag) = &drag {
+        draw_dragged(ctx, canvas, drag, deck_style, show_card_debug)?;
+    }
+    draw_status(canvas, game, autoplay_on, deck_style, show_card_debug, winnable);
     draw_startup_fun_fact(canvas, startup_fun_fact);
     draw_end_message(canvas, game);
     Ok(())
@@ -204,16 +234,33 @@ fn draw_waste(
     ctx: &mut Context,
     canvas: &mut Canvas,
     game: &KlondikeGame,
-    selection: Option<Source>,
-    deck_style: DeckStyle,
-    show_card_debug: bool,
+    view: PileView,
 ) -> GameResult {
+    let PileView {
+        selection,
+        drag_source,
+        deck_style,
+        show_card_debug,
+    } = view;
     let (x, y) = layout::waste_pos();
-    let Some(&top) = game.waste.last() else {
+    // While the waste top is being dragged it floats with the mouse,
+    // revealing the card underneath it in the waste pile if any remain.
+    let (top, selected) = if drag_source == Some(Source::Waste) {
+        (
+            if game.waste.len() > 1 {
+                game.waste.get(game.waste.len() - 2)
+            } else {
+                None
+            },
+            false,
+        )
+    } else {
+        (game.waste.last(), selection == Some(Source::Waste))
+    };
+    let Some(&top) = top else {
         draw_empty_slot(ctx, canvas, x, y, "Waste", empty_slot_label_color())?;
         return Ok(());
     };
-    let selected = selection == Some(Source::Waste);
     draw_card_face(
         ctx,
         canvas,
@@ -229,18 +276,24 @@ fn draw_foundations(
     ctx: &mut Context,
     canvas: &mut Canvas,
     game: &KlondikeGame,
-    selection: Option<Source>,
-    deck_style: DeckStyle,
+    view: PileView,
     win_animation: Option<&WinAnimation>,
-    show_card_debug: bool,
 ) -> GameResult {
+    let PileView {
+        selection,
+        drag_source,
+        deck_style,
+        show_card_debug,
+    } = view;
     for (index, pile) in game.foundations.iter().enumerate() {
         let (x, y) = layout::foundation_pos(index);
         let suit = Suit::ALL[index];
         let label = format!("A{}", suit.letter());
-        // Cards the win animation has launched are gone from the pile.
+        // Cards the win animation has launched are gone from the pile,
+        // and so is the top card while it is being dragged.
         let launched = win_animation.map_or(0, |anim| anim.spawned_from_foundation(index));
-        let visible = &pile[..pile.len().saturating_sub(launched)];
+        let dragged = usize::from(drag_source == Some(Source::Foundation(index)));
+        let visible = &pile[..pile.len().saturating_sub(launched + dragged)];
         match visible.last() {
             Some(&top) => {
                 let selected = selection == Some(Source::Foundation(index));
@@ -310,20 +363,10 @@ fn draw_tableau(
     ctx: &mut Context,
     canvas: &mut Canvas,
     game: &KlondikeGame,
-    selection: Option<Source>,
-    deck_style: DeckStyle,
-    show_card_debug: bool,
+    view: PileView,
 ) -> GameResult {
     for (pile_index, pile) in game.tableau.iter().enumerate() {
-        draw_tableau_pile(
-            ctx,
-            canvas,
-            selection,
-            pile_index,
-            pile,
-            deck_style,
-            show_card_debug,
-        )?;
+        draw_tableau_pile(ctx, canvas, view, pile_index, pile)?;
     }
     Ok(())
 }
@@ -331,17 +374,28 @@ fn draw_tableau(
 fn draw_tableau_pile(
     ctx: &mut Context,
     canvas: &mut Canvas,
-    selection: Option<Source>,
+    view: PileView,
     pile_index: usize,
     pile: &[Card],
-    deck_style: DeckStyle,
-    show_card_debug: bool,
 ) -> GameResult {
-    if pile.is_empty() {
+    let PileView {
+        selection,
+        drag_source,
+        deck_style,
+        show_card_debug,
+    } = view;
+    // While a run is being dragged it floats with the mouse, so only
+    // the cards below the run's start stay in the pile (an empty
+    // remainder reads as an empty pile).
+    let visible_len = match drag_source {
+        Some(Source::Tableau { pile: p, start }) if p == pile_index => start.min(pile.len()),
+        _ => pile.len(),
+    };
+    if visible_len == 0 {
         let (x, y) = layout::tableau_pos(pile_index, 0, pile);
         return draw_empty_slot(ctx, canvas, x, y, "K", empty_slot_label_color());
     }
-    for (card_index, &card) in pile.iter().enumerate() {
+    for (card_index, &card) in pile[..visible_len].iter().enumerate() {
         let (x, y) = layout::tableau_pos(pile_index, card_index, pile);
         let selected = layout::is_selected(selection, pile_index, card_index);
         if card.face_up {
@@ -357,6 +411,30 @@ fn draw_tableau_pile(
         } else {
             draw_card_back(ctx, canvas, x, y, selected)?;
         }
+    }
+    Ok(())
+}
+
+/// The run being dragged, floating under the mouse on top of the
+/// board: the picked-up cards fan out below the first one with the
+/// same step as a tableau run, gold-bordered like a selection.
+fn draw_dragged(
+    ctx: &mut Context,
+    canvas: &mut Canvas,
+    drag: &DragView,
+    deck_style: DeckStyle,
+    show_card_debug: bool,
+) -> GameResult {
+    for (index, &card) in drag.cards.iter().enumerate() {
+        draw_card_face(
+            ctx,
+            canvas,
+            card,
+            (drag.x, drag.y + index as f32 * layout::RUN_OFFSET_Y),
+            true,
+            deck_style,
+            show_card_debug,
+        )?;
     }
     Ok(())
 }
@@ -565,6 +643,7 @@ fn draw_status(
     autoplay_on: bool,
     deck_style: DeckStyle,
     show_card_debug: bool,
+    winnable: bool,
 ) {
     let retreat = if game.config.allow_foundation_retreat {
         "on"
@@ -573,12 +652,14 @@ fn draw_status(
     };
     let autoplay = if autoplay_on { "on" } else { "off" };
     let card_debug = if show_card_debug { "on" } else { "off" };
+    let winnable_str = if winnable { "yes" } else { "no" };
     let status = format!(
-        "Foundations: {}/52   Stock: {}   Waste: {}   Moves: {}   Draw: {}   Passes: {}   Retreat: {}   Autoplay: {}   Deck: {}   CardLabels: {}",
+        "Foundations: {}/52   Stock: {}   Waste: {}   Moves: {}   Winnable: {}   Draw: {}   Passes: {}   Retreat: {}   Autoplay: {}   Deck: {}   CardLabels: {}",
         game.foundation_count(),
         game.stock.len(),
         game.waste.len(),
         game.moves_made,
+        winnable_str,
         game.config.draw_count,
         game.passes_used,
         retreat,
@@ -594,7 +675,7 @@ fn draw_status(
         22.0,
         Color::WHITE,
     );
-    let help = "Click stock to draw/redeal. Click a card, then a destination. Double-click: send to foundation/tableau. \
+    let help = "Click stock to draw/redeal. Drag a card to move it, or click it then a destination. Double-click: send to foundation/tableau. \
 Keys: Space draw, P autoplay, U undo, A auto-finish, D debug near-win, F card labels, R new, 1/3 draw 1/3, T retreat, C deck colors, Esc clear";
     draw_text(
         canvas,

@@ -18,3 +18,29 @@
 - [x] godot_secure_password_store fully setup whatever is needed to complete the rust\secure_password_store implementation using "Option A (recommended): initialize from inside the extension". Create a new Dockerfile that can fully create the final apk.
 - [x] Create an example github action that creates the final apk for rust\secure_password_store\ANDROID_SETUP.MD and includes it in the artifacts alongside the shared library and any other files related to the build. Place this under example_workflows/
 - [x] Review and make corrections to  "Build host extension and import project" in example_workflows\build-secure-password-store-android.yml. I'm receiving "error: could not find `Cargo.toml` in `/home/runner/work/godot-tetris/godot-tetris/rust/secure_password_store` or any parent directory"
+- [x] Add a configuration for the rust othello godot extension that tells causes it to quit the program immediately on first game completion.
+- [x] If the othello godot executable is ran with environment variable OTHELLO_EXIT_ON_GAME_COMPLETION=true, then exit immediately on completion using the configuration on the othello godot extension.
+- [x] Add a dockerfile that can run a godot othello with 2 AI players and exit on game completion. It should record the video of the game being played.
+- [x] The godot_secure_password_store has a good hello world script, but I don't want it to immediately exit. Instead display debug details in a label so that this can be easily debugged on an android device as well.
+- [x] Make a generic version of rust\secure_password_store\Dockerfile.android that sets up the required godot, android, and rust dependencies. It can be used to build other godot apps within this repo targeting android devices with some rust extensions. 
+- [x] klondike make the cards draggable instead of just clicking on one location to another.
+- [x] klondike find some alternative deck backs and fronts svgs online prefer public domain and creative commons include deatails in the existing docs/ASSETS_USED.MD
+- [x] implement a new board game Mancala
+- [x] mancala slow down the sowing process. Only sow one per 1/2 second
+- [x] mancala add a sound effect placing seeds.
+- [x] add a hand that moves across the board while sowing seeds
+- [x] implement a new checkers board game
+- [x] add screenshots for any of the games written with ggez.
+- [x] klondike when dragging a card off of the waste pile, the card underneath it should be visible.
+- [x] investigate ways to reduce cost on backgrounded questions and code requests. Most things I want done can be backgrounded. Read through COST_REDUCTION.MD for details. Output your findings to the same file
+- [x] add a hello_world.md
+- [x] add a hello_world2.md
+- [x] add a hello_world3.md
+- [x] add a hello_world4.md
+- [x] add a hello_world5.md
+- [x] add a hello_world6.md
+- [x] klondike games can be unwinnable even with perfect information (knowing the entire draw pile and the order of the tableau) describe situations where this is possible and put them under rust/klondike/docs. Find and link to research already done on this topic.
+- [x] klondike determine if a game is unwinnable at start and display whether it is winnable or not on screen.
+- [x] rust/klondike/docs/KLONDIKE_WINNABILITY.MD is missing links to sources. Verify that the documentation here is accurate and be sure to link to where this information is sourced from.
+- [ ] klondike the you win sound is a little bit much. Turn the volume down and improve the melody a bit to not make it sound like a late 80s PC motherboard speaker.
+- [ ] Using scripts/send-slack-message as a reference create a new script scripts/send-slack-file which should be able to send a video, image, or zip.

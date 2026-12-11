@@ -36,7 +36,7 @@ pub mod fun_facts;
 pub mod game;
 pub mod shuffle;
 
-pub use ai::{Autoplay, AutoplayMove, AutoplayReport, apply_move, autoplay};
+pub use ai::{Autoplay, AutoplayMove, AutoplayReport, apply_move, autoplay, is_winnable};
 
 pub use card::{Card, Suit};
 pub use fun_facts::{FUN_FACTS, random_fun_fact};

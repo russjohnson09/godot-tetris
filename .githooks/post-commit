@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root=$(git rev-parse --show-toplevel)
+commit=$(git log -1 --format='%h %s')
+branch="${GITHUB_REF_NAME:-$(git branch --show-current)}"
+
+if [[ -z "$branch" ]]; then
+    echo "Cannot determine branch to push"
+    exit 1
+fi
+
+git push origin "HEAD:$branch"
+bash "$repo_root/scripts/send-slack-message" "Pushed commit: $commit"

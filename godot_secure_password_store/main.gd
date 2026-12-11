@@ -21,4 +21,4 @@ func _ready() -> void:
 		print("Secure storage not supported on this platform/environment")
 
 	print("Last error: ", vault.get_last_error())
-	get_tree().quit()
+	$DebugLabel.text = "is_supported: " + str(vault.is_supported()) + "\nlast_error: " + vault.get_last_error()

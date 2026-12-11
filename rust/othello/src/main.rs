@@ -8,9 +8,19 @@ use ggez::graphics::{self, Color, DrawParam, Mesh, Rect, Image};
 use ggez::{Context, ContextBuilder, GameResult};
 use game::{Board, Cell, GameState, Player};
 use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
 use rodio::{DeviceSinkBuilder, MixerDeviceSink};
 use std::fs::File;
 use std::io::BufReader;
+
+/// Environment variable that turns a run into a screenshot capture:
+/// when set to an output PNG path, the app draws a few frames of a
+/// game already in progress, renders one frame off-screen, saves
+/// it to that path, and quits. See `capture_screenshot`.
+const SCREENSHOT_ENV_VAR: &str = "GGEZ_SCREENSHOT";
+/// Frames drawn normally before the screenshot frame, so meshes and
+/// piece textures are fully built on the captured frame.
+const SCREENSHOT_FRAME: u32 = 3;
 
 struct FlipAnimation {
     r: usize,
@@ -47,6 +57,16 @@ struct OthelloApp {
     _stream_handle: Option<MixerDeviceSink>,
     ai_timer: f32,
     game_over_sound_played: bool,
+    /// Destination PNG when [`SCREENSHOT_ENV_VAR`] requested a
+    /// screenshot at startup; `None` in normal play.
+    screenshot_path: Option<PathBuf>,
+    /// Frames drawn so far, used to time the screenshot capture.
+    screenshot_frames: u32,
+    /// Off-screen image rendered in the previous frame whose PNG
+    /// is read back on the next draw — ggez only submits a frame's
+    /// GPU commands when the frame ends, so the pixels cannot be
+    /// read in the same frame they were drawn.
+    pending_screenshot: Option<(Image, PathBuf)>,
 }
 
 impl OthelloApp {
@@ -73,7 +93,7 @@ impl OthelloApp {
         let black_image = Image::from_path(_ctx, "/black_piece.png")?;
         let white_image = Image::from_path(_ctx, "/white_piece.png")?;
 
-        Ok(OthelloApp {
+        let mut app = OthelloApp {
             app_state: AppState::StartMenu,
             black_type: PlayerType::Human,
             white_type: PlayerType::Human,
@@ -85,7 +105,70 @@ impl OthelloApp {
             _stream_handle: stream_handle,
             ai_timer: 0.0,
             game_over_sound_played: false,
-        })
+            screenshot_path: screenshot_destination(),
+            screenshot_frames: 0,
+            pending_screenshot: None,
+        };
+        // A screenshot should show a game in progress, not the menu.
+        if app.screenshot_path.is_some() {
+            app.app_state = AppState::Playing;
+            app.play_screenshot_moves();
+        }
+        Ok(app)
+    }
+
+    /// Applies the first legal move for whoever is to move, a few
+    /// times over, so a screenshot shows more than the four-piece
+    /// opening position. Board state only — no flip animations are
+    /// queued, so the pieces appear in their final cells at once.
+    fn play_screenshot_moves(&mut self) {
+        for _ in 0..4 {
+            let player = self.board.current_player;
+            let Some(&(r, c)) = self.board.get_valid_moves(player).first() else {
+                break;
+            };
+            self.board.make_move(r, c);
+        }
+    }
+
+    /// Renders one frame into an off-screen RGBA image and stashes
+    /// it for [`Self::finish_screenshot`] on the next draw. The
+    /// read-back must wait a frame: ggez records every canvas of a
+    /// frame into one command encoder and submits it as the frame
+    /// ends, so reading the image in the same frame would copy
+    /// out the still-empty texture. Rendering off-screen (rather
+    /// than reading back the window) keeps the capture identical
+    /// on windowed and headless (Xvfb) runs.
+    fn capture_screenshot(&mut self, ctx: &mut Context) -> GameResult {
+        let Some(destination) = self.screenshot_path.take() else {
+            return Ok(());
+        };
+        let mut screen = graphics::ScreenImage::new_raw(
+            ctx,
+            Some(graphics::ImageFormat::Rgba8UnormSrgb),
+            1.0,
+            1.0,
+            1,
+        );
+        let image = screen.image(ctx);
+        let mut canvas =
+            graphics::Canvas::from_screen_image(ctx, &mut screen, Color::from_rgb(20, 90, 50));
+        self.draw_frame(ctx, &mut canvas)?;
+        canvas.finish(ctx)?;
+        self.pending_screenshot = Some((image, destination));
+        Ok(())
+    }
+
+    /// Encodes the previous frame's off-screen image as PNG,
+    /// copies it to the requested destination, and quits.
+    fn finish_screenshot(&mut self, ctx: &mut Context) -> GameResult {
+        let Some((image, destination)) = self.pending_screenshot.take() else {
+            return Ok(());
+        };
+        image.encode(ctx, graphics::ImageEncodingFormat::Png, "/screenshot.png")?;
+        copy_screenshot(ctx, &destination)?;
+        ctx.request_quit();
+        Ok(())
     }
 
     fn play_sound(&self, filename: &str) {
@@ -196,6 +279,213 @@ impl OthelloApp {
             }
         }
     }
+
+    /// Draws the current screen onto `canvas` (the window, or an
+    /// off-screen canvas when capturing a screenshot). The caller
+    /// owns `canvas.finish`, so the menu and game-over branches
+    /// simply return instead of finishing early.
+    fn draw_frame(&self, ctx: &mut Context, canvas: &mut graphics::Canvas) -> GameResult {
+        if self.app_state == AppState::StartMenu {
+            let mut title_text = graphics::Text::new("OTHELLO");
+            title_text.set_scale(48.0);
+            canvas.draw(&title_text, DrawParam::default().dest(ggez::glam::Vec2::new(300.0, 100.0)));
+
+            let black_str = match self.black_type {
+                PlayerType::Human => "Black: Human [1]",
+                PlayerType::Ai => "Black: AI [1]",
+            };
+            let mut black_text = graphics::Text::new(black_str);
+            black_text.set_scale(24.0);
+            canvas.draw(&black_text, DrawParam::default().dest(ggez::glam::Vec2::new(280.0, 220.0)));
+
+            let white_str = match self.white_type {
+                PlayerType::Human => "White: Human [2]",
+                PlayerType::Ai => "White: AI [2]",
+            };
+            let mut white_text = graphics::Text::new(white_str);
+            white_text.set_scale(24.0);
+            canvas.draw(&white_text, DrawParam::default().dest(ggez::glam::Vec2::new(280.0, 280.0)));
+
+            let mut start_text = graphics::Text::new("Press ENTER to Start Game");
+            start_text.set_scale(28.0);
+            canvas.draw(&start_text, DrawParam::default().dest(ggez::glam::Vec2::new(230.0, 380.0)));
+
+            return Ok(());
+        }
+
+        if self.app_state == AppState::GameOverSummary {
+            let (black_score, white_score) = self.board.count_pieces();
+            let board_size = 480.0;
+            let start_x = (800.0 - board_size) / 2.0;
+            let start_y = 60.0;
+            let cell_size = board_size / 8.0;
+
+            // Draw the board background
+            let _board_rect = Rect::new(start_x, start_y, board_size, board_size);
+            canvas.draw(
+                &self.board_image,
+                DrawParam::default()
+                    .dest(ggez::glam::Vec2::new(start_x, start_y))
+                    .scale(ggez::glam::Vec2::new(board_size / self.board_image.width() as f32, board_size / self.board_image.height() as f32)),
+            );
+
+            // Draw grid lines
+            self.draw_grid_lines(ctx, canvas, start_x, start_y, board_size, cell_size)?;
+            // Draw pieces
+            self.draw_pieces(canvas, start_x, start_y, cell_size);
+
+            // Draw a transparent grey overlay box over the board for better legibility
+            let overlay = graphics::Mesh::new_rectangle(
+                ctx,
+                graphics::DrawMode::fill(),
+                Rect::new(start_x, start_y, board_size, board_size),
+                Color::from_rgba(80, 80, 80, 160),
+            )?;
+            canvas.draw(&overlay, DrawParam::default());
+
+            // Draw a grey semi-transparent panel behind the summary text for contrast
+            let text_panel = graphics::Mesh::new_rectangle(
+                ctx,
+                graphics::DrawMode::fill(),
+                Rect::new(180.0, 140.0, 440.0, 260.0),
+                Color::from_rgba(60, 60, 60, 190),
+            )?;
+            canvas.draw(&text_panel, DrawParam::default());
+
+            // Draw the summary text on top of the overlay with black outline and white fill
+            let summary_str = match self.board.state {
+                GameState::GameOver { winner } => match winner {
+                    Some(Player::Black) => format!("Game Over! Black Wins!\nFinal Score - Black: {} | White: {}", black_score, white_score),
+                    Some(Player::White) => format!("Game Over! White Wins!\nFinal Score - Black: {} | White: {}", black_score, white_score),
+                    None => format!("Game Over! It's a Draw!\nFinal Score - Black: {} | White: {}", black_score, white_score),
+                },
+                _ => format!("Game Over!\nFinal Score - Black: {} | White: {}", black_score, white_score),
+            };
+
+            // Define text variables before drawing
+            let mut sum_text = graphics::Text::new(summary_str);
+            sum_text.set_scale(28.0);
+
+            let mut opt_text = graphics::Text::new("Press [R] to Restart Same Settings\nPress [M] to Return to Start Menu");
+            opt_text.set_scale(24.0);
+
+            // Helper to draw text with black outline + white fill
+            fn draw_outlined_text(
+                canvas: &mut graphics::Canvas,
+                text: &graphics::Text,
+                dest: ggez::glam::Vec2,
+                fill_color: Color,
+                outline_width: f32,
+            ) {
+                // Draw black outline by offsetting in 8 directions
+                for dx in [-outline_width, 0.0, outline_width] {
+                    for dy in [-outline_width, 0.0, outline_width] {
+                        if dx == 0.0 && dy == 0.0 {
+                            continue;
+                        }
+                        canvas.draw(
+                            text,
+                            DrawParam::default().dest(ggez::glam::Vec2::new(dest.x + dx, dest.y + dy)).color(Color::BLACK),
+                        );
+                    }
+                }
+                // Draw white fill on top at center
+                canvas.draw(
+                    text,
+                    DrawParam::default().dest(dest).color(fill_color),
+                );
+            }
+
+            draw_outlined_text(
+                canvas,
+                &sum_text,
+                ggez::glam::Vec2::new(220.0, 180.0),
+                Color::WHITE,
+                1.5,
+            );
+
+            draw_outlined_text(
+                canvas,
+                &opt_text,
+                ggez::glam::Vec2::new(220.0, 300.0),
+                Color::WHITE,
+                1.5,
+            );
+
+            return Ok(());
+        }
+
+        let board_size = 480.0;
+        let start_x = (800.0 - board_size) / 2.0;
+        let start_y = 60.0;
+        let cell_size = board_size / 8.0;
+
+        // Draw Board Background
+        let _board_rect = Rect::new(start_x, start_y, board_size, board_size);
+        canvas.draw(
+            &self.board_image,
+            DrawParam::default()
+                .dest(ggez::glam::Vec2::new(start_x, start_y))
+                .scale(ggez::glam::Vec2::new(board_size / self.board_image.width() as f32, board_size / self.board_image.height() as f32)),
+        );
+
+        // Draw Grid Lines
+        self.draw_grid_lines(ctx, canvas, start_x, start_y, board_size, cell_size)?;
+
+        // Draw Valid Move Indicators
+        let valid_moves = if self.board.state == GameState::Playing {
+            self.board.get_valid_moves(self.board.current_player)
+        } else {
+            Vec::new()
+        };
+
+        for &(r, c) in &valid_moves {
+            let cx = start_x + c as f32 * cell_size + cell_size / 2.0;
+            let cy = start_y + r as f32 * cell_size + cell_size / 2.0;
+            let indicator = Mesh::new_circle(
+                ctx,
+                graphics::DrawMode::fill(),
+                ggez::glam::Vec2::new(cx, cy),
+                cell_size * 0.15,
+                0.1,
+                Color::from_rgba(0, 0, 0, 80),
+            )?;
+            canvas.draw(&indicator, DrawParam::default());
+        }
+
+        // Draw Pieces
+        self.draw_pieces(canvas, start_x, start_y, cell_size);
+
+        // Draw UI Status & Scores
+        let (black_score, white_score) = self.board.count_pieces();
+        
+        let status_text = match self.board.state {
+            GameState::Playing => {
+                let player_str = match self.board.current_player {
+                    Player::Black => "Black",
+                    Player::White => "White",
+                };
+                format!("Turn: {} | Black: {}  White: {} | [R]andom Move, [Reset]", player_str, black_score, white_score)
+            }
+            GameState::GameOver { winner } => {
+                match winner {
+                    Some(Player::Black) => format!("Game Over! Black Wins! (B: {} - W: {}) | [Reset]", black_score, white_score),
+                    Some(Player::White) => format!("Game Over! White Wins! (B: {} - W: {}) | [Reset]", black_score, white_score),
+                    None => format!("Game Over! It's a Draw! (B: {} - W: {}) | [Reset]", black_score, white_score),
+                }
+            }
+        };
+
+        let mut text = graphics::Text::new(status_text);
+        text.set_scale(24.0);
+        canvas.draw(
+            &text,
+            DrawParam::default().dest(ggez::glam::Vec2::new(start_x, 15.0)),
+        );
+
+        Ok(())
+    }
+
 }
 
 impl EventHandler for OthelloApp {
@@ -285,210 +575,16 @@ impl EventHandler for OthelloApp {
     }
 
     fn draw(&mut self, ctx: &mut Context) -> GameResult {
+        if self.pending_screenshot.is_some() {
+            return self.finish_screenshot(ctx);
+        }
+        self.screenshot_frames += 1;
+        if self.screenshot_path.is_some() && self.screenshot_frames >= SCREENSHOT_FRAME {
+            return self.capture_screenshot(ctx);
+        }
         let mut canvas = graphics::Canvas::from_frame(ctx, Color::from_rgb(20, 90, 50));
-
-        if self.app_state == AppState::StartMenu {
-            let mut title_text = graphics::Text::new("OTHELLO");
-            title_text.set_scale(48.0);
-            canvas.draw(&title_text, DrawParam::default().dest(ggez::glam::Vec2::new(300.0, 100.0)));
-
-            let black_str = match self.black_type {
-                PlayerType::Human => "Black: Human [1]",
-                PlayerType::Ai => "Black: AI [1]",
-            };
-            let mut black_text = graphics::Text::new(black_str);
-            black_text.set_scale(24.0);
-            canvas.draw(&black_text, DrawParam::default().dest(ggez::glam::Vec2::new(280.0, 220.0)));
-
-            let white_str = match self.white_type {
-                PlayerType::Human => "White: Human [2]",
-                PlayerType::Ai => "White: AI [2]",
-            };
-            let mut white_text = graphics::Text::new(white_str);
-            white_text.set_scale(24.0);
-            canvas.draw(&white_text, DrawParam::default().dest(ggez::glam::Vec2::new(280.0, 280.0)));
-
-            let mut start_text = graphics::Text::new("Press ENTER to Start Game");
-            start_text.set_scale(28.0);
-            canvas.draw(&start_text, DrawParam::default().dest(ggez::glam::Vec2::new(230.0, 380.0)));
-
-            canvas.finish(ctx)?;
-            return Ok(());
-        }
-
-        if self.app_state == AppState::GameOverSummary {
-            let (black_score, white_score) = self.board.count_pieces();
-            let board_size = 480.0;
-            let start_x = (800.0 - board_size) / 2.0;
-            let start_y = 60.0;
-            let cell_size = board_size / 8.0;
-
-            // Draw the board background
-            let _board_rect = Rect::new(start_x, start_y, board_size, board_size);
-            canvas.draw(
-                &self.board_image,
-                DrawParam::default()
-                    .dest(ggez::glam::Vec2::new(start_x, start_y))
-                    .scale(ggez::glam::Vec2::new(board_size / self.board_image.width() as f32, board_size / self.board_image.height() as f32)),
-            );
-
-            // Draw grid lines
-            self.draw_grid_lines(ctx, &mut canvas, start_x, start_y, board_size, cell_size)?;
-            // Draw pieces
-            self.draw_pieces(&mut canvas, start_x, start_y, cell_size);
-
-            // Draw a transparent grey overlay box over the board for better legibility
-            let overlay = graphics::Mesh::new_rectangle(
-                ctx,
-                graphics::DrawMode::fill(),
-                Rect::new(start_x, start_y, board_size, board_size),
-                Color::from_rgba(80, 80, 80, 160),
-            )?;
-            canvas.draw(&overlay, DrawParam::default());
-
-            // Draw a grey semi-transparent panel behind the summary text for contrast
-            let text_panel = graphics::Mesh::new_rectangle(
-                ctx,
-                graphics::DrawMode::fill(),
-                Rect::new(180.0, 140.0, 440.0, 260.0),
-                Color::from_rgba(60, 60, 60, 190),
-            )?;
-            canvas.draw(&text_panel, DrawParam::default());
-
-            // Draw the summary text on top of the overlay with black outline and white fill
-            let summary_str = match self.board.state {
-                GameState::GameOver { winner } => match winner {
-                    Some(Player::Black) => format!("Game Over! Black Wins!\nFinal Score - Black: {} | White: {}", black_score, white_score),
-                    Some(Player::White) => format!("Game Over! White Wins!\nFinal Score - Black: {} | White: {}", black_score, white_score),
-                    None => format!("Game Over! It's a Draw!\nFinal Score - Black: {} | White: {}", black_score, white_score),
-                },
-                _ => format!("Game Over!\nFinal Score - Black: {} | White: {}", black_score, white_score),
-            };
-
-            // Define text variables before drawing
-            let mut sum_text = graphics::Text::new(summary_str);
-            sum_text.set_scale(28.0);
-
-            let mut opt_text = graphics::Text::new("Press [R] to Restart Same Settings\nPress [M] to Return to Start Menu");
-            opt_text.set_scale(24.0);
-
-            // Helper to draw text with black outline + white fill
-            fn draw_outlined_text(
-                canvas: &mut graphics::Canvas,
-                text: &graphics::Text,
-                dest: ggez::glam::Vec2,
-                fill_color: Color,
-                outline_width: f32,
-            ) {
-                // Draw black outline by offsetting in 8 directions
-                for dx in [-outline_width, 0.0, outline_width] {
-                    for dy in [-outline_width, 0.0, outline_width] {
-                        if dx == 0.0 && dy == 0.0 {
-                            continue;
-                        }
-                        canvas.draw(
-                            text,
-                            DrawParam::default().dest(ggez::glam::Vec2::new(dest.x + dx, dest.y + dy)).color(Color::BLACK),
-                        );
-                    }
-                }
-                // Draw white fill on top at center
-                canvas.draw(
-                    text,
-                    DrawParam::default().dest(dest).color(fill_color),
-                );
-            }
-
-            draw_outlined_text(
-                &mut canvas,
-                &sum_text,
-                ggez::glam::Vec2::new(220.0, 180.0),
-                Color::WHITE,
-                1.5,
-            );
-
-            draw_outlined_text(
-                &mut canvas,
-                &opt_text,
-                ggez::glam::Vec2::new(220.0, 300.0),
-                Color::WHITE,
-                1.5,
-            );
-
-            canvas.finish(ctx)?;
-            return Ok(());
-        }
-
-        let board_size = 480.0;
-        let start_x = (800.0 - board_size) / 2.0;
-        let start_y = 60.0;
-        let cell_size = board_size / 8.0;
-
-        // Draw Board Background
-        let _board_rect = Rect::new(start_x, start_y, board_size, board_size);
-        canvas.draw(
-            &self.board_image,
-            DrawParam::default()
-                .dest(ggez::glam::Vec2::new(start_x, start_y))
-                .scale(ggez::glam::Vec2::new(board_size / self.board_image.width() as f32, board_size / self.board_image.height() as f32)),
-        );
-
-        // Draw Grid Lines
-        self.draw_grid_lines(ctx, &mut canvas, start_x, start_y, board_size, cell_size)?;
-
-        // Draw Valid Move Indicators
-        let valid_moves = if self.board.state == GameState::Playing {
-            self.board.get_valid_moves(self.board.current_player)
-        } else {
-            Vec::new()
-        };
-
-        for &(r, c) in &valid_moves {
-            let cx = start_x + c as f32 * cell_size + cell_size / 2.0;
-            let cy = start_y + r as f32 * cell_size + cell_size / 2.0;
-            let indicator = Mesh::new_circle(
-                ctx,
-                graphics::DrawMode::fill(),
-                ggez::glam::Vec2::new(cx, cy),
-                cell_size * 0.15,
-                0.1,
-                Color::from_rgba(0, 0, 0, 80),
-            )?;
-            canvas.draw(&indicator, DrawParam::default());
-        }
-
-        // Draw Pieces
-        self.draw_pieces(&mut canvas, start_x, start_y, cell_size);
-
-        // Draw UI Status & Scores
-        let (black_score, white_score) = self.board.count_pieces();
-        
-        let status_text = match self.board.state {
-            GameState::Playing => {
-                let player_str = match self.board.current_player {
-                    Player::Black => "Black",
-                    Player::White => "White",
-                };
-                format!("Turn: {} | Black: {}  White: {} | [R]andom Move, [Reset]", player_str, black_score, white_score)
-            }
-            GameState::GameOver { winner } => {
-                match winner {
-                    Some(Player::Black) => format!("Game Over! Black Wins! (B: {} - W: {}) | [Reset]", black_score, white_score),
-                    Some(Player::White) => format!("Game Over! White Wins! (B: {} - W: {}) | [Reset]", black_score, white_score),
-                    None => format!("Game Over! It's a Draw! (B: {} - W: {}) | [Reset]", black_score, white_score),
-                }
-            }
-        };
-
-        let mut text = graphics::Text::new(status_text);
-        text.set_scale(24.0);
-        canvas.draw(
-            &text,
-            DrawParam::default().dest(ggez::glam::Vec2::new(start_x, 15.0)),
-        );
-
-        canvas.finish(ctx)?;
-        Ok(())
+        self.draw_frame(ctx, &mut canvas)?;
+        canvas.finish(ctx)
     }
 
     fn key_down_event(
@@ -678,6 +774,28 @@ impl EventHandler for OthelloApp {
         }
         Ok(())
     }
+}
+
+/// Output path requested via [`SCREENSHOT_ENV_VAR`], if set non-empty.
+fn screenshot_destination() -> Option<PathBuf> {
+    std::env::var_os(SCREENSHOT_ENV_VAR)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+}
+
+/// Writes the PNG that `Image::encode` stored in ggez's filesystem
+/// to the requested destination, creating parent directories as
+/// needed, so a missing screenshot fails the run instead of
+/// exiting cleanly. Reading it back through `ctx.fs` avoids
+/// depending on which platform directory ggez writes to.
+fn copy_screenshot(ctx: &Context, destination: &Path) -> GameResult {
+    if let Some(parent) = destination.parent().filter(|p| !p.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent)?;
+    }
+    let encoded = ctx.fs.read("/screenshot.png")?;
+    std::fs::write(destination, encoded)?;
+    println!("Screenshot saved to {}", destination.display());
+    Ok(())
 }
 
 pub fn main() -> GameResult {
