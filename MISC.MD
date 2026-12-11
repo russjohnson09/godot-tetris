@@ -1,9 +1,7 @@
 
 
 
-- [ ] klondike when dragging a card off of the waste pile, the card underneath it should be visible.
 
-- [ ] move all godot projects under a shared folder godot
 
 - [ ] create a godot extension for klondike
 
