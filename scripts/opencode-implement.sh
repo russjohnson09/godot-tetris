@@ -82,7 +82,7 @@ run_opencode_safely() {
     local sleep_time=30
     local start_head
     local status
-
+    git status
     if [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
         echo "Working tree isn't clean; refusing to start."
         return 1
