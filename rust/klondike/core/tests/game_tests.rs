@@ -71,6 +71,42 @@ fn only_kings_may_start_an_empty_tableau_pile() {
 }
 
 #[test]
+fn ace_cannot_be_placed_on_king() {
+    // In Klondike tableau: build DOWN (K -> Q -> J -> ... -> A), alternating colors
+    // So Ace goes on 2, NOT on King. King goes on empty.
+    let ace_spades = card(Suit::Spades, 1);  // black
+    let ace_hearts = card(Suit::Hearts, 1);  // red
+    let king_hearts = card(Suit::Hearts, 13); // red
+    let king_spades = card(Suit::Spades, 13); // black
+    let two_clubs = card(Suit::Clubs, 2);    // black
+    let two_diamonds = card(Suit::Diamonds, 2); // red
+    let queen_spades = card(Suit::Spades, 12); // black - can go on red King
+    let queen_hearts = card(Suit::Hearts, 12); // red - can go on black King
+    
+    // Ace on King of opposite color: still needs rank match, Ace needs 2
+    assert!(!can_place_on_tableau(ace_spades, &[king_hearts]),
+        "Ace should not be placeable on King");
+    assert!(!can_place_on_tableau(ace_hearts, &[king_spades]),
+        "Ace should not be placeable on King");
+    
+    // Queen on King of opposite color: Queen needs King rank (13) == Queen rank (12) + 1 => 13 == 13 TRUE, and opposite colors
+    assert!(can_place_on_tableau(queen_spades, &[king_hearts]),
+        "Queen of Spades (black) should be placeable on King of Hearts (red)");
+    assert!(can_place_on_tableau(queen_hearts, &[king_spades]),
+        "Queen of Hearts (red) should be placeable on King of Spades (black)");
+    
+    // 2 on 3 of opposite color
+    assert!(can_place_on_tableau(two_clubs, &[card(Suit::Hearts, 3)]),
+        "2 of Clubs (black) should be placeable on 3 of Hearts (red)");
+    assert!(can_place_on_tableau(two_diamonds, &[card(Suit::Spades, 3)]),
+        "2 of Diamonds (red) should be placeable on 3 of Spades (black)");
+    
+    // King on empty pile
+    assert!(can_place_on_tableau(card(Suit::Spades, 13), &[]),
+        "King should be placeable on empty pile");
+}
+
+#[test]
 fn foundation_placement_needs_ace_then_ascending_suit() {
     assert!(can_place_on_foundation(card(Suit::Hearts, 1), &[]));
     assert!(!can_place_on_foundation(card(Suit::Hearts, 2), &[]));
