@@ -8,16 +8,16 @@ repo_root=$(git rev-parse --show-toplevel)
 
 send_slack_message() {
     local text=$1
-    echo $text
+    printf '%s\n' "$text"
     bash "$repo_root/scripts/send-slack-message" "$text"
 }
 
 opencode_stats() {
-    stats_json=$(npx opencode stats --format json)
-    stats_pretty=$(jq -r 'tojson' <<<"$stats_json")
-
-    message=$(printf '*OpenCode stats*\n```json\n%s\n```' "$stats_pretty")
-    send_slack_message "$message"
+    local stats
+    stats=$(opencode stats --full; printf '.')
+    stats=${stats%.}
+    printf '%s' "$stats"
+    send_slack_message "$stats"
 }
 
 commit=$(git log -1 --format='%h %s')
