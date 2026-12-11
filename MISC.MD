@@ -1,3 +1,10 @@
+- [ ] klondike determine if a game is unwinnable at start and display whether it is winnable or not on screen.
+- [ ] move all godot projects under a shared folder godot
+- [ ] Search for duplicate code and missing test coverage. Create a plan for addressing this under docs/CODE_HEALTH_CHECK.MD
+
+
+
+
 https://duck.ai/?chatID=ff90cdc6-1915-48ee-a9e6-f285c042037b
 
 The biggest practical savings come from reducing back-and-forth, not just asking for a short answer. Give OpenCode the complete task, relevant constraints, and what counts as done in one prompt; avoid drip-feeding requirements or asking for repeated reviews. Also disable or avoid subagents and optional MCP/tools you don’t need, since they can add work.
