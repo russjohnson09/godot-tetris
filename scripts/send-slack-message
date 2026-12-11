@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${SLACK_BOT_TOKEN:?Set SLACK_BOT_TOKEN}"
+: "${SLACK_CHANNEL_ID:?Set SLACK_CHANNEL_ID}"
+
+if (($# > 0)); then
+    message="$*"
+else
+    message=$(cat)
+fi
+
+if [[ -z "$message" ]]; then
+    echo "Usage: $0 MESSAGE (or pass a message on stdin)" >&2
+    exit 2
+fi
+
+state_dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+run_id="${GITHUB_RUN_ID:-local}"
+thread_file="${SLACK_THREAD_FILE:-$state_dir/opencode-slack-${run_id}-${SLACK_CHANNEL_ID}.thread}"
+
+thread_ts=""
+if [[ -s "$thread_file" ]]; then
+    thread_ts=$(<"$thread_file")
+fi
+
+payload=$(jq -n \
+    --arg channel "$SLACK_CHANNEL_ID" \
+    --arg text "$message" \
+    --arg thread_ts "$thread_ts" \
+    '{channel: $channel, text: $text}
+     + (if $thread_ts == "" then {} else {thread_ts: $thread_ts} end)')
+
+response=$(curl -fsS https://slack.com/api/chat.postMessage \
+    -H "Authorization: Bearer $SLACK_BOT_TOKEN" \
+    -H "Content-Type: application/json; charset=utf-8" \
+    --data "$payload")
+
+if [[ $(jq -r '.ok' <<<"$response") != "true" ]]; then
+    echo "Slack message failed: $(jq -r '.error // "unknown error"' <<<"$response")" >&2
+    exit 1
+fi
+
+# Save the first message's timestamp for subsequent replies.
+if [[ -z "$thread_ts" ]]; then
+    new_thread_ts=$(jq -er '.ts | strings' <<<"$response")
+    mkdir -p "$(dirname "$thread_file")"
+    temp_file="${thread_file}.tmp.$$"
+    printf '%s' "$new_thread_ts" > "$temp_file"
+    mv "$temp_file" "$thread_file"
+fi

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-set -x
+set +x
 
 
 SLACK_THREAD_TS=""
@@ -42,6 +42,8 @@ send_slack_message() {
 git config --global --add safe.directory "$PWD"
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+git config core.hooksPath .githooks
 
 
 
@@ -90,6 +92,7 @@ run_opencode_safely() {
 
     while true; do
         send_slack_message "*OpenCode run started* — model: \`$MODEL\`"
+        set -x
         if npx opencode run \
             --log-level ERROR \
             --print-logs \
@@ -100,6 +103,7 @@ run_opencode_safely() {
         else
             status=$?
         fi
+        set +x
 
         if [[ "$(git rev-parse HEAD)" != "$start_head" ]] ||
         [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
