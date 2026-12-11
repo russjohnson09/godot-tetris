@@ -72,7 +72,14 @@ run_opencode_safely() {
 
     while true; do
         send_slack_message "*OpenCode run started* — model: \`$MODEL\`"
-        set -x
+
+        (
+            while sleep 60; do
+                send_slack_message "*OpenCode run still in progress* — model: \`$MODEL\`"
+            done
+        ) &
+        heartbeat_pid=$!
+        set +x
         if npx opencode run \
             --log-level ERROR \
             --print-logs \
@@ -84,7 +91,9 @@ run_opencode_safely() {
             status=$?
         fi
         set +x
-
+        kill "$heartbeat_pid" 2>/dev/null
+        wait "$heartbeat_pid" 2>/dev/null
+        
         if [[ "$(git rev-parse HEAD)" != "$start_head" ]] ||
         [[ -n "$(git status --porcelain --untracked-files=all)" ]]; then
             send_slack_message "OpenCode failed after changing files or commits; stopping for inspection."
