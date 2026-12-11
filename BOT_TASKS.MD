@@ -12,4 +12,4 @@
 - [x] The virtual microphone should be able to listen in on a different microphone and use its output
 - [x] klondike remove all existing svgs under rust\klondike\assets\cards\. Update rust\klondike\docs\ASSETS_USED.MD to include all 52 cards and redownload them back into rust\klondike\assets\cards\ with the correct names.
 - [x] Add a bin to klondike that can update the card svgs. It should only download one card every 5 seconds by default and should respect any rate limiting in place with 429 responses.
-- [ ] Investigate public domain resources for card games, board games, and other 2d sprites and music. Provide sources. Provide a summary of the different creative commons licenses and which ones can be used for commericial purposes. Document under docs/
+- [x] Investigate public domain resources for card games, board games, and other 2d sprites and music. Provide sources. Provide a summary of the different creative commons licenses and which ones can be used for commericial purposes. Document under docs/
