@@ -6,7 +6,8 @@
 # exits immediately after the game ends (configured in rust/othello/othello_godot/src/lib.rs).
 #
 # Build and run (from the repository root):
-#
+#  docker build -f rust/othello/Dockerfile -t othello-record:example .
+
 #   docker build -f rust/othello/Dockerfile \
 #     -t godot-tetris/othello-record :example
 #   docker run --rm -v "$PWD/recordings:/out" \
@@ -18,8 +19,12 @@
 # the game.  Override with e.g. `-e INPUT_KEYS="Return"` if you only want to
 # start from an already-configured AI state.
 #
+
+FROM ubuntu:24.04
+
 ARG GODOT_VERSION=4.7.2
 ARG RUST_TOOLCHAIN=stable
+
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
@@ -35,8 +40,6 @@ ENV DEBIAN_FRONTEND=noninteractive \
     INPUT_KEYS="1 2 Return" \
     WIDTH=1152 HEIGHT=648 FPS=30 \
     DISPLAY_NUM=99
-
-FROM ubuntu:24.04
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 

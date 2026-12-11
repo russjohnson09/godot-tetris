@@ -1,5 +1,4 @@
-- [ ] Make a generic version of rust\secure_password_store\Dockerfile.android that sets up the required godot, android, and rust dependencies. It can be used to build other godot apps within this repo targeting android devices with some rust extensions. 
-- [ ] The godot_secure_password_store has a good hello world script, but I don't want it to immediately exit. Instead display debug details in a label so that this can be easily debugged on an android device as well.
+
 
 - [ ] https://runebitdice.itch.io/copperwood-mokume-d20 new rust project that can simulate a d20 role using this sprite sheet for the anmiation be sure that the next number shown is actually next to the previous number.
 

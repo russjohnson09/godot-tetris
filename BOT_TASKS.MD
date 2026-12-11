@@ -23,3 +23,7 @@
 - [x] Add a dockerfile that can run a godot othello with 2 AI players and exit on game completion. It should record the video of the game being played.
 - [x] The godot_secure_password_store has a good hello world script, but I don't want it to immediately exit. Instead display debug details in a label so that this can be easily debugged on an android device as well.
 - [x] Make a generic version of rust\secure_password_store\Dockerfile.android that sets up the required godot, android, and rust dependencies. It can be used to build other godot apps within this repo targeting android devices with some rust extensions. 
+- [ ] klondike make the cards draggable instead of just clicking on one location to another.
+- [ ] klondike find some alternative deck backs and fronts svgs online prefer public domain and creative commons include deatails in the existing docs/ASSETS_USED.MD
+- [ ] implement a new board game Mancala
+- [ ] implement a new checkers board game
