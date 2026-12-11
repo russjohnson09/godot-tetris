@@ -61,7 +61,7 @@ run_opencode_safely() {
             --print-logs \
             --model "$MODEL" \
             --auto \
-            "$prompt"; then
+            -- "$prompt"; then
             return 0
         else
             status=$?
