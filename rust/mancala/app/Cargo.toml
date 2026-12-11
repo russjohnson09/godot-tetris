@@ -1,0 +1,13 @@
+[package]
+name = "mancala_app"
+version = "0.1.0"
+edition = "2024"
+default-run = "mancala"
+
+[dependencies]
+ggez = "0.10.0"
+mancala_core = { path = "../core" }
+
+[[bin]]
+name = "mancala"
+path = "src/main.rs"

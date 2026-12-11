@@ -1,0 +1,269 @@
+//! Integration tests for the Mancala (Kalah) core rules. Positions are
+//! built by hand with `from_pits` so each rule is exercised in
+//! isolation.
+//!
+//! Board reminder: South pits 0..6, South store 6; North pits 7..13,
+//! North store 13; opposite of pit `i` is `12 - i`. In the `board`
+//! helper below, `north[i]` is pit `7 + i`, so South pit `j` faces
+//! `north[5 - j]`.
+
+use mancala_core::{
+    GameState, MancalaGame, MoveError, PIT_COUNT, Player, SOUTH_STORE, TOTAL_SEEDS, best_move,
+};
+
+/// Assemble a full board from per-side pit arrays and store counts.
+fn board(south: [u8; 6], south_store: u8, north: [u8; 6], north_store: u8) -> [u8; PIT_COUNT] {
+    let mut pits = [0; PIT_COUNT];
+    pits[0..6].copy_from_slice(&south);
+    pits[SOUTH_STORE] = south_store;
+    pits[7..13].copy_from_slice(&north);
+    pits[13] = north_store;
+    pits
+}
+
+#[test]
+fn initial_position_is_standard_kalah() {
+    let game = MancalaGame::new();
+    assert_eq!(game.current_player, Player::South);
+    assert_eq!(game.state, GameState::Playing);
+    assert_eq!(game.moves_made, 0);
+    assert_eq!(game.pits[0..6], [4, 4, 4, 4, 4, 4]);
+    assert_eq!(game.pits[7..13], [4, 4, 4, 4, 4, 4]);
+    assert_eq!(game.scores(), (0, 0));
+    assert_eq!(game.total_seeds(), u32::from(TOTAL_SEEDS));
+}
+
+#[test]
+fn legal_moves_at_start_cover_both_sides() {
+    let game = MancalaGame::new();
+    assert_eq!(game.legal_moves(Player::South), [0, 1, 2, 3, 4, 5]);
+    assert_eq!(game.legal_moves(Player::North), [7, 8, 9, 10, 11, 12]);
+}
+
+#[test]
+fn sowing_drops_one_seed_per_pit() {
+    let mut game = MancalaGame::new();
+    let outcome = game.make_move(0).expect("pit 0 is playable");
+    assert_eq!(outcome.last_pit, 4);
+    assert_eq!(outcome.captured, 0);
+    assert!(!outcome.extra_turn);
+    assert_eq!(game.pits[0], 0);
+    assert_eq!(game.pits[1..5], [5, 5, 5, 5]);
+    assert_eq!(game.pits[5], 4);
+    assert_eq!(game.store_seeds(Player::South), 0);
+    assert_eq!(game.current_player, Player::North);
+    assert_eq!(game.moves_made, 1);
+}
+
+#[test]
+fn last_seed_in_own_store_grants_extra_turn() {
+    let mut game = MancalaGame::new();
+    // Pit 2 holds 4 seeds: they land in 3, 4, 5, and the South store.
+    let outcome = game.make_move(2).expect("pit 2 is playable");
+    assert_eq!(outcome.last_pit, SOUTH_STORE);
+    assert!(outcome.extra_turn);
+    assert_eq!(outcome.captured, 0);
+    assert_eq!(game.store_seeds(Player::South), 1);
+    assert_eq!(game.pits[2], 0);
+    assert_eq!(game.current_player, Player::South);
+}
+
+#[test]
+fn sowing_continues_past_store_into_opponent_side() {
+    let mut game = MancalaGame::new();
+    let outcome = game.make_move(5).expect("pit 5 is playable");
+    assert_eq!(outcome.last_pit, 9);
+    assert!(!outcome.extra_turn);
+    assert_eq!(game.pits[5], 0);
+    assert_eq!(game.store_seeds(Player::South), 1);
+    assert_eq!(game.pits[7..10], [5, 5, 5]);
+    assert_eq!(game.current_player, Player::North);
+}
+
+#[test]
+fn sowing_skips_opponent_store() {
+    // North sows 8 seeds from pit 12; the 7th would land in South's
+    // store (6) and must skip to pit 7 instead.
+    let pits = board([2, 0, 0, 0, 0, 0], 0, [1, 0, 0, 0, 0, 8], 0);
+    let mut game = MancalaGame::from_pits(pits, Player::North);
+    let outcome = game.make_move(12).expect("pit 12 is playable");
+    assert_eq!(outcome.last_pit, 7);
+    assert_eq!(game.store_seeds(Player::South), 0, "opponent store skipped");
+    assert_eq!(game.store_seeds(Player::North), 1);
+    assert_eq!(game.pits[0], 3);
+    assert_eq!(game.pits[7], 2);
+    assert_eq!(game.current_player, Player::South);
+}
+
+#[test]
+fn last_seed_in_empty_own_pit_captures_opposite() {
+    // South plays pit 0 (2 seeds): they land in pit 1 and the empty
+    // pit 2, capturing pit 2's seed plus pit 10's five seeds.
+    let pits = board([2, 0, 0, 1, 0, 0], 0, [0, 2, 0, 5, 0, 0], 0);
+    let mut game = MancalaGame::from_pits(pits, Player::South);
+    let outcome = game.make_move(0).expect("pit 0 is playable");
+    assert_eq!(outcome.last_pit, 2);
+    assert_eq!(outcome.captured, 6);
+    assert!(!outcome.extra_turn);
+    assert_eq!(game.store_seeds(Player::South), 6);
+    assert_eq!(game.pits[2], 0);
+    assert_eq!(game.pits[10], 0);
+    assert_eq!(game.pits[1], 1);
+    assert_eq!(game.current_player, Player::North);
+}
+
+#[test]
+fn capture_with_empty_opposite_takes_only_the_last_seed() {
+    // Same shape as above, but the opposite pit (10) is empty: the
+    // literal Kalah capture rule still banks the last seed.
+    let pits = board([2, 0, 0, 1, 0, 0], 0, [0, 2, 0, 0, 0, 0], 0);
+    let mut game = MancalaGame::from_pits(pits, Player::South);
+    let outcome = game.make_move(0).expect("pit 0 is playable");
+    assert_eq!(outcome.captured, 1);
+    assert_eq!(game.store_seeds(Player::South), 1);
+    assert_eq!(game.pits[2], 0);
+}
+
+#[test]
+fn no_capture_when_last_seed_lands_on_opponent_side() {
+    // South's last seed lands in North's empty pit 7: no capture, the
+    // seed stays there.
+    let pits = board([1, 0, 0, 0, 0, 2], 0, [0, 0, 3, 0, 0, 0], 0);
+    let mut game = MancalaGame::from_pits(pits, Player::South);
+    let outcome = game.make_move(5).expect("pit 5 is playable");
+    assert_eq!(outcome.last_pit, 7);
+    assert_eq!(outcome.captured, 0);
+    assert_eq!(game.pits[7], 1);
+    assert_eq!(game.store_seeds(Player::South), 1);
+}
+
+#[test]
+fn emptying_own_side_ends_game_and_sweeps_opponent_seeds() {
+    // South's only seed goes to the store, emptying South's side; the
+    // game ends and North's three seeds are swept into North's store.
+    let pits = board([0, 0, 0, 0, 0, 1], 20, [3, 0, 0, 0, 0, 0], 20);
+    let mut game = MancalaGame::from_pits(pits, Player::South);
+    let outcome = game.make_move(5).expect("pit 5 is playable");
+    assert!(outcome.extra_turn, "last seed landed in the store");
+    assert_eq!(
+        game.state,
+        GameState::GameOver {
+            winner: Some(Player::North)
+        }
+    );
+    assert_eq!(game.scores(), (21, 23));
+    assert_eq!(game.side_total(Player::North), 0);
+    assert!(game.legal_moves(Player::South).is_empty());
+    assert!(game.legal_moves(Player::North).is_empty());
+}
+
+#[test]
+fn equal_final_stores_is_a_draw() {
+    let pits = board([0, 0, 0, 0, 0, 1], 23, [0, 1, 0, 0, 0, 0], 23);
+    let mut game = MancalaGame::from_pits(pits, Player::South);
+    game.make_move(5).expect("pit 5 is playable");
+    assert_eq!(game.state, GameState::GameOver { winner: None });
+    assert_eq!(game.scores(), (24, 24));
+    assert_eq!(game.winner(), None);
+}
+
+#[test]
+fn from_pits_settles_already_finished_position() {
+    // South's side is already empty, so construction sweeps North's
+    // seeds and finishes the game immediately.
+    let pits = board([0, 0, 0, 0, 0, 0], 10, [5, 0, 0, 0, 0, 0], 10);
+    let game = MancalaGame::from_pits(pits, Player::South);
+    assert_eq!(
+        game.state,
+        GameState::GameOver {
+            winner: Some(Player::North)
+        }
+    );
+    assert_eq!(game.scores(), (10, 15));
+}
+
+#[test]
+fn illegal_moves_are_rejected_without_changing_state() {
+    let mut game = MancalaGame::new();
+    let before = game.pits;
+    assert_eq!(game.make_move(7), Err(MoveError::WrongSide));
+    assert_eq!(game.make_move(SOUTH_STORE), Err(MoveError::InvalidPit));
+    assert_eq!(game.make_move(13), Err(MoveError::InvalidPit));
+    assert_eq!(game.make_move(PIT_COUNT), Err(MoveError::InvalidPit));
+    assert_eq!(game.pits, before);
+    assert_eq!(game.moves_made, 0);
+    assert_eq!(game.current_player, Player::South);
+
+    let pits = board([0, 2, 0, 0, 0, 0], 0, [1, 0, 0, 0, 0, 0], 0);
+    let mut sparse = MancalaGame::from_pits(pits, Player::South);
+    assert_eq!(sparse.make_move(0), Err(MoveError::EmptyPit));
+}
+
+#[test]
+fn moves_after_game_over_are_rejected() {
+    let pits = board([0, 0, 0, 0, 0, 1], 20, [3, 0, 0, 0, 0, 0], 20);
+    let mut game = MancalaGame::from_pits(pits, Player::South);
+    game.make_move(5).expect("final move");
+    assert!(game.is_game_over());
+    assert_eq!(game.make_move(5), Err(MoveError::GameOver));
+    assert_eq!(game.make_move(7), Err(MoveError::GameOver));
+}
+
+#[test]
+fn undo_restores_exact_prior_position() {
+    let mut game = MancalaGame::new();
+    game.make_move(2).expect("extra-turn move");
+    game.make_move(3).expect("second move");
+    assert_eq!(game.moves_made, 2);
+    assert_eq!(game.current_player, Player::North);
+
+    assert!(game.undo());
+    assert_eq!(game.moves_made, 1);
+    assert_eq!(game.current_player, Player::South);
+    assert_eq!(game.pits[3], 5);
+
+    assert!(game.undo());
+    let fresh = MancalaGame::new();
+    assert_eq!(game.pits, fresh.pits);
+    assert_eq!(game.current_player, fresh.current_player);
+    assert_eq!(game.state, fresh.state);
+    assert_eq!(game.moves_made, 0);
+    assert!(!game.undo(), "nothing left to undo");
+}
+
+#[test]
+fn ai_takes_the_big_capture() {
+    // South pit 0 captures 8 seeds (last seed + pit 10's seven);
+    // every other move gains at most one seed.
+    let pits = board([2, 0, 0, 0, 0, 4], 10, [0, 0, 0, 7, 0, 3], 10);
+    let game = MancalaGame::from_pits(pits, Player::South);
+    assert_eq!(best_move(&game, Player::South), Some(0));
+}
+
+#[test]
+fn ai_has_no_move_when_game_is_over() {
+    let pits = board([0, 0, 0, 0, 0, 0], 10, [5, 0, 0, 0, 0, 0], 10);
+    let game = MancalaGame::from_pits(pits, Player::South);
+    assert_eq!(best_move(&game, Player::South), None);
+    assert_eq!(best_move(&game, Player::North), None);
+}
+
+#[test]
+fn ai_self_play_conserves_seeds_and_terminates() {
+    let mut game = MancalaGame::new();
+    let mut steps = 0;
+    while !game.is_game_over() && steps < 1000 {
+        let pit = best_move(&game, game.current_player).expect("a move exists");
+        game.make_move(pit).expect("AI move is legal");
+        assert_eq!(game.total_seeds(), u32::from(TOTAL_SEEDS));
+        steps += 1;
+    }
+    assert!(game.is_game_over(), "greedy self-play must finish");
+    let (south, north) = game.scores();
+    assert_eq!(u32::from(south) + u32::from(north), u32::from(TOTAL_SEEDS));
+    match game.winner() {
+        Some(Player::South) => assert!(south > north),
+        Some(Player::North) => assert!(north > south),
+        None => assert_eq!(south, north),
+    }
+}
