@@ -14,7 +14,7 @@ send_slack_message() {
 
 opencode_stats() {
     local stats
-    stats=$(opencode stats --full; printf '.')
+    stats=$(npx opencode stats --full; printf '.')
     stats=${stats%.}
     printf '%s' "$stats"
     send_slack_message "$stats"
