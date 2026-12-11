@@ -33,6 +33,6 @@
 - [x] add screenshots for any of the games written with ggez.
 - [x] klondike when dragging a card off of the waste pile, the card underneath it should be visible.
 - [x] investigate ways to reduce cost on backgrounded questions and code requests. Most things I want done can be backgrounded. Read through COST_REDUCTION.MD for details. Output your findings to the same file
-- [ ] klondike determine if a game is unwinnable at start and display whether it is winnable or not on screen
+- [ ] klondike determine if a game is unwinnable at start and display whether it is winnable or not on screen.
 - [ ] move all godot projects under a shared folder godot
 - [ ] Search for duplicate code and missing test coverage. Create a plan for addressing this under docs/CODE_HEALTH_CHECK.MD

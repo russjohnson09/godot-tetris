@@ -1,3 +1,29 @@
+https://duck.ai/?chatID=ff90cdc6-1915-48ee-a9e6-f285c042037b
+
+The biggest practical savings come from reducing back-and-forth, not just asking for a short answer. Give OpenCode the complete task, relevant constraints, and what counts as done in one prompt; avoid drip-feeding requirements or asking for repeated reviews. Also disable or avoid subagents and optional MCP/tools you don’t need, since they can add work.
+
+You can set a small steps limit on the agent to bound its model iterations. In current OpenCode v2, the limit is intended to stop tool use at the cap; older v1 releases have had cases where the limit didn’t reliably stop the loop, so check your version. A step is a model response, not necessarily one billable request, and a low limit can make the agent stop before it finishes—choose a modest cap and verify the result yourself. 
+GitHub
+1
+
+For a task prompt, something like: “Make [specific change] in [scope]. Don’t use subagents or external tools. Run [one relevant check]. Stop when it passes; report any remaining issue.” Keep the check narrow and relevant: asking it to run a broad test suite, then fix failures, then rerun can trigger several more model turns. 
+
+
+
+- [ ] I think I've gotten a little better at quickly loading in tasks to complete but as this repo gets more complex I think the requests per individual task is increasing. I'd like to have a scheduled job that evaluates for issues with how I'm calling opencode.
+
+
+- [ ] I want the implement task to report on the total requests ran. Does opencode know which model was in use when openrouter/free is in use?
+
+
+- [ ] Before I can do any of these optimizations though I need accurate reporting.
+- [ ] I probably want to adjust the implement script to only allow for editing of specific directories in some cases to reduce request count.
+
+
+
+- [ ] Probably a bad idea but if I ln a github action out of the .github directory will it allow editing? It probably just won't run at all.
+
+
 
 - [ ] Error: Requests ending with a model turn are not supported.
 
