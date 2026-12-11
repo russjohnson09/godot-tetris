@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+set -x
 git config --global --add safe.directory "$PWD"
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -56,7 +57,7 @@ run_opencode_safely() {
 
     while true; do
         if npx opencode run \
-            --log-level ERROR \
+            --log-level DEBUG \
             --print-logs \
             --model "$MODEL" \
             --auto \
