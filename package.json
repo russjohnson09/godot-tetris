@@ -12,6 +12,6 @@
     "test": "node --test"
   },
   "dependencies": {
-    "opencode-ai": "^1.19.6"
+    "@opencode/cli": "^2.5.1"
   }
 }
