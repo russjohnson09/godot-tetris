@@ -11,7 +11,8 @@
 //! ```
 //!
 //! Keys: `l` start/stop listening, `r` refresh the device list, `+`/`-`
-//! raise/lower the RMS speech threshold, `h` toggle extended help, `q` quit.
+//! raise/lower the RMS speech threshold, `/` search devices by name,
+//! `Esc` clear search, `h` toggle extended help, `q` quit.
 //! On a machine without a microphone the UI still opens and shows that
 //! state (plus how to check for one) instead of failing.
 //!
@@ -50,9 +51,13 @@ enum Command {
     ThresholdUp,
     ThresholdDown,
     ToggleHelp,
+    ToggleSearch,
+    ClearSearch,
+    Char(char),
 }
 
-/// Maps one typed character to a UI command; anything else is ignored.
+/// Maps one typed character to a UI command; anything else returns a
+/// `Char` command so it can be used for search text input.
 fn command_for_key(character: char) -> Option<Command> {
     match character {
         'q' | 'Q' => Some(Command::Quit),
@@ -61,7 +66,10 @@ fn command_for_key(character: char) -> Option<Command> {
         '+' | '=' => Some(Command::ThresholdUp),
         '-' | '_' => Some(Command::ThresholdDown),
         'h' | 'H' => Some(Command::ToggleHelp),
-        _ => None,
+        '/' => Some(Command::ToggleSearch),
+        '\x1b' => Some(Command::ClearSearch),
+        '\x7f' | '\x08' => Some(Command::Char('\x08')), // Backspace
+        _ => Some(Command::Char(character)),
     }
 }
 
@@ -124,6 +132,8 @@ struct MicUi {
     samples_received: u64,
     log: Vec<String>,
     show_help: bool,
+    search_query: String,
+    search_mode: bool,
 }
 
 impl MicUi {
@@ -139,6 +149,8 @@ impl MicUi {
             samples_received: 0,
             log: Vec::new(),
             show_help: false,
+            search_query: String::new(),
+            search_mode: false,
         }
     }
 
@@ -155,6 +167,22 @@ impl MicUi {
 
     fn device_count(&self) -> usize {
         self.devices.len()
+    }
+
+    fn filtered_devices(&self) -> Vec<&InputDeviceInfo> {
+        if self.search_query.is_empty() {
+            self.devices.iter().collect()
+        } else {
+            self.devices
+                .iter()
+                .filter(|device| {
+                    device
+                        .name
+                        .to_lowercase()
+                        .contains(&self.search_query.to_lowercase())
+                })
+                .collect()
+        }
     }
 
     fn is_listening(&self) -> bool {
@@ -260,6 +288,29 @@ impl MicUi {
         self.set_threshold(adjusted);
     }
 
+    fn clear_search(&mut self) {
+        self.search_query.clear();
+        self.search_mode = false;
+        self.log("search cleared".to_string());
+    }
+
+    fn toggle_search(&mut self) {
+        self.search_mode = !self.search_mode;
+        if self.search_mode {
+            self.log("search mode on — type to filter (Esc to clear)".to_string());
+        } else {
+            self.log("search mode off".to_string());
+        }
+    }
+
+    fn handle_search_char(&mut self, ch: char) {
+        if ch == '\x08' || ch == '\x7f' {
+            self.search_query.pop();
+        } else if !ch.is_control() {
+            self.search_query.push(ch);
+        }
+    }
+
     /// Measures one captured chunk and updates the displayed level.
     fn process_chunk(&mut self, samples: &[f32]) {
         self.chunks_received += 1;
@@ -299,13 +350,14 @@ impl MicUi {
         let mut lines: Vec<String> = Vec::new();
         lines.push("Microphone UI".to_string());
         lines.push("=============".to_string());
-        lines.push(format!("Devices ({}):", self.device_count()));
-        if self.devices.is_empty() {
+        let device_count = self.device_count();
+        lines.push(format!("Devices ({device_count}):"));
+        if device_count == 0 {
             lines.push("  (none found)".to_string());
             lines.push("  Check a microphone is connected/enabled and a sound".to_string());
             lines.push("  server is running (e.g. `pactl list sources`).".to_string());
         } else {
-            for device in &self.devices {
+            for device in &self.filtered_devices() {
                 let marker = if device.is_default { " (default)" } else { "" };
                 lines.push(format!("  - {}{marker}", device.name));
                 if !device.id.is_empty() {
@@ -326,6 +378,11 @@ impl MicUi {
                 "Status: no microphone available — press [r] after connecting one".to_string(),
             ),
             None => lines.push("Status: not listening — press [l] to start".to_string()),
+        }
+        // Show search status only when a filter is active or in search mode.
+        if !self.search_query.is_empty() || self.search_mode {
+            let mode = if self.search_mode { " (typing...)" } else { "" };
+            lines.push(format!("Search: '{}'{mode}", self.search_query));
         }
         lines.push(format!(
             "Threshold (RMS): {:.3}   ['+' raise / '-' lower]",
@@ -374,10 +431,11 @@ impl MicUi {
             lines.push("  it for a quiet or distant microphone.".to_string());
             lines.push("  [l] start/stop listening   [r] refresh device list".to_string());
             lines.push("  [+]/[-] raise/lower threshold   [h] this help".to_string());
+            lines.push("  [/] search devices by name   [Esc] clear search".to_string());
             lines.push("  [q] quit (restores the terminal)".to_string());
         }
         lines.push(
-            "Keys: [l] listen/stop  [r] refresh devices  [+/-] threshold  [h] help  [q] quit"
+            "Keys: [l] listen/stop  [r] refresh devices  [+/-] threshold  [/] search  [h] help  [q] quit"
                 .to_string(),
         );
         let mut screen = lines.join("\n");
@@ -472,6 +530,13 @@ fn run_interactive() {
                 Command::ThresholdUp => ui.adjust_threshold_by(THRESHOLD_STEP),
                 Command::ThresholdDown => ui.adjust_threshold_by(-THRESHOLD_STEP),
                 Command::ToggleHelp => ui.show_help = !ui.show_help,
+                Command::ToggleSearch => ui.toggle_search(),
+                Command::ClearSearch => ui.clear_search(),
+                Command::Char(ch) => {
+                    if ui.search_mode {
+                        ui.handle_search_char(ch);
+                    }
+                }
             }
         }
         if quit {
@@ -566,15 +631,19 @@ mod tests {
         assert_eq!(command_for_key('_'), Some(Command::ThresholdDown));
         assert_eq!(command_for_key('h'), Some(Command::ToggleHelp));
         assert_eq!(command_for_key('H'), Some(Command::ToggleHelp));
+        assert_eq!(command_for_key('/'), Some(Command::ToggleSearch));
+        assert_eq!(command_for_key('\x1b'), Some(Command::ClearSearch));
     }
 
     #[test]
-    fn command_for_key_ignores_everything_else() {
-        assert_eq!(command_for_key('\n'), None);
-        assert_eq!(command_for_key('\r'), None);
-        assert_eq!(command_for_key(' '), None);
-        assert_eq!(command_for_key('x'), None);
-        assert_eq!(command_for_key('0'), None);
+    fn command_for_key_returns_char_for_other_keys() {
+        assert_eq!(command_for_key('\n'), Some(Command::Char('\n')));
+        assert_eq!(command_for_key('\r'), Some(Command::Char('\r')));
+        assert_eq!(command_for_key(' '), Some(Command::Char(' ')));
+        assert_eq!(command_for_key('x'), Some(Command::Char('x')));
+        assert_eq!(command_for_key('0'), Some(Command::Char('0')));
+        assert_eq!(command_for_key('\x7f'), Some(Command::Char('\x08')));
+        assert_eq!(command_for_key('\x08'), Some(Command::Char('\x08')));
     }
 
     #[test]
@@ -651,6 +720,69 @@ mod tests {
         let mut ui = MicUi::empty();
         ui.show_help = true;
         assert!(ui.render().contains("Extended help:"));
+    }
+
+    #[test]
+    fn search_filters_devices_by_name_case_insensitive() {
+        let mut ui = MicUi::empty();
+        ui.devices = vec![
+            device("USB Mic", false),
+            device("Built-in Microphone", false),
+            device("Blue Yeti USB", false),
+        ];
+        ui.default_name = Some("USB Mic".to_string());
+        ui.search_query = "usb".to_string();
+        let filtered = ui.filtered_devices();
+        assert_eq!(filtered.len(), 2);
+        assert_eq!(filtered[0].name, "USB Mic");
+        assert_eq!(filtered[1].name, "Blue Yeti USB");
+
+        ui.search_query = "USB".to_string();
+        assert_eq!(ui.filtered_devices().len(), 2);
+
+        ui.search_query = "microphone".to_string();
+        let filtered = ui.filtered_devices();
+        assert_eq!(filtered.len(), 1);
+        assert_eq!(filtered[0].name, "Built-in Microphone");
+
+        ui.search_query.clear();
+        assert_eq!(ui.filtered_devices().len(), 3);
+
+        ui.search_query = "nonexistent".to_string();
+        assert_eq!(ui.filtered_devices().len(), 0);
+    }
+
+    #[test]
+    fn search_mode_toggles_and_clears() {
+        let mut ui = MicUi::empty();
+        ui.devices = vec![device("Mic1", false), device("Mic2", false)];
+        assert!(!ui.search_mode);
+        ui.toggle_search();
+        assert!(ui.search_mode);
+        ui.handle_search_char('M');
+        ui.handle_search_char('i');
+        ui.handle_search_char('c');
+        assert_eq!(ui.search_query, "Mic");
+        ui.handle_search_char('\x08');
+        assert_eq!(ui.search_query, "Mi");
+        ui.clear_search();
+        assert!(!ui.search_mode);
+        assert!(ui.search_query.is_empty());
+    }
+
+    #[test]
+    fn render_shows_search_status_when_active() {
+        let mut ui = MicUi::empty();
+        ui.devices = vec![device("USB Mic", false)];
+        ui.search_query = "usb".to_string();
+        let screen = ui.render();
+        assert!(screen.contains("Search: 'usb'"));
+
+        ui.search_mode = true;
+        assert!(ui.render().contains("Search: 'usb' (typing...)"));
+
+        ui.clear_search();
+        assert!(!ui.render().contains("Search:"));
     }
 
     #[test]
