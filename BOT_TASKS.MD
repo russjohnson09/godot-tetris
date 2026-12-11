@@ -38,5 +38,5 @@
 - [x] add a hello_world3.md
 - [x] add a hello_world4.md
 - [x] add a hello_world5.md
-- [ ] add a hello_world6.md
+- [x] add a hello_world6.md
 
