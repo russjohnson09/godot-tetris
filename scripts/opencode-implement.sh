@@ -91,7 +91,7 @@ run_opencode_safely() {
     while true; do
         send_slack_message "*OpenCode run started* — model: \`$MODEL\`"
         if npx opencode run \
-            --log-level DEBUG \
+            --log-level ERROR \
             --print-logs \
             --model "$MODEL" \
             --auto \
