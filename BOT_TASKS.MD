@@ -13,3 +13,5 @@
 - [x] klondike remove all existing svgs under rust\klondike\assets\cards\. Update rust\klondike\docs\ASSETS_USED.MD to include all 52 cards and redownload them back into rust\klondike\assets\cards\ with the correct names.
 - [x] Add a bin to klondike that can update the card svgs. It should only download one card every 5 seconds by default and should respect any rate limiting in place with 429 responses.
 - [x] Investigate public domain resources for card games, board games, and other 2d sprites and music. Provide sources. Provide a summary of the different creative commons licenses and which ones can be used for commericial purposes. Document under docs/
+- [ ] rust\secure_password_store has an error for ndk-context not initialized but doesn't provide the necessary instructions on how to do this. This directory should include high level instructions on how to do this with godot and include examples under the examples/ directory if necessary.
+- [ ] Look for any bugs with the existing klondike implementation. I was able to put an ace on top of a king which shouldn't be possible.

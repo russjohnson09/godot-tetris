@@ -12,11 +12,6 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
 
-[node name="KingOfSpades" type="Sprite2D" parent="." unique_id=1798986232]
-position = Vector2(114.000015, 166)
-scale = Vector2(0.24066666, 0.24066663)
-texture = ExtResource("2_0xm2m")
-
 [node name="CrtWarpRect" type="CrtWarpRect" parent="." unique_id=1762632013]
 curvature = 2.5
 vignette_intensity = 0.5
@@ -27,3 +22,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.05, 0.1, 0.05, 1)
+
+[node name="KingOfSpades" type="Sprite2D" parent="." unique_id=1798986232]
+position = Vector2(114.000015, 166)
+scale = Vector2(0.24066666, 0.24066663)
+texture = ExtResource("2_0xm2m")

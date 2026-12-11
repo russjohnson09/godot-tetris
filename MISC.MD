@@ -1,4 +1,9 @@
-- [ ] rust\secure_password_store has an error for ndk-context not initialized but doesn't provide the necessary instructions on how to do this. This directory should include high level instructions on how to do this with godot and include examples under the examples/ directory if necessary.
+
+
+- [ ] https://runebitdice.itch.io/copperwood-mokume-d20 new rust project that can simulate a d20 role using this sprite sheet for the anmiation be sure that the next number shown is actually next to the previous number.
+
+
+
 - [ ] add another extension rust/tv_static_noise as a godot extension. use this as a part of the pre-existing godot_tv_static_shader
 - [ ] Is there anything that can be done to decrease the compile times of the rust projects? Put findings under docs/cargo-build-time.md. Is there a global cache and does using similar dependencies between projects reduce build time.
 
