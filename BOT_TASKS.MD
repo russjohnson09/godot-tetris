@@ -21,3 +21,5 @@
 - [x] Add a configuration for the rust othello godot extension that tells causes it to quit the program immediately on first game completion.
 - [x] If the othello godot executable is ran with environment variable OTHELLO_EXIT_ON_GAME_COMPLETION=true, then exit immediately on completion using the configuration on the othello godot extension.
 - [x] Add a dockerfile that can run a godot othello with 2 AI players and exit on game completion. It should record the video of the game being played.
+- [ ] The godot_secure_password_store has a good hello world script, but I don't want it to immediately exit. Instead display debug details in a label so that this can be easily debugged on an android device as well.
+- [ ] Make a generic version of rust\secure_password_store\Dockerfile.android that sets up the required godot, android, and rust dependencies. It can be used to build other godot apps within this repo targeting android devices with some rust extensions. 
