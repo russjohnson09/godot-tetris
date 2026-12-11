@@ -22,11 +22,20 @@ use ggez::input::keyboard::{Key, KeyInput};
 use ggez::winit::event::MouseButton;
 use ggez::winit::keyboard::NamedKey;
 use ggez::{Context, ContextBuilder, GameResult};
+use std::path::{Path, PathBuf};
 
 /// Pause before each AI hop, so AI turns stay watchable.
 const AI_HOP_DELAY: f32 = 0.45;
 /// Seconds a move message ("Red captured!") stays on screen.
 const MESSAGE_DURATION: f32 = 2.5;
+/// Environment variable that turns a run into a screenshot capture:
+/// when set to an output PNG path, the app draws a few frames of a
+/// fresh game, renders one frame off-screen, saves it to that path,
+/// and quits. See `capture_screenshot`.
+const SCREENSHOT_ENV_VAR: &str = "GGEZ_SCREENSHOT";
+/// Frames drawn normally before the screenshot frame, so meshes and
+/// text are fully built on the captured frame.
+const SCREENSHOT_FRAME: u32 = 3;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PlayerType {
@@ -56,11 +65,21 @@ struct CheckersApp {
     ai_hops: VecDeque<((usize, usize), (usize, usize))>,
     ai_timer: f32,
     sounds: sound::BoardSounds,
+    /// Destination PNG when [`SCREENSHOT_ENV_VAR`] requested a
+    /// screenshot at startup; `None` in normal play.
+    screenshot_path: Option<PathBuf>,
+    /// Frames drawn so far, used to time the screenshot capture.
+    screenshot_frames: u32,
+    /// Off-screen image rendered in the previous frame whose PNG
+    /// is read back on the next draw — ggez only submits a frame's
+    /// GPU commands when the frame ends, so the pixels cannot be
+    /// read in the same frame they were drawn.
+    pending_screenshot: Option<(graphics::Image, PathBuf)>,
 }
 
 impl CheckersApp {
     fn new(ctx: &Context) -> CheckersApp {
-        CheckersApp {
+        let mut app = CheckersApp {
             app_state: AppState::StartMenu,
             red_type: PlayerType::Human,
             black_type: PlayerType::Human,
@@ -72,7 +91,15 @@ impl CheckersApp {
             ai_hops: VecDeque::new(),
             ai_timer: 0.0,
             sounds: sound::BoardSounds::new(ctx),
+            screenshot_path: screenshot_destination(),
+            screenshot_frames: 0,
+            pending_screenshot: None,
+        };
+        // A screenshot should show a game in progress, not the menu.
+        if app.screenshot_path.is_some() {
+            app.start_game();
         }
+        app
     }
 
     fn red_is_ai(&self) -> bool {
@@ -232,6 +259,71 @@ impl CheckersApp {
             PlayerType::Ai => PlayerType::Human,
         };
     }
+
+    /// Draws the current screen onto `canvas` (the window, or an
+    /// off-screen canvas when capturing a screenshot).
+    fn draw_frame(&self, ctx: &mut Context, canvas: &mut graphics::Canvas) -> GameResult {
+        match self.app_state {
+            AppState::StartMenu => {
+                render::draw_menu(ctx, canvas, self.red_is_ai(), self.black_is_ai())?;
+            }
+            AppState::Playing => {
+                let destinations = self.destinations();
+                let view = render::GameView {
+                    selected: self.selected,
+                    destinations: &destinations,
+                    hover: self.hover,
+                    red_ai: self.red_is_ai(),
+                    black_ai: self.black_is_ai(),
+                    message: self.message.as_deref(),
+                };
+                render::draw_game(ctx, canvas, &self.game, &view)?;
+            }
+            AppState::GameOverSummary => {
+                render::draw_game_over(ctx, canvas, &self.game)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Renders one frame into an off-screen RGBA image and stashes
+    /// it for [`Self::finish_screenshot`] on the next draw. The
+    /// read-back must wait a frame: ggez records every canvas of a
+    /// frame into one command encoder and submits it as the frame
+    /// ends, so reading the image in the same frame would copy
+    /// out the still-empty texture. Rendering off-screen (rather
+    /// than reading back the window) keeps the capture identical
+    /// on windowed and headless (Xvfb) runs.
+    fn capture_screenshot(&mut self, ctx: &mut Context) -> GameResult {
+        let Some(destination) = self.screenshot_path.take() else {
+            return Ok(());
+        };
+        let mut screen = graphics::ScreenImage::new_raw(
+            ctx,
+            Some(graphics::ImageFormat::Rgba8UnormSrgb),
+            1.0,
+            1.0,
+            1,
+        );
+        let image = screen.image(ctx);
+        let mut canvas = graphics::Canvas::from_screen_image(ctx, &mut screen, render::window_bg());
+        self.draw_frame(ctx, &mut canvas)?;
+        canvas.finish(ctx)?;
+        self.pending_screenshot = Some((image, destination));
+        Ok(())
+    }
+
+    /// Encodes the previous frame's off-screen image as PNG,
+    /// copies it to the requested destination, and quits.
+    fn finish_screenshot(&mut self, ctx: &mut Context) -> GameResult {
+        let Some((image, destination)) = self.pending_screenshot.take() else {
+            return Ok(());
+        };
+        image.encode(ctx, graphics::ImageEncodingFormat::Png, "/screenshot.png")?;
+        copy_screenshot(ctx, &destination)?;
+        ctx.request_quit();
+        Ok(())
+    }
 }
 
 /// Short feedback line for a hop, if there is anything to report.
@@ -245,6 +337,28 @@ fn outcome_message(mover: Color, outcome: StepOutcome) -> Option<String> {
     } else {
         None
     }
+}
+
+/// Output path requested via [`SCREENSHOT_ENV_VAR`], if set non-empty.
+fn screenshot_destination() -> Option<PathBuf> {
+    std::env::var_os(SCREENSHOT_ENV_VAR)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+}
+
+/// Writes the PNG that `Image::encode` stored in ggez's filesystem
+/// to the requested destination, creating parent directories as
+/// needed, so a missing screenshot fails the run instead of
+/// exiting cleanly. Reading it back through `ctx.fs` avoids
+/// depending on which platform directory ggez writes to.
+fn copy_screenshot(ctx: &Context, destination: &Path) -> GameResult {
+    if let Some(parent) = destination.parent().filter(|p| !p.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent)?;
+    }
+    let encoded = ctx.fs.read("/screenshot.png")?;
+    std::fs::write(destination, encoded)?;
+    println!("Screenshot saved to {}", destination.display());
+    Ok(())
 }
 
 impl EventHandler for CheckersApp {
@@ -263,29 +377,16 @@ impl EventHandler for CheckersApp {
     }
 
     fn draw(&mut self, ctx: &mut Context) -> GameResult {
-        let mut canvas = graphics::Canvas::from_frame(ctx, render::window_bg());
-        match self.app_state {
-            AppState::StartMenu => {
-                render::draw_menu(ctx, &mut canvas, self.red_is_ai(), self.black_is_ai())?;
-            }
-            AppState::Playing => {
-                let destinations = self.destinations();
-                let view = render::GameView {
-                    selected: self.selected,
-                    destinations: &destinations,
-                    hover: self.hover,
-                    red_ai: self.red_is_ai(),
-                    black_ai: self.black_is_ai(),
-                    message: self.message.as_deref(),
-                };
-                render::draw_game(ctx, &mut canvas, &self.game, &view)?;
-            }
-            AppState::GameOverSummary => {
-                render::draw_game_over(ctx, &mut canvas, &self.game)?;
-            }
+        if self.pending_screenshot.is_some() {
+            return self.finish_screenshot(ctx);
         }
-        canvas.finish(ctx)?;
-        Ok(())
+        self.screenshot_frames += 1;
+        if self.screenshot_path.is_some() && self.screenshot_frames >= SCREENSHOT_FRAME {
+            return self.capture_screenshot(ctx);
+        }
+        let mut canvas = graphics::Canvas::from_frame(ctx, render::window_bg());
+        self.draw_frame(ctx, &mut canvas)?;
+        canvas.finish(ctx)
     }
 
     fn key_down_event(&mut self, ctx: &mut Context, input: KeyInput, _repeat: bool) -> GameResult {

@@ -6,6 +6,14 @@ The rules state lives in a display-independent core crate
 state and translates clicks/keys into core API calls. This mirrors
 the layout used by `rust/openrouter_chat` (`core` + `app`).
 
+## Screenshot
+
+![Klondike Solitaire fresh deal](screenshots/klondike.png)
+
+Regenerate all ggez game screenshots with
+`build-scripts/capture-ggez-screenshots.sh` from the repository
+root (see `docs/SCREENSHOTS.MD`).
+
 Rules follow `docs/KLONDIKE_SOLITAIRE_RULES.MD` at the repository root:
 seven tableau piles, four Ace→King foundations, stock/waste with
 draw-1 or draw-3, optional pass limits, optional foundation retreat,

@@ -7,6 +7,14 @@ ggez app (`checkers_app`) only renders that state and translates
 clicks/keys into core API calls. This mirrors the layout used by
 `rust/mancala` and `rust/klondike` (`core` + `app`).
 
+## Screenshot
+
+![Checkers opening position](screenshots/checkers.png)
+
+Regenerate all ggez game screenshots with
+`build-scripts/capture-ggez-screenshots.sh` from the repository
+root (see `docs/SCREENSHOTS.MD`).
+
 Rules follow English draughts as described at
 <https://en.wikipedia.org/wiki/English_draughts> (fetched via the
 Wikipedia API while implementing; the rules notes are in

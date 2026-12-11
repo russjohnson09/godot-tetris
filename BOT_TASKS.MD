@@ -30,4 +30,4 @@
 - [x] mancala add a sound effect placing seeds.
 - [x] add a hand that moves across the board while sowing seeds
 - [x] implement a new checkers board game
-- [ ] add screenshots for any of the games written with ggez.
+- [x] add screenshots for any of the games written with ggez.

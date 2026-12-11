@@ -7,6 +7,14 @@ display-independent core crate (`mancala_core`); the ggez app
 core API calls. This mirrors the layout used by `rust/klondike`
 (`core` + `app`) and `rust/openrouter_chat`.
 
+## Screenshot
+
+![Mancala opening position](screenshots/mancala.png)
+
+Regenerate all ggez game screenshots with
+`build-scripts/capture-ggez-screenshots.sh` from the repository
+root (see `docs/SCREENSHOTS.MD`).
+
 Rules follow the Kalah description at
 <https://en.wikipedia.org/wiki/Mancala> (Kalah is the North American
 variant of the mancala family):

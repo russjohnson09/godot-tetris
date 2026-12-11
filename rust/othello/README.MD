@@ -2,6 +2,14 @@
 
 A graphical Othello game implemented in Rust using the `ggez` game engine, featuring custom piece/board sprites, animated sequential piece flipping, sound effects, and helper controls.
 
+## Screenshot
+
+![Othello after a few opening moves](screenshots/othello.png)
+
+Regenerate all ggez game screenshots with
+`build-scripts/capture-ggez-screenshots.sh` from the repository
+root (see `docs/SCREENSHOTS.MD`).
+
 ## Prerequisites
 
 - [Rust](https://www.rust-lang.org/) (edition 2024 / stable toolchain)

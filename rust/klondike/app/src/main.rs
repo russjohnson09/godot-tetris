@@ -23,10 +23,24 @@ use klondike_core::{
 use layout::Zone;
 use render::{DeckStyle, DragView};
 use soundboard::Soundboard;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use win_animation::WinAnimation;
 
 const DOUBLE_CLICK_WINDOW: Duration = Duration::from_millis(400);
+
+/// Environment variable that turns a run into a screenshot capture:
+/// when set to an output PNG path, the app draws a few frames of a
+/// fresh deal, renders one frame off-screen, saves it to that path,
+/// and quits. See `capture_screenshot`.
+const SCREENSHOT_ENV_VAR: &str = "GGEZ_SCREENSHOT";
+/// Frames drawn normally before the screenshot frame, so meshes and
+/// card textures are fully built on the captured frame.
+const SCREENSHOT_FRAME: u32 = 3;
+/// Clear colour of the table, shared by window and screenshot.
+fn table_bg() -> Color {
+    Color::from_rgb(20, 90, 50)
+}
 
 /// Mouse travel (in pixels) after a press before it counts as the
 /// start of a drag instead of a click.
@@ -91,11 +105,21 @@ struct KlondikeApp {
     /// status area until the first click or key press dismisses it —
     /// a new game (`R`) does not bring it back.
     startup_fun_fact: Option<&'static str>,
+    /// Destination PNG when [`SCREENSHOT_ENV_VAR`] requested a
+    /// screenshot at startup; `None` in normal play.
+    screenshot_path: Option<PathBuf>,
+    /// Frames drawn so far, used to time the screenshot capture.
+    screenshot_frames: u32,
+    /// Off-screen image rendered in the previous frame whose PNG
+    /// is read back on the next draw — ggez only submits a frame's
+    /// GPU commands when the frame ends, so the pixels cannot be
+    /// read in the same frame they were drawn.
+    pending_screenshot: Option<(graphics::Image, PathBuf)>,
 }
 
 impl KlondikeApp {
     fn new() -> KlondikeApp {
-        KlondikeApp {
+        let mut app = KlondikeApp {
             game: KlondikeGame::new_game(GameConfig::default(), seed_from_time()),
             selection: None,
             last_click: None,
@@ -108,7 +132,15 @@ impl KlondikeApp {
             deck_style: DeckStyle::Classic,
             show_card_debug: false,
             startup_fun_fact: Some(random_fun_fact(seed_from_time())),
+            screenshot_path: screenshot_destination(),
+            screenshot_frames: 0,
+            pending_screenshot: None,
+        };
+        // A screenshot should show the dealt game, not the fun fact.
+        if app.screenshot_path.is_some() {
+            app.startup_fun_fact = None;
         }
+        app
     }
 
     fn new_game(&mut self, draw_count: usize) {
@@ -161,6 +193,70 @@ impl KlondikeApp {
         if let Some(board) = &self.soundboard {
             let _ = board.play_you_win_jingle();
         }
+    }
+
+    /// Draws the current game onto `canvas` (the window, or an
+    /// off-screen canvas when capturing a screenshot).
+    fn draw_frame(&self, ctx: &mut Context, canvas: &mut graphics::Canvas) -> GameResult {
+        let drag = self.drag.as_ref().map(|drag| DragView {
+            source: drag.source,
+            cards: layout::source_cards(&self.game, drag.source),
+            x: drag.pointer.0 - drag.grab_offset.0,
+            y: drag.pointer.1 - drag.grab_offset.1,
+        });
+        render::draw_game(
+            ctx,
+            canvas,
+            &self.game,
+            render::FrameState {
+                selection: self.selection,
+                autoplay_on: self.autoplay.is_some(),
+                deck_style: self.deck_style,
+                win_animation: self.win_animation.as_ref(),
+                startup_fun_fact: self.startup_fun_fact,
+                show_card_debug: self.show_card_debug,
+                drag,
+            },
+        )
+    }
+
+    /// Renders one frame into an off-screen RGBA image and stashes
+    /// it for [`Self::finish_screenshot`] on the next draw. The
+    /// read-back must wait a frame: ggez records every canvas of a
+    /// frame into one command encoder and submits it as the frame
+    /// ends, so reading the image in the same frame would copy
+    /// out the still-empty texture. Rendering off-screen (rather
+    /// than reading back the window) keeps the capture identical
+    /// on windowed and headless (Xvfb) runs.
+    fn capture_screenshot(&mut self, ctx: &mut Context) -> GameResult {
+        let Some(destination) = self.screenshot_path.take() else {
+            return Ok(());
+        };
+        let mut screen = graphics::ScreenImage::new_raw(
+            ctx,
+            Some(graphics::ImageFormat::Rgba8UnormSrgb),
+            1.0,
+            1.0,
+            1,
+        );
+        let image = screen.image(ctx);
+        let mut canvas = graphics::Canvas::from_screen_image(ctx, &mut screen, table_bg());
+        self.draw_frame(ctx, &mut canvas)?;
+        canvas.finish(ctx)?;
+        self.pending_screenshot = Some((image, destination));
+        Ok(())
+    }
+
+    /// Encodes the previous frame's off-screen image as PNG,
+    /// copies it to the requested destination, and quits.
+    fn finish_screenshot(&mut self, ctx: &mut Context) -> GameResult {
+        let Some((image, destination)) = self.pending_screenshot.take() else {
+            return Ok(());
+        };
+        image.encode(ctx, graphics::ImageEncodingFormat::Png, "/screenshot.png")?;
+        copy_screenshot(ctx, &destination)?;
+        ctx.request_quit();
+        Ok(())
     }
 
     fn toggle_autoplay(&mut self) {
@@ -504,6 +600,28 @@ fn seed_from_time() -> u64 {
         .unwrap_or(0)
 }
 
+/// Output path requested via [`SCREENSHOT_ENV_VAR`], if set non-empty.
+fn screenshot_destination() -> Option<PathBuf> {
+    std::env::var_os(SCREENSHOT_ENV_VAR)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+}
+
+/// Writes the PNG that `Image::encode` stored in ggez's filesystem
+/// to the requested destination, creating parent directories as
+/// needed, so a missing screenshot fails the run instead of
+/// exiting cleanly. Reading it back through `ctx.fs` avoids
+/// depending on which platform directory ggez writes to.
+fn copy_screenshot(ctx: &Context, destination: &Path) -> GameResult {
+    if let Some(parent) = destination.parent().filter(|p| !p.as_os_str().is_empty()) {
+        std::fs::create_dir_all(parent)?;
+    }
+    let encoded = ctx.fs.read("/screenshot.png")?;
+    std::fs::write(destination, encoded)?;
+    println!("Screenshot saved to {}", destination.display());
+    Ok(())
+}
+
 impl EventHandler for KlondikeApp {
     fn update(&mut self, ctx: &mut Context) -> GameResult {
         self.sync_win_animation();
@@ -518,29 +636,16 @@ impl EventHandler for KlondikeApp {
     }
 
     fn draw(&mut self, ctx: &mut Context) -> GameResult {
-        let mut canvas = graphics::Canvas::from_frame(ctx, Color::from_rgb(20, 90, 50));
-        let drag = self.drag.as_ref().map(|drag| DragView {
-            source: drag.source,
-            cards: layout::source_cards(&self.game, drag.source),
-            x: drag.pointer.0 - drag.grab_offset.0,
-            y: drag.pointer.1 - drag.grab_offset.1,
-        });
-        render::draw_game(
-            ctx,
-            &mut canvas,
-            &self.game,
-            render::FrameState {
-                selection: self.selection,
-                autoplay_on: self.autoplay.is_some(),
-                deck_style: self.deck_style,
-                win_animation: self.win_animation.as_ref(),
-                startup_fun_fact: self.startup_fun_fact,
-                show_card_debug: self.show_card_debug,
-                drag,
-            },
-        )?;
-        canvas.finish(ctx)?;
-        Ok(())
+        if self.pending_screenshot.is_some() {
+            return self.finish_screenshot(ctx);
+        }
+        self.screenshot_frames += 1;
+        if self.screenshot_path.is_some() && self.screenshot_frames >= SCREENSHOT_FRAME {
+            return self.capture_screenshot(ctx);
+        }
+        let mut canvas = graphics::Canvas::from_frame(ctx, table_bg());
+        self.draw_frame(ctx, &mut canvas)?;
+        canvas.finish(ctx)
     }
 
     fn mouse_button_down_event(
@@ -623,6 +728,9 @@ mod tests {
             deck_style: DeckStyle::Classic,
             show_card_debug: false,
             startup_fun_fact: None,
+            screenshot_path: None,
+            screenshot_frames: 0,
+            pending_screenshot: None,
         }
     }
 

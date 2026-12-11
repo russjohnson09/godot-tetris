@@ -1,5 +1,14 @@
 This is a tetris library with a tetris_core handling the main logic.
 
+## Screenshot
+
+![Tetris ggez demo mid-game](screenshots/tetris.png)
+
+Captured in demo mode with a few pieces pre-settled.
+Regenerate all ggez game screenshots with
+`build-scripts/capture-ggez-screenshots.sh` from the repository
+root (see `docs/SCREENSHOTS.MD`).
+
 ## Wall Kicks and Movement
 
 `tetris_core` implements flexible wall kicks and movement handling:
