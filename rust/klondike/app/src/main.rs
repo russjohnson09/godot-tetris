@@ -18,7 +18,8 @@ use ggez::graphics::{self, Color};
 use ggez::input::keyboard::{Key, KeyInput};
 use ggez::{Context, ContextBuilder, GameResult};
 use klondike_core::{
-    Autoplay, GameConfig, KlondikeGame, Source, apply_move, is_valid_sequence, random_fun_fact,
+    Autoplay, GameConfig, KlondikeGame, Source, apply_move, is_valid_sequence, is_winnable,
+    random_fun_fact,
 };
 use layout::Zone;
 use render::{DeckStyle, DragView};
@@ -73,6 +74,7 @@ struct Drag {
 
 struct KlondikeApp {
     game: KlondikeGame,
+    winnable: bool,
     selection: Option<Source>,
     last_click: Option<(Instant, Source)>,
     /// Press in flight between mouse-down and mouse-up. Set on every
@@ -119,8 +121,11 @@ struct KlondikeApp {
 
 impl KlondikeApp {
     fn new() -> KlondikeApp {
+        let game = KlondikeGame::new_game(GameConfig::default(), seed_from_time());
+        let winnable = is_winnable(&game);
         let mut app = KlondikeApp {
-            game: KlondikeGame::new_game(GameConfig::default(), seed_from_time()),
+            game,
+            winnable,
             selection: None,
             last_click: None,
             press: None,
@@ -147,6 +152,7 @@ impl KlondikeApp {
         let mut config = self.game.config;
         config.draw_count = draw_count;
         self.game = KlondikeGame::new_game(config, seed_from_time());
+        self.winnable = is_winnable(&self.game);
         self.selection = None;
         self.last_click = None;
         self.press = None;
@@ -160,6 +166,7 @@ impl KlondikeApp {
     /// the win state (message, autoplay finish) be reached instantly.
     fn debug_one_move_from_win(&mut self) {
         self.game.set_debug_one_move_from_win();
+        self.winnable = is_winnable(&self.game);
         self.selection = None;
         self.last_click = None;
         self.press = None;
@@ -216,6 +223,7 @@ impl KlondikeApp {
                 startup_fun_fact: self.startup_fun_fact,
                 show_card_debug: self.show_card_debug,
                 drag,
+                winnable: self.winnable,
             },
         )
     }

@@ -144,6 +144,7 @@ pub struct FrameState<'a> {
     pub startup_fun_fact: Option<&'static str>,
     pub show_card_debug: bool,
     pub drag: Option<DragView>,
+    pub winnable: bool,
 }
 
 /// The cards that left their pile to follow the mouse while dragging,
@@ -186,6 +187,7 @@ pub fn draw_game(
         startup_fun_fact,
         show_card_debug,
         drag,
+        winnable,
     } = frame;
     let drag_source = drag.as_ref().map(|drag| drag.source);
     let view = PileView {
@@ -204,7 +206,7 @@ pub fn draw_game(
     if let Some(drag) = &drag {
         draw_dragged(ctx, canvas, drag, deck_style, show_card_debug)?;
     }
-    draw_status(canvas, game, autoplay_on, deck_style, show_card_debug);
+    draw_status(canvas, game, autoplay_on, deck_style, show_card_debug, winnable);
     draw_startup_fun_fact(canvas, startup_fun_fact);
     draw_end_message(canvas, game);
     Ok(())
@@ -641,6 +643,7 @@ fn draw_status(
     autoplay_on: bool,
     deck_style: DeckStyle,
     show_card_debug: bool,
+    winnable: bool,
 ) {
     let retreat = if game.config.allow_foundation_retreat {
         "on"
@@ -649,12 +652,14 @@ fn draw_status(
     };
     let autoplay = if autoplay_on { "on" } else { "off" };
     let card_debug = if show_card_debug { "on" } else { "off" };
+    let winnable_str = if winnable { "yes" } else { "no" };
     let status = format!(
-        "Foundations: {}/52   Stock: {}   Waste: {}   Moves: {}   Draw: {}   Passes: {}   Retreat: {}   Autoplay: {}   Deck: {}   CardLabels: {}",
+        "Foundations: {}/52   Stock: {}   Waste: {}   Moves: {}   Winnable: {}   Draw: {}   Passes: {}   Retreat: {}   Autoplay: {}   Deck: {}   CardLabels: {}",
         game.foundation_count(),
         game.stock.len(),
         game.waste.len(),
         game.moves_made,
+        winnable_str,
         game.config.draw_count,
         game.passes_used,
         retreat,
