@@ -15,12 +15,14 @@ send_slack_message() {
 opencode_stats() {
     set -x
     echo "start stats"
-    npx opencode stats --version
-    local stats
-    stats=$(npx opencode stats --full; printf '.')
-    stats=${stats%.}
-    printf '%s' "$stats"
-    send_slack_message "$stats"
+    npx opencode --help
+    npx opencode --version
+    npx opencode stats --help
+    local stats_var
+    stats_var=$(npx opencode stats --full; printf '.')
+    stats_var=${stats_var%.}
+    printf '%s' "$stats_var"
+    send_slack_message "$stats_var"
 }
 
 commit=$(git log -1 --format='%h %s')
