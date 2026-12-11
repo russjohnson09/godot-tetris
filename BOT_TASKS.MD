@@ -33,6 +33,6 @@
 - [x] add screenshots for any of the games written with ggez.
 - [x] klondike when dragging a card off of the waste pile, the card underneath it should be visible.
 - [x] investigate ways to reduce cost on backgrounded questions and code requests. Most things I want done can be backgrounded. Read through COST_REDUCTION.MD for details. Output your findings to the same file
-- [ ] add a hello_world.md
+- [x] add a hello_world.md
 - [ ] add a hello_world2.md
 
