@@ -33,6 +33,10 @@ struct OthelloCore {
     white_type: PlayerType,
     ai_timer: f64,
     soundboard: Option<Soundboard>,
+    /// If true, quit the program immediately on first game completion.
+    /// Can be set via the `OTHELLO_EXIT_ON_GAME_COMPLETION` environment
+    /// variable or configured in the Godot editor inspector.
+    #[export]
     exit_on_game_completion: bool,
 }
 

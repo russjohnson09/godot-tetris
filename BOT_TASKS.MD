@@ -18,6 +18,6 @@
 - [x] godot_secure_password_store fully setup whatever is needed to complete the rust\secure_password_store implementation using "Option A (recommended): initialize from inside the extension". Create a new Dockerfile that can fully create the final apk.
 - [x] Create an example github action that creates the final apk for rust\secure_password_store\ANDROID_SETUP.MD and includes it in the artifacts alongside the shared library and any other files related to the build. Place this under example_workflows/
 - [x] Review and make corrections to  "Build host extension and import project" in example_workflows\build-secure-password-store-android.yml. I'm receiving "error: could not find `Cargo.toml` in `/home/runner/work/godot-tetris/godot-tetris/rust/secure_password_store` or any parent directory"
-- [ ] Add a configuration for the rust othello godot extension that tells causes it to quit the program immediately on first game completion.
+- [x] Add a configuration for the rust othello godot extension that tells causes it to quit the program immediately on first game completion.
 - [x] If the othello godot executable is ran with environment variable OTHELLO_EXIT_ON_GAME_COMPLETION=true, then exit immediately on completion using the configuration on the othello godot extension.
 - [x] Add a dockerfile that can run a godot othello with 2 AI players and exit on game completion. It should record the video of the game being played.
