@@ -10,3 +10,4 @@
 - [x] microphone egui should have a search device by name filter
 - [x] pactl list sources short | grep a4_virtual_mic works for finding the a4_virtual_mic but I'm not seeing it listed in microphone egui
 - [x] The virtual microphone should be able to listen in on a different microphone and use its output
+- [ ] klondike remove all existing svgs under rust\klondike\assets\cards\. Update rust\klondike\docs\ASSETS_USED.MD to include all 52 cards and redownload them back into rust\klondike\assets\cards\ with the correct names.
