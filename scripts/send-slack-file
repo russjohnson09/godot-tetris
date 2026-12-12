@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+: "${SLACK_BOT_TOKEN:?Set SLACK_BOT_TOKEN}"
+: "${SLACK_CHANNEL_ID:?Set SLACK_CHANNEL_ID}"
+
+usage() {
+    echo "Usage: $0 [--comment TEXT] [--title TITLE] [--thread-ts TS] FILE..." >&2
+    echo "Upload image, video, or zip file(s) to the Slack channel in SLACK_CHANNEL_ID." >&2
+}
+
+comment=""
+title=""
+thread_ts=""
+files=()
+
+while (($# > 0)); do
+    case "$1" in
+        --comment)
+            (($# >= 2)) || { usage; exit 2; }
+            comment="$2"
+            shift 2
+            ;;
+        --comment=*)
+            comment="${1#--comment=}"
+            shift
+            ;;
+        --title)
+            (($# >= 2)) || { usage; exit 2; }
+            title="$2"
+            shift 2
+            ;;
+        --title=*)
+            title="${1#--title=}"
+            shift
+            ;;
+        --thread-ts)
+            (($# >= 2)) || { usage; exit 2; }
+            thread_ts="$2"
+            shift 2
+            ;;
+        --thread-ts=*)
+            thread_ts="${1#--thread-ts=}"
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        --)
+            shift
+            while (($# > 0)); do
+                files+=("$1")
+                shift
+            done
+            ;;
+        -*)
+            echo "Unknown option: $1" >&2
+            usage
+            exit 2
+            ;;
+        *)
+            files+=("$1")
+            shift
+            ;;
+    esac
+done
+
+if ((${#files[@]} == 0)); then
+    usage
+    exit 2
+fi
+
+# Only images, videos, and zips are supported.
+is_supported_file() {
+    local file="$1"
+    local ext="${file##*.}"
+    ext="$(printf '%s' "$ext" | tr '[:upper:]' '[:lower:]')"
+    case "$ext" in
+        png|jpg|jpeg|gif|webp|bmp|svg|avif|tif|tiff|ico|\
+        mp4|mov|webm|mkv|avi|m4v|mpg|mpeg|3gp|\
+        zip)
+            return 0
+            ;;
+        *)
+            return 1
+            ;;
+    esac
+}
+
+for file in "${files[@]}"; do
+    if [[ ! -f "$file" ]]; then
+        echo "Not a regular file: $file" >&2
+        exit 2
+    fi
+    if ! is_supported_file "$file"; then
+        echo "Unsupported file type (want an image, video, or zip): $file" >&2
+        exit 2
+    fi
+    if [[ ! -s "$file" ]]; then
+        echo "File is empty: $file" >&2
+        exit 2
+    fi
+done
+
+if [[ -n "$title" && ${#files[@]} -gt 1 ]]; then
+    echo "--title can only be used with a single file" >&2
+    usage
+    exit 2
+fi
+
+if [[ -z "$thread_ts" ]]; then
+    state_dir="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+    run_id="${GITHUB_RUN_ID:-local}"
+    thread_file="${SLACK_THREAD_FILE:-$state_dir/opencode-slack-${run_id}-${SLACK_CHANNEL_ID}.thread}"
+    if [[ -s "$thread_file" ]]; then
+        thread_ts=$(<"$thread_file")
+    fi
+fi
+
+# Slack's upload flow (files.upload is deprecated):
+#   1. files.getUploadURLExternal  -> {upload_url, file_id}
+#   2. POST the file bytes to upload_url
+#   3. files.completeUploadExternal with [{id, title}, ...] + channel
+files_json='[]'
+
+for file in "${files[@]}"; do
+    filename="$(basename "$file")"
+    file_title="${title:-$filename}"
+    length=$(wc -c < "$file")
+    length="${length//[[:space:]]/}"
+
+    response=$(curl -fsS https://slack.com/api/files.getUploadURLExternal \
+        -H "Authorization: Bearer $SLACK_BOT_TOKEN" \
+        -F "filename=$filename" \
+        -F "length=$length")
+
+    if [[ $(jq -r '.ok' <<<"$response") != "true" ]]; then
+        echo "Slack getUploadURLExternal failed for $file: $(jq -r '.error // "unknown error"' <<<"$response")" >&2
+        exit 1
+    fi
+
+    upload_url=$(jq -er '.upload_url | strings' <<<"$response")
+    file_id=$(jq -er '.file_id | strings' <<<"$response")
+
+    curl -fsS -X POST -F "file=@$file" "$upload_url" >/dev/null
+
+    files_json=$(jq \
+        --arg id "$file_id" \
+        --arg title "$file_title" \
+        '. + [{id: $id, title: $title}]' <<<"$files_json")
+done
+
+payload=$(jq -n \
+    --arg channel "$SLACK_CHANNEL_ID" \
+    --arg comment "$comment" \
+    --arg thread_ts "$thread_ts" \
+    --argjson files "$files_json" \
+    '{files: $files, channel_id: $channel}
+     + (if $comment == "" then {} else {initial_comment: $comment} end)
+     + (if $thread_ts == "" then {} else {thread_ts: $thread_ts} end)')
+
+response=$(curl -fsS https://slack.com/api/files.completeUploadExternal \
+    -H "Authorization: Bearer $SLACK_BOT_TOKEN" \
+    -H "Content-Type: application/json; charset=utf-8" \
+    --data "$payload")
+
+if [[ $(jq -r '.ok' <<<"$response") != "true" ]]; then
+    echo "Slack completeUploadExternal failed: $(jq -r '.error // "unknown error"' <<<"$response")" >&2
+    exit 1
+fi
