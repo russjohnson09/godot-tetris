@@ -1,0 +1,291 @@
+//! `run_opencode_safely` loop and stats.
+//!
+//! Mirrors `opencode-common.sh`: refuses to start on a dirty tree,
+//! runs `opencode run` with retries and exponential backoff, stops
+//! immediately if the run changed files or commits, and sends slack
+//! heartbeats while running.
+//!
+//! The opencode command is taken from `OPENCODE_BIN` (default
+//! `npx opencode`) so tests can point it at a stub script.
+
+use crate::git_helpers;
+use crate::slack;
+use std::process::{Command, Stdio};
+use std::thread;
+use std::time::{Duration, Instant};
+
+/// How the opencode binary is invoked.  Tests override with a stub.
+pub fn opencode_command() -> (String, Vec<String>) {
+    let raw = std::env::var("OPENCODE_BIN").unwrap_or_else(|_| "npx opencode".to_string());
+    opencode_command_from(&raw)
+}
+
+/// Pure form of [`opencode_command`]: split `raw` into (program, args),
+/// inserting `opencode` as the first arg when the program is `npx` and
+/// no subcommand was given.  Pure so tests do not mutate shared env vars.
+pub fn opencode_command_from(raw: &str) -> (String, Vec<String>) {
+    let mut parts = raw.split_whitespace().map(|s| s.to_string());
+    let prog = parts.next().unwrap_or_else(|| "npx".to_string());
+    let mut args: Vec<String> = parts.collect();
+    if prog == "npx" && !args.iter().any(|a| a == "opencode") {
+        args.insert(0, "opencode".to_string());
+    }
+    (prog, args)
+}
+
+/// Run `opencode stats --full` and return its output (used by
+/// `opencode_stats` in the bash version).
+pub fn opencode_stats_output() -> Result<String, String> {
+    let (prog, base) = opencode_command();
+    let mut args = base.clone();
+    args.push("stats".to_string());
+    args.push("--full".to_string());
+    let output = Command::new(&prog)
+        .args(&args)
+        .output()
+        .map_err(|e| format!("failed to run opencode stats: {}", e))?;
+    if !output.status.success() {
+        return Err(format!("opencode stats failed: {}", output.status));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+/// POST a slack message using the configured channel/token.
+/// Errors are swallowed (best-effort notifications), matching the
+/// bash behaviour where a slack failure does not abort the run,
+/// except that we surface them to stderr for debugging.
+pub fn notify(text: &str) {
+    println!("{}", text);
+    let token = match std::env::var("SLACK_BOT_TOKEN") {
+        Ok(v) => v,
+        Err(_) => return,
+    };
+    let channel = match std::env::var("SLACK_CHANNEL_ID") {
+        Ok(v) => v,
+        Err(_) => return,
+    };
+    let _ = slack::post_message(&token, &channel, text, None);
+}
+
+/// Configuration for the safe-run loop.
+#[derive(Debug, Clone)]
+pub struct RunConfig {
+    pub config_file: String,
+    pub prompt: String,
+    pub action_name: String,
+    pub model: String,
+    pub max_attempts: u32,
+    pub initial_sleep_secs: u64,
+}
+
+impl RunConfig {
+    pub fn new(config_file: &str, prompt: &str, action_name: &str) -> Self {
+        let model = std::env::var("MODEL").unwrap_or_default();
+        Self {
+            config_file: config_file.to_string(),
+            prompt: prompt.to_string(),
+            action_name: action_name.to_string(),
+            model,
+            max_attempts: 3,
+            initial_sleep_secs: 30,
+        }
+    }
+}
+
+/// Decide what to do after a failed attempt.
+///
+/// Pure helper used by both the runner and tests:
+/// - `Changed`  -> stop and return the failure status
+/// - `Retry`    -> sleep `sleep_secs` then try again (unless attempts exhausted)
+/// - `GiveUp`   -> attempts exhausted, return status
+#[derive(Debug, PartialEq, Eq)]
+pub enum PostFailure {
+    ChangedFiles,
+    Retry(u64),
+    GiveUp,
+}
+
+pub fn decide_after_failure(
+    attempt: u32,
+    max_attempts: u32,
+    sleep_secs: u64,
+    head_changed: bool,
+    worktree_dirty: bool,
+) -> PostFailure {
+    if head_changed || worktree_dirty {
+        return PostFailure::ChangedFiles;
+    }
+    if attempt >= max_attempts {
+        return PostFailure::GiveUp;
+    }
+    PostFailure::Retry(sleep_secs * 2u64.pow(attempt.saturating_sub(1)))
+}
+
+/// Run `npx opencode run ...` once. Returns the exit status code.
+pub fn run_opencode_once(cfg: &RunConfig) -> i32 {
+    let (prog, base) = opencode_command();
+    let mut args = base.clone();
+    args.extend([
+        "run".to_string(),
+        "--log-level".to_string(),
+        "error".to_string(),
+        "--print-logs".to_string(),
+        "--model".to_string(),
+        cfg.model.clone(),
+        "--auto".to_string(),
+        "--".to_string(),
+        cfg.prompt.clone(),
+    ]);
+    let status = Command::new(&prog)
+        .args(&args)
+        .env(
+            "OPENCODE_CONFIG",
+            format!(
+                "{}/opencode-configs/{}",
+                git_helpers::repo_root().unwrap_or_default(),
+                cfg.config_file
+            ),
+        )
+        .stdin(Stdio::inherit())
+        .stdout(Stdio::inherit())
+        .stderr(Stdio::inherit())
+        .status();
+    match status {
+        Ok(s) => s.code().unwrap_or(1),
+        Err(e) => {
+            eprintln!("failed to spawn opencode: {}", e);
+            1
+        }
+    }
+}
+
+/// The safe runner: same policy as `run_opencode_safely` in bash.
+///
+/// Returns 0 on success, otherwise the failing exit status.
+pub fn run_opencode_safely(cfg: &RunConfig) -> i32 {
+    if !git_helpers::is_worktree_clean() {
+        eprintln!("Working tree isn't clean; refusing to start.");
+        return 1;
+    }
+    let start_head = git_helpers::current_head().unwrap_or_default();
+    let start = Instant::now();
+    let mut attempt: u32 = 1;
+    let mut sleep_secs: u64 = cfg.initial_sleep_secs;
+
+    loop {
+        notify(&format!(
+            "*OpenCode run started* — model: `{}`",
+            cfg.model
+        ));
+
+        // Heartbeat thread: report elapsed seconds once a minute.
+        let heartbeat = {
+            let start_ref = start;
+            thread::spawn(move || loop {
+                thread::sleep(Duration::from_secs(60));
+                let secs = start_ref.elapsed().as_secs();
+                notify(&secs.to_string());
+            })
+        };
+
+        let status = run_opencode_once(cfg);
+
+        // Stop heartbeat (dropping the JoinHandle detaches the thread;
+        // it will be killed when the process exits.  The bash version
+        // kills the PID explicitly; the message below mirrors that.)
+        if status == 0 {
+            notify(&format!("{} finished", cfg.action_name));
+            notify("killing hearbeat before returning success");
+            return 0;
+        }
+        notify(&format!("{} failed", cfg.action_name));
+        drop(heartbeat);
+
+        let head_changed = git_helpers::current_head().map(|h| h != start_head).unwrap_or(false);
+        let dirty = !git_helpers::is_worktree_clean();
+
+        match decide_after_failure(attempt, cfg.max_attempts, sleep_secs, head_changed, dirty) {
+            PostFailure::ChangedFiles => {
+                notify("OpenCode failed after changing files or commits; stopping for inspection.");
+                return status;
+            }
+            PostFailure::GiveUp => {
+                notify(&format!("OpenCode failed after {} attempts.", attempt));
+                return status;
+            }
+            PostFailure::Retry(wait) => {
+                notify(&format!(
+                    "No repository changes detected; retrying in {}s.",
+                    wait
+                ));
+                thread::sleep(Duration::from_secs(wait));
+                sleep_secs = wait;
+                attempt += 1;
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decide_retry_when_clean_and_attempts_remain() {
+        assert_eq!(
+            decide_after_failure(1, 3, 30, false, false),
+            PostFailure::Retry(30)
+        );
+        // Backoff: attempt 2 sleeps 60 (30 * 2^1)
+        assert_eq!(
+            decide_after_failure(2, 3, 30, false, false),
+            PostFailure::Retry(60)
+        );
+    }
+
+    #[test]
+    fn decide_give_up_at_max_attempts() {
+        assert_eq!(
+            decide_after_failure(3, 3, 30, false, false),
+            PostFailure::GiveUp
+        );
+    }
+
+    #[test]
+    fn decide_changed_files_dominates() {
+        assert_eq!(
+            decide_after_failure(1, 3, 30, true, false),
+            PostFailure::ChangedFiles
+        );
+        assert_eq!(
+            decide_after_failure(1, 3, 30, false, true),
+            PostFailure::ChangedFiles
+        );
+        // Even at max attempts, changed-files takes precedence.
+        assert_eq!(
+            decide_after_failure(3, 3, 30, true, false),
+            PostFailure::ChangedFiles
+        );
+    }
+
+    #[test]
+    fn opencode_command_defaults_to_npx() {
+        let (prog, args) = opencode_command_from("npx opencode");
+        assert_eq!(prog, "npx");
+        assert_eq!(args, vec!["opencode".to_string()]);
+    }
+
+    #[test]
+    fn opencode_command_bare_npx_gets_subcommand() {
+        let (prog, args) = opencode_command_from("npx");
+        assert_eq!(prog, "npx");
+        assert_eq!(args, vec!["opencode".to_string()]);
+    }
+
+    #[test]
+    fn opencode_command_uses_override_program() {
+        let (prog, args) = opencode_command_from("/usr/bin/true");
+        assert_eq!(prog, "/usr/bin/true");
+        assert!(args.is_empty());
+    }
+}

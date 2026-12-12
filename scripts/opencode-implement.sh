@@ -16,10 +16,7 @@ branch="${GITHUB_REF_NAME:-$(git branch --show-current)}"
 
 send_slack_message "$branch $commit"
 send_slack_message "starting new opencode implement action"
-git config --global --add safe.directory "$PWD"
-git config core.hooksPath .githooks
-git config user.name "github-actions[bot]"
-git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+setup_git_config
 
 
 # Check OpenRouter quota

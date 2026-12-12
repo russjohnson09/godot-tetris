@@ -1,0 +1,12 @@
+[package]
+name = "script-tools"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "script-tools"
+path = "src/main.rs"
+
+[lib]
+name = "script_tools"
+path = "src/lib.rs"

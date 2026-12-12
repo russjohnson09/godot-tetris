@@ -18,8 +18,6 @@ send_slack_message "$branch $commit"
 send_slack_message "starting new opencode review action"
 opencode_stats
 
-git config --global --add safe.directory "$PWD"
-git config core.hooksPath .githooks
 setup_git_config
 
 
