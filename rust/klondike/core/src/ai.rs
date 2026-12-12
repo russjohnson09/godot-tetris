@@ -61,12 +61,14 @@ pub struct AutoplayReport {
     pub hit_step_limit: bool,
 }
 
-/// Greedy autoplay player. Holds the set of positions already visited
-/// so it cannot loop; create a fresh one per game (or per autoplay
-/// session) via [`Autoplay::new`].
+/// Greedy autoplay player. Holds the hashes of the positions already
+/// visited so it cannot loop; create a fresh one per game (or per
+/// autoplay session) via [`Autoplay::new`]. Hashes (not full position
+/// keys) keep the per-position memory at 8 bytes, so a long autoplay
+/// run cannot grow an unbounded set of full keys.
 #[derive(Clone, Debug, Default)]
 pub struct Autoplay {
-    visited: HashSet<Vec<u8>>,
+    visited: HashSet<u64>,
 }
 
 impl Autoplay {
@@ -85,10 +87,14 @@ impl Autoplay {
         if game.is_won() {
             return None;
         }
-        self.visited.insert(state_key(game));
+        self.visited.insert(state_hash(game));
         for mv in candidate_moves(game) {
-            let mut next = game.clone();
-            if apply_move(&mut next, mv) && self.visited.insert(state_key(&next)) {
+            // Simulate on a history-free clone: the undo history grows
+            // by a full snapshot per applied move, so cloning it for
+            // every candidate would make each step slower (and the
+            // window less responsive) the longer autoplay runs.
+            let mut next = game.clone_without_history();
+            if apply_move(&mut next, mv) && self.visited.insert(state_hash(&next)) {
                 return Some(mv);
             }
         }
@@ -304,6 +310,21 @@ fn state_key(game: &KlondikeGame) -> Vec<u8> {
     key
 }
 
+/// FNV-1a hash of [`state_key`], used for the autoplay visited set.
+/// A hash collision can only make the heuristic player stop early —
+/// never produce an illegal move — unlike the exact keys the
+/// winnability solver relies on.
+fn state_hash(game: &KlondikeGame) -> u64 {
+    const FNV_OFFSET_BASIS: u64 = 0xcbf2_9ce4_8422_2325;
+    const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
+    let mut hash = FNV_OFFSET_BASIS;
+    for byte in state_key(game) {
+        hash ^= u64::from(byte);
+        hash = hash.wrapping_mul(FNV_PRIME);
+    }
+    hash
+}
+
 fn push_pile(key: &mut Vec<u8>, pile: &[Card]) {
     key.push(pile.len() as u8);
     for card in pile {
@@ -323,7 +344,8 @@ pub fn is_winnable_with_budget(game: &KlondikeGame, max_nodes: usize) -> bool {
         return true;
     }
     let mut visited = HashSet::new();
-    let mut stack = vec![game.clone()];
+    // Search nodes never need undo history (see `clone_without_history`).
+    let mut stack = vec![game.clone_without_history()];
     let mut nodes_visited = 0;
 
     while let Some(current) = stack.pop() {
@@ -342,7 +364,7 @@ pub fn is_winnable_with_budget(game: &KlondikeGame, max_nodes: usize) -> bool {
 
         let moves = candidate_moves(&current);
         for mv in moves.into_iter().rev() {
-            let mut next = current.clone();
+            let mut next = current.clone_without_history();
             if apply_move(&mut next, mv) {
                 let next_key = state_key(&next);
                 if !visited.contains(&next_key) {

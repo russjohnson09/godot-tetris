@@ -56,8 +56,24 @@ const AUTOPLAY_DELAY_ENV_VAR: &str = "KLONDIKE_AUTOPLAY_DELAY_MS";
 /// Default pause between two autoplay moves: none, so the AI runs as
 /// fast as it can instead of waiting between moves. Set
 /// [`AUTOPLAY_DELAY_ENV_VAR`] to pace it out (one move per interval)
-/// when you would rather watch it play.
+/// when you would rather watch it play. Even with no pause, a single
+/// frame only does a bounded amount of AI work (see
+/// [`MAX_AUTOPLAY_MOVES_PER_FRAME`] / [`AUTOPLAY_FRAME_BUDGET`]), so
+/// the window keeps redrawing and accepting input while the AI runs.
 const DEFAULT_AUTOPLAY_DELAY: Duration = Duration::ZERO;
+
+/// Most autoplay moves applied in one frame with a zero delay. At
+/// typical frame rates this still finishes (or dead-ends) ordinary
+/// games in well under a second, while guaranteeing `update` returns
+/// promptly and the window never stops responding, however long the
+/// AI would otherwise keep finding unvisited positions.
+const MAX_AUTOPLAY_MOVES_PER_FRAME: usize = 8;
+
+/// Wall-clock budget for AI work in one frame with a zero delay: if
+/// applying the moves above somehow takes longer (a slow machine, a
+/// pathological position), the rest of the moves wait for the next
+/// frame instead of starving drawing and input.
+const AUTOPLAY_FRAME_BUDGET: Duration = Duration::from_millis(8);
 
 /// A left-button press that has not been released yet. `candidate` is
 /// the movable source under the press, if any: moving past
@@ -95,8 +111,10 @@ struct KlondikeApp {
     /// `Some` while the greedy AI is driving the game (key `P`).
     autoplay: Option<Autoplay>,
     /// Pause between autoplay moves (see [`AUTOPLAY_DELAY_ENV_VAR`]);
-    /// `Duration::ZERO` (the default) means no pacing: the AI plays
-    /// to a win, a dead end, or a visited position in a single step.
+    /// `Duration::ZERO` (the default) means no pacing between moves,
+    /// but work per frame is still bounded (see
+    /// [`MAX_AUTOPLAY_MOVES_PER_FRAME`]) so the window stays
+    /// responsive during a long AI run.
     autoplay_delay: Duration,
     last_autoplay_step: Instant,
     /// `Some` while the game is won: foundation cards take off and
@@ -297,9 +315,14 @@ impl KlondikeApp {
 
     /// Applies AI moves while autoplay is on, paced by
     /// `autoplay_delay`: with a non-zero delay at most one move per
-    /// interval, and with the default zero delay every move the AI
-    /// has, all in this call. Stops (and switches autoplay off) on a
-    /// win, a loss, or when the AI has no unvisited move left.
+    /// interval; with the default zero delay, moves in bursts bounded
+    /// by [`MAX_AUTOPLAY_MOVES_PER_FRAME`] and
+    /// [`AUTOPLAY_FRAME_BUDGET`]. The zero-delay case must stay
+    /// bounded: playing the whole run inside one `update` call (the
+    /// old behaviour) froze the window solid for as long as the AI
+    /// kept finding new positions, so it could not be redrawn,
+    /// clicked, closed, or stopped. Stops (and switches autoplay
+    /// off) on a win, a loss, or when the AI has no unvisited move left.
     fn step_autoplay(&mut self) {
         if self.autoplay.is_none() {
             return;
@@ -309,7 +332,12 @@ impl KlondikeApp {
             return;
         }
         if self.autoplay_delay.is_zero() {
-            while self.apply_autoplay_move() {}
+            let deadline = Instant::now() + AUTOPLAY_FRAME_BUDGET;
+            for _ in 0..MAX_AUTOPLAY_MOVES_PER_FRAME {
+                if !self.apply_autoplay_move() || Instant::now() >= deadline {
+                    break;
+                }
+            }
             return;
         }
         if self.last_autoplay_step.elapsed() < self.autoplay_delay {
@@ -1065,7 +1093,7 @@ mod tests {
     }
 
     #[test]
-    fn zero_autoplay_delay_applies_every_move_in_one_step() {
+    fn zero_autoplay_delay_applies_a_short_games_moves_in_one_step() {
         let mut app = app_with(two_foundation_move_game());
         assert_eq!(app.autoplay_delay, Duration::ZERO);
         app.autoplay = Some(Autoplay::new());
@@ -1077,6 +1105,50 @@ mod tests {
             app.autoplay.is_none(),
             "autoplay stops once the AI runs out of moves"
         );
+    }
+
+    #[test]
+    fn zero_autoplay_delay_bounds_moves_per_step_so_the_window_stays_responsive() {
+        // 24 unplayable stock cards: the AI's only moves are draws,
+        // one new position per draw, so there are far more moves
+        // available than one frame may apply. A single step must stop
+        // at the per-frame bound with autoplay still on (the window
+        // gets to redraw and accept input), and repeated steps must
+        // still finish the run: after the stock is exhausted the
+        // redeal would revisit the opening position, so the AI stops.
+        let mut game = KlondikeGame::empty(GameConfig::default());
+        // Duplicates are fine here: a 5 can never leave the waste (no
+        // tableau target, and foundations need an Ace first), so
+        // drawing is the AI's only move. Pile lengths alone make each
+        // drawn position distinct.
+        game.stock = (0..24).map(|_| Card::new(Suit::Clubs, 5, false)).collect();
+        let mut app = app_with(game);
+        assert_eq!(app.autoplay_delay, Duration::ZERO);
+        app.autoplay = Some(Autoplay::new());
+
+        app.step_autoplay();
+        assert_eq!(
+            app.game.waste.len(),
+            MAX_AUTOPLAY_MOVES_PER_FRAME,
+            "one frame must not apply the whole run"
+        );
+        assert!(
+            app.autoplay.is_some(),
+            "autoplay continues on the next frame"
+        );
+
+        for _ in 0..100 {
+            if app.autoplay.is_none() {
+                break;
+            }
+            app.step_autoplay();
+        }
+        assert!(
+            app.autoplay.is_none(),
+            "bounded steps still terminate the run"
+        );
+        assert_eq!(app.game.waste.len(), 24);
+        assert!(app.game.stock.is_empty());
     }
 
     #[test]
