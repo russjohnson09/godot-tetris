@@ -91,7 +91,7 @@ run_opencode_safely() {
         export OPENCODE_CONFIG="$PWD/opencode-configs/$config_file"
 
         if npx opencode run \
-            --log-level ERROR \
+            --log-level error \
             --print-logs \
             --model "$MODEL" \
             --auto \
