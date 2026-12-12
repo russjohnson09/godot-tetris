@@ -43,4 +43,6 @@
 - [x] klondike determine if a game is unwinnable at start and display whether it is winnable or not on screen.
 - [x] rust/klondike/docs/KLONDIKE_WINNABILITY.MD is missing links to sources. Verify that the documentation here is accurate and be sure to link to where this information is sourced from.
 - [x] update scripts\opencode-implement.sh to be more like scripts\opencode-review.sh use more shared code if appropriate. 
-- [ ] update scripts\opencode-review.sh to use the same scripts\opencode-common.sh used by scripts\opencode-implement.s
+- [ ] update scripts\opencode-review.sh to use the same scripts\opencode-common.sh used by scripts\opencode-implement.
+- [ ] klondike the you win sound is a little bit much. Turn the volume down and improve the melody a bit to not make it sound like a late 80s PC motherboard speaker.
+- [ ] Using scripts/send-slack-message as a reference create a new script scripts/send-slack-file which should be able to send a video, image, or zip.
