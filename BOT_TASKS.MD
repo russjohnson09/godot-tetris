@@ -47,3 +47,4 @@
 - [x] klondike the you win sound is a little bit much. Turn the volume down and improve the melody a bit to not make it sound like a late 80s PC motherboard speaker.
 - [x] Using scripts/send-slack-message as a reference create a new script scripts/send-slack-file which should be able to send a video, image, or zip.
 - [x] klondike ai seems slow if there is any sleep on this set the default to 0 and make it configurable
+- [ ] klondike while running in ai mode for too long the window becomes unresponsive
