@@ -49,34 +49,6 @@ fn exit_usage(message: &str) -> ! {
     std::process::exit(2);
 }
 
-/// Resolve the thread timestamp from the state file (same layout as
-/// the bash scripts: `${RUNNER_TEMP:-${TMPDIR:-/tmp}}/opencode-slack-<run>-<channel>.thread`).
-fn thread_file_path(channel: &str) -> PathBuf {
-    let state_dir = std::env::var("RUNNER_TEMP")
-        .or_else(|_| std::env::var("TMPDIR"))
-        .unwrap_or_else(|_| "/tmp".to_string());
-    let run_id = std::env::var("GITHUB_RUN_ID").unwrap_or_else(|_| "local".to_string());
-    if let Ok(p) = std::env::var("SLACK_THREAD_FILE") {
-        return PathBuf::from(p);
-    }
-    PathBuf::from(state_dir).join(format!("opencode-slack-{}-{}.thread", run_id, channel))
-}
-
-fn read_thread_ts(channel: &str) -> Option<String> {
-    let path = thread_file_path(channel);
-    std::fs::read_to_string(&path).ok().filter(|s| !s.is_empty())
-}
-
-fn save_thread_ts(channel: &str, ts: &str) {
-    let path = thread_file_path(channel);
-    if let Some(parent) = path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    let tmp = path.with_extension("tmp");
-    let _ = std::fs::write(&tmp, ts);
-    let _ = std::fs::rename(&tmp, &path);
-}
-
 fn cmd_send_slack_message(args: &[String]) -> Result<(), String> {
     let token = require_env("SLACK_BOT_TOKEN")?;
     let channel = require_env("SLACK_CHANNEL_ID")?;
@@ -90,13 +62,10 @@ fn cmd_send_slack_message(args: &[String]) -> Result<(), String> {
     if message.is_empty() {
         exit_usage("Usage: send-slack-message MESSAGE (or pass a message on stdin)");
     }
-    let thread_ts = read_thread_ts(&channel);
-    let body = slack::post_message(&token, &channel, &message, thread_ts.as_deref())?;
-    if thread_ts.is_none() {
-        if let Some(ts) = slack::extract_ts(&body) {
-            save_thread_ts(&channel, &ts);
-        }
-    }
+    // Passing no thread_ts lets `post_message` use (and, on the first
+    // call, populate) the session thread for this channel, so repeat
+    // invocations keep landing in the same Slack thread.
+    slack::post_message(&token, &channel, &message, None)?;
     Ok(())
 }
 
@@ -162,7 +131,7 @@ fn cmd_send_slack_file(args: &[String]) -> Result<(), String> {
 
     let thread_ts = match thread_ts {
         Some(t) => Some(t),
-        None => read_thread_ts(&channel),
+        None => slack::read_thread_ts(&channel),
     };
 
     let mut uploads: Vec<(String, String)> = Vec::new();

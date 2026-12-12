@@ -5,7 +5,7 @@
 //! The pure helpers (`build_*_payload`, `extract_*`) are unit tested.
 
 use std::io::Read;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 /// Run `curl` and return stdout as a string.
@@ -123,9 +123,82 @@ pub fn parse_slack_response(body: &str) -> Result<String, String> {
     }
 }
 
+/// Pure layout for the per-channel session thread file:
+/// `<state_dir>/opencode-slack-<run_id>-<channel>.thread`.
+pub fn thread_file_path_from(state_dir: &str, run_id: &str, channel: &str) -> PathBuf {
+    PathBuf::from(state_dir).join(format!("opencode-slack-{}-{}.thread", run_id, channel))
+}
+
+/// Resolve the session thread file for `channel` from the environment:
+/// `SLACK_THREAD_FILE` wins, otherwise
+/// `${RUNNER_TEMP:-${TMPDIR:-/tmp}}/opencode-slack-<run>-<channel>.thread`
+/// (same layout the bash scripts used).
+pub fn thread_file_path(channel: &str) -> PathBuf {
+    if let Ok(p) = std::env::var("SLACK_THREAD_FILE") {
+        return PathBuf::from(p);
+    }
+    let state_dir = std::env::var("RUNNER_TEMP")
+        .or_else(|_| std::env::var("TMPDIR"))
+        .unwrap_or_else(|_| "/tmp".to_string());
+    let run_id = std::env::var("GITHUB_RUN_ID").unwrap_or_else(|_| "local".to_string());
+    thread_file_path_from(&state_dir, &run_id, channel)
+}
+
+/// Read the session thread timestamp stored at `path`, if any.
+pub fn read_thread_ts_at(path: &Path) -> Option<String> {
+    std::fs::read_to_string(path).ok().filter(|s| !s.is_empty())
+}
+
+/// Persist the session thread timestamp at `path` (best-effort, via a
+/// temp file + rename so a crash cannot leave a half-written value).
+pub fn save_thread_ts_at(path: &Path, ts: &str) {
+    if let Some(parent) = path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let tmp = path.with_extension("tmp");
+    let _ = std::fs::write(&tmp, ts);
+    let _ = std::fs::rename(&tmp, path);
+}
+
+/// Read the session thread timestamp for `channel`, if one was saved.
+pub fn read_thread_ts(channel: &str) -> Option<String> {
+    read_thread_ts_at(&thread_file_path(channel))
+}
+
+/// Save the session thread timestamp for `channel`.
+pub fn save_thread_ts(channel: &str, ts: &str) {
+    save_thread_ts_at(&thread_file_path(channel), ts);
+}
+
+/// The thread anchor of a `chat.postMessage` response: the message's
+/// `thread_ts` if present (equal to `ts` for a new top-level message,
+/// or the parent's ts for a reply), otherwise the top-level `ts`.
+pub fn thread_anchor(body: &str) -> Option<String> {
+    extract_string_field(body, "thread_ts")
+        .filter(|s| !s.is_empty())
+        .or_else(|| extract_ts(body).filter(|s| !s.is_empty()))
+}
+
+/// Decide which thread a post belongs to: an explicit (non-empty)
+/// caller-supplied `thread_ts` wins, otherwise the session value.
+pub fn resolve_thread_ts(explicit: Option<&str>, session: Option<&str>) -> Option<String> {
+    explicit
+        .filter(|t| !t.is_empty())
+        .map(|t| t.to_string())
+        .or_else(|| session.filter(|t| !t.is_empty()).map(|t| t.to_string()))
+}
+
 /// Post a message to Slack. Returns the raw response body on success.
+///
+/// Session threading: when `thread_ts` is `None`, the thread saved for
+/// this channel in the session file is used, so follow-up calls land in
+/// the same thread. After the first successful call, the response's
+/// thread anchor is saved into the session; calls that pass an explicit
+/// `thread_ts` never overwrite the session.
 pub fn post_message(token: &str, channel: &str, text: &str, thread_ts: Option<&str>) -> Result<String, String> {
-    let payload = build_post_message_payload(channel, text, thread_ts);
+    let explicit = thread_ts.filter(|t| !t.is_empty());
+    let effective = resolve_thread_ts(explicit, read_thread_ts(channel).as_deref());
+    let payload = build_post_message_payload(channel, text, effective.as_deref());
     let auth = format!("Authorization: Bearer {}", token);
     let args = [
         "-fsS".to_string(),
@@ -139,7 +212,13 @@ pub fn post_message(token: &str, channel: &str, text: &str, thread_ts: Option<&s
     ];
     let arg_refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
     let body = run_curl(&arg_refs)?;
-    parse_slack_response(&body).map(|_| body)
+    parse_slack_response(&body)?;
+    if explicit.is_none() {
+        if let Some(anchor) = thread_anchor(&body) {
+            save_thread_ts(channel, &anchor);
+        }
+    }
+    Ok(body)
 }
 
 /// Upload a single file using Slack's external upload flow.
@@ -298,6 +377,56 @@ mod tests {
         assert!(parse_slack_response("{\"ok\":true}").is_ok());
         let err = parse_slack_response("{\"ok\":false,\"error\":\"channel_not_found\"}").unwrap_err();
         assert_eq!(err, "channel_not_found");
+    }
+
+    #[test]
+    fn thread_anchor_prefers_thread_ts() {
+        // Reply: thread_ts is the parent, ts is this message.
+        let body = "{\"ok\":true,\"channel\":\"C1\",\"ts\":\"222.2\",\"message\":{\"ts\":\"222.2\",\"thread_ts\":\"111.1\"}}";
+        assert_eq!(thread_anchor(body), Some("111.1".to_string()));
+    }
+
+    #[test]
+    fn thread_anchor_top_level_message() {
+        // New top-level message: thread_ts equals ts.
+        let body = "{\"ok\":true,\"channel\":\"C1\",\"ts\":\"111.1\",\"message\":{\"ts\":\"111.1\",\"thread_ts\":\"111.1\"}}";
+        assert_eq!(thread_anchor(body), Some("111.1".to_string()));
+    }
+
+    #[test]
+    fn thread_anchor_falls_back_to_ts() {
+        assert_eq!(thread_anchor("{\"ok\":true,\"ts\":\"123.456\"}"), Some("123.456".to_string()));
+        assert_eq!(thread_anchor("{\"ok\":true}"), None);
+        assert_eq!(thread_anchor("{\"ok\":true,\"thread_ts\":\"\"}"), None);
+    }
+
+    #[test]
+    fn resolve_thread_ts_precedence() {
+        assert_eq!(resolve_thread_ts(Some("9.9"), Some("1.1")), Some("9.9".to_string()));
+        assert_eq!(resolve_thread_ts(None, Some("1.1")), Some("1.1".to_string()));
+        assert_eq!(resolve_thread_ts(Some(""), Some("1.1")), Some("1.1".to_string()));
+        assert_eq!(resolve_thread_ts(None, Some("")), None);
+        assert_eq!(resolve_thread_ts(None, None), None);
+    }
+
+    #[test]
+    fn thread_file_path_layout() {
+        let p = thread_file_path_from("/tmp/state", "4242", "C123");
+        assert_eq!(p, PathBuf::from("/tmp/state/opencode-slack-4242-C123.thread"));
+        let p = thread_file_path_from("/tmp/state", "local", "C123");
+        assert_eq!(p, PathBuf::from("/tmp/state/opencode-slack-local-C123.thread"));
+    }
+
+    #[test]
+    fn session_thread_ts_round_trip() {
+        let dir = std::env::temp_dir().join(format!("script-tools-slack-test-{}", std::process::id()));
+        let path = dir.join("session.thread");
+        assert_eq!(read_thread_ts_at(&path), None);
+        save_thread_ts_at(&path, "1700000000.000100");
+        assert_eq!(read_thread_ts_at(&path), Some("1700000000.000100".to_string()));
+        save_thread_ts_at(&path, "1700000001.000200");
+        assert_eq!(read_thread_ts_at(&path), Some("1700000001.000200".to_string()));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
