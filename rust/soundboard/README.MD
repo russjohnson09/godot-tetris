@@ -9,8 +9,12 @@ It ships with seven built-in tunes: **"Twinkle Twinkle Little Star"**, the
 opening phrase of **"All Star" by Smash Mouth**, **"Mary Had a Little Lamb"**,
 Beethoven's **"Ode to Joy"**, the riff from **"Freak on a Leash" by Korn**,
 the synth riff from **"Funkytown" by Lipps Inc.**, and an original short
-**"You Win" jingle** (an ascending C-major arpeggio fanfare, used by Klondike
-Solitaire's win celebration). The notes for all tunes live in
+**"You Win" jingle** (a gentle C-major phrase that rises to C5 and steps back
+down to a held C5, used by Klondike Solitaire's win celebration). Unlike the
+other tunes, the jingle is synthesized quietly and softly — peak amplitude
+`YOU_WIN_JINGLE_AMPLITUDE` (0.30 instead of 0.8) via `synthesize_melody_soft`,
+with warmer harmonics, smooth fades, and a gentle decay — so a win doesn't
+blare like a PC motherboard speaker. The notes for all tunes live in
 human-readable, tab-delimited note sheets — `notes/twinkle_twinkle.tsv`,
 `notes/all_star_opening.tsv`, `notes/mary_had_a_little_lamb.tsv`,
 `notes/ode_to_joy.tsv`, `notes/freak_on_a_leash.tsv`,

@@ -209,9 +209,11 @@ shortcut above, then move the last King up (or press `A`).
 Winning also plays a "you win" jingle through the shared
 [`soundboard`](../soundboard) library (`rust/soundboard`): when the
 win animation starts, `main.rs` calls
-`Soundboard::play_you_win_jingle()` — an original 3-second ascending
-C-major arpeggio fanfare from `soundboard`'s
-`notes/you_win_jingle.tsv`, queued asynchronously on rodio's mixer
+`Soundboard::play_you_win_jingle()` — an original 3-second gentle
+C-major phrase (a G4 pickup rising to C5, a brief G5 crest, then stepping
+back down to a held C5) from `soundboard`'s `notes/you_win_jingle.tsv`,
+played at reduced volume with softer fades rather than the full-volume
+sine beeps the other soundboard tunes use, queued asynchronously on rodio's mixer
 thread so the window never freezes. It plays exactly once per entry
 into the won state (undoing out of a win and winning again replays
 it). The soundboard is opened once at startup and held for the app's

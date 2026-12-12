@@ -13,9 +13,11 @@
 //! embedded in the binary with `include_str!` and parsed into [`Note`]s on
 //! demand. Edit those `.tsv` files to change a tune — no Rust changes needed
 //! — or load your own sheet from disk with [`load_note_sheet`]. A seventh
-//! sheet, `notes/you_win_jingle.tsv`, is an original short ascending
-//! C-major arpeggio fanfare for celebrating a win (see
-//! [`you_win_jingle`]).
+//! sheet, `notes/you_win_jingle.tsv`, is an original short, gentle C-major
+//! jingle for celebrating a win: it rises to C5, then steps back down and
+//! resolves onto a held C5. It is synthesized more quietly, with warmer
+//! harmonics and gentler fades than the other tunes (see
+//! [`YOU_WIN_JINGLE_AMPLITUDE`] and [`you_win_jingle`][you_win_jingle]).
 //!
 //! The crate is built as both a shared library (`cdylib`) and a normal Rust
 //! library (`rlib`), so it can be linked from other Rust projects in this
@@ -177,10 +179,21 @@ pub const FREAK_ON_A_LEASH_SHEET: &str = include_str!("../notes/freak_on_a_leash
 pub const FUNKYTOWN_SHEET: &str = include_str!("../notes/funkytown.tsv");
 
 /// Built-in note sheet for an original short "you win" jingle, embedded
-/// from `notes/you_win_jingle.tsv`: an ascending C-major arpeggio fanfare
-/// (C4–E4–G4–C5, a breath rest, then C5–E5–G5–C6 held) of 9 rows
-/// including the rest / 6 beats. Edit the `.tsv` file to change it.
+/// from `notes/you_win_jingle.tsv`: a gentle C-major phrase (a G4 pickup
+/// rising to C5, through E5 to a brief G5 crest, stepping back down to D5,
+/// a breath rest, then a held C5) of 9 rows including the rest / 6 beats.
+/// Edit the `.tsv` file to change it.
 pub const YOU_WIN_JINGLE_SHEET: &str = include_str!("../notes/you_win_jingle.tsv");
+
+/// Peak amplitude used for [`you_win_jingle_wav`] (and therefore
+/// [`Soundboard::play_you_win_jingle`]).
+///
+/// The other tunes are synthesized by [`synthesize_melody`] at a peak
+/// amplitude of 0.8; the win jingle is deliberately much quieter (0.30,
+/// roughly 8.5 dB below that) so it celebrates without blaring, and its
+/// notes use warmer harmonics and gentler fades (see
+/// [`synthesize_melody_soft`]).
+pub const YOU_WIN_JINGLE_AMPLITUDE: f32 = 0.30;
 
 /// Parses a tab-delimited note sheet into notes.
 ///
@@ -381,12 +394,77 @@ pub fn melody_duration_seconds(notes: &[Note], beat_seconds: f32) -> f32 {
     notes.iter().map(|note| note.beats).sum::<f32>() * beat_seconds
 }
 
+/// Settings for [`synthesize_melody_with_settings`]: how a melody is turned
+/// into samples.
+#[derive(Clone, Copy)]
+struct SynthSettings {
+    /// Peak amplitude as a fraction of `i16::MAX` (0.0–1.0).
+    amplitude: f32,
+    /// Relative harmonic weights: `harmonics[0]` is the fundamental,
+    /// `harmonics[1]` the second harmonic, and so on. They are normalized
+    /// by their sum, so their overall level stays within `amplitude`.
+    harmonics: &'static [f32],
+    /// Fade-in / fade-out lengths in seconds before clamping to a fraction
+    /// of each note's duration.
+    attack_seconds: f32,
+    release_seconds: f32,
+    /// Exponential decay rate per second applied within each note
+    /// (`0.0` = sustained at full level, like [`synthesize_melody`]).
+    decay_per_second: f32,
+    /// Use smoothstep (S-curve) fades instead of linear ramps.
+    smooth_envelope: bool,
+}
+
 /// Synthesizes a melody as 16-bit PCM mono WAV bytes (44-byte RIFF header).
 ///
 /// Each note is a sine wave with a short attack/release envelope so note
 /// transitions don't click. `beat_seconds` is the tempo: the duration of one
-/// beat (quarter note) in seconds.
+/// beat (quarter note) in seconds. Notes are rendered at a peak amplitude of
+/// 0.8 (see [`synthesize_melody_soft`] for a quieter, softer rendering).
 pub fn synthesize_melody(notes: &[Note], beat_seconds: f32) -> Vec<u8> {
+    synthesize_melody_with_settings(
+        notes,
+        beat_seconds,
+        SynthSettings {
+            amplitude: 0.8,
+            harmonics: &[1.0],
+            attack_seconds: 0.01,
+            release_seconds: 0.05,
+            decay_per_second: 0.0,
+            smooth_envelope: false,
+        },
+    )
+}
+
+/// Like [`synthesize_melody`], but softer and at a caller-chosen peak
+/// amplitude (clamped to 0.0–1.0): notes blend in quiet second/third
+/// harmonics for a warmer timbre, fade in/out along smoothstep curves over
+/// longer attack/release times, and decay gently within each note instead
+/// of sustaining at full volume. Short celebration sounds such as the
+/// "you win" jingle use this so they don't sound like a PC speaker beep.
+///
+/// `amplitude` is a fraction of full scale: 0.30 is roughly 8.5 dB quieter
+/// than [`synthesize_melody`]'s 0.8.
+pub fn synthesize_melody_soft(notes: &[Note], beat_seconds: f32, amplitude: f32) -> Vec<u8> {
+    synthesize_melody_with_settings(
+        notes,
+        beat_seconds,
+        SynthSettings {
+            amplitude: amplitude.clamp(0.0, 1.0),
+            harmonics: &[1.0, 0.35, 0.12],
+            attack_seconds: 0.04,
+            release_seconds: 0.15,
+            decay_per_second: 0.6,
+            smooth_envelope: true,
+        },
+    )
+}
+
+fn synthesize_melody_with_settings(
+    notes: &[Note],
+    beat_seconds: f32,
+    settings: SynthSettings,
+) -> Vec<u8> {
     let sample_rate = SAMPLE_RATE;
     let total_samples: usize = notes
         .iter()
@@ -412,8 +490,9 @@ pub fn synthesize_melody(notes: &[Note], beat_seconds: f32) -> Vec<u8> {
     wav.extend_from_slice(b"data");
     wav.extend_from_slice(&data_size.to_le_bytes());
 
-    // Peak amplitude: leave a little headroom below i16::MAX.
-    const AMPLITUDE: f32 = 0.8;
+    // Normalize the harmonics by their sum so the waveform's peak can never
+    // exceed the requested amplitude no matter how many partials are added.
+    let harmonic_sum: f32 = settings.harmonics.iter().sum();
 
     for note in notes {
         let duration = note.beats * beat_seconds;
@@ -423,20 +502,35 @@ pub fn synthesize_melody(notes: &[Note], beat_seconds: f32) -> Vec<u8> {
         }
         // Short fades at both ends of each note avoid audible clicks.
         // Clamp relative to the note length so very short notes can't invert.
-        let attack = (0.01f32).min(duration * 0.25);
-        let release = (0.05f32).min(duration * 0.25);
+        let attack = settings.attack_seconds.min(duration * 0.25);
+        let release = settings.release_seconds.min(duration * 0.25);
 
         for i in 0..num_samples {
             let t = i as f32 / sample_rate as f32;
-            let envelope = if t < attack {
+            let fade = if t < attack {
                 t / attack
             } else if t > duration - release {
                 (duration - t) / release
             } else {
                 1.0
             };
+            // Optionally soften the fade corners from linear ramps into
+            // smoothstep S-curves, and let the note decay gently within
+            // its own length (decay_per_second = 0 keeps the level up).
+            let envelope = if settings.smooth_envelope {
+                fade * fade * (3.0 - 2.0 * fade)
+            } else {
+                fade
+            } * (-settings.decay_per_second * t).exp();
             let phase = 2.0 * std::f32::consts::PI * note.frequency_hz * t;
-            let sample = (AMPLITUDE * i16::MAX as f32 * phase.sin() * envelope) as i16;
+            let wave: f32 = settings
+                .harmonics
+                .iter()
+                .enumerate()
+                .map(|(index, weight)| weight * ((index as f32 + 1.0) * phase).sin())
+                .sum::<f32>()
+                / harmonic_sum;
+            let sample = (settings.amplitude * i16::MAX as f32 * wave * envelope) as i16;
             wav.extend_from_slice(&sample.to_le_bytes());
         }
     }
@@ -482,8 +576,17 @@ pub fn funkytown_wav() -> Vec<u8> {
 
 /// Original short "you win" jingle (from [`YOU_WIN_JINGLE_SHEET`])
 /// synthesized at the default tempo.
+///
+/// Deliberately softer than the other tunes: rendered with
+/// [`synthesize_melody_soft`] at [`YOU_WIN_JINGLE_AMPLITUDE`] instead of
+/// [`synthesize_melody`]'s plain-sine 0.8 peak, so it comes out quieter and
+/// rounder rather than like a loud PC-speaker beep.
 pub fn you_win_jingle_wav() -> Vec<u8> {
-    synthesize_melody(&you_win_jingle(), DEFAULT_BEAT_SECONDS)
+    synthesize_melody_soft(
+        &you_win_jingle(),
+        DEFAULT_BEAT_SECONDS,
+        YOU_WIN_JINGLE_AMPLITUDE,
+    )
 }
 
 /// Errors that can occur when opening the audio device or decoding a sound.
@@ -622,7 +725,9 @@ impl Soundboard {
         self.play_wav(&funkytown_wav())
     }
 
-    /// Plays the original short "you win" jingle at the default tempo.
+    /// Plays the original short "you win" jingle at the default tempo, at
+    /// the reduced [`YOU_WIN_JINGLE_AMPLITUDE`] with the softer timbre of
+    /// [`you_win_jingle_wav`].
     ///
     /// # Errors
     ///
@@ -828,18 +933,19 @@ mod tests {
     #[test]
     fn you_win_jingle_has_expected_notes() {
         let melody = you_win_jingle();
-        // First rise C4-E4-G4-C5, breath rest, second rise an octave
-        // higher C5-E5-G5 ending on held C6.
+        // A G4 pickup rises to C5 and the brief G5 crest, steps back down
+        // G5-F5-E5-D5, breathes, then resolves onto a held C5 — no octave
+        // climb to a shrill held C6.
         assert_eq!(melody.len(), 9);
-        assert_note(&melody[0], C4, 0.5);
-        assert_note(&melody[1], E4, 0.5);
-        assert_note(&melody[2], G4, 0.5);
-        assert_note(&melody[3], 523.25, 1.0); // C5
-        assert_note(&melody[4], 0.0, 0.5); // breath rest
-        assert_note(&melody[5], 523.25, 0.5); // C5
-        assert_note(&melody[6], 659.26, 0.5); // E5
-        assert_note(&melody[7], 783.99, 0.5); // G5
-        assert_note(&melody[8], 1046.50, 1.5); // C6
+        assert_note(&melody[0], G4, 0.5);
+        assert_note(&melody[1], 523.25, 0.5); // C5
+        assert_note(&melody[2], 659.26, 0.5); // E5
+        assert_note(&melody[3], 783.99, 0.5); // G5
+        assert_note(&melody[4], 698.46, 0.5); // F5
+        assert_note(&melody[5], 659.26, 0.5); // E5
+        assert_note(&melody[6], 587.33, 0.5); // D5
+        assert_note(&melody[7], 0.0, 0.5); // breath rest
+        assert_note(&melody[8], 523.25, 2.0); // C5, held to finish
     }
 
     #[test]
@@ -868,12 +974,44 @@ mod tests {
             let sample = i16::from_le_bytes(*chunk) as i32;
             peak = peak.max(sample.abs());
         }
+        // Audible, but deliberately quiet: the soft rendering peaks far
+        // below the other tunes' 0.8-amplitude peaks (which exceed 10,000).
         assert!(
-            peak > 10_000,
-            "peak sample was {peak}, expected audible audio"
+            (4_000..12_000).contains(&peak),
+            "peak sample was {peak}, expected a quiet but audible jingle"
         );
         let decoder = Decoder::new(Cursor::new(wav)).unwrap();
         assert_eq!(decoder.channels().get(), 1);
+    }
+
+    #[test]
+    fn you_win_jingle_is_quieter_than_default_synthesis() {
+        // The same notes through the plain 0.8-amplitude sine synthesis
+        // must come out well over twice as loud (peak-wise) as the soft
+        // win-jingle rendering.
+        let peak_of = |wav: &[u8]| -> i32 {
+            wav[44..]
+                .as_chunks::<2>()
+                .0
+                .iter()
+                .map(|chunk| i16::from_le_bytes(*chunk) as i32)
+                .map(i32::abs)
+                .max()
+                .unwrap_or(0)
+        };
+        let soft_peak = peak_of(&you_win_jingle_wav());
+        let default_peak = peak_of(&synthesize_melody(&you_win_jingle(), DEFAULT_BEAT_SECONDS));
+        assert!(
+            soft_peak * 2 < default_peak,
+            "soft peak {soft_peak}, default peak {default_peak}"
+        );
+        // Amplitude is clamped: 0.0 renders silence, >1.0 renders as 1.0.
+        let silent = synthesize_melody_soft(&you_win_jingle(), DEFAULT_BEAT_SECONDS, 0.0);
+        assert_eq!(peak_of(&silent), 0);
+        assert_eq!(
+            synthesize_melody_soft(&you_win_jingle(), DEFAULT_BEAT_SECONDS, 2.0),
+            synthesize_melody_soft(&you_win_jingle(), DEFAULT_BEAT_SECONDS, 1.0)
+        );
     }
 
     #[test]
