@@ -57,6 +57,6 @@
 - [x] rust\script-tools\src\slack.rs post_message should save the thread_ts in the session after the first call so that any followup calls get posted to the same thread. 
 - [x] add hello.md
 - [x] implement pyramid gui
-- [ ] run-opencode-safely should get a requests left count before running opencode for openrouter and then get the requests left count after. send both of these along with the requests used count calculated by before - after to slack
+- [x] run-opencode-safely should get a requests left count before running opencode for openrouter and then get the requests left count after. send both of these along with the requests used count calculated by before - after to slack
 - [ ] run-opencode-safely should send the opencode stats to slack after the run finishes
 - [ ] pyramid should be using the same card svgs as klondike
