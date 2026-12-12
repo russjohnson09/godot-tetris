@@ -1,9 +1,9 @@
-# Pyramid Solitaire (core)
+# Pyramid Solitaire (core + GUI)
 
 A display-independent core implementing **Pyramid** solitaire, mirroring
-`rust/klondike`'s `core` + front-end layout. Only the core crate is
-present so far (no ggez app); the rules state lives in `pyramid_core`
-and can be driven by any front-end or by tests.
+`rust/klondike`'s `core` + front-end layout. The rules state lives in
+`pyramid_core` and is driven by the ggez GUI in `pyramid_app`
+(`rust/pyramid/app/`); either can be used independently.
 
 Rules follow Pagat — "Pyramid" (https://www.pagat.com/solitaire/pyramid.html)
 and Wikipedia — "Pyramid (solitaire)"
@@ -29,13 +29,18 @@ and Wikipedia — "Pyramid (solitaire)"
 
 ```
 rust/pyramid/
-├── Cargo.toml          workspace (core)
+├── Cargo.toml          workspace (core, app)
 ├── core/               pyramid_core — pure game logic, no dependencies
 │   ├── src/card.rs       Card, Suit
 │   ├── src/shuffle.rs    ordered deck + seeded SplitMix64 shuffle
 │   └── src/game.rs       PyramidGame, PyramidConfig, Location, PyramidMove, exposure/pair rules, undo
-└── core/tests/
-    └── game_tests.rs     integration tests over hand-built positions
+│   └── tests/
+│       └── game_tests.rs integration tests over hand-built positions
+└── app/                pyramid_app — ggez GUI (bin `pyramid`)
+    └── src/
+        ├── main.rs       click/key handling, selection rules, screenshot capture
+        ├── layout.rs     card geometry, hit tests (unit-tested)
+        └── render.rs     drawing: pyramid, stock/waste, status, win/loss panel
 ```
 
 ## Build and test
@@ -44,7 +49,22 @@ Execute cargo commands from the repository root:
 
 ```bash
 cargo test --manifest-path rust/pyramid/Cargo.toml -p pyramid_core
+cargo test --manifest-path rust/pyramid/Cargo.toml -p pyramid_app
 ```
+
+## Run the GUI
+
+```bash
+cargo run --manifest-path rust/pyramid/Cargo.toml -p pyramid_app
+```
+
+Click an exposed King to remove it, or click two exposed cards whose
+ranks sum to 13 to remove the pair (clicking the selected card again
+cancels it). Click the stock to turn a card to the waste (or to redeal
+the waste when the stock is empty and redeals remain). Keys: `Space`/`D`
+draw, `U` undo, `N` new game, `Esc`/`Q` quit. Setting
+`GGEZ_SCREENSHOT=/path/to/out.png` renders one frame off-screen, saves
+it as a PNG, and quits, like the other ggez games in this repo.
 
 ## Core API sketch
 

@@ -22,7 +22,7 @@ mechanic (draw 1 or draw 3) as documented in the rules file.
 
 ### Pyramid
 
-- **Status:** Implemented (core crate, `rust/pyramid/`)
+- **Status:** Implemented (core crate + ggez GUI, `rust/pyramid/`; GUI in `rust/pyramid/app/`)
 - **Deck:** 52 cards
 - **References:**
   - Pagat — "Pyramid": https://www.pagat.com/solitaire/pyramid.html

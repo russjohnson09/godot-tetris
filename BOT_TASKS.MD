@@ -56,4 +56,4 @@
 - [x] migrate the bulk logic of scripts/* to rust scripts that should do the same thing. be sure to include unit tests around these. The original bash scripts should call these new rust scripts
 - [x] rust\script-tools\src\slack.rs post_message should save the thread_ts in the session after the first call so that any followup calls get posted to the same thread. 
 - [x] add hello.md
-- [ ] implement pyramid gui
+- [x] implement pyramid gui
