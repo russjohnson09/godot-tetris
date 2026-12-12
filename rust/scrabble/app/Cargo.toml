@@ -1,0 +1,13 @@
+[package]
+name = "scrabble_app"
+version = "0.1.0"
+edition = "2024"
+default-run = "scrabble"
+
+[dependencies]
+ggez = "0.10.0"
+scrabble_core = { path = "../core" }
+
+[[bin]]
+name = "scrabble"
+path = "src/main.rs"
