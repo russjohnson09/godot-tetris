@@ -70,4 +70,4 @@
 - [x] implement Chinese checkers
 - [x] find free to use resources sounds and images. document and provide links but don't download anything. place findings in docs. prioritize images that might be useful for the existing projects
 - [x] chess: find rust libraries that can be used for the ai. make the difficulty configurable
-- [ ] chess: reduce code for the ai unique to this project. Make use of pre-existing rust libraries for this. 
+- [ ] chess: reduce code for the ai unique to this project. Make use of pre-existing rust libraries for this
