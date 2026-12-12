@@ -13,6 +13,9 @@ source "$repo_root/scripts/opencode-common.sh"
 commit=$(git log -1 --format='%h %s')
 branch="${GITHUB_REF_NAME:-$(git branch --show-current)}"
 
+git config --global user.name "github-actions[bot]"
+git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+git config core.hooksPath .githooks
 
 send_slack_message "$branch $commit"
 send_slack_message "starting new opencode review action"

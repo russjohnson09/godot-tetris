@@ -5,6 +5,11 @@
 
 
 
+- [ ] The rust scripts should create a sqlite table for storing a summary and then print that summary.
+- [ ] Provide a mock out of opencode that returns 0 and exits. Provide a mock out of the slack api endpoint. This should allow running of opencode-implement.sh for testing.
+
+
+
 
 https://duck.ai/?chatID=ff90cdc6-1915-48ee-a9e6-f285c042037b
 
