@@ -69,3 +69,4 @@
 - [x] implement chess
 - [x] implement Chinese checkers
 - [x] find free to use resources sounds and images. document and provide links but don't download anything. place findings in docs. prioritize images that might be useful for the existing projects
+- [ ] chess: find rust libraries that can be used for the ai. make the difficulty configurable
