@@ -38,7 +38,7 @@ mechanic (draw 1 or draw 3) as documented in the rules file.
 
 ### TriPeaks
 
-- **Status:** Implemented (core crate, `rust/tripeaks/`)
+- **Status:** Implemented (core crate + ggez GUI, `rust/tripeaks/`; GUI in `rust/tripeaks/app/`)
 - **Deck:** 52 cards
 - **References:**
   - Pagat — "Tri-Peaks": https://www.pagat.com/solitaire/tripeaks.html

@@ -6,14 +6,13 @@
 //! turned one at a time to a waste pile, one-rank moves onto the
 //! waste (with Ace/King wrap-around), optional waste redeals, and
 //! win/loss detection. It has no rendering or windowing
-//! dependencies, mirroring `klondike_core`.
+//! dependencies, mirroring `klondike_core`. The ggez front-end lives
+//! in the separate `tripeaks_app` crate (`rust/tripeaks/app/`); the
+//! core API is exercised by the integration tests under `tests/`.
 //!
 //! Rules reference:
 //! - Pagat — "Tri-Peaks": https://www.pagat.com/solitaire/tripeaks.html
 //! - Wikipedia — "TriPeaks": https://en.wikipedia.org/wiki/TriPeaks
-//!
-//! The ggez front-end is not part of this crate yet; the core API is
-//! exercised by the integration tests under `tests/`.
 
 pub mod card;
 pub mod game;

@@ -1,9 +1,10 @@
-# TriPeaks Solitaire (core)
+# TriPeaks Solitaire (core + GUI)
 
 A display-independent core implementing **TriPeaks** solitaire,
-mirroring `rust/klondike`'s `core` + front-end layout. Only the core
-crate is present so far (no ggez app); the rules state lives in
-`tripeaks_core` and can be driven by any front-end or by tests.
+mirroring `rust/klondike`'s `core` + front-end layout. The rules
+state lives in `tripeaks_core` (`rust/tripeaks/core/`) and is driven
+by the ggez GUI in `tripeaks_app` (`rust/tripeaks/app/`); either can
+be used independently.
 
 Rules follow Pagat — "Tri-Peaks"
 (https://www.pagat.com/solitaire/tripeaks.html) and Wikipedia —
@@ -33,14 +34,24 @@ Rules follow Pagat — "Tri-Peaks"
 
 ```
 rust/tripeaks/
-├── Cargo.toml          workspace (core)
+├── Cargo.toml          workspace (core, app)
 ├── core/               tripeaks_core — pure game logic, no dependencies
-│   ├── src/card.rs       Card, Suit
+│   ├── src/card.rs       Card, Suit (incl. shared Klondike SVG file names)
 │   ├── src/shuffle.rs    ordered deck + seeded SplitMix64 shuffle
 │   └── src/game.rs       TriPeaksGame, TriPeaksConfig, Location, exposure rules, undo
-└── core/tests/
-    └── game_tests.rs     integration tests over hand-built positions
+│   └── tests/
+│       └── game_tests.rs integration tests over hand-built positions
+└── app/                tripeaks_app — ggez GUI (bin `tripeaks`)
+    └── src/
+        ├── main.rs       click/key handling, screenshot capture
+        ├── layout.rs     card geometry, hit tests (unit-tested)
+        └── render.rs     drawing: peaks, base row, stock/waste, status, win/loss panel
 ```
+
+Card faces use the same SVG art as Klondike, Pyramid, and Golf
+(`rust/klondike/assets/cards/`), with a drawn text face as fallback
+when an SVG cannot be loaded. Still-covered peak cards are drawn
+face-down.
 
 ## Build and test
 
@@ -48,7 +59,23 @@ Execute cargo commands from the repository root:
 
 ```bash
 cargo test --manifest-path rust/tripeaks/Cargo.toml -p tripeaks_core
+cargo test --manifest-path rust/tripeaks/Cargo.toml -p tripeaks_app
 ```
+
+## Run the GUI
+
+```bash
+cargo run --manifest-path rust/tripeaks/Cargo.toml -p tripeaks_app
+```
+
+Click an available tableau card whose rank is one higher or lower
+than the waste top (playable cards are outlined in gold; covered
+peak cards stay face-down) to move it onto the waste. Click the
+stock to turn a card to the waste (or to redeal the waste when the
+stock is empty and redeals remain). Keys: `Space`/`D` draw, `U`
+undo, `N` new game, `Esc`/`Q` quit. Setting
+`GGEZ_SCREENSHOT=/path/to/out.png` renders one frame off-screen, saves
+it as a PNG, and quits, like the other ggez games in this repo.
 
 ## Core API sketch
 
