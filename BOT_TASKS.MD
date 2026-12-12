@@ -61,7 +61,7 @@
 - [x] run-opencode-safely should send the opencode stats to slack after the run finishes
 - [x] pyramid should be using the same card svgs as klondike
 - [x] add GUI for golf
-- [ ] add GUI for tripeaks
+- [x] add GUI for tripeaks
 - [ ] add screenshots for any projects with a gui that are missing them
 - [ ] delete the existing readme.md 
 - [ ] Put a full project summary into README.MD complete with screenshots and high level descriptions but link to the individual directory readmes for more details.
