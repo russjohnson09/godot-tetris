@@ -1,5 +1,6 @@
 
-
+- [ ] klondike the you win sound is a little bit much. Turn the volume down and improve the melody a bit to not make it sound like a late 80s PC motherboard speaker.
+- [ ] Using scripts/send-slack-message as a reference create a new script scripts/send-slack-file which should be able to send a video, image, or zip.
 
 - [ ] move all godot projects under a shared folder godot
 - [ ] Search for duplicate code and missing test coverage. Create a plan for addressing this under docs/CODE_HEALTH_CHECK.MD
