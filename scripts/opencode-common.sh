@@ -77,13 +77,15 @@ run_opencode_safely() {
     fi
 
     start_head=$(git rev-parse HEAD)
-
+    start=$(date +%s)
     while true; do
         send_slack_message "*OpenCode run started* — model: \`$MODEL\`"
 
         (
             while sleep 60; do
-                opencode_stats
+                end=$(date +%s)
+                duration=$((end - start))
+                send_slack_message "$duration"
             done
         ) &
         heartbeat_pid=$!
@@ -103,6 +105,7 @@ run_opencode_safely() {
             set -x
             kill "$heartbeat_pid" 2>/dev/null
             wait "$heartbeat_pid" 2>/dev/null
+            send_slack_message "finished"
             return 0
         else
             status=$?
