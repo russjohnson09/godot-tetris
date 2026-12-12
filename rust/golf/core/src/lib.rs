@@ -6,15 +6,14 @@
 //! moves onto the waste (with Ace/King wrap-around), optional waste
 //! redeals, score = cards left in the tableau, and win/loss detection.
 //! It has no rendering or windowing dependencies, mirroring
-//! `klondike_core`.
+//! `klondike_core`. The ggez front-end lives in the separate
+//! `golf_app` crate (`rust/golf/app/`); the core API is exercised by
+//! the integration tests under `tests/`.
 //!
 //! Rules reference:
 //! - Pagat — "Golf": https://www.pagat.com/solitaire/golf.html
 //! - Wikipedia — "Golf (card game)":
 //!   https://en.wikipedia.org/wiki/Golf_(card_game)
-//!
-//! The ggez front-end is not part of this crate yet; the core API is
-//! exercised by the integration tests under `tests/`.
 
 pub mod card;
 pub mod game;

@@ -1,9 +1,9 @@
-# Golf Solitaire (core)
+# Golf Solitaire (core + GUI)
 
 A display-independent core implementing **Golf** solitaire, mirroring
-`rust/klondike`'s `core` + front-end layout. Only the core crate is
-present so far (no ggez app); the rules state lives in `golf_core`
-and can be driven by any front-end or by tests.
+`rust/klondike`'s `core` + front-end layout. The rules state lives in
+`golf_core` (`rust/golf/core/`) and is driven by the ggez GUI in
+`golf_app` (`rust/golf/app/`); either can be used independently.
 
 Rules follow Pagat — "Golf" (https://www.pagat.com/solitaire/golf.html)
 and Wikipedia — "Golf (card game)"
@@ -27,14 +27,23 @@ and Wikipedia — "Golf (card game)"
 
 ```
 rust/golf/
-├── Cargo.toml          workspace (core)
+├── Cargo.toml          workspace (core, app)
 ├── core/               golf_core — pure game logic, no dependencies
-│   ├── src/card.rs       Card, Suit
+│   ├── src/card.rs       Card, Suit (incl. shared Klondike SVG file names)
 │   ├── src/shuffle.rs    ordered deck + seeded SplitMix64 shuffle
 │   └── src/game.rs       GolfGame, GolfConfig, one-rank/wrap moves, score, undo
-└── core/tests/
-    └── game_tests.rs     integration tests over hand-built positions
+│   └── tests/
+│       └── game_tests.rs integration tests over hand-built positions
+└── app/                golf_app — ggez GUI (bin `golf`)
+    └── src/
+        ├── main.rs       click/key handling, screenshot capture
+        ├── layout.rs     card geometry, hit tests (unit-tested)
+        └── render.rs     drawing: tableau stacks, stock/waste, status, win/loss panel
 ```
+
+Card faces use the same SVG art as Klondike and Pyramid
+(`rust/klondike/assets/cards/`), with a drawn text face as fallback
+when an SVG cannot be loaded.
 
 ## Build and test
 
@@ -42,7 +51,22 @@ Execute cargo commands from the repository root:
 
 ```bash
 cargo test --manifest-path rust/golf/Cargo.toml -p golf_core
+cargo test --manifest-path rust/golf/Cargo.toml -p golf_app
 ```
+
+## Run the GUI
+
+```bash
+cargo run --manifest-path rust/golf/Cargo.toml -p golf_app
+```
+
+Click a tableau pile whose top card is one rank from the waste top
+(playable pile tops are outlined in gold) to move it onto the waste.
+Click the stock to turn a card to the waste (or to redeal the waste
+when the stock is empty and redeals remain). Keys: `Space`/`D` draw,
+`U` undo, `N` new game, `Esc`/`Q` quit. Setting
+`GGEZ_SCREENSHOT=/path/to/out.png` renders one frame off-screen, saves
+it as a PNG, and quits, like the other ggez games in this repo.
 
 ## Core API sketch
 

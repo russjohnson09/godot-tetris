@@ -30,7 +30,7 @@ mechanic (draw 1 or draw 3) as documented in the rules file.
 
 ### Golf
 
-- **Status:** Implemented (core crate, `rust/golf/`)
+- **Status:** Implemented (core crate + ggez GUI, `rust/golf/`; GUI in `rust/golf/app/`)
 - **Deck:** 52 cards
 - **References:**
   - Pagat — "Golf": https://www.pagat.com/solitaire/golf.html
