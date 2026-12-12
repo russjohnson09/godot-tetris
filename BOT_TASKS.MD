@@ -63,5 +63,5 @@
 - [x] add GUI for golf
 - [x] add GUI for tripeaks
 - [x] add screenshots for any projects with a gui that are missing them
-- [ ] delete the existing readme.md 
+- [x] delete the existing readme.md 
 - [ ] Put a full project summary into README.MD complete with screenshots and high level descriptions but link to the individual directory readmes for more details.
