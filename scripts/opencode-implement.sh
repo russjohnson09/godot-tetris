@@ -82,7 +82,7 @@ run_opencode_safely() {
         heartbeat_pid=$!
         set +x
         if npx opencode run \
-            --log-level ERROR \
+            --log-level error \
             --print-logs \
             --model "$MODEL" \
             --auto \
