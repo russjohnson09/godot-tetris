@@ -25,6 +25,7 @@ use layout::Zone;
 use render::{DeckStyle, DragView};
 use soundboard::Soundboard;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use win_animation::WinAnimation;
 
@@ -99,7 +100,8 @@ struct Drag {
 
 struct KlondikeApp {
     game: KlondikeGame,
-    winnable: bool,
+    winnable: Option<bool>,
+    winnable_receiver: Option<mpsc::Receiver<bool>>,
     selection: Option<Source>,
     last_click: Option<(Instant, Source)>,
     /// Press in flight between mouse-down and mouse-up. Set on every
@@ -153,10 +155,18 @@ struct KlondikeApp {
 impl KlondikeApp {
     fn new() -> KlondikeApp {
         let game = KlondikeGame::new_game(GameConfig::default(), seed_from_time());
-        let winnable = is_winnable(&game);
+        let (tx, rx) = mpsc::channel();
+        {
+            let game_for_check = game.clone();
+            std::thread::spawn(move || {
+                let result = is_winnable(&game_for_check);
+                let _ = tx.send(result);
+            });
+        }
         let mut app = KlondikeApp {
             game,
-            winnable,
+            winnable: None,
+            winnable_receiver: Some(rx),
             selection: None,
             last_click: None,
             press: None,
@@ -184,7 +194,16 @@ impl KlondikeApp {
         let mut config = self.game.config;
         config.draw_count = draw_count;
         self.game = KlondikeGame::new_game(config, seed_from_time());
-        self.winnable = is_winnable(&self.game);
+        self.winnable = None;
+        {
+            let (tx, rx) = mpsc::channel();
+            let game_for_check = self.game.clone();
+            std::thread::spawn(move || {
+                let result = is_winnable(&game_for_check);
+                let _ = tx.send(result);
+            });
+            self.winnable_receiver = Some(rx);
+        }
         self.selection = None;
         self.last_click = None;
         self.press = None;
@@ -198,7 +217,16 @@ impl KlondikeApp {
     /// the win state (message, autoplay finish) be reached instantly.
     fn debug_one_move_from_win(&mut self) {
         self.game.set_debug_one_move_from_win();
-        self.winnable = is_winnable(&self.game);
+        self.winnable = None;
+        {
+            let (tx, rx) = mpsc::channel();
+            let game_for_check = self.game.clone();
+            std::thread::spawn(move || {
+                let result = is_winnable(&game_for_check);
+                let _ = tx.send(result);
+            });
+            self.winnable_receiver = Some(rx);
+        }
         self.selection = None;
         self.last_click = None;
         self.press = None;
@@ -720,6 +748,18 @@ fn copy_screenshot(ctx: &Context, destination: &Path) -> GameResult {
 
 impl EventHandler for KlondikeApp {
     fn update(&mut self, ctx: &mut Context) -> GameResult {
+        // Check if the background thread has finished determining winnability.
+        if self.winnable.is_none() {
+            let result = if let Some(receiver) = &self.winnable_receiver {
+                receiver.try_recv().ok()
+            } else {
+                None
+            };
+            if let Some(result) = result {
+                self.winnable_receiver = None;
+                self.winnable = Some(result);
+            }
+        }
         self.sync_win_animation();
         if let Some(anim) = &mut self.win_animation {
             // Cap the step so a long frame cannot fling cards through
@@ -811,9 +851,10 @@ mod tests {
 
     /// An app over a hand-built position, with no audio device opened.
     fn app_with(game: KlondikeGame) -> KlondikeApp {
-        let winnable = is_winnable(&game);
+        let winnable = Some(is_winnable(&game));
         KlondikeApp {
             game,
+            winnable_receiver: None,
             selection: None,
             last_click: None,
             press: None,

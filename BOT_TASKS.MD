@@ -48,7 +48,7 @@
 - [x] Using scripts/send-slack-message as a reference create a new script scripts/send-slack-file which should be able to send a video, image, or zip.
 - [x] klondike ai seems slow if there is any sleep on this set the default to 0 and make it configurable
 - [x] klondike while running in ai mode for too long the window becomes unresponsive
-- [ ] klondike make the winnable check and ai moves backgrounded from the main render process. The winnable check should start with "checking..." while it is being determined.
+- [x] klondike make the winnable check and ai moves backgrounded from the main render process. The winnable check should start with "checking..." while it is being determined.
 - [ ] document types of solitaire under docs/SOLITAIRE.MD provide links to websites and other resources used.
 - [ ] pick one version of solitaire that does not have an implementation and implement it. refer to docs/SOLITAIRE.MD for a list. As part of the implementation make sure to include all relevant rules
 - [ ] pick one version of solitaire that does not have an implementation and implement it. refer to docs/SOLITAIRE.MD for a list. As part of the implementation make sure to include all relevant rules

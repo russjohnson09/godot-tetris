@@ -148,7 +148,7 @@ pub struct FrameState<'a> {
     pub startup_fun_fact: Option<&'static str>,
     pub show_card_debug: bool,
     pub drag: Option<DragView>,
-    pub winnable: bool,
+    pub winnable: Option<bool>,
 }
 
 /// The cards that left their pile to follow the mouse while dragging,
@@ -657,7 +657,7 @@ fn draw_status(
     autoplay_delay: Duration,
     deck_style: DeckStyle,
     show_card_debug: bool,
-    winnable: bool,
+    winnable: Option<bool>,
 ) {
     let retreat = if game.config.allow_foundation_retreat {
         "on"
@@ -666,7 +666,11 @@ fn draw_status(
     };
     let autoplay = if autoplay_on { "on" } else { "off" };
     let card_debug = if show_card_debug { "on" } else { "off" };
-    let winnable_str = if winnable { "yes" } else { "no" };
+    let winnable_str = match winnable {
+        Some(true) => "yes",
+        Some(false) => "no",
+        None => "checking...",
+    };
     let status = format!(
         "Foundations: {}/52   Stock: {}   Waste: {}   Moves: {}   Winnable: {}   Draw: {}   Passes: {}   Retreat: {}   Autoplay: {} ({} ms)   Deck: {}   CardLabels: {}",
         game.foundation_count(),
