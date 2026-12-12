@@ -5,6 +5,14 @@ A display-independent core implementing **Golf** solitaire, mirroring
 `golf_core` (`rust/golf/core/`) and is driven by the ggez GUI in
 `golf_app` (`rust/golf/app/`); either can be used independently.
 
+## Screenshot
+
+![Golf Solitaire fresh deal](screenshots/golf.png)
+
+Regenerate all ggez game screenshots with
+`build-scripts/capture-ggez-screenshots.sh` from the repository
+root (see `docs/SCREENSHOTS.MD`).
+
 Rules follow Pagat — "Golf" (https://www.pagat.com/solitaire/golf.html)
 and Wikipedia — "Golf (card game)"
 (https://en.wikipedia.org/wiki/Golf_(card_game)):

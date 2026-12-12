@@ -5,6 +5,14 @@ A display-independent core implementing **Pyramid** solitaire, mirroring
 `pyramid_core` and is driven by the ggez GUI in `pyramid_app`
 (`rust/pyramid/app/`); either can be used independently.
 
+## Screenshot
+
+![Pyramid Solitaire fresh deal](screenshots/pyramid.png)
+
+Regenerate all ggez game screenshots with
+`build-scripts/capture-ggez-screenshots.sh` from the repository
+root (see `docs/SCREENSHOTS.MD`).
+
 Rules follow Pagat — "Pyramid" (https://www.pagat.com/solitaire/pyramid.html)
 and Wikipedia — "Pyramid (solitaire)"
 (https://en.wikipedia.org/wiki/Pyramid_(solitaire)):

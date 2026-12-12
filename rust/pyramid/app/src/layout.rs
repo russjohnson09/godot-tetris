@@ -12,7 +12,7 @@
 use pyramid_core::{PYRAMID_ROWS, PyramidGame};
 
 pub const WINDOW_WIDTH: f32 = 840.0;
-pub const WINDOW_HEIGHT: f32 = 660.0;
+pub const WINDOW_HEIGHT: f32 = 700.0;
 
 pub const CARD_WIDTH: f32 = 78.0;
 pub const CARD_HEIGHT: f32 = 106.0;
@@ -20,8 +20,9 @@ const STEP_X: f32 = 60.0;
 const STEP_Y: f32 = 52.0;
 /// Top edge of the apex card.
 pub const PYRAMID_TOP_Y: f32 = 78.0;
-/// Top edge of the stock/waste row below the pyramid.
-pub const PILE_Y: f32 = 512.0;
+/// Top edge of the stock/waste row below the pyramid. Its labels
+/// sit 24px above it, clear of the pyramid's bottom row.
+pub const PILE_Y: f32 = 532.0;
 
 /// Clickable region identified by a mouse press.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -151,5 +152,20 @@ mod tests {
             hit_test(&game, overlap),
             Some(Zone::Pyramid { row: 5, col: 0 })
         );
+    }
+
+    #[test]
+    fn pile_labels_clear_the_bottom_pyramid_row() {
+        // The STOCK/WASTE labels are drawn 24px above PILE_Y; they
+        // must not sit underneath the pyramid's bottom row.
+        let bottom_row_bottom = card_pos(PYRAMID_ROWS - 1, 0).1 + CARD_HEIGHT;
+        assert!(
+            PILE_Y - 24.0 >= bottom_row_bottom,
+            "pile labels at {} overlap bottom row ending at {}",
+            PILE_Y - 24.0,
+            bottom_row_bottom
+        );
+        // And the whole pile row must fit above the help line.
+        assert!(PILE_Y + CARD_HEIGHT <= WINDOW_HEIGHT - 24.0);
     }
 }

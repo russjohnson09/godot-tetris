@@ -17,7 +17,7 @@
 #
 # Games covered (the ggez *games*; the ggez chat client in
 # rust/openrouter_chat is not a game and is skipped):
-#   tetris, klondike, mancala, checkers, pyramid, othello
+#   tetris, klondike, mancala, checkers, pyramid, golf, tripeaks, othello
 #
 # Tetris runs at scale 3.2 (1600px wide): its ggez 0.9
 # `Image::to_pixels` does not pad rows to the GPU-required
@@ -72,6 +72,8 @@ capture_one rust/klondike   klondike     rust/klondike/screenshots/klondike.png
 capture_one rust/mancala    mancala      rust/mancala/screenshots/mancala.png
 capture_one rust/checkers   checkers     rust/checkers/screenshots/checkers.png
 capture_one rust/pyramid    pyramid      rust/pyramid/screenshots/pyramid.png
+capture_one rust/golf       golf         rust/golf/screenshots/golf.png
+capture_one rust/tripeaks   tripeaks     rust/tripeaks/screenshots/tripeaks.png
 
 # Othello's sprites/sounds are Git LFS files (*.png/*.wav): a clone
 # made without LFS contains text pointer files instead, which fail

@@ -6,6 +6,14 @@ state lives in `tripeaks_core` (`rust/tripeaks/core/`) and is driven
 by the ggez GUI in `tripeaks_app` (`rust/tripeaks/app/`); either can
 be used independently.
 
+## Screenshot
+
+![TriPeaks Solitaire fresh deal](screenshots/tripeaks.png)
+
+Regenerate all ggez game screenshots with
+`build-scripts/capture-ggez-screenshots.sh` from the repository
+root (see `docs/SCREENSHOTS.MD`).
+
 Rules follow Pagat — "Tri-Peaks"
 (https://www.pagat.com/solitaire/tripeaks.html) and Wikipedia —
 "TriPeaks" (https://en.wikipedia.org/wiki/TriPeaks):
