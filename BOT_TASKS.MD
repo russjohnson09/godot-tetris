@@ -42,4 +42,4 @@
 - [x] klondike games can be unwinnable even with perfect information (knowing the entire draw pile and the order of the tableau) describe situations where this is possible and put them under rust/klondike/docs. Find and link to research already done on this topic.
 - [x] klondike determine if a game is unwinnable at start and display whether it is winnable or not on screen.
 - [x] rust/klondike/docs/KLONDIKE_WINNABILITY.MD is missing links to sources. Verify that the documentation here is accurate and be sure to link to where this information is sourced from.
-- [ ] update scripts\opencode-implement.sh to be more like scripts\opencode-review.sh use more shared code if appropriate. 
+- [x] update scripts\opencode-implement.sh to be more like scripts\opencode-review.sh use more shared code if appropriate. 
