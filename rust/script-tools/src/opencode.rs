@@ -9,6 +9,7 @@
 //! `npx opencode`) so tests can point it at a stub script.
 
 use crate::git_helpers;
+use crate::openrouter;
 use crate::slack;
 use std::process::{Command, Stdio};
 use std::thread;
@@ -65,6 +66,45 @@ pub fn notify(text: &str) {
         Err(_) => return,
     };
     let _ = slack::post_message(&token, &channel, text, None);
+}
+
+/// Fetch the current OpenRouter remaining count, best-effort.
+/// Returns `None` if the API key is unset or the check fails, so
+/// quota tracking never aborts the opencode run.
+pub fn fetch_remaining() -> Option<i32> {
+    let api_key = std::env::var("OPENROUTER_API_KEY").ok()?;
+    openrouter::check_quota(&api_key).ok()
+}
+
+/// Format the OpenRouter quota summary for Slack.
+///
+/// Returns `None` when both measurements are missing (nothing to
+/// report).  `used` is `before - after` when both are present.
+pub fn format_quota_message(before: Option<i32>, after: Option<i32>) -> Option<String> {
+    match (before, after) {
+        (None, None) => None,
+        (Some(b), Some(a)) => Some(format!(
+            "OpenRouter requests left: before {} after {} used {}",
+            b,
+            a,
+            b - a
+        )),
+        (Some(b), None) => Some(format!(
+            "OpenRouter requests left: before {} after unknown",
+            b
+        )),
+        (None, Some(a)) => Some(format!(
+            "OpenRouter requests left: before unknown after {}",
+            a
+        )),
+    }
+}
+
+/// Send the quota summary to Slack, if there is anything to report.
+pub fn notify_quota(before: Option<i32>, after: Option<i32>) {
+    if let Some(msg) = format_quota_message(before, after) {
+        notify(&msg);
+    }
 }
 
 /// Configuration for the safe-run loop.
@@ -162,11 +202,16 @@ pub fn run_opencode_once(cfg: &RunConfig) -> i32 {
 /// The safe runner: same policy as `run_opencode_safely` in bash.
 ///
 /// Returns 0 on success, otherwise the failing exit status.
+///
+/// Also records the OpenRouter remaining-requests count before the
+/// run and after it finishes, and reports before/after/used to Slack
+/// (best-effort: a failed quota check never aborts the run).
 pub fn run_opencode_safely(cfg: &RunConfig) -> i32 {
     if !git_helpers::is_worktree_clean() {
         eprintln!("Working tree isn't clean; refusing to start.");
         return 1;
     }
+    let before = fetch_remaining();
     let start_head = git_helpers::current_head().unwrap_or_default();
     let start = Instant::now();
     let mut attempt: u32 = 1;
@@ -196,6 +241,7 @@ pub fn run_opencode_safely(cfg: &RunConfig) -> i32 {
         if status == 0 {
             notify(&format!("{} finished", cfg.action_name));
             notify("killing hearbeat before returning success");
+            notify_quota(before, fetch_remaining());
             return 0;
         }
         notify(&format!("{} failed", cfg.action_name));
@@ -207,10 +253,12 @@ pub fn run_opencode_safely(cfg: &RunConfig) -> i32 {
         match decide_after_failure(attempt, cfg.max_attempts, sleep_secs, head_changed, dirty) {
             PostFailure::ChangedFiles => {
                 notify("OpenCode failed after changing files or commits; stopping for inspection.");
+                notify_quota(before, fetch_remaining());
                 return status;
             }
             PostFailure::GiveUp => {
                 notify(&format!("OpenCode failed after {} attempts.", attempt));
+                notify_quota(before, fetch_remaining());
                 return status;
             }
             PostFailure::Retry(wait) => {
@@ -287,5 +335,36 @@ mod tests {
         let (prog, args) = opencode_command_from("/usr/bin/true");
         assert_eq!(prog, "/usr/bin/true");
         assert!(args.is_empty());
+    }
+
+    #[test]
+    fn quota_message_both_present() {
+        assert_eq!(
+            format_quota_message(Some(42), Some(35)),
+            Some("OpenRouter requests left: before 42 after 35 used 7".to_string())
+        );
+        // No usage.
+        assert_eq!(
+            format_quota_message(Some(10), Some(10)),
+            Some("OpenRouter requests left: before 10 after 10 used 0".to_string())
+        );
+        // Quota reset (after > before) yields a negative used count.
+        assert_eq!(
+            format_quota_message(Some(3), Some(50)),
+            Some("OpenRouter requests left: before 3 after 50 used -47".to_string())
+        );
+    }
+
+    #[test]
+    fn quota_message_partial_and_missing() {
+        assert_eq!(
+            format_quota_message(Some(42), None),
+            Some("OpenRouter requests left: before 42 after unknown".to_string())
+        );
+        assert_eq!(
+            format_quota_message(None, Some(35)),
+            Some("OpenRouter requests left: before unknown after 35".to_string())
+        );
+        assert_eq!(format_quota_message(None, None), None);
     }
 }
