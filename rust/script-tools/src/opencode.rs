@@ -242,6 +242,9 @@ pub fn run_opencode_safely(cfg: &RunConfig) -> i32 {
             notify(&format!("{} finished", cfg.action_name));
             notify("killing hearbeat before returning success");
             notify_quota(before, fetch_remaining());
+            if let Ok(stats) = opencode_stats_output() {
+                notify(&format!("opencode stats:\n{}", stats));
+            }
             return 0;
         }
         notify(&format!("{} failed", cfg.action_name));
@@ -254,11 +257,17 @@ pub fn run_opencode_safely(cfg: &RunConfig) -> i32 {
             PostFailure::ChangedFiles => {
                 notify("OpenCode failed after changing files or commits; stopping for inspection.");
                 notify_quota(before, fetch_remaining());
+                if let Ok(stats) = opencode_stats_output() {
+                    notify(&format!("opencode stats:\n{}", stats));
+                }
                 return status;
             }
             PostFailure::GiveUp => {
                 notify(&format!("OpenCode failed after {} attempts.", attempt));
                 notify_quota(before, fetch_remaining());
+                if let Ok(stats) = opencode_stats_output() {
+                    notify(&format!("opencode stats:\n{}", stats));
+                }
                 return status;
             }
             PostFailure::Retry(wait) => {
