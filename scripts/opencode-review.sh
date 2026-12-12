@@ -2,9 +2,9 @@
 set -euo pipefail
 set +x
 
-
 SLACK_THREAD_TS=""
 repo_root=$(git rev-parse --show-toplevel)
+source "$repo_root/scripts/opencode-common.sh"
 
 send_slack_message() {
     local text=$1
@@ -35,16 +35,14 @@ opencode_stats
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-
-
 response=$(curl -fsS https://openrouter.ai/api/v1/key -H "Authorization: Bearer $OPENROUTER_API_KEY")
 remaining=$(jq -c '.data.free_model_daily_requests.remaining' <<<"$response")
 if (( remaining > 0 )); then
-        send_slack_message "Open router has $remaining requests left today"
-    else
-        send_slack_message "Openrouter free model exhausted"
-        MODEL=$SECONDARY_MODEL
-        send_slack_message "Using $MODEL instead"
+    send_slack_message "Open router has $remaining requests left today"
+else
+    send_slack_message "Openrouter free model exhausted"
+    MODEL=$SECONDARY_MODEL
+    send_slack_message "Using $MODEL instead"
 fi
 
 print_hours_til_midnight() {
@@ -123,5 +121,6 @@ run_opencode_safely() {
 }
 
 run_opencode_safely
+
 # https://coderuss.slack.com/archives/G4NKS3G3D
-# 
+#
