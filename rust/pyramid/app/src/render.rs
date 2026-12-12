@@ -3,15 +3,21 @@
 //! comes from `layout` so what is drawn is exactly what hit testing
 //! expects.
 //!
-//! Cards are drawn (not loaded as images): a white face with the
-//! rank/suit label in a corner and a large suit letter in the
-//! centre, red for Hearts/Diamonds and near-black for Spades/Clubs.
-//! Covered pyramid cards are dimmed so exposed cards stand out.
+//! Card faces use the same SVG art as Klondike (see
+//! `rust/klondike/assets/cards/`), rasterized at runtime with
+//! `resvg`. When an SVG cannot be loaded, the card falls back to a
+//! drawn white face with the rank/suit label in a corner and a large
+//! suit letter in the centre (red for Hearts/Diamonds, near-black for
+//! Spades/Clubs). Covered pyramid cards are dimmed so exposed cards
+//! stand out.
 
 use ggez::glam::Vec2;
 use ggez::graphics::{Canvas, Color, DrawMode, DrawParam, Drawable, Mesh, Rect, Text};
 use ggez::{Context, GameResult};
 use pyramid_core::{Card, Location, PyramidGame, Suit};
+use resvg::{tiny_skia, usvg};
+use std::collections::HashMap;
+use std::sync::Mutex;
 
 use crate::layout::{self, Zone};
 
@@ -296,6 +302,66 @@ fn state_border(state: CardState) -> Option<(f32, Color)> {
     }
 }
 
+/// Load (and cache) the SVG card image for `card`, rasterized from
+/// the shared card assets under `rust/klondike/assets/cards/` — the
+/// same set Klondike uses. Returns an error when the file cannot be
+/// found, so callers can fall back to the drawn text face.
+fn get_or_load_card_image(
+    ctx: &mut Context,
+    card: Card,
+) -> Result<ggez::graphics::Image, Box<dyn std::error::Error>> {
+    static CACHE: Mutex<Option<HashMap<String, ggez::graphics::Image>>> = Mutex::new(None);
+
+    let filename = card.svg_filename();
+    let mut cache_guard = CACHE.lock().unwrap();
+    let map = cache_guard.get_or_insert_with(HashMap::new);
+
+    if let Some(img) = map.get(&filename) {
+        return Ok(img.clone());
+    }
+
+    let paths = [
+        format!("../assets/cards/{}", filename),
+        format!("assets/cards/{}", filename),
+        format!("rust/klondike/assets/cards/{}", filename),
+        format!("../klondike/assets/cards/{}", filename),
+    ];
+
+    let mut svg_data = None;
+    for p in &paths {
+        if let Ok(data) = std::fs::read(p) {
+            svg_data = Some(data);
+            break;
+        }
+    }
+
+    let data = svg_data.ok_or_else(|| format!("SVG file not found for {}", filename))?;
+
+    let opt = usvg::Options::default();
+    let fontdb = usvg::fontdb::Database::new();
+    let rtree = usvg::Tree::from_data(&data, &opt, &fontdb)?;
+    let size = rtree.size();
+    let mut pixmap = tiny_skia::Pixmap::new(size.width() as u32, size.height() as u32)
+        .ok_or("Failed to create pixmap")?;
+    resvg::render(
+        &rtree,
+        tiny_skia::Transform::default(),
+        &mut pixmap.as_mut(),
+    );
+
+    let pixels = pixmap.data();
+    let img = ggez::graphics::Image::from_pixels(
+        ctx,
+        pixels,
+        ggez::graphics::ImageFormat::Rgba8UnormSrgb,
+        size.width() as u32,
+        size.height() as u32,
+    );
+
+    map.insert(filename, img.clone());
+    Ok(img)
+}
+
 fn draw_card_face(
     ctx: &mut Context,
     canvas: &mut Canvas,
@@ -313,7 +379,23 @@ fn draw_card_face(
     if let Some((width, color)) = state_border(state) {
         stroke_rect(ctx, canvas, rect, width, color)?;
     }
-    draw_card_labels(ctx, canvas, rect, card);
+    // Prefer the shared SVG card art (same as Klondike); fall back to
+    // the drawn text label when the SVG is unavailable.
+    let svg_loaded = if let Ok(img) = get_or_load_card_image(ctx, card) {
+        canvas.draw(
+            &img,
+            DrawParam::default().dest(Vec2::new(rect.x, rect.y)).scale(Vec2::new(
+                rect.w / img.width() as f32,
+                rect.h / img.height() as f32,
+            )),
+        );
+        true
+    } else {
+        false
+    };
+    if !svg_loaded {
+        draw_card_labels(ctx, canvas, rect, card);
+    }
     Ok(())
 }
 

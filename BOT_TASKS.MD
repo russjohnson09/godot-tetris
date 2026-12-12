@@ -59,4 +59,4 @@
 - [x] implement pyramid gui
 - [x] run-opencode-safely should get a requests left count before running opencode for openrouter and then get the requests left count after. send both of these along with the requests used count calculated by before - after to slack
 - [x] run-opencode-safely should send the opencode stats to slack after the run finishes
-- [ ] pyramid should be using the same card svgs as klondike
+- [x] pyramid should be using the same card svgs as klondike
