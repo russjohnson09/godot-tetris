@@ -68,4 +68,4 @@
 - [x] implement scabble 
 - [x] implement chess
 - [x] implement Chinese checkers
-- [ ] find free to use resources sounds and images. document and provide links but don't download anything. place findings in docs. prioritize images that might be useful for the existing projects
+- [x] find free to use resources sounds and images. document and provide links but don't download anything. place findings in docs. prioritize images that might be useful for the existing projects
