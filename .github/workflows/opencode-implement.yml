@@ -9,6 +9,7 @@ on:
       - 'BOT_TASKS.MD'
       - '.github/workflows/opencode-implement.yml'
       - 'scripts/opencode-implement.sh'
+      - 'scripts/opencode-common.sh'
   # pull_request:
   #   types: [opened, synchronize, reopened, ready_for_review]
 
