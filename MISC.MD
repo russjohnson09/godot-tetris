@@ -1,5 +1,8 @@
 
-- [ ] pyramid should be using the same card svgs as klondike
+
+
+
+
 
 
 - [ ] move all godot projects under a shared folder godot
