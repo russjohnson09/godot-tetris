@@ -66,6 +66,6 @@
 - [x] delete the existing readme.md 
 - [x] Put a full project summary into README.MD complete with screenshots and high level descriptions but link to the individual directory readmes for more details.
 - [x] implement scabble 
-- [ ] implement chess
+- [x] implement chess
 - [ ] implement Chinese checkers
 - [ ] find free to use resources sounds and images. document and provide links but don't download anything. place findings in docs. prioritize images that might be useful for the existing projects
