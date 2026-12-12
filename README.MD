@@ -30,7 +30,7 @@ the repo.
 
 ## Games written with ggez
 
-Nine games have ggez front-ends (plus Godot ports for Tetris and
+Ten games have ggez front-ends (plus Godot ports for Tetris and
 Othello). The four solitaire games share the card SVG art in
 `rust/klondike/assets/cards/`. Regenerate these screenshots with
 `build-scripts/capture-ggez-screenshots.sh` (see
@@ -149,6 +149,19 @@ screenshot is produced by `build-scripts/capture-ggez-screenshots.sh`
 cargo run --manifest-path rust/scrabble/Cargo.toml -p scrabble_app
 ```
 
+### Chess
+
+Standard chess: complete legal move generation (castling, en
+passant, promotion), check/checkmate/stalemate detection, the
+fifty-move/insufficient-material/repetition draws, and a two-ply
+AI. Its screenshot is produced by
+`build-scripts/capture-ggez-screenshots.sh`. Details:
+[rust/chess/README.MD](rust/chess/README.MD).
+
+```bash
+cargo run --manifest-path rust/chess/Cargo.toml -p chess_app
+```
+
 ## Godot projects & Rust GDExtensions
 
 Godot 4 projects whose logic lives in a Rust GDExtension built with
@@ -175,7 +188,7 @@ its README (or entry point) for usage.
 | `rust/tetris/` | Tetris workspace: `tetris_core` rules, the ggez game above, and `tetris_godot` | [rust/tetris/README.md](rust/tetris/README.md) |
 | `rust/othello/` | Othello/Reversi logic + ggez game, plus the `othello_godot` extension and headless AI-vs-AI video capture | [rust/othello/README.MD](rust/othello/README.MD) |
 | `rust/klondike/` | Klondike core/app, greedy autoplay AI, winnability analysis, and the `klondike_update_cards` SVG refresh tool | [rust/klondike/README.MD](rust/klondike/README.MD) |
-| `rust/mancala/`, `rust/checkers/`, `rust/scrabble/`, `rust/pyramid/`, `rust/golf/`, `rust/tripeaks/` | Board/card games with display-independent cores and ggez apps (see screenshots above) | each game's README linked above |
+| `rust/mancala/`, `rust/checkers/`, `rust/chess/`, `rust/scrabble/`, `rust/pyramid/`, `rust/golf/`, `rust/tripeaks/` | Board/card games with display-independent cores and ggez apps (see screenshots above) | each game's README linked above |
 | `rust/secure_password_store/` | OS-native credential storage for Godot (Windows Credential Manager, Android Keystore, Linux keyutils), initializing `ndk-context` from inside the extension on Android | [rust/secure_password_store/README.MD](rust/secure_password_store/README.MD), [Android setup](rust/secure_password_store/ANDROID_SETUP.MD) |
 | `rust/soundboard/` | Synthesizes melodies in memory as WAV and plays them back (seven built-in tunes); also a Godot extension | [rust/soundboard/README.MD](rust/soundboard/README.MD) |
 | `rust/openrouter_chat/` | OpenRouter AI chat: CLI client, ggez GUI, Godot extension, plus the reusable `ggegui` (egui-on-ggez) crate | [rust/openrouter_chat/README.md](rust/openrouter_chat/README.md) |
