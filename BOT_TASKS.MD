@@ -52,4 +52,4 @@
 - [x] document types of solitaire under docs/SOLITAIRE.MD provide links to websites and other resources used.
 - [x] pick one version of solitaire that does not have an implementation and implement it. refer to docs/SOLITAIRE.MD for a list. As part of the implementation make sure to include all relevant rules
 - [x] pick one version of solitaire that does not have an implementation and implement it. refer to docs/SOLITAIRE.MD for a list. As part of the implementation make sure to include all relevant rules
-- [ ] pick one version of solitaire that does not have an implementation and implement it. refer to docs/SOLITAIRE.MD for a list. As part of the implementation make sure to include all relevant rules
+- [x] pick one version of solitaire that does not have an implementation and implement it. refer to docs/SOLITAIRE.MD for a list. As part of the implementation make sure to include all relevant rules
