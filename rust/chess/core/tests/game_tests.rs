@@ -221,6 +221,25 @@ fn coordinate_notation_and_square_names() {
 }
 
 #[test]
+fn fen_matches_standard_notation() {
+    assert_eq!(
+        ChessGame::new().to_fen(),
+        "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    );
+    let mut game = ChessGame::new();
+    play(&mut game, (4, 6), (4, 4)); // e2e4
+    assert_eq!(
+        game.to_fen(),
+        "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"
+    );
+    play(&mut game, (2, 1), (2, 3)); // c7c5
+    assert_eq!(
+        game.to_fen(),
+        "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2"
+    );
+}
+
+#[test]
 fn illegal_move_is_rejected_without_changing_state() {
     let mut game = ChessGame::new();
     let before = game.legal_moves();

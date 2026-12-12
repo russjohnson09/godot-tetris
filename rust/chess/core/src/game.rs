@@ -297,6 +297,73 @@ impl ChessGame {
         }
     }
 
+    /// Forsyth–Edwards Notation for this position, e.g.
+    /// `rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1`
+    /// at the start. This is the interchange format external UCI
+    /// engines expect (see `docs/AI_LIBRARIES.MD`), so front-ends
+    /// can hand the position to a library-backed engine without
+    /// converting through this crate's types.
+    pub fn to_fen(&self) -> String {
+        let mut fen = String::new();
+        for rank in 0..BOARD_SIZE {
+            let mut empty = 0u8;
+            for file in 0..BOARD_SIZE {
+                match self.board[rank][file] {
+                    None => empty += 1,
+                    Some(piece) => {
+                        if empty > 0 {
+                            fen.push_str(&empty.to_string());
+                            empty = 0;
+                        }
+                        let letter = piece.kind.letter();
+                        fen.push(if piece.color == Color::White {
+                            letter
+                        } else {
+                            letter.to_ascii_lowercase()
+                        });
+                    }
+                }
+            }
+            if empty > 0 {
+                fen.push_str(&empty.to_string());
+            }
+            if rank + 1 < BOARD_SIZE {
+                fen.push('/');
+            }
+        }
+        fen.push(' ');
+        fen.push(match self.current_player {
+            Color::White => 'w',
+            Color::Black => 'b',
+        });
+        fen.push(' ');
+        let c = self.castling;
+        let mut castling = String::new();
+        if c.white_kingside {
+            castling.push('K');
+        }
+        if c.white_queenside {
+            castling.push('Q');
+        }
+        if c.black_kingside {
+            castling.push('k');
+        }
+        if c.black_queenside {
+            castling.push('q');
+        }
+        fen.push_str(if castling.is_empty() { "-" } else { &castling });
+        fen.push(' ');
+        match self.en_passant {
+            Some(square) => fen.push_str(&square_name(square)),
+            None => fen.push('-'),
+        }
+        fen.push_str(&format!(
+            " {} {}",
+            self.halfmove_clock, self.fullmove_number
+        ));
+        fen
+    }
+
     fn snapshot(&mut self) {
         self.history.push(Snapshot {
             board: self.board,

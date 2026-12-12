@@ -3,13 +3,18 @@
 //! All rules live in `chess_core`; this file turns mouse/key input
 //! into core calls. Human play is click-to-select then
 //! click-to-move; promotions default to a queen. Either side can
-//! be the two-ply AI from the start menu.
+//! be an AI from the start menu, at the difficulty selected there
+//! (`D` cycles Novice/Casual/Skilled/Expert/Master, depths 1-5;
+//! the `CHESS_DIFFICULTY` / `CHESS_AI_DIFFICULTY` environment
+//! variables choose the starting level).
 
 mod layout;
 mod render;
 mod sound;
 
-use chess_core::{ChessGame, Color, GameStatus, Move, PieceKind, best_move};
+use chess_core::{
+    ChessGame, Color, Difficulty, GameStatus, Move, PieceKind, best_move_with_difficulty_seeded,
+};
 use ggez::event::{self, EventHandler};
 use ggez::graphics;
 use ggez::input::keyboard::{Key, KeyInput};
@@ -40,6 +45,8 @@ struct ChessApp {
     app_state: AppState,
     white_type: PlayerType,
     black_type: PlayerType,
+    ai_difficulty: Difficulty,
+    ai_seed: u64,
     game: ChessGame,
     selected: Option<(usize, usize)>,
     hover: Option<(usize, usize)>,
@@ -59,6 +66,8 @@ impl ChessApp {
             app_state: AppState::StartMenu,
             white_type: PlayerType::Human,
             black_type: PlayerType::Human,
+            ai_difficulty: Difficulty::from_env(),
+            ai_seed: initial_ai_seed(),
             game: ChessGame::new(),
             selected: None,
             hover: None,
@@ -96,6 +105,28 @@ impl ChessApp {
         self.app_state == AppState::Playing
             && !self.game.is_game_over()
             && self.is_ai(self.game.current_player)
+    }
+
+    /// Fresh seed for each AI move so Novice blunders vary from
+    /// move to move (other difficulties ignore the seed).
+    fn next_ai_seed(&mut self) -> u64 {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(0);
+        self.ai_seed = self
+            .ai_seed
+            .wrapping_add(0x9e37_79b9_7f4a_7c15)
+            .wrapping_add(nanos.rotate_left(17));
+        self.ai_seed
+    }
+
+    fn cycle_difficulty(&mut self, stronger: bool) {
+        self.ai_difficulty = if stronger {
+            self.ai_difficulty.next()
+        } else {
+            self.ai_difficulty.prev()
+        };
     }
 
     fn start_game(&mut self) {
@@ -236,7 +267,13 @@ impl ChessApp {
             return;
         }
         self.ai_timer = 0.0;
-        if let Some(mv) = best_move(&self.game, self.game.current_player) {
+        let seed = self.next_ai_seed();
+        if let Some(mv) = best_move_with_difficulty_seeded(
+            &self.game,
+            self.game.current_player,
+            self.ai_difficulty,
+            seed,
+        ) {
             self.apply_move(mv);
         }
     }
@@ -248,6 +285,7 @@ impl ChessApp {
                 canvas,
                 self.white_type == PlayerType::Ai,
                 self.black_type == PlayerType::Ai,
+                self.ai_difficulty,
             ),
             AppState::Playing => {
                 let destinations = self.destinations();
@@ -257,6 +295,7 @@ impl ChessApp {
                     hover: self.hover,
                     white_ai: self.white_type == PlayerType::Ai,
                     black_ai: self.black_type == PlayerType::Ai,
+                    difficulty: self.ai_difficulty,
                     message: self.message.as_deref(),
                     last_move: self.last_move.clone(),
                 };
@@ -269,6 +308,7 @@ impl ChessApp {
                     hover: None,
                     white_ai: false,
                     black_ai: false,
+                    difficulty: self.ai_difficulty,
                     message: None,
                     last_move: self.last_move.clone(),
                 };
@@ -305,6 +345,13 @@ impl ChessApp {
         ctx.request_quit();
         Ok(())
     }
+}
+
+fn initial_ai_seed() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0x853c_49e6_748f_ea9b)
 }
 
 fn screenshot_destination() -> Option<PathBuf> {
@@ -363,6 +410,8 @@ impl EventHandler for ChessApp {
             AppState::StartMenu => match input.event.logical_key {
                 Key::Character(ref s) if s == "1" => self.white_type = toggle(self.white_type),
                 Key::Character(ref s) if s == "2" => self.black_type = toggle(self.black_type),
+                Key::Character(ref s) if s == "d" || s == "3" => self.cycle_difficulty(true),
+                Key::Character(ref s) if s == "D" => self.cycle_difficulty(false),
                 Key::Named(NamedKey::Enter) => self.start_game(),
                 Key::Named(NamedKey::Escape) => ctx.request_quit(),
                 Key::Character(ref s) if s == "q" || s == "Q" => ctx.request_quit(),
@@ -371,6 +420,8 @@ impl EventHandler for ChessApp {
             AppState::Playing => match input.event.logical_key {
                 Key::Named(NamedKey::Escape) => self.go_to_menu(),
                 Key::Character(ref s) if s == "q" || s == "Q" => self.go_to_menu(),
+                Key::Character(ref s) if s == "d" => self.cycle_difficulty(true),
+                Key::Character(ref s) if s == "D" => self.cycle_difficulty(false),
                 Key::Character(ref s) if s == " " => self.start_game(),
                 Key::Character(ref s) if s == "u" || s == "U" => {
                     if self.game.undo() {

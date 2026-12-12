@@ -13,9 +13,10 @@ into core API calls. This mirrors the layout used by
 rust/chess/
 ├── Cargo.toml          workspace (core + app)
 ├── core/               chess_core — pure game logic, no dependencies
-│   ├── src/game.rs       ChessGame, Move, full legal move generation, castling/en passant/promotion, draw detection, undo
-│   ├── src/ai.rs         best_move — two-ply negamax AI (material + mate)
-│   └── tests/game_tests.rs  17 tests over hand-built positions
+│   ├── src/game.rs       ChessGame, Move, full legal move generation, castling/en passant/promotion, draw detection, undo, FEN export
+│   ├── src/ai.rs         configurable negamax AI — Difficulty (depths 1-5) over material + mate
+│   └── tests/game_tests.rs  tests over hand-built positions
+├── docs/AI_LIBRARIES.MD  survey of Rust chess AI libraries and why the in-tree search was kept
 └── app/                chess_app — ggez 0.10 front-end (binary: chess)
     ├── src/main.rs       app state machine (menu/playing/summary), click-to-select/move input, AI turns
     ├── src/layout.rs     board geometry and hit testing
@@ -59,6 +60,11 @@ cargo run --manifest-path rust/chess/Cargo.toml -p chess_app
 cargo test --manifest-path rust/chess/Cargo.toml -p chess_core
 ```
 
+The AI difficulty (see [AI](#ai) below) can also be chosen from
+the environment, which is handy for AI-vs-AI demos:
+`CHESS_DIFFICULTY=expert` (aliases: `CHESS_AI_DIFFICULTY`;
+values `novice|casual|skilled|expert|master` or `1`–`5`).
+
 No assets or fonts are required: pieces are drawn as coloured
 discs with their letter (P/N/B/R/Q/K), and sounds are synthesized
 in memory. A screenshot can be regenerated with
@@ -73,6 +79,7 @@ includes Chess in the full run.
 | Start the game | `Enter` (in the menu) |
 | Toggle White Human/AI | `1` (in the menu) |
 | Toggle Black Human/AI | `2` (in the menu) |
+| Cycle AI difficulty up/down | `D` / `Shift+D` (in the menu or during play; wraps Master→Novice) |
 | Move a piece | Click one of your pieces, then a highlighted square (gold dot = move, orange ring = capture) |
 | New game (same settings) | `Space`, or `R` on the summary screen |
 | Undo last move | `U` |
@@ -89,15 +96,19 @@ always choose a queen.
 ## Core API sketch
 
 ```rust
-use chess_core::{ChessGame, Color, Move, best_move};
+use chess_core::{ChessGame, Color, Difficulty, Move, best_move, best_move_with_difficulty};
 
 let mut game = ChessGame::new();                 // standard starting position
 let moves = game.legal_moves_from(4, 6);         // e2 pawn
 game.make_move(moves[0])?;                       // one move
 let won = game.winner();                         // Some(color) on checkmate
+let fen = game.to_fen();                         // position as FEN (for UCI engines)
 
 if let Some(mv) = best_move(&game, game.current_player) {
-    game.make_move(mv)?;                         // AI move
+    game.make_move(mv)?;                         // AI move (default strength)
+}
+if let Some(mv) = best_move_with_difficulty(&game, game.current_player, Difficulty::Expert) {
+    game.make_move(mv)?;                         // AI move at a chosen difficulty
 }
 game.undo();                                     // restore the prior position
 
@@ -113,12 +124,49 @@ leave the game untouched.
 
 ## AI
 
-`chess_core::best_move` is a two-ply negamax search (own move plus
-the opponent's reply) over the material balance — pawn 100,
+The AI is a negamax search with alpha-beta pruning and
+capture-first move ordering over the material balance — pawn 100,
 knight 320, bishop 330, rook 500, queen 900 — with checkmate
-scored as decisive. It takes free pieces, avoids hanging its own,
-and always mates in one when it can, but it is not a chess engine:
-there is no opening book, endgame tablebase, or deep search (the
-same spirit as the AI in `rust/checkers` and `rust/scrabble`).
-Returns `None` when the game is over or it is not that player's
-turn.
+scored as decisive. Strength is selected with
+`chess_core::Difficulty`, which maps a level name to a search
+depth in plies (root move included):
+
+| Difficulty | Depth | Blunder rate |
+|------------|-------|--------------|
+| Novice | 1 | 40% random legal move |
+| Casual | 2 | 0% (default) |
+| Skilled | 3 | 0% |
+| Expert | 4 | 0% |
+| Master | 5 | 0% |
+
+It takes free pieces, avoids hanging its own, and always mates in
+one when it can, but it is not a chess engine: there is no opening
+book, endgame tablebase, or positional evaluation (the same spirit
+as the AI in `rust/checkers` and `rust/scrabble`). All entry
+points return `None` when the game is over or it is not that
+player's turn:
+
+- `best_move(game, player)` — historical default (Casual depth,
+  deterministic), kept for existing callers and tests.
+- `best_move_with_depth(game, player, depth)` — explicit depth.
+- `best_move_with_difficulty(game, player, difficulty)` —
+  difficulty with a time-based seed for Novice blunders.
+- `best_move_with_difficulty_seeded(game, player, difficulty, seed)`
+  — reproducible randomness for tests and demos.
+
+`Difficulty::parse` / `Difficulty::from_env` accept the level
+names above (plus `easy|medium|hard|strong` aliases and `1`–`5`)
+from the `CHESS_DIFFICULTY` / `CHESS_AI_DIFFICULTY` environment
+variables; in the app, `D` cycles the level in the menu and
+during play, and the status line shows the active level whenever
+either side is AI-controlled.
+
+Why not an external engine library? [docs/AI_LIBRARIES.MD](docs/AI_LIBRARIES.MD)
+surveys the Rust crates that could provide chess AI — the
+`chess` and `shakmaty` rules libraries (no search included), the
+`stockfish` UCI wrapper (strongest, but needs the Stockfish
+binary at runtime), `chess-vector-engine` (pure Rust, but large
+and coupled to the `chess` crate), and `lazychess` (rules plus a
+UCI-driven analyzer) — and records why the dependency-free search
+was kept, with `ChessGame::to_fen` added so a UCI-backed engine
+can be bridged in later if stronger play is ever needed.

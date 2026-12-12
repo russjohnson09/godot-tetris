@@ -1,7 +1,7 @@
 //! Drawing: board squares, letter pieces, selection/legal-move
 //! highlights, check indication, menu and game-over screens.
 
-use chess_core::{BOARD_SIZE, ChessGame, Color, DrawReason, GameStatus, Piece};
+use chess_core::{BOARD_SIZE, ChessGame, Color, Difficulty, DrawReason, GameStatus, Piece};
 use ggez::glam::Vec2;
 use ggez::graphics::{Canvas, Color as GColor, DrawMode, DrawParam, Drawable, Mesh, Rect, Text};
 use ggez::{Context, GameResult};
@@ -54,6 +54,8 @@ pub struct GameView<'a> {
     pub hover: Option<(usize, usize)>,
     pub white_ai: bool,
     pub black_ai: bool,
+    /// Strength applied to any AI side; shown in the status line.
+    pub difficulty: Difficulty,
     pub message: Option<&'a str>,
     pub last_move: Option<String>,
 }
@@ -85,6 +87,7 @@ pub fn draw_menu(
     canvas: &mut Canvas,
     white_ai: bool,
     black_ai: bool,
+    difficulty: Difficulty,
 ) -> GameResult {
     let cx = layout::WINDOW_WIDTH / 2.0;
     draw_centered_text(ctx, canvas, (cx, 120.0), "CHESS", 64.0, text_color());
@@ -111,6 +114,18 @@ pub fn draw_menu(
         &player_label("Black (top)", black_ai, "[2]"),
         28.0,
         text_color(),
+    );
+    draw_centered_text(
+        ctx,
+        canvas,
+        (cx, 358.0),
+        &format!(
+            "AI difficulty: {} (depth {})  [D]",
+            difficulty.name(),
+            difficulty.depth()
+        ),
+        24.0,
+        label_color(),
     );
     draw_centered_text(
         ctx,
@@ -151,6 +166,7 @@ pub fn draw_game_over(
         hover: None,
         white_ai: false,
         black_ai: false,
+        difficulty: base.difficulty,
         message: None,
         last_move: base.last_move.clone(),
     };
@@ -359,8 +375,17 @@ fn draw_status(canvas: &mut Canvas, game: &ChessGame, view: &GameView) {
         ""
     };
     let last = view.last_move.as_deref().unwrap_or("-");
+    let difficulty = if view.white_ai || view.black_ai {
+        format!(
+            "    AI: {}/{}",
+            view.difficulty.name(),
+            view.difficulty.depth()
+        )
+    } else {
+        String::new()
+    };
     let status = format!(
-        "Turn: {}{suffix}{check}    Last: {last}    Fullmove: {}",
+        "Turn: {}{suffix}{check}    Last: {last}    Fullmove: {}{difficulty}",
         current.name(),
         game.fullmove_number
     );
@@ -372,7 +397,7 @@ fn draw_help(ctx: &mut Context, canvas: &mut Canvas) {
         ctx,
         canvas,
         (layout::WINDOW_WIDTH / 2.0, 668.0),
-        "Click a piece, then a highlighted square.    [Space] new game    [U] undo    [Esc] menu",
+        "Click a piece, then a highlighted square.  [Space] new  [U] undo  [D] difficulty  [Esc] menu",
         20.0,
         text_color(),
     );

@@ -31,7 +31,10 @@
 pub mod ai;
 pub mod game;
 
-pub use ai::best_move;
+pub use ai::{
+    Difficulty, best_move, best_move_with_depth, best_move_with_difficulty,
+    best_move_with_difficulty_seeded,
+};
 pub use game::{
     BOARD_SIZE, CastlingRights, ChessGame, Color, DrawReason, GameStatus, Move, MoveError, Piece,
     PieceKind, square_name,
