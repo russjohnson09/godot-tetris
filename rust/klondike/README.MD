@@ -133,8 +133,9 @@ Clicking a tableau card selects the whole valid face-up run starting
 at that card, so sequences can be moved as a unit. Clicking a second
 card re-selects from there if the drop fails. The status line at the
 bottom shows foundation count, stock/waste sizes, move count, draw
-mode, passes used, the retreat setting, whether autoplay is on, and
-the active deck style.
+mode, passes used, the retreat setting, whether autoplay is on and
+its per-move delay in milliseconds (`0 ms` by default — see
+"Autoplay AI" below), and the active deck style.
 
 Cards can also be dragged: press a draggable card (the waste top, a
 foundation top with retreat on, or a face-up tableau card — the whole
@@ -181,9 +182,21 @@ spades+clubs as the "black" suits for alternating-color tableau
 builds (`Suit::is_red` in `klondike_core`), so a blue diamond still
 builds on a black spade or green club and never on a heart.
 
-Pressing `P` hands the game to the autoplay AI: it makes one move
-every 150 ms until it wins, gets stuck, or you press `P` again (any
-click or other key also returns control to you immediately).
+Pressing `P` hands the game to the autoplay AI until it wins, gets
+stuck, or you press `P` again (any click or other key also returns
+control to you immediately). By default there is **no pause between
+AI moves** (`0 ms`, shown in the status line as e.g. `Autoplay: on
+(0 ms)`): the AI simply plays to the end of its run as fast as it
+can. To pace it out — one move every N milliseconds, so you can
+watch it play — set the `KLONDIKE_AUTOPLAY_DELAY_MS` environment
+variable before launching, from the repository root:
+
+```bash
+KLONDIKE_AUTOPLAY_DELAY_MS=150 cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_app
+```
+
+Unset, empty, or invalid values (anything that is not a whole
+number of milliseconds) fall back to no delay.
 
 Pressing `D` is a debug shortcut: it discards the current deal and
 sets up a position one move from winning — 51 cards on the
@@ -280,4 +293,7 @@ never revisits one — `Autoplay::play` and the `autoplay` convenience
 wrapper therefore always terminate with a win, a dead end, or the
 caller's step budget. Front-ends that want to show the AI at work can
 step it manually with `next_move` + `apply_move`, as the ggez app
-does for its `P` toggle.
+does for its `P` toggle — pacing those steps is purely a front-end
+concern: the ggez app defaults to no pause between moves and reads
+an optional per-move delay (in milliseconds) from the
+`KLONDIKE_AUTOPLAY_DELAY_MS` environment variable.

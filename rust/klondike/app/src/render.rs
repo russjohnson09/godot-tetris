@@ -11,6 +11,7 @@ use klondike_core::{Card, KlondikeGame, Source, Suit};
 use resvg::{tiny_skia, usvg};
 use std::collections::HashMap;
 use std::sync::Mutex;
+use std::time::Duration;
 
 fn card_back_color() -> Color {
     Color::from_rgb(30, 80, 200)
@@ -139,6 +140,9 @@ fn border_for(selected: bool) -> Color {
 pub struct FrameState<'a> {
     pub selection: Option<Source>,
     pub autoplay_on: bool,
+    /// Pause between autoplay moves, shown next to the autoplay
+    /// status; `Duration::ZERO` (the default) means unpaced.
+    pub autoplay_delay: Duration,
     pub deck_style: DeckStyle,
     pub win_animation: Option<&'a WinAnimation>,
     pub startup_fun_fact: Option<&'static str>,
@@ -182,6 +186,7 @@ pub fn draw_game(
     let FrameState {
         selection,
         autoplay_on,
+        autoplay_delay,
         deck_style,
         win_animation,
         startup_fun_fact,
@@ -206,7 +211,15 @@ pub fn draw_game(
     if let Some(drag) = &drag {
         draw_dragged(ctx, canvas, drag, deck_style, show_card_debug)?;
     }
-    draw_status(canvas, game, autoplay_on, deck_style, show_card_debug, winnable);
+    draw_status(
+        canvas,
+        game,
+        autoplay_on,
+        autoplay_delay,
+        deck_style,
+        show_card_debug,
+        winnable,
+    );
     draw_startup_fun_fact(canvas, startup_fun_fact);
     draw_end_message(canvas, game);
     Ok(())
@@ -641,6 +654,7 @@ fn draw_status(
     canvas: &mut Canvas,
     game: &KlondikeGame,
     autoplay_on: bool,
+    autoplay_delay: Duration,
     deck_style: DeckStyle,
     show_card_debug: bool,
     winnable: bool,
@@ -654,7 +668,7 @@ fn draw_status(
     let card_debug = if show_card_debug { "on" } else { "off" };
     let winnable_str = if winnable { "yes" } else { "no" };
     let status = format!(
-        "Foundations: {}/52   Stock: {}   Waste: {}   Moves: {}   Winnable: {}   Draw: {}   Passes: {}   Retreat: {}   Autoplay: {}   Deck: {}   CardLabels: {}",
+        "Foundations: {}/52   Stock: {}   Waste: {}   Moves: {}   Winnable: {}   Draw: {}   Passes: {}   Retreat: {}   Autoplay: {} ({} ms)   Deck: {}   CardLabels: {}",
         game.foundation_count(),
         game.stock.len(),
         game.waste.len(),
@@ -664,6 +678,7 @@ fn draw_status(
         game.passes_used,
         retreat,
         autoplay,
+        autoplay_delay.as_millis(),
         deck_style.label(),
         card_debug,
     );
