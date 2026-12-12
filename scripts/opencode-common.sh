@@ -97,6 +97,10 @@ run_opencode_safely() {
             --auto \
             -- "$prompt"; then
             send_slack_message "$action_name finished"
+            opencode_stats
+            send_slack_message "killing hearbeat before returning success"
+            send_slack_message "killing hearbeat before returning success $heartbeat_pid"
+            set -x
             kill "$heartbeat_pid" 2>/dev/null
             wait "$heartbeat_pid" 2>/dev/null
             return 0
