@@ -20,6 +20,30 @@ Klondike is the classic "Solitaire" bundled with Microsoft Windows since
 1990. It uses seven tableau piles, four foundations, and a stock/waste
 mechanic (draw 1 or draw 3) as documented in the rules file.
 
+### Pyramid
+
+- **Status:** Implemented (core crate, `rust/pyramid/`)
+- **Deck:** 52 cards
+- **References:**
+  - Pagat — "Pyramid": https://www.pagat.com/solitaire/pyramid.html
+  - Wikipedia — "Pyramid (solitaire)": https://en.wikipedia.org/wiki/Pyramid_(solitaire)
+
+### Golf
+
+- **Status:** Implemented (core crate, `rust/golf/`)
+- **Deck:** 52 cards
+- **References:**
+  - Pagat — "Golf": https://www.pagat.com/solitaire/golf.html
+  - Wikipedia — "Golf (card game)": https://en.wikipedia.org/wiki/Golf_(card_game)
+
+### TriPeaks
+
+- **Status:** Implemented (core crate, `rust/tripeaks/`)
+- **Deck:** 52 cards
+- **References:**
+  - Pagat — "Tri-Peaks": https://www.pagat.com/solitaire/tripeaks.html
+  - Wikipedia — "TriPeaks": https://en.wikipedia.org/wiki/TriPeaks
+
 ## Not yet implemented (candidates)
 
 The games below are **not** implemented in this repository yet and
@@ -42,33 +66,6 @@ are candidates for the next solitaire implementation.
 - **References:**
   - Pagat — "FreeCell": https://www.pagat.com/solitaire/freecell.html
   - Wikipedia — "FreeCell": https://en.wikipedia.org/wiki/FreeCell
-
-### Pyramid
-
-- **Deck:** 52 cards
-- **Object:** Remove pairs of cards summing to 13 (K=13, Q=12, J=11,
-  10, 9, ..., A=1) from a triangular pyramid and the stock.
-- **References:**
-  - Pagat — "Pyramid": https://www.pagat.com/solitaire/pyramid.html
-  - Wikipedia — "Pyramid (solitaire)": https://en.wikipedia.org/wiki/Pyramid_(solitaire)
-
-### Golf
-
-- **Deck:** 52 cards
-- **Object:** Move cards from the tableau to the waste pile in
-  ascending/descending rank (wrap-around allowed), clearing the tableau.
-- **References:**
-  - Pagat — "Golf": https://www.pagat.com/solitaire/golf.html
-  - Wikipedia — "Golf (card game)": https://en.wikipedia.org/wiki/Golf_(card_game)
-
-### TriPeaks
-
-- **Deck:** 52 cards (24 cards in three peaks, 28 in stock)
-- **Object:** Clear three peaks by removing cards one rank higher or
-  lower than the waste top.
-- **References:**
-  - Pagat — "Tri-Peaks": https://www.pagat.com/solitaire/tripeaks.html
-  - Wikipedia — "TriPeaks": https://en.wikipedia.org/wiki/TriPeaks
 
 ### Canfield
 
