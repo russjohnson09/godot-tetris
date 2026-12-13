@@ -12,15 +12,15 @@ crate-type = ["cdylib", "rlib"]
 name = "straycat_wrapper"
 path = "src/main.rs"
 
-# Own workspace (like rust/soundboard, rust/tts_wrapper): this project is
-# excluded from the shared rust/ workspace in ../Cargo.toml.
+[[bin]]
+name = "straycat_wrapper_gui"
+path = "src/bin/gui.rs"
+
 [workspace]
 members = ["."]
 resolver = "2"
 
 [dependencies]
-# WAV read/write for stitching per-note renders (straycat-rs itself uses
-# hound 3.5 — https://github.com/UtaUtaUtau/straycat-rs/blob/master/Cargo.toml).
 hound = "3"
-# Playback backend, same version as rust/soundboard.
 rodio = "0.23.0"
+eframe = "0.38.0"
