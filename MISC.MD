@@ -3,9 +3,7 @@
 
 
 
-- [ ] implement a simple chat using a local sqlite file for communication between clients. It should use some ORM that allows for the connection to be changed to supabase https://supabase.com/database. Be sure to include documentation for the features that supabase includes that may be missing for the local sqlite test.
 
-- [ ] Update the opencode-configs\implement.json and scripts\opencode-implement.sh and related files so that a unique tag is passed in to the opencode requests made to openrouter. This will help in the billing breakdown.
 - [ ] Add a gui to straycat_wrapper. It should allow for a voicebank selection. It should set the lyric and then using a keyboard it should play that lyric. This is not a full editor and simply plays the note with the appropriate lyric in realtime for testing purposes.
 
 - [ ] implement simple chat using firebase https://firebase.google.com/docs/emulator-suite
