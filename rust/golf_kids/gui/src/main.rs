@@ -19,7 +19,7 @@ use ggez::input::keyboard::{Key, KeyInput};
 use ggez::winit::event::MouseButton;
 use ggez::winit::keyboard::NamedKey;
 use ggez::{Context, ContextBuilder, GameResult};
-use golf_core::{Card, GolfConfig, GolfGame};
+use golf_core::{GolfConfig, GolfGame};
 use golf_kids_app::instructions;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -329,7 +329,7 @@ pub fn main() -> GameResult {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use golf_core::Suit;
+    use golf_core::{Card, Suit};
 
     fn card(suit: Suit, rank: u8) -> Card {
         Card::new(suit, rank)
