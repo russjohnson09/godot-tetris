@@ -34,11 +34,41 @@ struct StraycatGuiApp {
 
 impl StraycatGuiApp {
     fn new() -> Self {
+        let mut voicebank_path = String::new();
+        let mut bank = None;
+        let mut bank_status = "No voicebank loaded. Point to a folder with oto.ini.".to_string();
+
+        // Default to built-in voicebank if present
+        let default_vb = PathBuf::from("rust/straycat_wrapper/masato_genki_retake");
+        if default_vb.is_dir() {
+            voicebank_path = default_vb.to_string_lossy().to_string();
+            match Voicebank::load(&default_vb) {
+                Ok(b) => {
+                    bank = Some(b);
+                    bank_status = "Loaded default voicebank (masato_genki_retake) successfully!".to_string();
+                }
+                Err(e) => {
+                    bank_status = format!("Error loading default voicebank: {e}");
+                }
+            }
+        }
+
+        let mut straycat_path = String::new();
+        let default_straycat = PathBuf::from("straycat-rs.exe");
+        if default_straycat.is_file() {
+            straycat_path = default_straycat.to_string_lossy().to_string();
+        } else {
+            let alt_straycat = PathBuf::from("rust/straycat_wrapper/straycat-rs.exe");
+            if alt_straycat.is_file() {
+                straycat_path = alt_straycat.to_string_lossy().to_string();
+            }
+        }
+
         Self {
-            voicebank_path: String::new(),
-            bank: None,
-            bank_status: "No voicebank loaded. Point to a folder with oto.ini.".to_string(),
-            straycat_path: String::new(),
+            voicebank_path,
+            bank,
+            bank_status,
+            straycat_path,
             lyric: "a".to_string(),
             pitch_name: "C4".to_string(),
             tempo: 120.0,
@@ -144,6 +174,12 @@ impl StraycatGuiApp {
         ui.horizontal(|ui| {
             ui.label("Voicebank Dir:");
             ui.text_edit_singleline(&mut self.voicebank_path);
+            if ui.button("Browse...").clicked() {
+                if let Some(path) = rfd::FileDialog::new().pick_folder() {
+                    self.voicebank_path = path.to_string_lossy().to_string();
+                    self.load_bank();
+                }
+            }
             if ui.button("Load Bank").clicked() {
                 self.load_bank();
             }
@@ -152,8 +188,13 @@ impl StraycatGuiApp {
 
         ui.add_space(10.0);
         ui.horizontal(|ui| {
-            ui.label("Straycat Executable (optional):");
+            ui.label("Straycat Executable:");
             ui.text_edit_singleline(&mut self.straycat_path);
+            if ui.button("Browse...").clicked() {
+                if let Some(path) = rfd::FileDialog::new().pick_file() {
+                    self.straycat_path = path.to_string_lossy().to_string();
+                }
+            }
         });
 
         ui.add_space(10.0);
