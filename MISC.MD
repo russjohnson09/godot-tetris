@@ -2,9 +2,7 @@
 
 
 
-- [ ] Create a new rust project for P2P communication on a shared wifi and also across the internet. The solutions given should not have any server dependencies.
-- [ ] kid friendly version of golf that removes the face card. Instructions through voice synthesier
-- [ ] Use one of the chess sets here https://commons.wikimedia.org/wiki/Category:Chess_sets as an icon image for the executable
+
 
 
 
