@@ -110,6 +110,18 @@ better, and 0 holes out. Details: [rust/golf/README.MD](rust/golf/README.MD).
 cargo run --manifest-path rust/golf/Cargo.toml -p golf_app
 ```
 
+### Golf — Kid-Friendly (spoken instructions)
+
+A terminal version of Golf with the face cards removed (Ace–Ten
+only, 40-card deck, Ace wraps on Ten, one forgiving redeal) whose
+instructions are spoken aloud through the preferred TTS library
+(`rust/tts_wrapper/`) and printed on screen. Details:
+[rust/golf_kids/README.MD](rust/golf_kids/README.MD).
+
+```bash
+cargo run --manifest-path rust/golf_kids/Cargo.toml
+```
+
 ### TriPeaks Solitaire
 
 ![TriPeaks Solitaire fresh deal](rust/tripeaks/screenshots/tripeaks.png)

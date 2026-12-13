@@ -76,6 +76,14 @@ when the stock is empty and redeals remain). Keys: `Space`/`D` draw,
 `GGEZ_SCREENSHOT=/path/to/out.png` renders one frame off-screen, saves
 it as a PNG, and quits, like the other ggez games in this repo.
 
+## Kid-friendly variant
+
+`GolfConfig::kid_friendly()` deals a 40-card deck with no face cards
+(Ace–Ten; `max_rank: 10`), wraps Ace↔Ten, and allows one waste
+redeal. Its terminal front-end with instructions spoken through the
+`tts_wrapper` library lives in
+[`rust/golf_kids/`](../golf_kids/README.MD).
+
 ## Core API sketch
 
 ```rust
