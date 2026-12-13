@@ -1,0 +1,26 @@
+[package]
+name = "p2p_chat"
+version = "0.1.0"
+edition = "2021"
+description = "Peer-to-peer chat with no server dependencies: mDNS (mdns-sd) discovery on a shared Wi-Fi/LAN plus direct TCP connections, and direct connections to an address shared out-of-band across the internet (public IPv4 with port forwarding, or global IPv6). No signalling, STUN/TURN, relay, or bootstrap servers are used — see README.MD for the design and its NAT limitations."
+
+[lib]
+name = "p2p_chat"
+
+[[bin]]
+name = "p2p_chat"
+path = "src/main.rs"
+
+[workspace]
+members = ["."]
+default-members = ["."]
+resolver = "2"
+
+[dependencies]
+# LAN peer discovery via multicast DNS (RFC 6762/6763 service
+# discovery): peers announce themselves on the local network and
+# browsers resolve them, with no directory server involved. This is
+# the only external dependency; the chat transport itself is std TCP.
+# See README.MD ("Why not iroh/libp2p/WebRTC?") for alternatives that
+# were rejected because they rely on relay/STUN/bootstrap servers.
+mdns-sd = "0.22"
