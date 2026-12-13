@@ -78,6 +78,23 @@ Type lines to chat. `/quit` or Ctrl-D ends the chat. Options:
 `listen --no-mdns` (skip the LAN announcement), `discover --timeout
 <secs>` (default 3).
 
+## GUI
+
+[`gui/`](gui/README.MD) (`p2p_chat_gui`) is a windowed egui front end
+for the same library — the counterpart of the CLI demo above with
+Listen / Discover / Dial controls, a chat transcript, and a message
+box. It runs all blocking network work on background threads so the
+window never freezes:
+
+```sh
+# From the repository root:
+cargo run --manifest-path rust/p2p_chat/Cargo.toml -p p2p_chat_gui             # egui window
+cargo run --manifest-path rust/p2p_chat/Cargo.toml -p p2p_chat_gui -- --check  # brief mDNS browse once; exit 1 if browsing fails
+```
+
+See [`gui/README.MD`](gui/README.MD) for the window layout, system
+(windowing/GL) library requirements, and testing.
+
 ## Library API
 
 ```rust

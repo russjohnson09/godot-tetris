@@ -1,0 +1,19 @@
+[package]
+name = "p2p_chat_gui"
+version = "0.1.0"
+edition = "2021"
+description = "egui GUI for the p2p_chat library: listen, discover LAN peers via mDNS, or dial an address shared out-of-band, then chat over one direct TCP connection with no server of any kind — built on eframe/egui plus the p2p_chat library"
+
+[dependencies]
+p2p_chat = { path = ".." }
+# eframe is the egui framework crate: it provides the native window/event
+# loop (winit + wgpu by default, Wayland/X11 on Linux) and re-exports egui
+# as `eframe::egui`, so no separate egui dependency is needed. Pinned to
+# the 0.38 series whose `App::ui` API this crate is written against (the
+# same version rust/tts_wrapper/gui and rust/microphone/gui use).
+eframe = "0.38"
+# Only for the `ServiceDaemon` keep-alive type returned by
+# `p2p_chat::advertise` (same version the library itself uses): the GUI
+# stores the daemon while listening/connected and drops it to withdraw
+# the LAN announcement.
+mdns-sd = "0.22"
