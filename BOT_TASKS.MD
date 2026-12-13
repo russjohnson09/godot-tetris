@@ -8,3 +8,4 @@
 - [x] https://github.com/Vortitron/after-dark rust implementation of the marbles screensaver
 - [x] Create a gui for the tts_wrapper that allows selection of voice and a text box for input and a speak button.
 - [x] find any projects that can use rust as source code to compile functional game boy, Gameboy color, game boy advance games. the compiled game should be runnable on an existing emulator
+- [ ] This repository seems to take up an exessive amount of space when building. Is this caused by a lot of duplicate rust dependencies being installed to separate directories? ggez seems like it might be installed multiple times when it doesn't need to be. Can the projects under rust have their dependencies combined under a shared workspace? Investigate these questions but do not implement any code. Place findings under docs. Also research and provide links to cargo documentation on this subject.
