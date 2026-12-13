@@ -1,6 +1,11 @@
 
 
 
+- [ ] Create a new rust project for speech synthesis. Look up existing rust libraries for this purpose and document those. Pick one for use and outline why it was used. Priority should be given to ease of use, fewer os specific dependencies, and size.
+- [ ] kid friendly version of golf that removes the face card. Instructions through voice synthesier
+- [ ] Use one of the chess sets here https://commons.wikimedia.org/wiki/Category:Chess_sets as an icon image for the executable
+
+
 
 
 
