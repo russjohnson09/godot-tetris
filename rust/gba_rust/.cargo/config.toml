@@ -1,0 +1,21 @@
+# Build for the Game Boy Advance's ARM7TDMI (Thumb) CPU. `core` is built
+# from source (`build-std`) because the stock `thumbv4t-none-eabi` library
+# component is not always published for nightly toolchains; this needs the
+# nightly toolchain + `rust-src` component pinned in `rust-toolchain.toml`.
+
+[build]
+target = "thumbv4t-none-eabi"
+
+[unstable]
+build-std = ["core"]
+
+[target.thumbv4t-none-eabi]
+# `gba.ld`-style linker script vendored in `linker_scripts/` (from the
+# `gba` crate, CC0). No `arm-none-eabi-ld` override: the default Rust
+# linker (`rust-lld`) handles it.
+rustflags = ["-Clink-arg=-Tlinker_scripts/mono_boot.ld"]
+
+# `cargo run` builds the ELF and opens it in mGBA, forwarding the
+# emulator's debug logging (where this game's boot/panic messages go)
+# to stdout.
+runner = ["mgba-qt", "-C", "logToStdout=1", "-C", "logLevel.gba.debug=127"]

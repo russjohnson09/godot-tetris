@@ -251,6 +251,7 @@ its README (or entry point) for usage.
 | `rust/script-tools/` | Rust replacements for the bulk logic of `scripts/*`; the bash scripts stay as thin wrappers | [rust/script-tools/README.md](rust/script-tools/README.md) |
 | `rust/tetromino_sheet/` | Tetromino sprite PNGs and the sheet they were cut from | `rust/tetromino_sheet/` |
 | `misc/fibonacci_lib/` | Tiny dependency-free Fibonacci library with tests | [misc/fibonacci_lib/README.md](misc/fibonacci_lib/README.md) |
+| `rust/gba_rust/` | Bare-metal Game Boy Advance Pong in Rust (runs in mGBA); research into Rust→GB/GBC/GBA toolchains | [rust/gba_rust/README.MD](rust/gba_rust/README.MD) |
 
 ## Tooling, docs & automation
 
