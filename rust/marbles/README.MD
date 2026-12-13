@@ -33,13 +33,13 @@ CSS recreation and the original module analysis in its
 Execute cargo commands from the repository root:
 
 ```bash
-cargo run --manifest-path rust/marbles/Cargo.toml -p marbles_app
+cargo run --manifest-path rust/Cargo.toml -p marbles_app
 ```
 
 ### Command-line options
 
 ```bash
-cargo run --manifest-path rust/marbles/Cargo.toml -p marbles_app -- --pins lots --pin-size big --speed fast
+cargo run --manifest-path rust/Cargo.toml -p marbles_app -- --pins lots --pin-size big --speed fast
 ```
 
 | Option | Values | Default |
@@ -77,7 +77,7 @@ rust/marbles/
 ## Test
 
 ```bash
-cargo test --manifest-path rust/marbles/Cargo.toml -p marbles_core
+cargo test --manifest-path rust/Cargo.toml -p marbles_core
 ```
 
 The core tests cover marble types and sensitivity, pin sizing,

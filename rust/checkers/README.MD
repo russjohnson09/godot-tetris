@@ -65,9 +65,9 @@ decreasing rank, Black toward increasing rank.
 Execute all cargo commands from the repository root:
 
 ```bash
-cargo build --manifest-path rust/checkers/Cargo.toml            # whole workspace (core + app)
-cargo run --manifest-path rust/checkers/Cargo.toml -p checkers_app
-cargo test --manifest-path rust/checkers/Cargo.toml -p checkers_core
+cargo build --manifest-path rust/Cargo.toml            # whole workspace (core + app)
+cargo run --manifest-path rust/Cargo.toml -p checkers_app
+cargo test --manifest-path rust/Cargo.toml -p checkers_core
 ```
 
 No assets or fonts are required: the board and pieces are drawn
@@ -82,7 +82,7 @@ Headless smoke test on a machine without a display/audio device
 ```bash
 ALSA_CONFIG_PATH=<asoundrc-with-null-pcm> \
 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
-xvfb-run -a cargo run --manifest-path rust/checkers/Cargo.toml -p checkers_app
+xvfb-run -a cargo run --manifest-path rust/Cargo.toml -p checkers_app
 ```
 
 ## How to play

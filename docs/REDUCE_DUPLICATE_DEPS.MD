@@ -59,9 +59,33 @@ Would allow all library packages (`core/` subdirectories) to share one `target/`
 - Projects that depend on application-specific binaries (e.g., `golf_kids_gui` using `ggez` for GUI) may still need per-project builds.
 - Moving to a workspace is **optional** and would require updating `Cargo.toml` files to remove `[[bin]]` entries that conflict with workspace bin resolution, or using `workspace = true` in each member.
 
+### Status: recommendation 1 implemented for the ggez 0.10 projects
+
+`rust/Cargo.toml` now exists as a virtual workspace containing the
+`core/`, `app/` (and `klondike/update_cards`) crates of the eleven
+ggez 0.10 projects: checkers, chess, chinese_checkers, golf,
+klondike, mancala, marbles, peggle, pyramid, scrabble and tripeaks.
+They share a single `rust/Cargo.lock` and `rust/target/`, so ggez
+0.10.0 and its transitive dependencies compile once instead of
+eleven times. Build/test them via the shared manifest, e.g.
+`cargo run --manifest-path rust/Cargo.toml -p checkers_app`; the old
+per-project `rust/<game>/Cargo.toml` workspace manifests (and their
+individual lockfiles) were removed in favour of this one.
+
+One correction to the investigation above: the duplicated ggez
+dependency lived in the `app/` crates, not the `core/` crates (every
+`core/` crate is dependency-free), so recommendation 1 was
+implemented for `core/` **and** `app/` together — moving only the
+cores would have combined no dependencies at all. Projects on
+ggez 0.9.x (tetris, openrouter_chat) and every other project under
+`rust/` keep their own workspaces and are listed in the shared
+manifest's `exclude`, per recommendations 2–3. Cross-workspace path
+dependencies (e.g. golf_kids → golf_core, klondike_app → soundboard)
+continue to work unchanged.
+
 ### Recommendations
 
-1. **Create a workspace** at `rust/Cargo.toml` to share dependencies among library crates (`core/` packages). This eliminates duplicate dependency compilation for projects using the same ggez version.
+1. **Create a workspace** at `rust/Cargo.toml` to share dependencies among library crates (`core/` packages). This eliminates duplicate dependency compilation for projects using the same ggez version. *(Implemented — see status note above.)*
 2. **Keep projects with different ggez versions** (0.9.x vs 0.10.x) as separate workspace members; they will each get their own compiled artifacts, which is unavoidable.
 3. **Consider unifying ggez versions** across projects where possible — ideally all projects would use the same major version to maximize sharing.
 4. **Monitor `target/` directory sizes** after converting to a workspace to measure the reduction in disk usage.

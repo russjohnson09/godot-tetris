@@ -20,8 +20,8 @@ Run cargo from the **repository root** with `--manifest-path`
 pointing at the workspace you want, e.g.:
 
 ```bash
-cargo run --manifest-path rust/golf/Cargo.toml -p golf_app
-cargo test --manifest-path rust/tripeaks/Cargo.toml -p tripeaks_core
+cargo run --manifest-path rust/Cargo.toml -p golf_app
+cargo test --manifest-path rust/Cargo.toml -p tripeaks_core
 ```
 
 Each project below links to its own README for rules, controls, and
@@ -60,7 +60,7 @@ Rules: [docs/KLONDIKE_SOLITAIRE_RULES.MD](docs/KLONDIKE_SOLITAIRE_RULES.MD).
 Details: [rust/klondike/README.MD](rust/klondike/README.MD).
 
 ```bash
-cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_app
+cargo run --manifest-path rust/Cargo.toml -p klondike_app
 ```
 
 ### Mancala
@@ -72,7 +72,7 @@ effects, and a greedy AI opponent. Details:
 [rust/mancala/README.MD](rust/mancala/README.MD).
 
 ```bash
-cargo run --manifest-path rust/mancala/Cargo.toml -p mancala_app
+cargo run --manifest-path rust/Cargo.toml -p mancala_app
 ```
 
 ### Checkers
@@ -83,7 +83,7 @@ English draughts: mandatory captures, multi-jumps, crowning, undo,
 and a one-ply AI. Details: [rust/checkers/README.MD](rust/checkers/README.MD).
 
 ```bash
-cargo run --manifest-path rust/checkers/Cargo.toml -p checkers_app
+cargo run --manifest-path rust/Cargo.toml -p checkers_app
 ```
 
 ### Pyramid Solitaire
@@ -95,7 +95,7 @@ to clear the 28-card pyramid. Details:
 [rust/pyramid/README.MD](rust/pyramid/README.MD).
 
 ```bash
-cargo run --manifest-path rust/pyramid/Cargo.toml -p pyramid_app
+cargo run --manifest-path rust/Cargo.toml -p pyramid_app
 ```
 
 ### Golf Solitaire
@@ -107,7 +107,7 @@ is one rank away (Ace/King wrap). Score is the cards left — lower is
 better, and 0 holes out. Details: [rust/golf/README.MD](rust/golf/README.MD).
 
 ```bash
-cargo run --manifest-path rust/golf/Cargo.toml -p golf_app
+cargo run --manifest-path rust/Cargo.toml -p golf_app
 ```
 
 ### Golf — Kid-Friendly (spoken instructions)
@@ -132,7 +132,7 @@ uncovered card one rank from the waste to dig toward the peaks.
 Details: [rust/tripeaks/README.MD](rust/tripeaks/README.MD).
 
 ```bash
-cargo run --manifest-path rust/tripeaks/Cargo.toml -p tripeaks_app
+cargo run --manifest-path rust/Cargo.toml -p tripeaks_app
 ```
 
 ### Othello
@@ -159,7 +159,7 @@ screenshot is produced by `build-scripts/capture-ggez-screenshots.sh`
 [rust/scrabble/README.MD](rust/scrabble/README.MD).
 
 ```bash
-cargo run --manifest-path rust/scrabble/Cargo.toml -p scrabble_app
+cargo run --manifest-path rust/Cargo.toml -p scrabble_app
 ```
 
 ### Chess
@@ -172,7 +172,7 @@ AI. Its screenshot is produced by
 [rust/chess/README.MD](rust/chess/README.MD).
 
 ```bash
-cargo run --manifest-path rust/chess/Cargo.toml -p chess_app
+cargo run --manifest-path rust/Cargo.toml -p chess_app
 ```
 
 ### Chinese Checkers
@@ -184,7 +184,7 @@ is produced by `build-scripts/capture-ggez-screenshots.sh`.
 Details: [rust/chinese_checkers/README.MD](rust/chinese_checkers/README.MD).
 
 ```bash
-cargo run --manifest-path rust/chinese_checkers/Cargo.toml -p chinese_checkers_app
+cargo run --manifest-path rust/Cargo.toml -p chinese_checkers_app
 ```
 
 ### Peggle
@@ -195,7 +195,7 @@ score points, green pegs grant extra balls, purple pegs are worth
 5×. Details: [rust/peggle/README.MD](rust/peggle/README.MD).
 
 ```bash
-cargo run --manifest-path rust/peggle/Cargo.toml -p peggle_app
+cargo run --manifest-path rust/Cargo.toml -p peggle_app
 ```
 
 ### Marbles (After Dark screensaver)
@@ -206,7 +206,7 @@ on a lattice at the bottom. The sensitive smiley marble turns shocked
 when knocked. Details: [rust/marbles/README.MD](rust/marbles/README.MD).
 
 ```bash
-cargo run --manifest-path rust/marbles/Cargo.toml -p marbles_app
+cargo run --manifest-path rust/Cargo.toml -p marbles_app
 ```
 
 ## Godot projects & Rust GDExtensions

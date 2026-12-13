@@ -32,7 +32,7 @@ all the orange pegs to advance to the next level.
 Execute cargo commands from the repository root:
 
 ```bash
-cargo run --manifest-path rust/peggle/Cargo.toml -p peggle_app
+cargo run --manifest-path rust/Cargo.toml -p peggle_app
 ```
 
 ### Controls
@@ -65,8 +65,8 @@ rust/peggle/
 ## Test
 
 ```bash
-cargo test --manifest-path rust/peggle/Cargo.toml -p peggle_core
-cargo test --manifest-path rust/peggle/Cargo.toml -p peggle_app
+cargo test --manifest-path rust/Cargo.toml -p peggle_core
+cargo test --manifest-path rust/Cargo.toml -p peggle_app
 ```
 
 The core tests cover ball physics (gravity, wall bounces, peg

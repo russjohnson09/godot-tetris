@@ -58,14 +58,14 @@ when an SVG cannot be loaded.
 Execute cargo commands from the repository root:
 
 ```bash
-cargo test --manifest-path rust/golf/Cargo.toml -p golf_core
-cargo test --manifest-path rust/golf/Cargo.toml -p golf_app
+cargo test --manifest-path rust/Cargo.toml -p golf_core
+cargo test --manifest-path rust/Cargo.toml -p golf_app
 ```
 
 ## Run the GUI
 
 ```bash
-cargo run --manifest-path rust/golf/Cargo.toml -p golf_app
+cargo run --manifest-path rust/Cargo.toml -p golf_app
 ```
 
 Click a tableau pile whose top card is one rank from the waste top

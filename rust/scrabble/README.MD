@@ -31,9 +31,9 @@ rust/scrabble/
 Execute all cargo commands from the repository root:
 
 ```bash
-cargo build --manifest-path rust/scrabble/Cargo.toml            # whole workspace (core + app)
-cargo run --manifest-path rust/scrabble/Cargo.toml -p scrabble_app
-cargo test --manifest-path rust/scrabble/Cargo.toml -p scrabble_core
+cargo build --manifest-path rust/Cargo.toml            # whole workspace (core + app)
+cargo run --manifest-path rust/Cargo.toml -p scrabble_app
+cargo test --manifest-path rust/Cargo.toml -p scrabble_core
 ```
 
 No assets are required: the board is drawn with ggez meshes and

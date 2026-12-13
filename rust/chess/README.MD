@@ -64,9 +64,9 @@ Background: <https://en.wikipedia.org/wiki/Chess>
 Execute all cargo commands from the repository root:
 
 ```bash
-cargo build --manifest-path rust/chess/Cargo.toml            # whole workspace (core + app)
-cargo run --manifest-path rust/chess/Cargo.toml -p chess_app
-cargo test --manifest-path rust/chess/Cargo.toml -p chess_core
+cargo build --manifest-path rust/Cargo.toml            # whole workspace (core + app)
+cargo run --manifest-path rust/Cargo.toml -p chess_app
+cargo test --manifest-path rust/Cargo.toml -p chess_core
 ```
 
 The AI difficulty (see [AI](#ai) below) can also be chosen from

@@ -49,10 +49,10 @@ rust/klondike/
 Execute all cargo commands from the repository root:
 
 ```bash
-cargo build --manifest-path rust/klondike/Cargo.toml            # whole workspace (core + app + update_cards)
-cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_app
-cargo test --manifest-path rust/klondike/Cargo.toml -p klondike_core
-cargo test --manifest-path rust/klondike/Cargo.toml -p klondike_update_cards
+cargo build --manifest-path rust/Cargo.toml            # whole workspace (core + app + update_cards)
+cargo run --manifest-path rust/Cargo.toml -p klondike_app
+cargo test --manifest-path rust/Cargo.toml -p klondike_core
+cargo test --manifest-path rust/Cargo.toml -p klondike_update_cards
 ```
 
 No assets or fonts are required: cards are drawn as rectangles
@@ -66,7 +66,7 @@ Headless smoke test on a machine without a display/audio device
 ```bash
 ALSA_CONFIG_PATH=<asoundrc-with-null-pcm> \
 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
-xvfb-run -a cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_app
+xvfb-run -a cargo run --manifest-path rust/Cargo.toml -p klondike_app
 ```
 
 ## Updating the card SVGs
@@ -78,7 +78,7 @@ for where each card comes from) and re-downloads every card from
 there:
 
 ```bash
-cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_update_cards
+cargo run --manifest-path rust/Cargo.toml -p klondike_update_cards
 ```
 
 Run it from the repository root like the other commands; the default
@@ -192,7 +192,7 @@ watch it play — set the `KLONDIKE_AUTOPLAY_DELAY_MS` environment
 variable before launching, from the repository root:
 
 ```bash
-KLONDIKE_AUTOPLAY_DELAY_MS=150 cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_app
+KLONDIKE_AUTOPLAY_DELAY_MS=150 cargo run --manifest-path rust/Cargo.toml -p klondike_app
 ```
 
 Unset, empty, or invalid values (anything that is not a whole

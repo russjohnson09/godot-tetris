@@ -106,7 +106,7 @@ spoken output in `rust/tts_wrapper/`.
 
 ```bash
 cargo test --manifest-path rust/golf_kids/Cargo.toml
-cargo test --manifest-path rust/golf/Cargo.toml -p golf_core
+cargo test --manifest-path rust/Cargo.toml -p golf_core
 ```
 
 The `golf_kids` tests assert on the exact instruction wording without
