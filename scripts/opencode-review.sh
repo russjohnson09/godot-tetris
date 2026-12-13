@@ -33,6 +33,12 @@ print_hours_til_midnight
 
 export OPENCODE_CONFIG="$PWD/opencode-configs/review.json"
 
+# Unique OpenRouter billing tag for this flow (see
+# docs/OPENROUTER_BILLING_TAG.MD). The matching attribution headers
+# are set in opencode-configs/review.json; script-tools passes
+# this tag to the opencode child process and reports it to Slack.
+export OPENCODE_OPENROUTER_TAG="godot-tetris-opencode-review"
+
 
 run_opencode_safely "review.json" "Review" "Review"
 # https://coderuss.slack.com/archives/G4NKS3G3D

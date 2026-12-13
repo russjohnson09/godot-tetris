@@ -49,6 +49,10 @@ cargo test --manifest-path rust/script-tools/Cargo.toml
 * `MODEL`, `SECONDARY_MODEL` — model selection for quota fallback.
 * `OPENCODE_BIN` — override the opencode command (default `npx opencode`);
   used by tests to point at a stub.
+* `OPENCODE_OPENROUTER_TAG` — unique OpenRouter billing tag for the run;
+  set by `scripts/opencode-implement.sh` / `opencode-review.sh`, passed to
+  the opencode child process, and echoed in the Slack start message.
+  See `docs/OPENROUTER_BILLING_TAG.MD`.
 * `OPENCODE_RETRY_SLEEP_SECS` — override the retry backoff start (seconds).
 
 ## Tests
@@ -59,5 +63,6 @@ cargo test --manifest-path rust/script-tools/Cargo.toml
 - `file` — supported extensions and file validation.
 - `slack` — JSON payload building, `ok`/`error`/`ts` extraction.
 - `openrouter` — remaining-quota parsing and status messages.
-- `opencode` — retry/backoff decision policy and command resolution.
+- `opencode` — retry/backoff decision policy, command resolution, and
+  OpenRouter billing-tag derivation/sanitization.
 - `git_helpers` — branch override handling.
