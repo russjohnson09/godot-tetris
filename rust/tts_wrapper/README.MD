@@ -41,7 +41,7 @@ implementations:
 
 | Type | What it does |
 |---|---|
-| `TtsSpeaker` | The real thing: wraps `tts::Tts::default()`. `say` queues non-interrupting speech, `say_now` interrupts, plus `stop`, `is_speaking`, `voice_names`, `set_rate`. |
+| `TtsSpeaker` | The real thing: wraps `tts::Tts::default()`. `say` queues non-interrupting speech, `say_now` interrupts, plus `stop`, `is_speaking`, `voice_names`, `current_voice_name`, `set_voice_by_name`, `set_rate`. |
 | `SilentSpeaker` | Makes no sound; records every message (`spoken_messages()`). For tests, CI, and headless runs. |
 | `best_effort_speaker()` | Returns a `Box<dyn Speaker>`: a `TtsSpeaker` if an OS speech service is available, else a `SilentSpeaker`. |
 
@@ -63,6 +63,13 @@ let mut speaker = tts_wrapper::TtsSpeaker::new()?;
 speaker.say("Hello, world")?;        // queued
 speaker.say_now("Listen to this")?;  // interrupts current speech
 speaker.stop()?;
+
+// Voice selection (names come from `voice_names()`):
+let voices = speaker.voice_names()?;
+if let Some(first) = voices.first() {
+    speaker.set_voice_by_name(first)?;
+}
+let current = speaker.current_voice_name()?; // Option<String>
 
 // Or speak if possible, stay silent otherwise (games, CI):
 let mut speaker = tts_wrapper::best_effort_speaker();
@@ -90,6 +97,22 @@ Execute cargo commands from the repository root:
 cargo run --manifest-path rust/tts_wrapper/Cargo.toml --release             # speak an intro
 cargo run --manifest-path rust/tts_wrapper/Cargo.toml --release -- hello world
 cargo run --manifest-path rust/tts_wrapper/Cargo.toml --release -- --voices # list OS voices
+```
+
+## GUI demo
+
+The sibling crate [`gui/`](gui/README.MD) (`tts_wrapper_gui`, egui via
+eframe) is the windowed counterpart of the demo binary: pick a voice
+from a combo box of the OS voices (`voice_names` /
+`set_voice_by_name`), type into a multi-line text box, and press
+**Speak** (or Ctrl+Enter) to hear it spoken — with Stop, voice
+refresh, and a `--check` mode that lists the voices headlessly. It
+needs a display plus eframe's windowing/GL system libraries; see
+[gui/README.MD](gui/README.MD) for the package list and details.
+
+```sh
+cargo run --manifest-path rust/tts_wrapper/Cargo.toml -p tts_wrapper_gui             # egui window
+cargo run --manifest-path rust/tts_wrapper/Cargo.toml -p tts_wrapper_gui -- --check  # list voices once
 ```
 
 ## Testing

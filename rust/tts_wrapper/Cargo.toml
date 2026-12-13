@@ -12,8 +12,13 @@ crate-type = ["cdylib", "rlib"]
 name = "tts_wrapper"
 path = "src/main.rs"
 
+# Shared workspace: this package (the `tts_wrapper` library + demo
+# binary) and the `tts_wrapper_gui` egui crate under `gui/`, following
+# the layout of rust/microphone and rust/loss. `default-members` keeps
+# plain cargo commands acting on this (root) library package; build the
+# GUI with `-p tts_wrapper_gui`.
 [workspace]
-members = ["."]
+members = [".", "gui"]
 default-members = ["."]
 resolver = "2"
 

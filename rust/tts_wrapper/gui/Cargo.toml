@@ -1,0 +1,14 @@
+[package]
+name = "tts_wrapper_gui"
+version = "0.1.0"
+edition = "2021"
+description = "egui GUI for the tts_wrapper library: pick an OS voice, type text, and hear it spoken — built on eframe/egui plus the tts_wrapper library"
+
+[dependencies]
+tts_wrapper = { path = ".." }
+# eframe is the egui framework crate: it provides the native window/event
+# loop (winit + wgpu by default, Wayland/X11 on Linux) and re-exports egui
+# as `eframe::egui`, so no separate egui dependency is needed. Pinned to
+# the 0.38 series whose `App::ui` API this crate is written against (the
+# same version rust/microphone/gui uses).
+eframe = "0.38"

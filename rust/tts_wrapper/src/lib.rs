@@ -13,8 +13,9 @@
 //! in this repo kept needing:
 //!
 //! - [`TtsSpeaker`] — the real OS-voice speaker (`tts::Tts::default()`),
-//!   with `say` (queued) and `say_now` (interrupting) plus rate/voice
-//!   helpers.
+//!   with `say` (queued) and `say_now` (interrupting) plus rate and
+//!   voice-selection helpers (`voice_names`, `current_voice_name`,
+//!   `set_voice_by_name`).
 //! - [`SilentSpeaker`] — a speaker that makes no sound but records what
 //!   it was asked to say. Used by tests and headless runs, and as the
 //!   fallback when no OS speech service is available (e.g. a Linux
@@ -53,8 +54,9 @@
 
 use std::fmt;
 
-/// Errors reported by this crate: a direct wrap of `tts::Error` plus an
-/// empty-text guard, so callers have one error type to handle.
+/// Errors reported by this crate: a direct wrap of `tts::Error` plus
+/// empty-text and unknown-voice guards, so callers have one error type
+/// to handle.
 #[derive(Debug)]
 pub enum TtsWrapperError {
     /// The underlying `tts` crate failed (no speech service, unsupported
@@ -62,6 +64,9 @@ pub enum TtsWrapperError {
     Tts(tts::Error),
     /// `speak` was called with empty (or whitespace-only) text.
     EmptyText,
+    /// A voice was selected by a name that no available voice carries
+    /// (see [`TtsSpeaker::voice_names`] / [`TtsSpeaker::set_voice_by_name`]).
+    VoiceNotFound(String),
 }
 
 impl fmt::Display for TtsWrapperError {
@@ -69,6 +74,7 @@ impl fmt::Display for TtsWrapperError {
         match self {
             TtsWrapperError::Tts(e) => write!(f, "text-to-speech failed: {e}"),
             TtsWrapperError::EmptyText => write!(f, "cannot speak empty text"),
+            TtsWrapperError::VoiceNotFound(name) => write!(f, "no such voice: '{name}'"),
         }
     }
 }
@@ -77,7 +83,7 @@ impl std::error::Error for TtsWrapperError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             TtsWrapperError::Tts(e) => Some(e),
-            TtsWrapperError::EmptyText => None,
+            TtsWrapperError::EmptyText | TtsWrapperError::VoiceNotFound(_) => None,
         }
     }
 }
@@ -142,6 +148,30 @@ impl TtsSpeaker {
     /// Names of the voices available on this machine.
     pub fn voice_names(&self) -> Result<Vec<String>, TtsWrapperError> {
         Ok(self.inner.voices()?.iter().map(|v| v.name()).collect())
+    }
+
+    /// Name of the voice currently selected for speaking, if the engine
+    /// reports one (`None` on backends that do not track a current voice).
+    pub fn current_voice_name(&self) -> Result<Option<String>, TtsWrapperError> {
+        Ok(self.inner.voice()?.map(|voice| voice.name()))
+    }
+
+    /// Selects the speaking voice by the exact name reported by
+    /// [`Self::voice_names`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`TtsWrapperError::VoiceNotFound`] when no available voice
+    /// carries `name`, or [`TtsWrapperError::Tts`] when the engine cannot
+    /// list voices or apply the selection (some backends report voice
+    /// setting as unsupported).
+    pub fn set_voice_by_name(&mut self, name: &str) -> Result<(), TtsWrapperError> {
+        let voices = self.inner.voices()?;
+        let Some(voice) = voices.iter().find(|voice| voice.name() == name) else {
+            return Err(TtsWrapperError::VoiceNotFound(name.to_string()));
+        };
+        self.inner.set_voice(voice)?;
+        Ok(())
     }
 
     /// Sets the speaking rate (the upstream engine clamps to its
@@ -270,10 +300,7 @@ mod tests {
     #[test]
     fn empty_text_is_rejected() {
         let mut speaker = SilentSpeaker::new();
-        assert!(matches!(
-            speaker.say(""),
-            Err(TtsWrapperError::EmptyText)
-        ));
+        assert!(matches!(speaker.say(""), Err(TtsWrapperError::EmptyText)));
         assert!(matches!(
             speaker.say("   "),
             Err(TtsWrapperError::EmptyText)
@@ -286,12 +313,52 @@ mod tests {
         // On a machine with a speech service this speaks aloud; on a
         // headless CI runner it must still succeed silently.
         let mut speaker = best_effort_speaker();
-        speaker.say("Hello").expect("best-effort say should succeed");
+        speaker
+            .say("Hello")
+            .expect("best-effort say should succeed");
     }
 
     #[test]
     fn error_display_mentions_the_failure() {
         let text = TtsWrapperError::EmptyText.to_string();
         assert!(text.contains("empty"), "unexpected message: {text}");
+    }
+
+    #[test]
+    fn voice_not_found_display_names_the_voice() {
+        let text = TtsWrapperError::VoiceNotFound("GLaDOS".to_string()).to_string();
+        assert!(
+            text.contains("GLaDOS") && text.contains("voice"),
+            "unexpected message: {text}"
+        );
+    }
+
+    #[test]
+    fn set_voice_by_name_selects_a_listed_voice() {
+        // Headless-safe: without a speech service there is nothing to
+        // select (the same skip-if-unavailable contract as the GUI tests
+        // in `rust/tts_wrapper/gui/`). With one, an unknown name must be
+        // rejected and a listed name must become the current voice.
+        if let Ok(mut speaker) = TtsSpeaker::new() {
+            if let Ok(names) = speaker.voice_names() {
+                match speaker.set_voice_by_name("__no_such_voice__") {
+                    Err(TtsWrapperError::VoiceNotFound(_)) => {}
+                    Ok(()) => panic!("unknown voice must not be accepted"),
+                    Err(e) => panic!("expected VoiceNotFound, got {e}"),
+                }
+                if let Some(first) = names.first() {
+                    speaker
+                        .set_voice_by_name(first)
+                        .expect("a listed voice should be selectable");
+                    assert_eq!(
+                        speaker
+                            .current_voice_name()
+                            .expect("current voice should be readable")
+                            .as_deref(),
+                        Some(first.as_str())
+                    );
+                }
+            }
+        }
     }
 }
