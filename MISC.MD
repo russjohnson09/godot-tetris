@@ -1,5 +1,22 @@
 
 
+- [ ] Create a script that updates the Cargo.lock files.
+
+commit d061203f2383ebaa60508e022b97a8122f73e0cf (HEAD -> feat/speech-synth, origin/feat/speech-synth)
+Author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+Date:   Sun Dec 13 13:46:18 2026 +0000
+
+    Fix golf_kids_gui Windows wgpu-hal build
+
+ BOT_TASKS.MD                   | 2 +-
+ rust/golf_kids/Cargo.lock      | 6 +++---
+ rust/golf_kids/gui/src/main.rs | 4 ++--
+
+
+ You shouldn't be editing the Cargo.lock directly and perhaps I shouldn't be including this at all?
+
+ Maybe conflicts between os's doing the build producing a different Cargo.lock.
+
 
 Process unchecked tasks in order from BOT_TASKS.MD. For each task, inspect only the relevant files, implement it, run the narrowest useful check, and commit that task separately with a concise message. Update the checklist only after its commit succeeds. Don’t combine unrelated tasks into one commit. Stop on a failed check or an unclear requirement; don’t mark it complete.
 
