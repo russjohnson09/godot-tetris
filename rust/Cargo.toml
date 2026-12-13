@@ -72,4 +72,5 @@ exclude = [
     "tetromino_sheet",
     "tts_wrapper",
     "tv_static_shader",
+    "voicebank_creator",
 ]
