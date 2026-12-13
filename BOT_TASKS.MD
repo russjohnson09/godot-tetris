@@ -14,3 +14,4 @@
 - [x] Add a gui for the p2p_chat
 - [x] Create a script that can run cargo clean across all projects under rust/ where necessary
 - [x] Following documentation under docs\REDUCE_DUPLICATE_DEPS.MD implement recommendation 1 to combine some of the dependencies.
+- [ ] My current solution for targeting android with solitaire and other board games is to expose the rust libraries as a godot extension and then building a godot app that builds an apk. Research alternatives to this and put findings under docs. What is the shortest path between rust to an apk build?
