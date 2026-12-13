@@ -21,3 +21,5 @@
 - [x] research free to use maps that can have roads converted to have collision. The idea being a top down view of a car that can drive along actual local maps either preloaded or downloaded in the app. Add findings to docs. I'd also like to add navigation done within the app without requiring api calls to some service. it should all be local.
 - [x] create an example wrapper tool around straycat-rs. Pick a song to play for testing purposes.
 - [x] Using rust/straycat_wrapper/masato_genki_retake/oto.ini to check for valid lyrics update rust\straycat_wrapper\notes\mary_had_a_little_lamb.tsv
+- [ ] Update the opencode-configs\implement.json and scripts\opencode-implement.sh and related files so that a unique tag is passed in to the opencode requests made to openrouter. This will help in the billing breakdown.
+- [ ] Add a gui to straycat_wrapper. It should allow for a voicebank selection. It should set the lyric and then using a keyboard it should play that lyric. This is not a full editor and simply plays the note with the appropriate lyric in realtime for testing purposes.

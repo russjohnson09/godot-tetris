@@ -1,4 +1,6 @@
 
+- [ ] Update the opencode-configs\implement.json and scripts\opencode-implement.sh and related files so that a unique tag is passed in to the opencode requests made to openrouter. This will help in the billing breakdown.
+- [ ] Add a gui to straycat_wrapper. It should allow for a voicebank selection. It should set the lyric and then using a keyboard it should play that lyric. This is not a full editor and simply plays the note with the appropriate lyric in realtime for testing purposes.
 
 - [ ] implement simple chat using firebase https://firebase.google.com/docs/emulator-suite
 
@@ -6,7 +8,7 @@
 
 - [ ] straycat_wrapper. Avoid the straycat-rs.exe download dependency by building it ourselves.
 
-- [ ] Update the opencode-configs\implement.json and scripts\opencode-implement.sh and related files so that a unique tag is passed in to the opencode requests made to openrouter. This will help in the billing breakdown.
+
 
 
 - [ ] I want to get a more accurate breakdown of potential costs if I were not using the openrouter/free route. The requests made should be pulled by the unique tag. The non-free versions of the same models should have their pricing pulled down, and the input token, output token, and requests made should be used to provide an estimated out of pocket cost.
