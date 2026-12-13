@@ -344,3 +344,30 @@ mkdir -p out
 docker run --rm -v "$PWD/out:/out" example-godot-extension/android:example
 # -> ./out/libexample_godot_extension.so  (stage it per the crate README)
 ```
+
+## `cargo-clean-all.sh` — `cargo clean` for every project under `rust/`
+
+The repo has dozens of independent Cargo projects under `rust/`, each
+with its own `target/` directory, so building everything duplicates
+dependencies many times over (see
+[`../docs/REDUCE_DUPLICATE_DEPS.MD`](../docs/REDUCE_DUPLICATE_DEPS.MD)).
+`cargo-clean-all.sh` is the manual escape hatch for reclaiming that
+disk:
+
+```bash
+build-scripts/cargo-clean-all.sh --dry-run   # list workspaces + sizes; delete nothing
+build-scripts/cargo-clean-all.sh             # actually run cargo clean
+build-scripts/cargo-clean-all.sh --dry-run path/to/other/tree   # scan a different tree
+```
+
+It scans for `Cargo.toml` files, resolves each one's workspace root
+and target directory with `cargo metadata --offline --no-deps`
+(falling back to the nearest ancestor declaring `[workspace]`), and
+runs `cargo clean` **once per distinct workspace root** — member
+crates (`core/`, `app/`, `gui/`, …) share the root's `target/`, so
+per-crate cleaning would be redundant. Workspaces whose `target/`
+directory does not exist are skipped ("where necessary"); a failure
+cleaning one project is reported, the rest are still attempted, and
+the script exits non-zero at the end if anything failed. The summary
+line reports how many workspaces were cleaned/skipped and the total
+space reclaimed.

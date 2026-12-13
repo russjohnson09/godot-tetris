@@ -12,5 +12,5 @@
 - [x] cargo run --manifest-path rust/golf_kids/Cargo.toml --bin golf_kids_gui is failing on windows error: could not compile `wgpu-hal` (lib) due to 10 previous errors 
 - [x] cargo run --manifest-path rust/tts_wrapper/Cargo.toml -p tts_wrapper_gui is failing for windows
 - [x] Add a gui for the p2p_chat
-- [ ] Create a script that can run cargo clean across all projects under rust/ where necessary
+- [x] Create a script that can run cargo clean across all projects under rust/ where necessary
 - [ ] Following documentation under docs\REDUCE_DUPLICATE_DEPS.MD implement recommendation 1 to combine some of the dependencies.
