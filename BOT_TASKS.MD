@@ -6,3 +6,4 @@
 - [x] golf_kids add gui
 - [x] Very simple peggle implementation
 - [x] https://github.com/Vortitron/after-dark rust implementation of the marbles screensaver
+- [ ] Create a gui for the tts_wrapper that allows selection of voice and a text box for input and a speak button.
