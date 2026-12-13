@@ -2,13 +2,8 @@
 
 
 
-
-
-- [ ] Add a gui to straycat_wrapper. It should allow for a voicebank selection. It should set the lyric and then using a keyboard it should play that lyric. This is not a full editor and simply plays the note with the appropriate lyric in realtime for testing purposes.
-
 - [ ] implement simple chat using firebase https://firebase.google.com/docs/emulator-suite
 
-- [ ] https://utaurepository.miraheze.org/wiki/Category:English_Voicebanks Lookup some popular english voicebanks. Try to find ones that are more open license that could be used for a commercial product if at all possible. If not research how to create your own voicebank for this purpose. Put findings under docs/
 
 - [ ] straycat_wrapper. Avoid the straycat-rs.exe download dependency by building it ourselves.
 
