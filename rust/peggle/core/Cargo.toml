@@ -1,0 +1,7 @@
+[package]
+name = "peggle_core"
+version = "0.1.0"
+edition = "2021"
+description = "Peggle game logic core: pegs, ball physics, levels, scoring. Display-independent rules/state for the ggez Peggle front-end."
+
+[dependencies]
