@@ -13,16 +13,19 @@
 //! ```
 //!
 //! This crate wraps that process so a whole song renders with one call:
-//! it parses a note sheet (pitch / duration / CV lyric per note, the
-//! same TSV shape as `rust/soundboard/notes/`), looks each lyric up in a
+//! it parses a note sheet (pitch / duration / voicebank-alias lyric per
+//! note, the same TSV shape as `rust/soundboard/notes/`), looks each lyric
+//! up in a
 //! voicebank's `oto.ini`, runs straycat-rs once per note, and stitches
 //! the renders (trimmed/padded to their exact durations, rests as
 //! silence) into one 16-bit mono WAV.
 //!
 //! A voicebank is **not** bundled: UTAU voicebanks are tens to hundreds
 //! of MB and usually forbid redistribution (see
-//! `docs/UTAU_RUST_SINGING_SYNTHESIS.MD`). Pass any CV voicebank folder
-//! containing `oto.ini`.
+//! `docs/UTAU_RUST_SINGING_SYNTHESIS.MD`). Pass a voicebank folder
+//! containing `oto.ini` whose aliases match the song sheet's lyrics
+//! (the built-in sheet uses the English diphones of
+//! `masato_genki_retake/oto.ini`).
 //!
 //! # Example
 //!
@@ -128,7 +131,8 @@ pub struct Note {
     pub midi: Option<i32>,
     /// Length in beats (1.0 = one quarter note).
     pub beats: f64,
-    /// Voicebank alias for this note (a CV syllable such as `"ma"`);
+    /// Voicebank alias for this note (e.g. the English diphone `"m eh"`,
+    /// or a CV syllable such as `"ma"` in a Japanese bank);
     /// empty/ignored for rests.
     pub lyric: String,
 }
@@ -379,7 +383,9 @@ impl Voicebank {
     }
 
     /// The `oto.ini` entry for `alias`, if the bank has one. Aliases
-    /// are matched exactly (sheets use lowercase romaji such as `ma`).
+    /// are matched exactly against the sheet's lyric strings (e.g. the
+    /// built-in sheet uses English diphones such as `"m eh"`; a Japanese
+    /// CV sheet would use lowercase romaji such as `"ma"`).
     pub fn entry(&self, alias: &str) -> Option<&OtoEntry> {
         self.entries.get(alias)
     }
@@ -1024,7 +1030,7 @@ mod tests {
         let notes = mary_had_a_little_lamb().unwrap();
         assert_eq!(notes.len(), 31);
         assert_eq!(notes[0].midi, Some(64)); // E4
-        assert_eq!(notes[0].lyric, "ma");
+        assert_eq!(notes[0].lyric, "m eh");
         assert!(notes.iter().all(|n| n.beats == 1.0));
         assert!(notes.iter().all(|n| n.midi.is_some()));
     }

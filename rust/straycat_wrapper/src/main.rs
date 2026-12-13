@@ -12,8 +12,8 @@
 //! ```
 //!
 //! A voicebank is not bundled (most forbid redistribution — see
-//! `../docs/UTAU_RUST_SINGING_SYNTHESIS.MD`); point `--voicebank` at any
-//! CV bank folder containing `oto.ini`. straycat-rs itself must be
+//! `../docs/UTAU_RUST_SINGING_SYNTHESIS.MD`); point `--voicebank` at a
+//! voicebank folder containing `oto.ini`. straycat-rs itself must be
 //! installed separately (https://github.com/UtaUtaUtau/straycat-rs):
 //! either on `PATH` or via `--straycat <path>`.
 

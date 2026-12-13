@@ -40,14 +40,16 @@ This wrapper adds the song-level plumbing around that per-note call:
 ## The test song
 
 The built-in demo song is **"Mary Had a Little Lamb"** (public-domain
-nursery rhyme; melody as in `../soundboard/notes/mary_had_a_little_lamb.tsv`),
-written CV-style so any Japanese CV voicebank can sing it approximately:
-*Mary → ma ri, had → ha, little → ri to, lamb → ra mu*, etc. Where the
+nursery rhyme; melody as in `../soundboard/notes/mary_had_a_little_lamb.tsv`).
+Its lyrics are English ARPAbet diphone aliases, checked against
+`masato_genki_retake/oto.ini` — every alias in the sheet appears there:
+*Mary → m eh, r iy; had → hh ae; little → r ih, t uw; lamb → l ae, m -*,
+etc. (see the sheet's header comment for the full word map). Where the
 canonical melody holds "lamb"/"snow" across two beats, the hold is
-written as two one-beat notes (ra-mu, su-no) so each CV syllable gets
-one note; timing is unchanged. 31 notes × 0.5 s = a 15.5 s render at
-the default tempo settings. Verified end-to-end against straycat-rs
-1.1.0: every note measured within ~0.3% of its target pitch.
+written as two one-beat notes so each half of the word gets its own
+alias; timing is unchanged. 31 notes × 0.5 s = a 15.5 s render at
+the default tempo settings. Rendering this sheet still needs that
+bank's sample WAVs, which are not bundled (see Requirements).
 
 ## Requirements
 
@@ -61,8 +63,10 @@ the default tempo settings. Verified end-to-end against straycat-rs
   is a practical workaround on Linux.
 - **A voicebank** (folder with `oto.ini` + sample WAVs). None is
   bundled: voicebanks are tens to hundreds of MB and most forbid
-  redistribution (see the research doc above). Any CV bank works;
-  aliases are matched exactly (lowercase romaji such as `ma`).
+  redistribution (see the research doc above). Any bank whose `oto.ini`
+  contains the song sheet's aliases works — the built-in sheet targets
+  the English diphone bank in `masato_genki_retake/`, so for a Japanese
+  CV bank pass a `--song` sheet with romaji aliases such as `ma`.
   For a quick smoke test, a synthetic bank works too — but generate
   the samples as *harmonic* tones (fundamental + harmonics, like a
   sung vowel): WORLD's pitch tracking fails on pure sine waves, and
@@ -113,8 +117,9 @@ whole parse/render/stitch pipeline without the external binary.
 - Flat pitchbend (`AA`) for every note — no vibrato/portamento curves.
 - Voicebank samples and renders must be 16-bit mono PCM WAV (the
   usual voicebank format); anything else is a clear error.
-- English lyrics are approximated with romaji CV syllables (see the
-  song sheet's header comment).
+- The built-in sheet's lyrics are English diphone aliases approximating
+  each word (see the sheet's header comment); other voicebanks need a
+  sheet written for their alias set.
 
 ## Tests
 
@@ -126,5 +131,4 @@ Covers pitch-name ↔ MIDI conversion, note-sheet and oto.ini parsing
 (including error line numbers), the straycat-rs argument order/tempo
 formatting, and a full `render_song` run against a fake resampler
 (trim/pad/rest stitching, parameters passed per note). The real-binary
-path was verified manually end-to-end as described under "The test
-song" above.
+path was verified manually end-to-end during development.
