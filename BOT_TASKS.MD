@@ -7,4 +7,4 @@
 - [x] Very simple peggle implementation
 - [x] https://github.com/Vortitron/after-dark rust implementation of the marbles screensaver
 - [x] Create a gui for the tts_wrapper that allows selection of voice and a text box for input and a speak button.
-- [ ] find any projects that can use rust as source code to compile functional game boy, Gameboy color, game boy advance games. the compiled game should be runnable on an existing emulator
+- [x] find any projects that can use rust as source code to compile functional game boy, Gameboy color, game boy advance games. the compiled game should be runnable on an existing emulator
