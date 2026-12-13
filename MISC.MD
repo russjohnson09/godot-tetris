@@ -1,5 +1,7 @@
 
 
+- [ ] straycat_wrapper. Avoid the straycat-rs.exe download dependency by building it ourselves.
+
 - [ ] Update the opencode-configs\implement.json and scripts\opencode-implement.sh and related files so that a unique tag is passed in to the opencode requests made to openrouter. This will help in the billing breakdown.
 
 

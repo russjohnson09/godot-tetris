@@ -1,7 +1,37 @@
 - **straycat-rs**: download a release binary from
   [github.com/UtaUtaUtau/straycat-rs/releases](https://github.com/UtaUtaUtau/straycat-rs/releases/latest/download/straycat-rs.exe)
 
-  
+
+
+cargo run --release --manifest-path rust/straycat_wrapper/Cargo.toml -- --straycat ./straycat-rs.exe --voicebank rust/straycat_wrapper/masato_genki_retake/
+
+https://utaurepository.miraheze.org/wiki/Abari_Renji
+https://abarirenji.weebly.com/voicebanks.html
+https://www.mediafire.com/file/prlyjvd6359jdzy/Masato_Genki_%2528Retake%2529.rar/file
+
+
+  cargo run --release --manifest-path rust/straycat_wrapper/Cargo.toml -- --straycat . --voicebank rust/straycat_wrapper/Denatsu_Sora
+
+
+cargo run --release --manifest-path rust/straycat_wrapper/Cargo.toml -- \
+    --straycat rust/straycat_wrapper/straycat-rs.exe --voicebank rust/straycat_wrapper/Denatsu_Sora 
+
+
+
+
+rust\straycat_wrapper\target\release\straycat_wrapper.exe
+
+cargo run --release --manifest-path rust/straycat_wrapper/Cargo.toml -- \
+    --voicebank rust/straycat_wrapper/Denatsu_Sora --song my-song.tsv --out my-song.wav \
+    --tempo 90 --straycat rust/straycat_wrapper --flags "B30g-40"
+
+cargo run --release --manifest-path rust/straycat_wrapper/Cargo.toml -- \
+    --voicebank C:\Users\russj\dev\godot-tetris\rust\straycat_wrapper\Denatsu_Sora --song my-song.tsv --out my-song.wav \
+    --tempo 90 --straycat path/to/straycat-rs --flags "B30g-40"
+
+cargo run --release --manifest-path rust/straycat_wrapper/Cargo.toml -- \
+    --voicebank path/to/voicebank --song my-song.tsv --out my-song.wav \
+    --tempo 90 --straycat path/to/straycat-rs --flags "B30g-40"
 
 
 
