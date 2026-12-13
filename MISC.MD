@@ -1,5 +1,11 @@
 
 
+- [ ] Update the opencode-configs\implement.json and scripts\opencode-implement.sh and related files so that a unique tag is passed in to the opencode requests made to openrouter. This will help in the billing breakdown.
+
+
+- [ ] I want to get a more accurate breakdown of potential costs if I were not using the openrouter/free route. The requests made should be pulled by the unique tag. The non-free versions of the same models should have their pricing pulled down, and the input token, output token, and requests made should be used to provide an estimated out of pocket cost.
+- [ ] docs\FREE_MAPS_ROADS_COLLISION_NAVIGATION.MD https://www.openstreetmap.org/copyright. If I depend on this map data to have accurate one to one road maps I have to keep the original license. This is just for my own personal use though so I think I just reference the fact that this is where the data came from and I'm fine. This monorepo contains a lot of other work that I do perhaps want to put on the play store but it doesn't really touch this data.
+
 - [ ] Create a script that updates the Cargo.lock files.
 
 commit d061203f2383ebaa60508e022b97a8122f73e0cf (HEAD -> feat/speech-synth, origin/feat/speech-synth)
