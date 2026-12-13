@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# Shared functions for opencode-implement.sh and opencode-review.sh.
+# The bulk logic lives in the Rust `script-tools` binary (see
+# rust/script-tools/README.md); these functions keep the original
+# interface and delegate.
+# Source this file: source "$(dirname "${BASH_SOURCE[0]}")/opencode-common.sh"
+
+set -euo pipefail
+
+SLACK_THREAD_TS=""
+
+# Common setup functions
+repo_root=$(git rev-parse --show-toplevel)
+
+# Invoke the Rust script-tools binary.  cargo builds once and is
+# quiet afterwards, so repeated calls are cheap.
+run_script_tools() {
+    cargo run -q --manifest-path "$repo_root/rust/script-tools/Cargo.toml" \
+        --bin script-tools -- "$@"
+}
+
+send_slack_message() {
+    local text=$1
+    printf '%s\n' "$text"
+    bash "$repo_root/scripts/send-slack-message" "$text"
+}
+
+setup_git_config() {
+    run_script_tools setup-git-config >/dev/null
+}
+
+check_openrouter_quota() {
+    local remaining
+    remaining=$(run_script_tools openrouter-remaining)
+    if (( remaining > 0 )); then
+        send_slack_message "Open router has $remaining requests left today"
+    else
+        send_slack_message "Openrouter free model exhausted"
+        MODEL=$SECONDARY_MODEL
+        send_slack_message "Using $MODEL instead"
+    fi
+}
+
+print_hours_til_midnight() {
+    run_script_tools print-hours-til-midnight
+}
+
+opencode_stats() {
+    run_script_tools opencode-stats
+}
+
+# Generic run_opencode_safely wrapper; the retry/heartbeat policy
+# lives in the Rust binary (see rust/script-tools/src/opencode.rs).
+# Usage: run_opencode_safely "config_file" "prompt" "action_name"
+run_opencode_safely() {
+    local config_file=$1
+    local prompt=$2
+    local action_name=$3
+    run_script_tools run-opencode-safely "$config_file" "$prompt" "$action_name"
+}

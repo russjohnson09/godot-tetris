@@ -2,6 +2,8 @@
 
 This document catalogs public domain and open-licensed resources suitable for card games, board games, 2D sprites, and music. Each section provides links to source repositories and notes on licensing.
 
+> Companion doc: [FREE_SOUNDS_AND_IMAGES.MD](FREE_SOUNDS_AND_IMAGES.MD) prioritizes specific sound/image sources by the existing projects in this repo (chess/checkers pieces, card backs, wood textures, UI clicks, foleys, music loops) and includes an adoption checklist.
+
 ## 1. Card Games
 
 ### Rules and Game Descriptions

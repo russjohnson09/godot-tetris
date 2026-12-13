@@ -317,6 +317,25 @@ impl KlondikeGame {
         moved
     }
 
+    /// Clones the position (piles, config, counters) with an empty undo
+    /// history. Search/AI code only needs the position to simulate
+    /// moves; cloning the history would make every simulation copy one
+    /// full snapshot per move made so far — cost that grows without
+    /// bound in a long-running game and eventually makes each
+    /// simulated move slower than the last.
+    pub(crate) fn clone_without_history(&self) -> KlondikeGame {
+        KlondikeGame {
+            config: self.config,
+            stock: self.stock.clone(),
+            waste: self.waste.clone(),
+            foundations: self.foundations.clone(),
+            tableau: self.tableau.clone(),
+            passes_used: self.passes_used,
+            moves_made: self.moves_made,
+            history: Vec::new(),
+        }
+    }
+
     /// Restores the state before the last successful action.
     pub fn undo(&mut self) -> bool {
         let Some(snapshot) = self.history.pop() else {
@@ -524,4 +543,23 @@ fn deal(mut deck: Vec<Card>) -> ([Vec<Card>; NUM_TABLEAU_PILES], Vec<Card>) {
         card.face_up = false;
     }
     (tableau, deck)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clone_without_history_copies_the_position_but_not_undo() {
+        let mut game = KlondikeGame::empty(GameConfig::default());
+        game.tableau[0] = vec![Card::new(Suit::Hearts, 7, true)];
+        game.tableau[1] = vec![Card::new(Suit::Spades, 8, true)];
+        assert!(game.move_to_tableau(Source::Tableau { pile: 0, start: 0 }, 1,));
+
+        let mut scratch = game.clone_without_history();
+        assert_eq!(scratch.tableau, game.tableau);
+        assert_eq!(scratch.moves_made, game.moves_made);
+        assert!(!scratch.undo(), "scratch clones carry no undo history");
+        assert!(game.undo(), "the original keeps its undo history");
+    }
 }

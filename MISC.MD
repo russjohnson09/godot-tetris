@@ -1,8 +1,23 @@
 
 
 
+- [ ] Create a new rust project for speech synthesis. Look up existing rust libraries for this purpose and document those. Pick one for use and outline why it was used. Priority should be given to ease of use, fewer os specific dependencies, and size. 
+- [ ] Create a new rust project for P2P communication on a shared wifi and also across the internet. The solutions given should not have any server dependencies.
+- [ ] kid friendly version of golf that removes the face card. Instructions through voice synthesier
+- [ ] Use one of the chess sets here https://commons.wikimedia.org/wiki/Category:Chess_sets as an icon image for the executable
+
+
+
+
+
+
 - [ ] move all godot projects under a shared folder godot
 - [ ] Search for duplicate code and missing test coverage. Create a plan for addressing this under docs/CODE_HEALTH_CHECK.MD
+
+
+
+- [ ] The rust scripts should create a sqlite table for storing a summary and then print that summary.
+- [ ] Provide a mock out of opencode that returns 0 and exits. Provide a mock out of the slack api endpoint. This should allow running of opencode-implement.sh for testing.
 
 
 

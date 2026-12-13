@@ -1,0 +1,14 @@
+[package]
+name = "tripeaks_app"
+version = "0.1.0"
+edition = "2024"
+default-run = "tripeaks"
+
+[dependencies]
+ggez = "0.10.0"
+tripeaks_core = { path = "../core" }
+resvg = "0.41.0"
+
+[[bin]]
+name = "tripeaks"
+path = "src/main.rs"

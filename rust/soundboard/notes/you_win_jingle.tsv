@@ -4,15 +4,18 @@
 # documentation for humans only; it is not used for playback. A note is a
 # pitch name such as C4, F#4 or Bb3, or R for a rest. Beats are a length in
 # quarter notes (1 = quarter note, 0.5 = eighth note, 1.5 = dotted quarter).
-# A short ascending C-major arpeggio fanfare: the first rise lands on C5,
-# a breath rest, then a second rise an octave higher ends on held C6.
+# A gentle phrase, not an arpeggio: a G4 pickup rises to C5, climbs through
+# E5 to a brief G5 crest, steps back down G5-F5-E5-D5, breathes, then
+# resolves onto a held C5. Played at reduced volume with soft fades (see
+# YOU_WIN_JINGLE_AMPLITUDE in src/lib.rs) so it doesn't blare like a
+# PC motherboard speaker.
 note	beats	lyric
-C4	0.5	You
-E4	0.5	win!
-G4	0.5	
-C5	1	
-R	0.5	
-C5	0.5	
+G4	0.5	You
+C5	0.5	win!
 E5	0.5	
 G5	0.5	
-C6	1.5	
+F5	0.5	
+E5	0.5	
+D5	0.5	
+R	0.5	
+C5	2	

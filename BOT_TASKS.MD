@@ -42,5 +42,32 @@
 - [x] klondike games can be unwinnable even with perfect information (knowing the entire draw pile and the order of the tableau) describe situations where this is possible and put them under rust/klondike/docs. Find and link to research already done on this topic.
 - [x] klondike determine if a game is unwinnable at start and display whether it is winnable or not on screen.
 - [x] rust/klondike/docs/KLONDIKE_WINNABILITY.MD is missing links to sources. Verify that the documentation here is accurate and be sure to link to where this information is sourced from.
-- [ ] klondike the you win sound is a little bit much. Turn the volume down and improve the melody a bit to not make it sound like a late 80s PC motherboard speaker.
-- [ ] Using scripts/send-slack-message as a reference create a new script scripts/send-slack-file which should be able to send a video, image, or zip.
+- [x] update scripts\opencode-implement.sh to be more like scripts\opencode-review.sh use more shared code if appropriate. 
+- [x] update scripts\opencode-review.sh to use the same scripts\opencode-common.sh used by scripts\opencode-implement.
+- [x] klondike the you win sound is a little bit much. Turn the volume down and improve the melody a bit to not make it sound like a late 80s PC motherboard speaker.
+- [x] Using scripts/send-slack-message as a reference create a new script scripts/send-slack-file which should be able to send a video, image, or zip.
+- [x] klondike ai seems slow if there is any sleep on this set the default to 0 and make it configurable
+- [x] klondike while running in ai mode for too long the window becomes unresponsive
+- [x] klondike make the winnable check and ai moves backgrounded from the main render process. The winnable check should start with "checking..." while it is being determined.
+- [x] document types of solitaire under docs/SOLITAIRE.MD provide links to websites and other resources used.
+- [x] pick one version of solitaire that does not have an implementation and implement it. refer to docs/SOLITAIRE.MD for a list. As part of the implementation make sure to include all relevant rules
+- [x] pick one version of solitaire that does not have an implementation and implement it. refer to docs/SOLITAIRE.MD for a list. As part of the implementation make sure to include all relevant rules
+- [x] pick one version of solitaire that does not have an implementation and implement it. refer to docs/SOLITAIRE.MD for a list. As part of the implementation make sure to include all relevant rules
+- [x] migrate the bulk logic of scripts/* to rust scripts that should do the same thing. be sure to include unit tests around these. The original bash scripts should call these new rust scripts
+- [x] rust\script-tools\src\slack.rs post_message should save the thread_ts in the session after the first call so that any followup calls get posted to the same thread. 
+- [x] add hello.md
+- [x] implement pyramid gui
+- [x] run-opencode-safely should get a requests left count before running opencode for openrouter and then get the requests left count after. send both of these along with the requests used count calculated by before - after to slack
+- [x] run-opencode-safely should send the opencode stats to slack after the run finishes
+- [x] pyramid should be using the same card svgs as klondike
+- [x] add GUI for golf
+- [x] add GUI for tripeaks
+- [x] add screenshots for any projects with a gui that are missing them
+- [x] delete the existing readme.md 
+- [x] Put a full project summary into README.MD complete with screenshots and high level descriptions but link to the individual directory readmes for more details.
+- [x] implement scabble 
+- [x] implement chess
+- [x] implement Chinese checkers
+- [x] find free to use resources sounds and images. document and provide links but don't download anything. place findings in docs. prioritize images that might be useful for the existing projects
+- [x] chess: find rust libraries that can be used for the ai. make the difficulty configurable
+- [x] chess: reduce code for the ai unique to this project. Make use of pre-existing rust libraries for this

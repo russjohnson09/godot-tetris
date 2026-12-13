@@ -25,6 +25,7 @@ use layout::Zone;
 use render::{DeckStyle, DragView};
 use soundboard::Soundboard;
 use std::path::{Path, PathBuf};
+use std::sync::mpsc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use win_animation::WinAnimation;
 
@@ -47,8 +48,33 @@ fn table_bg() -> Color {
 /// start of a drag instead of a click.
 const DRAG_THRESHOLD: f32 = 6.0;
 
-/// Pause between two autoplay moves, so the AI's play stays watchable.
-const AUTOPLAY_STEP_INTERVAL: Duration = Duration::from_millis(150);
+/// Environment variable configuring the pause between two autoplay
+/// moves, as a whole number of milliseconds (e.g.
+/// `KLONDIKE_AUTOPLAY_DELAY_MS=150`). Unset, empty, or invalid values
+/// fall back to [`DEFAULT_AUTOPLAY_DELAY`].
+const AUTOPLAY_DELAY_ENV_VAR: &str = "KLONDIKE_AUTOPLAY_DELAY_MS";
+
+/// Default pause between two autoplay moves: none, so the AI runs as
+/// fast as it can instead of waiting between moves. Set
+/// [`AUTOPLAY_DELAY_ENV_VAR`] to pace it out (one move per interval)
+/// when you would rather watch it play. Even with no pause, a single
+/// frame only does a bounded amount of AI work (see
+/// [`MAX_AUTOPLAY_MOVES_PER_FRAME`] / [`AUTOPLAY_FRAME_BUDGET`]), so
+/// the window keeps redrawing and accepting input while the AI runs.
+const DEFAULT_AUTOPLAY_DELAY: Duration = Duration::ZERO;
+
+/// Most autoplay moves applied in one frame with a zero delay. At
+/// typical frame rates this still finishes (or dead-ends) ordinary
+/// games in well under a second, while guaranteeing `update` returns
+/// promptly and the window never stops responding, however long the
+/// AI would otherwise keep finding unvisited positions.
+const MAX_AUTOPLAY_MOVES_PER_FRAME: usize = 8;
+
+/// Wall-clock budget for AI work in one frame with a zero delay: if
+/// applying the moves above somehow takes longer (a slow machine, a
+/// pathological position), the rest of the moves wait for the next
+/// frame instead of starving drawing and input.
+const AUTOPLAY_FRAME_BUDGET: Duration = Duration::from_millis(8);
 
 /// A left-button press that has not been released yet. `candidate` is
 /// the movable source under the press, if any: moving past
@@ -74,7 +100,8 @@ struct Drag {
 
 struct KlondikeApp {
     game: KlondikeGame,
-    winnable: bool,
+    winnable: Option<bool>,
+    winnable_receiver: Option<mpsc::Receiver<bool>>,
     selection: Option<Source>,
     last_click: Option<(Instant, Source)>,
     /// Press in flight between mouse-down and mouse-up. Set on every
@@ -85,6 +112,12 @@ struct KlondikeApp {
     drag: Option<Drag>,
     /// `Some` while the greedy AI is driving the game (key `P`).
     autoplay: Option<Autoplay>,
+    /// Pause between autoplay moves (see [`AUTOPLAY_DELAY_ENV_VAR`]);
+    /// `Duration::ZERO` (the default) means no pacing between moves,
+    /// but work per frame is still bounded (see
+    /// [`MAX_AUTOPLAY_MOVES_PER_FRAME`]) so the window stays
+    /// responsive during a long AI run.
+    autoplay_delay: Duration,
     last_autoplay_step: Instant,
     /// `Some` while the game is won: foundation cards take off and
     /// bounce around the window (see `win_animation`).
@@ -122,15 +155,24 @@ struct KlondikeApp {
 impl KlondikeApp {
     fn new() -> KlondikeApp {
         let game = KlondikeGame::new_game(GameConfig::default(), seed_from_time());
-        let winnable = is_winnable(&game);
+        let (tx, rx) = mpsc::channel();
+        {
+            let game_for_check = game.clone();
+            std::thread::spawn(move || {
+                let result = is_winnable(&game_for_check);
+                let _ = tx.send(result);
+            });
+        }
         let mut app = KlondikeApp {
             game,
-            winnable,
+            winnable: None,
+            winnable_receiver: Some(rx),
             selection: None,
             last_click: None,
             press: None,
             drag: None,
             autoplay: None,
+            autoplay_delay: autoplay_delay_from_env(),
             last_autoplay_step: Instant::now(),
             win_animation: None,
             soundboard: Soundboard::new().ok(),
@@ -152,7 +194,16 @@ impl KlondikeApp {
         let mut config = self.game.config;
         config.draw_count = draw_count;
         self.game = KlondikeGame::new_game(config, seed_from_time());
-        self.winnable = is_winnable(&self.game);
+        self.winnable = None;
+        {
+            let (tx, rx) = mpsc::channel();
+            let game_for_check = self.game.clone();
+            std::thread::spawn(move || {
+                let result = is_winnable(&game_for_check);
+                let _ = tx.send(result);
+            });
+            self.winnable_receiver = Some(rx);
+        }
         self.selection = None;
         self.last_click = None;
         self.press = None;
@@ -166,7 +217,16 @@ impl KlondikeApp {
     /// the win state (message, autoplay finish) be reached instantly.
     fn debug_one_move_from_win(&mut self) {
         self.game.set_debug_one_move_from_win();
-        self.winnable = is_winnable(&self.game);
+        self.winnable = None;
+        {
+            let (tx, rx) = mpsc::channel();
+            let game_for_check = self.game.clone();
+            std::thread::spawn(move || {
+                let result = is_winnable(&game_for_check);
+                let _ = tx.send(result);
+            });
+            self.winnable_receiver = Some(rx);
+        }
         self.selection = None;
         self.last_click = None;
         self.press = None;
@@ -218,6 +278,7 @@ impl KlondikeApp {
             render::FrameState {
                 selection: self.selection,
                 autoplay_on: self.autoplay.is_some(),
+                autoplay_delay: self.autoplay_delay,
                 deck_style: self.deck_style,
                 win_animation: self.win_animation.as_ref(),
                 startup_fun_fact: self.startup_fun_fact,
@@ -280,9 +341,16 @@ impl KlondikeApp {
         }
     }
 
-    /// Applies one AI move per [`AUTOPLAY_STEP_INTERVAL`] while autoplay
-    /// is on; stops (and switches autoplay off) on a win, a loss, or
-    /// when the AI has no unvisited move left.
+    /// Applies AI moves while autoplay is on, paced by
+    /// `autoplay_delay`: with a non-zero delay at most one move per
+    /// interval; with the default zero delay, moves in bursts bounded
+    /// by [`MAX_AUTOPLAY_MOVES_PER_FRAME`] and
+    /// [`AUTOPLAY_FRAME_BUDGET`]. The zero-delay case must stay
+    /// bounded: playing the whole run inside one `update` call (the
+    /// old behaviour) froze the window solid for as long as the AI
+    /// kept finding new positions, so it could not be redrawn,
+    /// clicked, closed, or stopped. Stops (and switches autoplay
+    /// off) on a win, a loss, or when the AI has no unvisited move left.
     fn step_autoplay(&mut self) {
         if self.autoplay.is_none() {
             return;
@@ -291,25 +359,45 @@ impl KlondikeApp {
             self.autoplay = None;
             return;
         }
-        if self.last_autoplay_step.elapsed() < AUTOPLAY_STEP_INTERVAL {
+        if self.autoplay_delay.is_zero() {
+            let deadline = Instant::now() + AUTOPLAY_FRAME_BUDGET;
+            for _ in 0..MAX_AUTOPLAY_MOVES_PER_FRAME {
+                if !self.apply_autoplay_move() || Instant::now() >= deadline {
+                    break;
+                }
+            }
             return;
         }
-        let mv = self
+        if self.last_autoplay_step.elapsed() < self.autoplay_delay {
+            return;
+        }
+        if self.apply_autoplay_move() {
+            self.last_autoplay_step = Instant::now();
+        }
+    }
+
+    /// Applies the AI's next move, if any. Returns false — and
+    /// switches autoplay off — when the AI has no unvisited move
+    /// left or its chosen move somehow cannot be applied.
+    fn apply_autoplay_move(&mut self) -> bool {
+        let Some(mv) = self
             .autoplay
             .as_mut()
-            .expect("checked above")
-            .next_move(&self.game);
-        match mv {
-            Some(mv) => {
-                self.last_autoplay_step = Instant::now();
-                apply_move(&mut self.game, mv);
-                self.selection = None;
-                self.last_click = None;
-                self.press = None;
-                self.drag = None;
-            }
-            None => self.autoplay = None,
+            .expect("checked by caller")
+            .next_move(&self.game)
+        else {
+            self.autoplay = None;
+            return false;
+        };
+        if !apply_move(&mut self.game, mv) {
+            self.autoplay = None;
+            return false;
         }
+        self.selection = None;
+        self.last_click = None;
+        self.press = None;
+        self.drag = None;
+        true
     }
 
     /// Left button pressed. The stock acts immediately, as before;
@@ -608,6 +696,34 @@ fn seed_from_time() -> u64 {
         .unwrap_or(0)
 }
 
+/// Autoplay pause requested via [`AUTOPLAY_DELAY_ENV_VAR`].
+/// Unset/empty means [`DEFAULT_AUTOPLAY_DELAY`]; an invalid value
+/// warns on stderr and falls back to that default too.
+fn autoplay_delay_from_env() -> Duration {
+    let value = std::env::var(AUTOPLAY_DELAY_ENV_VAR).ok();
+    if let Some(raw) = &value {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() && trimmed.parse::<u64>().is_err() {
+            eprintln!(
+                "warning: ignoring invalid {AUTOPLAY_DELAY_ENV_VAR}={raw:?} \
+                 (expected whole milliseconds, e.g. 150); using no autoplay delay"
+            );
+        }
+    }
+    parse_autoplay_delay(value.as_deref())
+}
+
+/// Parses an autoplay-delay value (whole milliseconds) for
+/// [`AUTOPLAY_DELAY_ENV_VAR`]: `None`, empty, or invalid values mean
+/// [`DEFAULT_AUTOPLAY_DELAY`].
+fn parse_autoplay_delay(value: Option<&str>) -> Duration {
+    value
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .and_then(|value| value.parse::<u64>().ok())
+        .map_or(DEFAULT_AUTOPLAY_DELAY, Duration::from_millis)
+}
+
 /// Output path requested via [`SCREENSHOT_ENV_VAR`], if set non-empty.
 fn screenshot_destination() -> Option<PathBuf> {
     std::env::var_os(SCREENSHOT_ENV_VAR)
@@ -632,6 +748,18 @@ fn copy_screenshot(ctx: &Context, destination: &Path) -> GameResult {
 
 impl EventHandler for KlondikeApp {
     fn update(&mut self, ctx: &mut Context) -> GameResult {
+        // Check if the background thread has finished determining winnability.
+        if self.winnable.is_none() {
+            let result = if let Some(receiver) = &self.winnable_receiver {
+                receiver.try_recv().ok()
+            } else {
+                None
+            };
+            if let Some(result) = result {
+                self.winnable_receiver = None;
+                self.winnable = Some(result);
+            }
+        }
         self.sync_win_animation();
         if let Some(anim) = &mut self.win_animation {
             // Cap the step so a long frame cannot fling cards through
@@ -723,14 +851,16 @@ mod tests {
 
     /// An app over a hand-built position, with no audio device opened.
     fn app_with(game: KlondikeGame) -> KlondikeApp {
-        let winnable = is_winnable(&game);
+        let winnable = Some(is_winnable(&game));
         KlondikeApp {
             game,
+            winnable_receiver: None,
             selection: None,
             last_click: None,
             press: None,
             drag: None,
             autoplay: None,
+            autoplay_delay: Duration::ZERO,
             last_autoplay_step: Instant::now(),
             win_animation: None,
             soundboard: None,
@@ -973,5 +1103,109 @@ mod tests {
         app.on_mouse_up(stock);
         assert_eq!(app.game.waste.len(), 1);
         assert_eq!(app.game.stock.len(), 1);
+    }
+
+    #[test]
+    fn autoplay_delay_defaults_to_zero_and_parses_milliseconds() {
+        assert_eq!(parse_autoplay_delay(None), Duration::ZERO);
+        assert_eq!(parse_autoplay_delay(Some("")), Duration::ZERO);
+        assert_eq!(parse_autoplay_delay(Some("0")), Duration::ZERO);
+        assert_eq!(
+            parse_autoplay_delay(Some("150")),
+            Duration::from_millis(150)
+        );
+        assert_eq!(
+            parse_autoplay_delay(Some(" 250 ")),
+            Duration::from_millis(250)
+        );
+        // Invalid values fall back to no delay rather than failing.
+        assert_eq!(parse_autoplay_delay(Some("abc")), Duration::ZERO);
+        assert_eq!(parse_autoplay_delay(Some("-1")), Duration::ZERO);
+        assert_eq!(parse_autoplay_delay(Some("1.5")), Duration::ZERO);
+    }
+
+    /// A♥ on pile 0 and 2♥ on pile 1: the AI sends both to the heart
+    /// foundation, in that order — two moves in total.
+    fn two_foundation_move_game() -> KlondikeGame {
+        let mut game = KlondikeGame::empty(GameConfig::default());
+        game.tableau[0] = vec![Card::new(Suit::Hearts, 1, true)];
+        game.tableau[1] = vec![Card::new(Suit::Hearts, 2, true)];
+        game
+    }
+
+    #[test]
+    fn zero_autoplay_delay_applies_a_short_games_moves_in_one_step() {
+        let mut app = app_with(two_foundation_move_game());
+        assert_eq!(app.autoplay_delay, Duration::ZERO);
+        app.autoplay = Some(Autoplay::new());
+
+        app.step_autoplay();
+
+        assert_eq!(app.game.foundation_count(), 2);
+        assert!(
+            app.autoplay.is_none(),
+            "autoplay stops once the AI runs out of moves"
+        );
+    }
+
+    #[test]
+    fn zero_autoplay_delay_bounds_moves_per_step_so_the_window_stays_responsive() {
+        // 24 unplayable stock cards: the AI's only moves are draws,
+        // one new position per draw, so there are far more moves
+        // available than one frame may apply. A single step must stop
+        // at the per-frame bound with autoplay still on (the window
+        // gets to redraw and accept input), and repeated steps must
+        // still finish the run: after the stock is exhausted the
+        // redeal would revisit the opening position, so the AI stops.
+        let mut game = KlondikeGame::empty(GameConfig::default());
+        // Duplicates are fine here: a 5 can never leave the waste (no
+        // tableau target, and foundations need an Ace first), so
+        // drawing is the AI's only move. Pile lengths alone make each
+        // drawn position distinct.
+        game.stock = (0..24).map(|_| Card::new(Suit::Clubs, 5, false)).collect();
+        let mut app = app_with(game);
+        assert_eq!(app.autoplay_delay, Duration::ZERO);
+        app.autoplay = Some(Autoplay::new());
+
+        app.step_autoplay();
+        assert_eq!(
+            app.game.waste.len(),
+            MAX_AUTOPLAY_MOVES_PER_FRAME,
+            "one frame must not apply the whole run"
+        );
+        assert!(
+            app.autoplay.is_some(),
+            "autoplay continues on the next frame"
+        );
+
+        for _ in 0..100 {
+            if app.autoplay.is_none() {
+                break;
+            }
+            app.step_autoplay();
+        }
+        assert!(
+            app.autoplay.is_none(),
+            "bounded steps still terminate the run"
+        );
+        assert_eq!(app.game.waste.len(), 24);
+        assert!(app.game.stock.is_empty());
+    }
+
+    #[test]
+    fn nonzero_autoplay_delay_applies_at_most_one_move_per_interval() {
+        let mut app = app_with(two_foundation_move_game());
+        app.autoplay_delay = Duration::from_millis(150);
+        app.autoplay = Some(Autoplay::new());
+
+        // The interval has not elapsed yet: no move at all.
+        app.step_autoplay();
+        assert_eq!(app.game.foundation_count(), 0);
+
+        // After the interval: exactly one move, autoplay stays on.
+        app.last_autoplay_step = Instant::now() - Duration::from_secs(1);
+        app.step_autoplay();
+        assert_eq!(app.game.foundation_count(), 1);
+        assert!(app.autoplay.is_some());
     }
 }

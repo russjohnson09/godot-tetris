@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Bulk logic lives in the Rust `script-tools` binary (see
+# rust/script-tools/README.md); this wrapper preserves the original
+# interface: [--comment TEXT] [--title TITLE] [--thread-ts TS] FILE...
+# Requires SLACK_BOT_TOKEN and SLACK_CHANNEL_ID in the environment.
+
+repo_root=$(git rev-parse --show-toplevel)
+exec cargo run -q --manifest-path "$repo_root/rust/script-tools/Cargo.toml" \
+    --bin script-tools -- send-slack-file "$@"

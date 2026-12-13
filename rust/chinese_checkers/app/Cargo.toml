@@ -1,0 +1,13 @@
+[package]
+name = "chinese_checkers_app"
+version = "0.1.0"
+edition = "2024"
+default-run = "chinese_checkers"
+
+[dependencies]
+ggez = "0.10.0"
+chinese_checkers_core = { path = "../core" }
+
+[[bin]]
+name = "chinese_checkers"
+path = "src/main.rs"

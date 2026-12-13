@@ -11,6 +11,9 @@ each game's README). The PNGs are Git LFS files like every other
 | Klondike Solitaire | ![Klondike Solitaire](../rust/klondike/screenshots/klondike.png) |
 | Mancala | ![Mancala](../rust/mancala/screenshots/mancala.png) |
 | Checkers | ![Checkers](../rust/checkers/screenshots/checkers.png) |
+| Pyramid Solitaire | ![Pyramid Solitaire](../rust/pyramid/screenshots/pyramid.png) |
+| Golf Solitaire | ![Golf Solitaire](../rust/golf/screenshots/golf.png) |
+| TriPeaks Solitaire | ![TriPeaks Solitaire](../rust/tripeaks/screenshots/tripeaks.png) |
 | Othello | ![Othello](../rust/othello/screenshots/othello.png) |
 
 The ggez chat client (`rust/openrouter_chat/app`) is not a game and
