@@ -2,6 +2,12 @@
   [github.com/UtaUtaUtau/straycat-rs/releases](https://github.com/UtaUtaUtau/straycat-rs/releases/latest/download/straycat-rs.exe)
 
 
+cargo run --release --bin straycat_wrapper  --manifest-path rust/straycat_wrapper/Cargo.toml -- --straycat ./straycat-rs.exe --voicebank rust/straycat_wrapper/masato_genki_retake/
+
+cargo run --release --bin straycat_wrapper_gui  --manifest-path rust/straycat_wrapper/Cargo.toml -- --straycat ./straycat-rs.exe --voicebank rust/straycat_wrapper/masato_genki_retake/
+
+C:\Users\russj\dev\godot-tetris\rust\straycat_wrapper\masato_genki_retake
+
 
 cargo run --release --manifest-path rust/straycat_wrapper/Cargo.toml -- --straycat ./straycat-rs.exe --voicebank rust/straycat_wrapper/masato_genki_retake/
 

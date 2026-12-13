@@ -25,3 +25,4 @@
 - [x] create a blank hello.md
 - [x] implement a simple rust chat using a local sqlite file for communication between clients (assuming all clients are local and can share the same file). It should use some ORM that allows for the connection to be changed to supabase https://supabase.com/database. Be sure to include documentation for the features that supabase includes that may be missing for the local sqlite test.
 - [x] Add a gui to straycat_wrapper. It should allow for a voicebank selection. It should set the lyric and then using a keyboard it should play that lyric. This is not a full editor and simply plays the note with the appropriate lyric in realtime for testing purposes
+- [ ] straycat_wrapper_gui voice bank and stray cat exe should default using the same commands as bin straycat_wrapper. The selection directory and executable should use the os's folder / file selector to set the appropriate path.
