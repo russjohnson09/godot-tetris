@@ -1,0 +1,26 @@
+[package]
+name = "straycat_wrapper"
+version = "0.1.0"
+edition = "2021"
+description = "Example wrapper around the straycat-rs UTAU resampler (https://github.com/UtaUtaUtau/straycat-rs): parses a note sheet + voicebank oto.ini, runs straycat-rs once per note, and stitches the renders into one WAV. Ships a built-in demo song (Mary Had a Little Lamb). See README.MD."
+
+[lib]
+name = "straycat_wrapper"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "straycat_wrapper"
+path = "src/main.rs"
+
+# Own workspace (like rust/soundboard, rust/tts_wrapper): this project is
+# excluded from the shared rust/ workspace in ../Cargo.toml.
+[workspace]
+members = ["."]
+resolver = "2"
+
+[dependencies]
+# WAV read/write for stitching per-note renders (straycat-rs itself uses
+# hound 3.5 — https://github.com/UtaUtaUtau/straycat-rs/blob/master/Cargo.toml).
+hound = "3"
+# Playback backend, same version as rust/soundboard.
+rodio = "0.23.0"

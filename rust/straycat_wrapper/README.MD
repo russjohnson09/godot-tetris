@@ -1,0 +1,130 @@
+# straycat_wrapper
+
+An example wrapper tool around
+[straycat-rs](https://github.com/UtaUtaUtau/straycat-rs) — a Rust port of
+straycat, a WORLD-based UTAU singing resampler (MIT). It follows the
+"wrapper first" recommendation in
+[docs/UTAU_RUST_SINGING_SYNTHESIS.MD](../../docs/UTAU_RUST_SINGING_SYNTHESIS.MD):
+render a note list (+ a voicebank's `oto.ini`) through straycat-rs as an
+external executable, and output a WAV — the same shape as
+[`tts_wrapper`](../tts_wrapper/README.MD), with a pitch track as input.
+
+straycat-rs is an *executable* resampler, not a library crate. Like every
+UTAU resampler it is invoked once per note (see upstream
+[src/parser.rs](https://raw.githubusercontent.com/UtaUtaUtau/straycat-rs/master/src/parser.rs)):
+
+```text
+straycat-rs <in.wav> <out.wav> <pitch> <velocity> <flags> <offset>
+            <length> <consonant> <cutoff> <volume> <modulation>
+            <tempo> <pitchbend>
+```
+
+This wrapper adds the song-level plumbing around that per-note call:
+
+1. Parse a tab-delimited note sheet (`note <TAB> beats <TAB> lyric`,
+   same shape as the sheets in [`soundboard/notes/`](../soundboard/notes/);
+   `R` = rest). Here the lyric column is functional — it is the
+   voicebank alias to sing.
+2. Load a voicebank folder's `oto.ini` (alias → sample WAV + offset /
+   consonant / cutoff).
+3. For each pitched note, copy its sample to a scratch folder and run
+   straycat-rs on it (pitch as a MIDI number, `length` = note duration
+   in ms, tempo as `!<bpm>` — straycat-rs's tempo parser strips the
+   leading `!`).
+4. Trim/pad each render to exactly `beats × beat_seconds`, turn rests
+   into silence, concatenate, and write one 16-bit mono WAV (via
+   `hound`, the same WAV crate straycat-rs itself uses). `--play`
+   plays the result through the default audio device (rodio, same
+   version as `soundboard`).
+
+## The test song
+
+The built-in demo song is **"Mary Had a Little Lamb"** (public-domain
+nursery rhyme; melody as in `../soundboard/notes/mary_had_a_little_lamb.tsv`),
+written CV-style so any Japanese CV voicebank can sing it approximately:
+*Mary → ma ri, had → ha, little → ri to, lamb → ra mu*, etc. Where the
+canonical melody holds "lamb"/"snow" across two beats, the hold is
+written as two one-beat notes (ra-mu, su-no) so each CV syllable gets
+one note; timing is unchanged. 31 notes × 0.5 s = a 15.5 s render at
+the default tempo settings. Verified end-to-end against straycat-rs
+1.1.0: every note measured within ~0.3% of its target pitch.
+
+## Requirements
+
+- **straycat-rs**: download a release binary from
+  [github.com/UtaUtaUtau/straycat-rs/releases](https://github.com/UtaUtaUtau/straycat-rs/releases/latest/download/straycat-rs.exe)
+  (Windows) and put it on `PATH`, or build it yourself and pass
+  `--straycat <path>`. Building upstream on non-Windows: delete its
+  `build.rs` (the script only embeds a Windows icon), per the upstream
+  README's "How to compile" section; current upstream also denies
+  warnings, so `RUSTFLAGS="--cap-lints allow" cargo build --release`
+  is a practical workaround on Linux.
+- **A voicebank** (folder with `oto.ini` + sample WAVs). None is
+  bundled: voicebanks are tens to hundreds of MB and most forbid
+  redistribution (see the research doc above). Any CV bank works;
+  aliases are matched exactly (lowercase romaji such as `ma`).
+  For a quick smoke test, a synthetic bank works too — but generate
+  the samples as *harmonic* tones (fundamental + harmonics, like a
+  sung vowel): WORLD's pitch tracking fails on pure sine waves, and
+  straycat-rs then renders every note at a fixed wrong pitch
+  (verified against straycat-rs 1.1.0 while developing this wrapper).
+
+## Usage
+
+```sh
+# Render the built-in song to mary_had_a_little_lamb.wav
+cargo run --release --manifest-path rust/straycat_wrapper/Cargo.toml -- \
+    --voicebank path/to/voicebank
+
+# …and play it back
+cargo run --release --manifest-path rust/straycat_wrapper/Cargo.toml -- \
+    --voicebank path/to/voicebank --play
+
+# Your own song sheet / output path / tempo / resampler flags
+cargo run --release --manifest-path rust/straycat_wrapper/Cargo.toml -- \
+    --voicebank path/to/voicebank --song my-song.tsv --out my-song.wav \
+    --tempo 90 --straycat path/to/straycat-rs --flags "B30g-40"
+```
+
+As a library:
+
+```rust
+use straycat_wrapper::{render_song, StraycatResampler, Voicebank};
+use std::path::Path;
+
+let bank = Voicebank::load(Path::new("my_voicebank"))?;
+let resampler = StraycatResampler::find()?; // or StraycatResampler::new(path)
+let song = straycat_wrapper::mary_had_a_little_lamb()?;
+let rendered = render_song(&song, &bank, &resampler, &Default::default())?;
+straycat_wrapper::write_wav(Path::new("mary.wav"), &rendered)?;
+```
+
+The `Resampler` trait is the seam: `StraycatResampler` spawns the real
+executable, and the unit tests substitute a fake that records its
+parameters and writes a fixed burst — so `cargo test` exercises the
+whole parse/render/stitch pipeline without the external binary.
+
+## Limitations (deliberate, for an example)
+
+- Notes are concatenated back-to-back: no preutterance/overlap
+  crossfading between notes (oto.ini's preutterance/overlap values are
+  parsed but unused). Real UTAU wavtools blend note joins; this
+  wrapper trades that polish for a single simple stitch rule.
+- Flat pitchbend (`AA`) for every note — no vibrato/portamento curves.
+- Voicebank samples and renders must be 16-bit mono PCM WAV (the
+  usual voicebank format); anything else is a clear error.
+- English lyrics are approximated with romaji CV syllables (see the
+  song sheet's header comment).
+
+## Tests
+
+```sh
+cargo test --manifest-path rust/straycat_wrapper/Cargo.toml
+```
+
+Covers pitch-name ↔ MIDI conversion, note-sheet and oto.ini parsing
+(including error line numbers), the straycat-rs argument order/tempo
+formatting, and a full `render_song` run against a fake resampler
+(trim/pad/rest stitching, parameters passed per note). The real-binary
+path was verified manually end-to-end as described under "The test
+song" above.

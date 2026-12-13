@@ -66,6 +66,7 @@ exclude = [
     "secure_password_store",
     "soundboard",
     "speech_synthesis",
+    "straycat_wrapper",
     "stylophone",
     "tetris",
     "tetromino_sheet",
