@@ -1,5 +1,10 @@
 
 
+- [ ] create a rust library with a gui that can be used to create a custom voicebank following the instructions in docs\ENGLISH_VOICEBANKS_AND_CREATION.MD. The recitation list should be based on VCCV / Arpasing. The library should be able to select a microphone and output recitations to individual wav files for use and create a oto.ini out file pointing to these files. Basically everything required to make a full english voicebank to be used along with rust\straycat_wrapper
+
+
+- [ ] add a gui for rust\sqlite_chat. It should allow for inputing a username, selecting a chat room, and viewing all messages from yourself and other users that are in that chat room. Chat rooms are entered or created if they don't exist. No security around entering or leaving chatrooms or changing your username.
+
 
 
 - [ ] implement simple chat using firebase https://firebase.google.com/docs/emulator-suite
