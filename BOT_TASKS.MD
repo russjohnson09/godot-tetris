@@ -1,1 +1,1 @@
-- [ ] Create a new rust project for speech synthesis. Look up existing rust libraries for this purpose and document those. Pick one for use and outline why it was used. Priority should be given to ease of use, fewer os specific dependencies, and size. 
+- [x] Create a new rust project for speech synthesis. Look up existing rust libraries for this purpose and document those. Pick one for use and outline why it was used. Priority should be given to ease of use, fewer os specific dependencies, and size. 
