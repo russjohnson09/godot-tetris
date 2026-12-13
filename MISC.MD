@@ -1,7 +1,14 @@
 
 
 
+Process unchecked tasks in order from BOT_TASKS.MD. For each task, inspect only the relevant files, implement it, run the narrowest useful check, and commit that task separately with a concise message. Update the checklist only after its commit succeeds. Don’t combine unrelated tasks into one commit. Stop on a failed check or an unclear requirement; don’t mark it complete.
 
+So It seems like I have had maybe a couple cases where git commit is not ran with the implement above. Maybe it is a little too vague and I should call out `git commit -m "<CONCISE_MESSAGE"` in the instructions?
+
+
+- [ ] cargo run --manifest-path rust/golf_kids/Cargo.toml --bin golf_kids_gui is failing on windows error: could not compile `wgpu-hal` (lib) due to 10 previous errors                                                                                                   
+
+- [ ] rust\gba_rust\.cargo\config.toml I don't really understand all the steps being taken here. Give a more in depth breakdown of what is being done to get from the rust code to a fully functional gba_pong.gba binary. Include links to documentation and put findings under HOW_IT_WORKS.MD
 
 
 

@@ -9,7 +9,8 @@
 - [x] Create a gui for the tts_wrapper that allows selection of voice and a text box for input and a speak button.
 - [x] find any projects that can use rust as source code to compile functional game boy, Gameboy color, game boy advance games. the compiled game should be runnable on an existing emulator
 - [x] This repository seems to take up an exessive amount of space when building. Is this caused by a lot of duplicate rust dependencies being installed to separate directories? ggez seems like it might be installed multiple times when it doesn't need to be. Can the projects under rust have their dependencies combined under a shared workspace? Investigate these questions but do not implement any code. Place findings under docs. Also research and provide links to cargo documentation on this subject.
-- [ ] Following documentation under docs\REDUCE_DUPLICATE_DEPS.MD implement recommendation 1 to combine some of the dependencies.
-- [ ] Create a script that can run cargo clean across all projects under rust/ where necessary
+- [ ] cargo run --manifest-path rust/golf_kids/Cargo.toml --bin golf_kids_gui is failing on windows error: could not compile `wgpu-hal` (lib) due to 10 previous errors 
 - [ ] cargo run --manifest-path rust/tts_wrapper/Cargo.toml -p tts_wrapper_gui is failing for windows
 - [ ] Add a gui for the p2p_chat
+- [ ] Create a script that can run cargo clean across all projects under rust/ where necessary
+- [ ] Following documentation under docs\REDUCE_DUPLICATE_DEPS.MD implement recommendation 1 to combine some of the dependencies.
