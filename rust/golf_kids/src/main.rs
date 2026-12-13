@@ -15,8 +15,7 @@
 //! Commands: `1`-`4` play a pile, `d` draw, `u` undo, `n` new game,
 //! `h` hear the instructions, `q` quit.
 
-mod instructions;
-
+use golf_kids_app::instructions;
 use golf_core::{GolfConfig, GolfGame};
 use std::io::{BufRead, Write};
 use std::process::ExitCode;

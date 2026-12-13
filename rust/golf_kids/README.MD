@@ -1,9 +1,10 @@
-# Golf Kid-Friendly (terminal + spoken instructions)
+# Golf Kid-Friendly (terminal + GUI + spoken instructions)
 
 A kid-friendly version of Golf Solitaire (`rust/golf/`), played in
-the terminal with every instruction **spoken aloud through the
-`tts_wrapper` library** — the repo's preferred text-to-speech library
-and a wrapper around the [`tts`](https://crates.io/crates/tts) crate
+the terminal or with a ggez GUI, with every instruction **spoken aloud
+through the `tts_wrapper` library** — the repo's preferred
+text-to-speech library and a wrapper around the
+[`tts`](https://crates.io/crates/tts) crate
 (OS voices: SAPI/WinRT on Windows, AVFoundation/AppKit on macOS,
 Speech Dispatcher on Linux, JNI on Android).
 
@@ -40,16 +41,12 @@ See [`rust/golf/README.MD`](../golf/README.MD) for the full rules and
 
 Execute cargo commands from the repository root:
 
+### Terminal version
+
 ```bash
 cargo run --manifest-path rust/golf_kids/Cargo.toml                      # fresh deal, spoken instructions
 cargo run --manifest-path rust/golf_kids/Cargo.toml -- --seed 7          # reproducible deal
 ```
-
-On Linux, building needs the Speech Dispatcher client headers for
-the upstream `tts` crate (`sudo apt install libspeechd-dev`), and
-speaking needs the `speech-dispatcher` daemon running. Without the
-daemon the game still runs — instructions print instead of speaking.
-Windows/macOS need no extra packages.
 
 | Type | Effect |
 |---|---|
@@ -60,15 +57,46 @@ Windows/macOS need no extra packages.
 | `h` | Hear the instructions again |
 | `q` | Quit |
 
+### GUI version
+
+```bash
+cargo run --manifest-path rust/golf_kids/Cargo.toml --bin golf_kids_gui
+```
+
+The GUI version plays the same kid-friendly Golf with mouse controls
+and spoken instructions displayed on screen:
+
+| Action | Effect |
+|---|---|
+| Click a gold pile | Move its top card onto the middle card |
+| Click draw pile | Draw a card (or redeal once when empty) |
+| `Space` / `d` | Draw a card |
+| `u` | Undo the last move |
+| `n` | New game |
+| `h` | Hear the instructions again |
+| `Esc` / `q` | Quit |
+
+On Linux, building needs the Speech Dispatcher client headers for
+the upstream `tts` crate (`sudo apt install libspeechd-dev`), and
+speaking needs the `speech-dispatcher` daemon running. Without the
+daemon the game still runs — instructions print instead of speaking.
+Windows/macOS need no extra packages.
+
 ## Layout
 
 ```
 rust/golf_kids/
-├── Cargo.toml          golf_kids_app (binary: golf_kids)
-└── src/
-    ├── main.rs         terminal loop: board, typed commands, announce()
-    └── instructions.rs pure spoken-text builders (welcome, turn hints,
-                        move/draw/win/loss wording) + unit tests
+├── Cargo.toml          golf_kids_app (binaries: golf_kids, golf_kids_gui)
+├── src/
+│   ├── lib.rs          library root (exports instructions module)
+│   ├── main.rs         terminal loop: board, typed commands, announce()
+│   └── instructions.rs pure spoken-text builders (welcome, turn hints,
+│                       move/draw/win/loss wording) + unit tests
+└── gui/
+    └── src/
+        ├── main.rs     ggez GUI: mouse/keyboard input, TTS announcements
+        ├── layout.rs   window geometry, card positions, hit tests
+        └── render.rs   drawing: cards, piles, instructions, game-over panel
 ```
 
 The game logic itself lives in `golf_core` (`rust/golf/core/`), the
