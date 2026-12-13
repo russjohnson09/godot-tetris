@@ -30,7 +30,7 @@ the repo.
 
 ## Games written with ggez
 
-Twelve games have ggez front-ends (plus Godot ports for Tetris and
+Thirteen games have ggez front-ends (plus Godot ports for Tetris and
 Othello). The four solitaire games share the card SVG art in
 `rust/klondike/assets/cards/`. Regenerate these screenshots with
 `build-scripts/capture-ggez-screenshots.sh` (see
@@ -196,6 +196,17 @@ score points, green pegs grant extra balls, purple pegs are worth
 
 ```bash
 cargo run --manifest-path rust/peggle/Cargo.toml -p peggle_app
+```
+
+### Marbles (After Dark screensaver)
+
+A Rust recreation of the classic 1992 After Dark Marbles screensaver:
+colourful marbles drop through a field of pins and magically stack
+on a lattice at the bottom. The sensitive smiley marble turns shocked
+when knocked. Details: [rust/marbles/README.MD](rust/marbles/README.MD).
+
+```bash
+cargo run --manifest-path rust/marbles/Cargo.toml -p marbles_app
 ```
 
 ## Godot projects & Rust GDExtensions

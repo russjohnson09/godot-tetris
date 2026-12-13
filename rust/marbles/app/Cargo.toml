@@ -1,0 +1,13 @@
+[package]
+name = "marbles_app"
+version = "0.1.0"
+edition = "2021"
+default-run = "marbles"
+
+[dependencies]
+ggez = "0.10.0"
+marbles_core = { path = "../core" }
+
+[[bin]]
+name = "marbles"
+path = "src/main.rs"
