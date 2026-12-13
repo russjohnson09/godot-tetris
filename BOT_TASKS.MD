@@ -4,5 +4,5 @@
 - [x] kid friendly version of golf that removes the face card. Instructions through tts library
 - [x] Use one of the chess sets here https://commons.wikimedia.org/wiki/Category:Chess_sets as an icon image for the executable
 - [x] golf_kids add gui
-- [ ] Very simple peggle implementation
+- [x] Very simple peggle implementation
 - [ ] https://github.com/Vortitron/after-dark rust implementation of the marbles screensaver
