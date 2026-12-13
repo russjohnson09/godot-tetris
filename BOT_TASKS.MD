@@ -2,4 +2,4 @@
 - [x] Create a new rust project as a wrapper for https://crates.io/crates/tts. Update the README.MD to include this in the list of projects as the preferred text to speech library
 - [x] Create a new rust project for P2P communication on a shared wifi and also across the internet. The solutions given should not have any server dependencies.
 - [x] kid friendly version of golf that removes the face card. Instructions through tts library
-- [ ] Use one of the chess sets here https://commons.wikimedia.org/wiki/Category:Chess_sets as an icon image for the executable
+- [x] Use one of the chess sets here https://commons.wikimedia.org/wiki/Category:Chess_sets as an icon image for the executable
