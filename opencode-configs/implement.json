@@ -1,4 +1,13 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "instructions": ["./opencode-configs/IMPLEMENT.MD"]
+  "instructions": ["./opencode-configs/IMPLEMENT.MD"],
+  "providers": {
+    "openrouter": {
+      "headers": {
+        "HTTP-Referer": "https://godot-tetris-opencode-implement.example.com",
+        "X-OpenRouter-Title": "godot-tetris opencode implement",
+        "X-OpenRouter-App-Visibility": "hidden"
+      }
+    }
+  }
 }

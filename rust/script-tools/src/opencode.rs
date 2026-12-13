@@ -107,6 +107,55 @@ pub fn notify_quota(before: Option<i32>, after: Option<i32>) {
     }
 }
 
+/// Environment variable carrying the unique OpenRouter billing tag
+/// for a run. Set by `scripts/opencode-implement.sh` /
+/// `scripts/opencode-review.sh`; the matching attribution headers
+/// (`HTTP-Referer` / `X-OpenRouter-Title`) live in the
+/// `opencode-configs/*.json` files. See `docs/OPENROUTER_BILLING_TAG.MD`.
+pub const OPENROUTER_TAG_ENV: &str = "OPENCODE_OPENROUTER_TAG";
+
+/// Lowercase `raw` into a tag-safe slug: ASCII alphanumerics are
+/// kept, everything else becomes `-`, and leading/trailing `-` are
+/// trimmed. Returns an empty string when nothing usable remains.
+pub fn sanitize_app_tag(raw: &str) -> String {
+    let mapped: String = raw
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() {
+                c.to_ascii_lowercase()
+            } else {
+                '-'
+            }
+        })
+        .collect();
+    mapped.trim_matches('-').to_string()
+}
+
+/// Resolve the OpenRouter billing tag for a run.
+///
+/// Precedence: an explicit `override_tag` (sanitized, when
+/// non-empty), then `godot-tetris-opencode-<action>`, then
+/// `godot-tetris-opencode-<config stem>`, then the bare prefix.
+/// Pure so tests do not mutate shared env vars.
+pub fn app_tag_for(action_name: &str, config_file: &str, override_tag: Option<&str>) -> String {
+    if let Some(tag) = override_tag.map(sanitize_app_tag).filter(|t| !t.is_empty()) {
+        return tag;
+    }
+    let action = sanitize_app_tag(action_name);
+    if !action.is_empty() {
+        return format!("godot-tetris-opencode-{}", action);
+    }
+    let stem = std::path::Path::new(config_file)
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let stem = sanitize_app_tag(&stem);
+    if !stem.is_empty() {
+        return format!("godot-tetris-opencode-{}", stem);
+    }
+    "godot-tetris-opencode".to_string()
+}
+
 /// Configuration for the safe-run loop.
 #[derive(Debug, Clone)]
 pub struct RunConfig {
@@ -114,6 +163,10 @@ pub struct RunConfig {
     pub prompt: String,
     pub action_name: String,
     pub model: String,
+    /// Unique OpenRouter billing tag for this run (see
+    /// [`app_tag_for`]); passed to the opencode child process via
+    /// the `OPENCODE_OPENROUTER_TAG` env var.
+    pub app_tag: String,
     pub max_attempts: u32,
     pub initial_sleep_secs: u64,
 }
@@ -121,11 +174,17 @@ pub struct RunConfig {
 impl RunConfig {
     pub fn new(config_file: &str, prompt: &str, action_name: &str) -> Self {
         let model = std::env::var("MODEL").unwrap_or_default();
+        let app_tag = app_tag_for(
+            action_name,
+            config_file,
+            std::env::var(OPENROUTER_TAG_ENV).ok().as_deref(),
+        );
         Self {
             config_file: config_file.to_string(),
             prompt: prompt.to_string(),
             action_name: action_name.to_string(),
             model,
+            app_tag,
             max_attempts: 3,
             initial_sleep_secs: 30,
         }
@@ -186,6 +245,7 @@ pub fn run_opencode_once(cfg: &RunConfig) -> i32 {
                 cfg.config_file
             ),
         )
+        .env(OPENROUTER_TAG_ENV, &cfg.app_tag)
         .stdin(Stdio::inherit())
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit())
@@ -219,8 +279,8 @@ pub fn run_opencode_safely(cfg: &RunConfig) -> i32 {
 
     loop {
         notify(&format!(
-            "*OpenCode run started* — model: `{}`",
-            cfg.model
+            "*OpenCode run started* — model: `{}` tag: `{}`",
+            cfg.model, cfg.app_tag
         ));
 
         // Heartbeat thread: report elapsed seconds once a minute.
@@ -375,5 +435,44 @@ mod tests {
             Some("OpenRouter requests left: before unknown after 35".to_string())
         );
         assert_eq!(format_quota_message(None, None), None);
+    }
+
+    #[test]
+    fn sanitize_app_tag_slugifies() {
+        assert_eq!(sanitize_app_tag("Implement Now!"), "implement-now");
+        assert_eq!(sanitize_app_tag("--Already--Slugged--"), "already--slugged");
+        assert_eq!(sanitize_app_tag("godot-tetris-opencode-implement"), "godot-tetris-opencode-implement");
+        assert_eq!(sanitize_app_tag(""), "");
+        assert_eq!(sanitize_app_tag("!!!"), "");
+    }
+
+    #[test]
+    fn app_tag_override_wins() {
+        assert_eq!(
+            app_tag_for("Implement", "implement.json", Some("My Tag")),
+            "my-tag"
+        );
+        // An override that sanitizes to nothing is ignored.
+        assert_eq!(
+            app_tag_for("Review", "review.json", Some("  ")),
+            "godot-tetris-opencode-review"
+        );
+    }
+
+    #[test]
+    fn app_tag_falls_back_to_action_then_config() {
+        assert_eq!(
+            app_tag_for("Implement", "implement.json", None),
+            "godot-tetris-opencode-implement"
+        );
+        assert_eq!(
+            app_tag_for("Review", "review.json", None),
+            "godot-tetris-opencode-review"
+        );
+        assert_eq!(
+            app_tag_for("", "review.json", None),
+            "godot-tetris-opencode-review"
+        );
+        assert_eq!(app_tag_for("!!!", "", None), "godot-tetris-opencode");
     }
 }
