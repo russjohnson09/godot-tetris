@@ -1,5 +1,9 @@
 
 
+- [ ] implement simple chat using firebase https://firebase.google.com/docs/emulator-suite
+
+- [ ] https://utaurepository.miraheze.org/wiki/Category:English_Voicebanks Lookup some popular english voicebanks. Try to find ones that are more open license that could be used for a commercial product if at all possible. If not research how to create your own voicebank for this purpose. Put findings under docs/
+
 - [ ] straycat_wrapper. Avoid the straycat-rs.exe download dependency by building it ourselves.
 
 - [ ] Update the opencode-configs\implement.json and scripts\opencode-implement.sh and related files so that a unique tag is passed in to the opencode requests made to openrouter. This will help in the billing breakdown.
