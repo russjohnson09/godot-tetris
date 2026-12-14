@@ -367,6 +367,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
 	if not k.pressed or k.echo:
 		return
+	# F toggles fullscreen; checked by physical key position as well as
+	# keycode so it works on non-US layouts too (see _is_fullscreen_toggle).
+	if _is_fullscreen_toggle(k):
+		_toggle_fullscreen()
+		return
 	match k.keycode:
 		KEY_1:
 			pin_count = 1
@@ -409,11 +414,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			_update_hud()
 		KEY_R:
 			get_tree().reload_current_scene()
-		KEY_F:
-			if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
-				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-			else:
-				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		KEY_ESCAPE:
 			if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
@@ -421,6 +421,22 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_tree().quit()
 		KEY_Q:
 			get_tree().quit()
+
+
+## True when `k` is the F key, by character (keycode) or by physical
+## position on the keyboard, so the fullscreen toggle still fires on
+## layouts where the printed character differs (e.g. AZERTY).
+func _is_fullscreen_toggle(k: InputEventKey) -> bool:
+	return k.keycode == KEY_F or k.physical_keycode == KEY_F
+
+
+## Pressing F enters fullscreen (or leaves it when already fullscreen).
+## Window resize rebuilds the pins/walls via the root size_changed signal.
+func _toggle_fullscreen() -> void:
+	if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
 func _draw() -> void:

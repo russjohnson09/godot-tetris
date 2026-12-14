@@ -47,7 +47,7 @@ marble-on-marble collisions.
 | `[` / `]` | Drop delay − / + (arms the spawn timer) |
 | `Space` | Pause / resume |
 | `R` | Reset (reload scene) |
-| `F` | Toggle fullscreen |
+| `F` | Toggle fullscreen (matched by physical key position too, so it works on non-US layouts) |
 | `Esc` / `Q` | Leave fullscreen, else quit |
 
 Command-line args (same names as the Rust app, via `--` user args in Godot):
