@@ -1,0 +1,42 @@
+# Ode to Joy — C major (Beethoven, public-domain melody)
+# Tab-delimited note sheet: note <TAB> beats <TAB> lyric
+# Lines starting with '#' and blank lines are ignored.
+#
+# Target: rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV/V
+# This is a vocalise version: every sung note uses the V-folder alias
+# "@", so the sheet checks the melody/pitch rendering without pretending
+# the vowel-only bank can sing full words. Rhythm keeps the familiar
+# dotted-quarter/eighth figure in bar 4 of each phrase.
+# Render with the V folder as --voicebank (see README "Songs for the
+# bundled Rizumu Teion bank").
+note	beats	lyric
+E4	1	@
+E4	1	@
+F4	1	@
+G4	1	@
+G4	1	@
+F4	1	@
+E4	1	@
+D4	1	@
+C4	1	@
+C4	1	@
+D4	1	@
+E4	1	@
+E4	1.5	@
+D4	0.5	@
+D4	2	@
+E4	1	@
+E4	1	@
+F4	1	@
+G4	1	@
+G4	1	@
+F4	1	@
+E4	1	@
+D4	1	@
+D4	1	@
+C4	1	@
+C4	1	@
+D4	1	@
+E4	1	@
+D4	1	@
+C4	2	@

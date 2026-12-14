@@ -1,0 +1,55 @@
+# Twinkle Twinkle Little Star — C major (public-domain nursery rhyme)
+# Tab-delimited note sheet: note <TAB> beats <TAB> lyric
+# Lines starting with '#' and blank lines are ignored.
+#
+# Target: rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV/V
+# This bank folder is vowel-based, so each lyric is the closest available
+# V-folder vowel/coda alias rather than a full word. The word map used is:
+#   twin/lit/in -> 1; -kle/-tle/"a"/der/the -> a; star/are -> ar;
+#   how/what -> @; I/high/sky/dia -> i; won/mond/up -> 0; you -> Q;
+#   bove/so -> o; world -> O; Like -> &.
+# Render with the V folder as --voicebank (see README "Songs for the
+# bundled Rizumu Teion bank").
+note	beats	lyric
+C4	1	1
+C4	1	a
+G4	1	1
+G4	1	a
+A4	1	1
+A4	1	a
+G4	2	ar
+F4	1	@
+F4	1	i
+E4	1	0
+E4	1	a
+D4	1	@
+D4	1	Q
+C4	2	ar
+G4	1	0
+G4	1	a
+F4	1	o
+F4	1	a
+E4	1	O
+E4	1	o
+D4	2	i
+G4	1	&
+G4	1	a
+F4	1	i
+F4	1	0
+E4	1	1
+E4	1	a
+D4	2	i
+C4	1	1
+C4	1	a
+G4	1	1
+G4	1	a
+A4	1	1
+A4	1	a
+G4	2	ar
+F4	1	@
+F4	1	i
+E4	1	0
+E4	1	a
+D4	1	@
+D4	1	Q
+C4	2	ar

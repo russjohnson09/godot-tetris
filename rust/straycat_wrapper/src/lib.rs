@@ -1036,6 +1036,43 @@ mod tests {
     }
 
     #[test]
+    fn rizumu_sheets_parse_and_match_v_bank() {
+        let bank_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("voicebanks/Rizumu_Teion_English_VCCV/V");
+        let bank = Voicebank::load(&bank_dir).unwrap();
+        let sheets: [(&str, &str, usize); 3] = [
+            (
+                "twinkle",
+                include_str!("../notes/rizumu_twinkle_twinkle.tsv"),
+                42,
+            ),
+            (
+                "hot_cross_buns",
+                include_str!("../notes/rizumu_hot_cross_buns.tsv"),
+                17,
+            ),
+            (
+                "ode_to_joy",
+                include_str!("../notes/rizumu_ode_to_joy.tsv"),
+                30,
+            ),
+        ];
+        for (name, sheet, expected) in sheets {
+            let notes = parse_note_sheet(sheet).unwrap();
+            assert_eq!(notes.len(), expected, "{name}");
+            for note in &notes {
+                if note.midi.is_some() {
+                    assert!(
+                        bank.entry(&note.lyric).is_some(),
+                        "{name} lyric {:?} missing from Rizumu V oto.ini",
+                        note.lyric
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
     fn voicebank_load_missing_oto_errors() {
         let dir = temp_dir("nobank");
         let err = Voicebank::load(&dir).unwrap_err();
