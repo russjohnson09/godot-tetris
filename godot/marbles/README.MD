@@ -15,14 +15,21 @@ marble-on-marble collisions.
   (`--max-concurrent`, `--delay`, or the `,/.` and `[`/`]` keys) — with several
   in flight they bounce off each other via the physics engine.
 - **Gravity** is 900 px/s² (set in `project.godot`: `physics/2d/default_gravity`
-  and 120 physics ticks/sec). Bounciness is per-material, like the Rust
-  constants: pins ~85% velocity return, walls ~65%, floor ~55% (Godot combines
-  the two bodies' materials, so exact percentages vary slightly).
-- **Magical stacking**: when a marble slows below 100 px/s for 0.15s (or after
-  a 30s give-up timeout), it freezes onto the same lattice as the Rust port:
-  bottom row at x = 16n + 8, each row above offset by half a marble and 14px
-  up, nestled in the hollow between two below. Settled marbles remain frozen
-  physics bodies, so later marbles bounce off the pile naturally.
+  and 120 physics ticks/sec). Bounciness is per-material: pins ~60% velocity
+  return (calmer than the Rust original's 85% — with Godot combining the two
+  bodies' materials, 0.85 felt excessively lively), walls ~65%, floor ~55%.
+- **Pin density** matches the Rust port's settings (32800/28000/16400 px²
+  per pin for few/many/lots — roughly 24/28/48 pins at 1024×768). Denser
+  layouts wedged marbles between big pins high above the floor.
+- **Magical stacking**: when a marble slows below 100 px/s for 0.15s, it
+  freezes onto the same lattice as the Rust port — bottom row at
+  x = 16n + 8, each row above offset by half a marble and 14px up, nestled
+  in the hollow between two below — but only onto a slot *supported from
+  below* (bottom row, or both marbles underneath present) within 24px. A
+  marble that stops on a pin away from the pile keeps flying instead, so
+  it rolls off and reaches the bottom rather than freezing mid-air; after
+  a 30s give-up it settles wherever it ended up. Settled marbles remain
+  frozen physics bodies, so later marbles bounce off the pile naturally.
 - **Sensitive marble**: type 8 is a smiley face; when knocked hard
   (>120 px/s relative speed, via `body_entered`) it shows the shocked face for
   0.4s. Faces are drawn upright in `main.gd._draw()` regardless of body rotation.

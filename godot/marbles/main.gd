@@ -16,7 +16,10 @@ const ROW_HEIGHT := 14.0
 
 const DROP_SPEED := 300.0
 const THROW := 450.0
-const PIN_BOUNCE := 0.85
+## Pins are calmer than the Rust original's 0.85: Godot combines the
+## two bodies' materials (max), so 0.85 made marbles bounce off pins
+## excessively and creep/balance on pin crowns instead of falling.
+const PIN_BOUNCE := 0.6
 const WALL_BOUNCE := 0.65
 const FLOOR_BOUNCE := 0.55
 const PILE_BOUNCE := 0.5
@@ -37,7 +40,14 @@ const COLORS: Array[Color] = [
 const PIN_COUNT_NAMES := ["None", "Few", "Many", "Lots"]
 const PIN_SIZE_NAMES := ["XSmall", "Medium", "Big"]
 const PIN_RADII := [8.0, 16.0, 24.0]
-const PIN_AREAS := [0.0, 9000.0, 4500.0, 2500.0] # px^2 per pin (index 0 unused: none)
+## Screen area per pin (px^2, index 0 unused: none), matching
+## PinCount::density() in rust/marbles so the settings give roughly
+## the same pin counts at a given window size (24/28/48 pins at
+## 1024x768). The old 9000/4500/2500 values placed ~5-8x too many
+## pins, often wedging marbles between pins high above the floor.
+const PIN_AREAS := [0.0, 32800.0, 28000.0, 16400.0]
+## Max distance (px) a stopped marble may snap to a lattice slot.
+const SNAP_RADIUS := 24.0
 
 var pin_count: int = 2 # Many
 var pin_size: int = 2 # Big
@@ -195,7 +205,7 @@ func _rebuild_pins() -> void:
 			pins_node.add_child(pin)
 			pin_positions.append(pos)
 			x += spacing
-		y += spacing * 0.75
+		y += spacing
 		row += 1
 
 
@@ -222,17 +232,28 @@ func _process(delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	if paused:
 		return
-	var done: Array = []
+	var done: Array = [] # [marble, slot] pairs; empty slot = settle in place
 	for m in in_flight:
 		m.age += delta
 		if m.linear_velocity.length() < STOP_SPEED:
 			m.slow_time += delta
 		else:
 			m.slow_time = 0.0
-		if m.slow_time >= STOP_TIME or m.age >= GIVE_UP_TIME:
-			done.append(m)
-	for m in done:
-		_settle(m)
+		if m.slow_time >= STOP_TIME:
+			# Only settle onto a supported lattice slot near the pile.
+			# A marble that stopped on a pin far from the pile keeps
+			# flying: gravity rolls it off the pin so it reaches the
+			# bottom instead of freezing mid-air.
+			var slot := _find_supported_slot(m.position)
+			if not slot.is_empty():
+				done.append([m, slot])
+			else:
+				m.slow_time = 0.0
+		elif m.age >= GIVE_UP_TIME:
+			# Safety valve: settle wherever it ended up.
+			done.append([m, _find_supported_slot(m.position)])
+	for pair in done:
+		_settle(pair[0], pair[1])
 
 
 func _spawn_marble() -> void:
@@ -266,43 +287,60 @@ func _on_marble_body_entered(other: Node2D, marble) -> void:
 			other.set("oh_timer", MARBLE_SCRIPT.OH_DURATION)
 
 
-func _settle(marble) -> void:
+func _settle(marble, slot: Dictionary) -> void:
 	in_flight.erase(marble)
-	var slot := _nearest_lattice_slot(marble.position)
-	occupied[slot["key"]] = true
-	marble.position = slot["pos"]
+	if not slot.is_empty():
+		occupied[slot["key"]] = true
+		marble.position = slot["pos"]
 	marble.linear_velocity = Vector2.ZERO
 	marble.angular_velocity = 0.0
 	marble.freeze = true
 	settled.append(marble)
 
 
-func _nearest_lattice_slot(p: Vector2) -> Dictionary:
+## Nearest free lattice slot to `p` that is supported from below
+## (bottom row, or both marbles below present) within SNAP_RADIUS —
+## the same rule rust/marbles uses, so the pile always builds up from
+## the floor instead of marbles freezing mid-air. Returns {} when no
+## supported slot is near `p`.
+func _find_supported_slot(p: Vector2) -> Dictionary:
 	var size := _viewport_size()
 	var bottom_y := size.y - RADIUS
-	var base_row := clampi(int(round((bottom_y - p.y) / ROW_HEIGHT)), 0, 100000)
-	var best_pos := Vector2(p.x, p.y)
-	var best_key := "0,0"
-	var best_dist := INF
-	for row in range(base_row, base_row + 5):
+	var k0 := int(round((bottom_y - p.y) / ROW_HEIGHT))
+	var best_pos := p
+	var best_key := ""
+	var best_dist := SNAP_RADIUS * SNAP_RADIUS
+	for row in range(maxi(0, k0 - 1), k0 + 2):
 		var y := bottom_y - ROW_HEIGHT * float(row)
 		if y < RADIUS:
-			break
+			continue
 		var row_offset := RADIUS if row % 2 == 1 else 0.0
-		var n0 := int(floor(p.x / CELL))
-		for n in range(n0 - 3, n0 + 4):
+		var i0 := int(round((p.x - RADIUS - row_offset) / CELL))
+		for n in range(i0 - 1, i0 + 2):
 			var x := float(n) * CELL + RADIUS + row_offset
 			if x < RADIUS or x > size.x - RADIUS:
 				continue
 			var key := "%d,%d" % [row, n]
-			if occupied.has(key):
+			if occupied.has(key) or not _slot_supported(row, n):
 				continue
 			var d := Vector2(x, y).distance_squared_to(p)
 			if d < best_dist:
 				best_dist = d
 				best_pos = Vector2(x, y)
 				best_key = key
+	if best_key == "":
+		return {}
 	return {"pos": best_pos, "key": best_key}
+
+
+## Whether lattice slot (row, n) is supported from below: the bottom
+## row always is; higher slots need both marbles in the row below
+## that they nestle between (mirrors rust/marbles slot_supported).
+func _slot_supported(row: int, n: int) -> bool:
+	if row <= 0:
+		return true
+	var below: Array[int] = [n, n + 1] if row % 2 == 1 else [n - 1, n]
+	return occupied.has("%d,%d" % [row - 1, below[0]]) and occupied.has("%d,%d" % [row - 1, below[1]])
 
 
 func _update_hud() -> void:
