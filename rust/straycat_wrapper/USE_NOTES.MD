@@ -1,19 +1,19 @@
 
 cargo run --release --manifest-path rust/straycat_wrapper/Cargo.toml -- \
     --straycat ./straycat-rs.exe \
-    --voicebank rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV/V \
+    --voicebank rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV \
     --song rust/straycat_wrapper/notes/rizumu_ode_to_joy.tsv --out ode_to_joy.wav
 
 cargo run --release --bin straycat_wrapper --manifest-path rust/straycat_wrapper/Cargo.toml -- \
     --straycat ./straycat-rs.exe \
-    --voicebank rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV/V \
+    --voicebank rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV \
     --song rust/straycat_wrapper/notes/rizumu_twinkle_twinkle.tsv
 
 - **straycat-rs**: download a release binary from
   [github.com/UtaUtaUtau/straycat-rs/releases](https://github.com/UtaUtaUtau/straycat-rs/releases/latest/download/straycat-rs.exe)
 
 
-cargo run --release --bin straycat_wrapper  --manifest-path rust/straycat_wrapper/Cargo.toml -- --straycat ./straycat-rs.exe --voicebank rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV/V
+cargo run --release --bin straycat_wrapper  --manifest-path rust/straycat_wrapper/Cargo.toml -- --straycat ./straycat-rs.exe --voicebank rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV
 
 
 cargo run --release --bin straycat_wrapper_gui  --manifest-path rust/straycat_wrapper/Cargo.toml -- --straycat ./straycat-rs.exe --voicebank rust/straycat_wrapper/my_custom_voicebank/

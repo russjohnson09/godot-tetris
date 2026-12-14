@@ -1,0 +1,414 @@
+extends Node2D
+## After Dark Marbles (1992) re-created with Godot's built-in 2D physics:
+## each falling marble is a RigidBody2D bouncing off StaticBody2D pins,
+## walls and floor; settled marbles freeze onto the same lattice the Rust
+## original (rust/marbles) uses. See README.MD for the feature mapping.
+##
+## CLI args mirror rust/marbles: --pins none|few|many|lots
+##   --pin-size xsmall|medium|big --speed slow|medium|fast
+##   --delay <seconds> --max-concurrent <n> --fullscreen
+
+const MARBLE_SCRIPT: GDScript = preload("res://marble.gd")
+
+const CELL := 16.0
+const RADIUS := CELL / 2.0
+const ROW_HEIGHT := 14.0
+
+const DROP_SPEED := 300.0
+const THROW := 450.0
+const PIN_BOUNCE := 0.85
+const WALL_BOUNCE := 0.65
+const FLOOR_BOUNCE := 0.55
+const PILE_BOUNCE := 0.5
+const STOP_SPEED := 100.0
+const STOP_TIME := 0.15
+const NEXT_DELAY := 0.4
+const GIVE_UP_TIME := 30.0
+const KNOCK_THRESHOLD := 120.0
+
+const COLORS: Array[Color] = [
+	Color(0.85, 0.15, 0.15), Color(0.95, 0.45, 0.10),
+	Color(0.90, 0.80, 0.15), Color(0.20, 0.70, 0.25),
+	Color(0.15, 0.55, 0.90), Color(0.10, 0.20, 0.80),
+	Color(0.60, 0.25, 0.85), Color(0.90, 0.30, 0.70),
+	Color(0.98, 0.85, 0.20), # 8: smiley
+]
+
+const PIN_COUNT_NAMES := ["None", "Few", "Many", "Lots"]
+const PIN_SIZE_NAMES := ["XSmall", "Medium", "Big"]
+const PIN_RADII := [8.0, 16.0, 24.0]
+const PIN_AREAS := [0.0, 9000.0, 4500.0, 2500.0] # px^2 per pin (index 0 unused: none)
+
+var pin_count: int = 2 # Many
+var pin_size: int = 2 # Big
+var max_concurrent: int = 1
+var drop_delay: float = NEXT_DELAY
+var speed_name: String = "medium"
+var paused: bool = false
+var pending_fullscreen: bool = false
+
+var spawn_timer: float = NEXT_DELAY
+var in_flight: Array = [] # MarbleBody nodes
+var settled: Array = [] # MarbleBody nodes frozen on lattice slots
+var occupied: Dictionary = {} # "row,n" -> true
+
+var pin_positions: Array[Vector2] = []
+var pin_radius: float = 24.0
+
+var hud_counts: Label
+var hud_help: Label
+var pins_node: Node2D
+var bounds_node: StaticBody2D
+var marbles_node: Node2D
+
+
+func _ready() -> void:
+	hud_counts = $HudCounts as Label
+	hud_help = $HudHelp as Label
+	hud_counts.position = Vector2(10, 6)
+	hud_help.position = Vector2(10, 30)
+	hud_counts.add_theme_color_override("font_color", Color(1, 1, 1, 0.85))
+	hud_help.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
+	hud_help.add_theme_font_size_override("font_size", 13)
+
+	pins_node = Node2D.new()
+	pins_node.name = "Pins"
+	add_child(pins_node)
+	marbles_node = Node2D.new()
+	marbles_node.name = "Marbles"
+	add_child(marbles_node)
+
+	_parse_cli_args()
+	_build_bounds()
+	_rebuild_pins()
+	_update_hud()
+
+	get_tree().root.size_changed.connect(_on_size_changed)
+	if pending_fullscreen:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+
+func _parse_cli_args() -> void:
+	var args := OS.get_cmdline_user_args()
+	var i := 0
+	while i < args.size():
+		var a := args[i]
+		var val := ""
+		if i + 1 < args.size():
+			val = args[i + 1]
+		match a:
+			"--pins":
+				match val:
+					"none": pin_count = 0
+					"few": pin_count = 1
+					"many": pin_count = 2
+					"lots": pin_count = 3
+				i += 1
+			"--pin-size":
+				match val:
+					"xsmall": pin_size = 0
+					"medium": pin_size = 1
+					"big": pin_size = 2
+				i += 1
+			"--speed":
+				match val:
+					"slow":
+						Engine.time_scale = 0.5
+						speed_name = "slow"
+					"medium":
+						Engine.time_scale = 1.0
+						speed_name = "medium"
+					"fast":
+						Engine.time_scale = 2.0
+						speed_name = "fast"
+				i += 1
+			"--delay":
+				drop_delay = clampf(val.to_float(), 0.0, 10.0)
+				i += 1
+			"--max-concurrent":
+				max_concurrent = clampi(val.to_int(), 1, 16)
+				i += 1
+			"--fullscreen":
+				pending_fullscreen = true
+		i += 1
+	spawn_timer = drop_delay
+
+
+func _viewport_size() -> Vector2:
+	return get_viewport_rect().size
+
+
+func _build_bounds() -> void:
+	if bounds_node != null:
+		bounds_node.queue_free()
+	var size := _viewport_size()
+	bounds_node = StaticBody2D.new()
+	bounds_node.name = "Bounds"
+	var mat := PhysicsMaterial.new()
+	mat.friction = 0.4
+	mat.bounce = WALL_BOUNCE
+	bounds_node.physics_material_override = mat
+	var t := 64.0
+	_add_wall(bounds_node, Rect2(-t, -t, t, size.y + 2.0 * t)) # left
+	_add_wall(bounds_node, Rect2(size.x, -t, t, size.y + 2.0 * t)) # right
+	_add_wall(bounds_node, Rect2(-t, size.y, size.x + 2.0 * t, t)) # floor
+	add_child(bounds_node)
+
+
+func _add_wall(body: StaticBody2D, rect: Rect2) -> void:
+	var shape := CollisionShape2D.new()
+	var box := RectangleShape2D.new()
+	box.size = rect.size
+	shape.shape = box
+	shape.position = rect.get_center()
+	body.add_child(shape)
+
+
+func _rebuild_pins() -> void:
+	for c in pins_node.get_children():
+		pins_node.remove_child(c)
+		c.free()
+	pin_positions.clear()
+	pin_radius = PIN_RADII[pin_size]
+	if pin_count == 0:
+		return
+	var size := _viewport_size()
+	var spacing := sqrt(PIN_AREAS[pin_count])
+	var mat := PhysicsMaterial.new()
+	mat.friction = 0.3
+	mat.bounce = PIN_BOUNCE
+	var row := 0
+	var y := 70.0
+	while y < size.y - 40.0:
+		var offset := spacing * 0.5 if row % 2 == 1 else 0.0
+		var x := spacing * 0.5 + offset
+		while x < size.x - 8.0:
+			var pos := Vector2(x + randf_range(-4.0, 4.0), y + randf_range(-3.0, 3.0))
+			var pin := StaticBody2D.new()
+			pin.physics_material_override = mat
+			var cs := CollisionShape2D.new()
+			var circle := CircleShape2D.new()
+			circle.radius = pin_radius
+			cs.shape = circle
+			pin.add_child(cs)
+			pin.position = pos
+			pins_node.add_child(pin)
+			pin_positions.append(pos)
+			x += spacing
+		y += spacing * 0.75
+		row += 1
+
+
+func _on_size_changed() -> void:
+	_build_bounds()
+	_rebuild_pins()
+	_update_hud()
+
+
+func _process(delta: float) -> void:
+	if not paused:
+		spawn_timer -= delta
+		if spawn_timer <= 0.0 and in_flight.size() < max_concurrent:
+			_spawn_marble()
+			spawn_timer = drop_delay
+	# Tick shocked timers (display-only state).
+	for m in in_flight:
+		if m.oh_timer > 0.0:
+			m.oh_timer = maxf(0.0, m.oh_timer - delta)
+	queue_redraw()
+	_update_hud()
+
+
+func _physics_process(delta: float) -> void:
+	if paused:
+		return
+	var done: Array = []
+	for m in in_flight:
+		m.age += delta
+		if m.linear_velocity.length() < STOP_SPEED:
+			m.slow_time += delta
+		else:
+			m.slow_time = 0.0
+		if m.slow_time >= STOP_TIME or m.age >= GIVE_UP_TIME:
+			done.append(m)
+	for m in done:
+		_settle(m)
+
+
+func _spawn_marble() -> void:
+	var size := _viewport_size()
+	var body = MARBLE_SCRIPT.new()
+	var mat := PhysicsMaterial.new()
+	mat.friction = 0.25
+	mat.bounce = FLOOR_BOUNCE # Godot combines materials; pins/walls raise theirs too
+	# PILE_BOUNCE for marble-marble feel is approximated by the marble material.
+	body.setup(randi() % 9, mat)
+	body.position = Vector2(randf_range(RADIUS, maxf(RADIUS + 1.0, size.x - RADIUS)), -RADIUS - 2.0)
+	marbles_node.add_child(body)
+	body.linear_velocity = Vector2(randf_range(-THROW, THROW), DROP_SPEED)
+	body.body_entered.connect(_on_marble_body_entered.bind(body))
+	in_flight.append(body)
+
+
+func _on_marble_body_entered(other: Node2D, marble) -> void:
+	if marble == null or not is_instance_valid(marble):
+		return
+	if not other.is_in_group("marble"):
+		return
+	var other_vel := Vector2.ZERO
+	if other is RigidBody2D:
+		other_vel = (other as RigidBody2D).linear_velocity
+	var rel := (marble.linear_velocity - other_vel).length()
+	if rel > KNOCK_THRESHOLD:
+		if marble.sensitive:
+			marble.oh_timer = MARBLE_SCRIPT.OH_DURATION
+		if other.has_method("display_type") and other.get("sensitive") == true:
+			other.set("oh_timer", MARBLE_SCRIPT.OH_DURATION)
+
+
+func _settle(marble) -> void:
+	in_flight.erase(marble)
+	var slot := _nearest_lattice_slot(marble.position)
+	occupied[slot["key"]] = true
+	marble.position = slot["pos"]
+	marble.linear_velocity = Vector2.ZERO
+	marble.angular_velocity = 0.0
+	marble.freeze = true
+	settled.append(marble)
+
+
+func _nearest_lattice_slot(p: Vector2) -> Dictionary:
+	var size := _viewport_size()
+	var bottom_y := size.y - RADIUS
+	var base_row := clampi(int(round((bottom_y - p.y) / ROW_HEIGHT)), 0, 100000)
+	var best_pos := Vector2(p.x, p.y)
+	var best_key := "0,0"
+	var best_dist := INF
+	for row in range(base_row, base_row + 5):
+		var y := bottom_y - ROW_HEIGHT * float(row)
+		if y < RADIUS:
+			break
+		var row_offset := RADIUS if row % 2 == 1 else 0.0
+		var n0 := int(floor(p.x / CELL))
+		for n in range(n0 - 3, n0 + 4):
+			var x := float(n) * CELL + RADIUS + row_offset
+			if x < RADIUS or x > size.x - RADIUS:
+				continue
+			var key := "%d,%d" % [row, n]
+			if occupied.has(key):
+				continue
+			var d := Vector2(x, y).distance_squared_to(p)
+			if d < best_dist:
+				best_dist = d
+				best_pos = Vector2(x, y)
+				best_key = key
+	return {"pos": best_pos, "key": best_key}
+
+
+func _update_hud() -> void:
+	if hud_counts == null:
+		return
+	hud_counts.text = "Pins: %s (size %s)   Falling: %d   Settled: %d   Max flight: %d   Delay: %.2fs   Speed: %s%s" % [
+		PIN_COUNT_NAMES[pin_count], PIN_SIZE_NAMES[pin_size],
+		in_flight.size(), settled.size(), max_concurrent,
+		drop_delay, speed_name, "   PAUSED" if paused else "",
+	]
+	hud_help.text = "[1/2/3] pins  [4/5/6] pin size  [,/.] max flight  [[/]] drop delay  [Space] pause  [R] reset  [F] fullscreen  [Esc/Q] quit"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey):
+		return
+	var k := event as InputEventKey
+	if not k.pressed or k.echo:
+		return
+	match k.keycode:
+		KEY_1:
+			pin_count = 1
+			_rebuild_pins()
+			_update_hud()
+		KEY_2:
+			pin_count = 2
+			_rebuild_pins()
+			_update_hud()
+		KEY_3:
+			pin_count = 3
+			_rebuild_pins()
+			_update_hud()
+		KEY_4:
+			pin_size = 0
+			_rebuild_pins()
+			_update_hud()
+		KEY_5:
+			pin_size = 1
+			_rebuild_pins()
+			_update_hud()
+		KEY_6:
+			pin_size = 2
+			_rebuild_pins()
+			_update_hud()
+		KEY_COMMA:
+			max_concurrent = clampi(max_concurrent - 1, 1, 16); _update_hud()
+		KEY_PERIOD:
+			max_concurrent = clampi(max_concurrent + 1, 1, 16); _update_hud()
+		KEY_BRACKETLEFT:
+			drop_delay = clampf(drop_delay - 0.1, 0.0, 10.0)
+			spawn_timer = drop_delay; _update_hud()
+		KEY_BRACKETRIGHT:
+			drop_delay = clampf(drop_delay + 0.1, 0.0, 10.0)
+			spawn_timer = drop_delay; _update_hud()
+		KEY_SPACE:
+			paused = not paused
+			for m in in_flight:
+				m.freeze = paused
+			_update_hud()
+		KEY_R:
+			get_tree().reload_current_scene()
+		KEY_F:
+			if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			else:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		KEY_ESCAPE:
+			if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			else:
+				get_tree().quit()
+		KEY_Q:
+			get_tree().quit()
+
+
+func _draw() -> void:
+	# Background
+	var size := _viewport_size()
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.05, 0.10))
+	# Pins
+	for p in pin_positions:
+		draw_circle(p, pin_radius, Color(0.75, 0.75, 0.80))
+		draw_circle(p - Vector2(pin_radius * 0.3, pin_radius * 0.35), pin_radius * 0.28, Color(1, 1, 1, 0.6))
+	# Settled pile (under) then falling marbles
+	for m in settled:
+		_draw_marble(m)
+	for m in in_flight:
+		_draw_marble(m)
+	# Floor line
+	draw_line(Vector2(0, size.y - 1), Vector2(size.x, size.y - 1), Color(0.4, 0.4, 0.45), 2.0)
+
+
+func _draw_marble(m) -> void:
+	var pos: Vector2 = m.position
+	var t: int = m.display_type()
+	var col: Color = COLORS[clampi(t, 0, 8)]
+	draw_circle(pos, RADIUS, col)
+	# Highlight
+	draw_circle(pos + Vector2(-3.0, -3.5), 2.6, Color(1, 1, 1, 0.55))
+	if t == 8: # smiley
+		draw_circle(pos + Vector2(-3.0, -2.0), 1.5, Color(0.1, 0.1, 0.1))
+		draw_circle(pos + Vector2(3.0, -2.0), 1.5, Color(0.1, 0.1, 0.1))
+		draw_arc(pos, 4.2, PI * 0.15, PI * 0.85, 12, Color(0.1, 0.1, 0.1), 1.6)
+	elif t == 9: # shocked
+		draw_circle(pos + Vector2(-3.0, -2.5), 1.9, Color(1, 1, 1))
+		draw_circle(pos + Vector2(3.0, -2.5), 1.9, Color(1, 1, 1))
+		draw_circle(pos + Vector2(-3.0, -2.5), 0.9, Color(0.1, 0.1, 0.1))
+		draw_circle(pos + Vector2(3.0, -2.5), 0.9, Color(0.1, 0.1, 0.1))
+		draw_arc(pos + Vector2(0, 2.0), 2.6, 0.0, TAU, 16, Color(0.1, 0.1, 0.1), 1.5)

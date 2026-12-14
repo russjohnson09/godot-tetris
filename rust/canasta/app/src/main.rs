@@ -7,7 +7,8 @@
 //! You are seat 0 (bottom), partnered with the AI at the top; the two
 //! side seats are opponents. Flow per turn: click the stock (draw 2)
 //! or the discard pile, then select cards and Meld / Discard.
-//! Keys: D draw · P pile · M meld · X discard · Enter next hand ·
+//! Keys: D draw · P pile · M meld · X discard · Space pause ·
+//! A all-AI (seat 0 also AI — watch all four seats) · Enter next hand ·
 //! N new match · Esc/Q quit.
 
 mod layout;
@@ -33,7 +34,7 @@ const SCREENSHOT_ENV_VAR: &str = "GGEZ_SCREENSHOT";
 const SCREENSHOT_FRAME: u32 = 3;
 
 /// Seconds between AI actions so the human can follow the play.
-const AI_STEP_DELAY: f32 = 0.45;
+const AI_STEP_DELAY: f32 = 0.5;
 
 /// Seed for a fresh match, from the wall clock mixed with the pid.
 fn fresh_seed() -> u64 {
@@ -51,6 +52,10 @@ struct CanastaApp {
     hover: Option<Hit>,
     /// Transient message shown instead of the contextual hint.
     status: String,
+    /// Freeze AI pacing and human actions (Space / Pause button).
+    paused: bool,
+    /// Seat 0 is also AI-controlled: all four players are AI.
+    autoplay: bool,
     ai_timer: f32,
     screenshot_path: Option<PathBuf>,
     screenshot_frames: u32,
@@ -64,6 +69,8 @@ impl CanastaApp {
             selected: HashSet::new(),
             hover: None,
             status: String::new(),
+            paused: false,
+            autoplay: false,
             ai_timer: AI_STEP_DELAY,
             screenshot_path: screenshot_destination(),
             screenshot_frames: 0,
@@ -77,7 +84,29 @@ impl CanastaApp {
 
     fn human_turn(&self) -> bool {
         self.game.current_player == 0
+            && !self.paused
+            && !self.autoplay
             && matches!(self.game.phase, Phase::Draw | Phase::Meld)
+    }
+
+    fn toggle_pause(&mut self) {
+        self.paused = !self.paused;
+        if self.paused {
+            // Don't burst-fire queued AI steps on resume.
+            self.ai_timer = AI_STEP_DELAY;
+        }
+        self.status.clear();
+    }
+
+    fn toggle_autoplay(&mut self) {
+        self.autoplay = !self.autoplay;
+        self.selected.clear();
+        self.ai_timer = AI_STEP_DELAY;
+        self.status = if self.autoplay {
+            "All four seats are AI — sit back and watch (A to take over again).".into()
+        } else {
+            "You are playing seat 0 again.".into()
+        };
     }
 
     /// Run a core action, surfacing rejection reasons in the hint line.
@@ -160,6 +189,8 @@ impl CanastaApp {
             Button::TakePile => self.draw_pile(),
             Button::Meld => self.meld_selected(),
             Button::Discard => self.discard_selected(),
+            Button::Pause => self.toggle_pause(),
+            Button::AutoPlay => self.toggle_autoplay(),
             Button::NewMatch => self.new_match(),
         }
     }
@@ -169,6 +200,7 @@ impl CanastaApp {
         self.selected.clear();
         self.status.clear();
         self.hover = None;
+        self.paused = false;
         self.ai_timer = AI_STEP_DELAY;
     }
 
@@ -178,6 +210,7 @@ impl CanastaApp {
         self.try_action(result);
         if ok {
             self.selected.clear();
+            self.paused = false;
             self.ai_timer = AI_STEP_DELAY;
         }
     }
@@ -234,6 +267,8 @@ impl CanastaApp {
             selected: &self.selected,
             hover: self.hover,
             status: &self.status,
+            paused: self.paused,
+            autoplay: self.autoplay,
         };
         render::draw_game(ctx, canvas, &self.game, &view)
     }
@@ -290,7 +325,9 @@ fn copy_screenshot(ctx: &Context, destination: &Path) -> GameResult {
 impl EventHandler for CanastaApp {
     fn update(&mut self, ctx: &mut Context) -> GameResult {
         let dt = ctx.time.delta().as_secs_f32().min(0.05);
-        if self.game.current_player != 0 && !self.phase_over() {
+        let ai_seat =
+            self.game.current_player != 0 || (self.autoplay && self.game.current_player == 0);
+        if !self.paused && ai_seat && !self.phase_over() {
             self.ai_timer -= dt;
             if self.ai_timer <= 0.0 {
                 self.step_ai();
@@ -347,6 +384,7 @@ impl EventHandler for CanastaApp {
     fn key_down_event(&mut self, ctx: &mut Context, input: KeyInput, _repeat: bool) -> GameResult {
         match input.event.logical_key {
             Key::Named(NamedKey::Escape) => ctx.request_quit(),
+            Key::Named(NamedKey::Space) => self.toggle_pause(),
             Key::Named(NamedKey::Enter) => {
                 if self.phase_over() {
                     self.next_hand();
@@ -358,6 +396,7 @@ impl EventHandler for CanastaApp {
                 "p" | "P" => self.draw_pile(),
                 "m" | "M" => self.meld_selected(),
                 "x" | "X" => self.discard_selected(),
+                "a" | "A" => self.toggle_autoplay(),
                 "n" | "N" => self.new_match(),
                 _ => {}
             },

@@ -272,9 +272,13 @@ pub struct OtoEntry {
 /// `file.wav=alias,offset,consonant,cutoff,preutterance,overlap`;
 /// missing trailing numbers default to 0, a trailing `?` on an alias
 /// (UTAU's "hidden alias" marker) is stripped, and `;`/`#` comment
-/// lines are ignored. Preutterance/overlap are parsed positionally but
-/// not stored: this wrapper concatenates notes back-to-back (see
-/// `render_song`), so it has no use for them.
+/// lines are ignored. Lines with an empty alias field are also
+/// skipped: some distributed banks contain them (sample regions with
+/// no usable alias — e.g. the Rizumu Teion CV folder), and since they
+/// can never be looked up they should not fail the whole bank.
+/// Preutterance/overlap are parsed positionally but not stored: this
+/// wrapper concatenates notes back-to-back (see `render_song`), so it
+/// has no use for them.
 ///
 /// # Errors
 ///
@@ -305,7 +309,8 @@ fn parse_oto_line(
     let mut fields = rest.split(',');
     let alias = clean_alias(fields.next().unwrap_or(""));
     if alias.is_empty() {
-        return Err(err(format!("empty alias in {line:?}")));
+        // Unusable entry (see parse_oto_ini docs): skip like a comment.
+        return Ok(None);
     }
     let offset_ms = oto_number(fields.next(), line_no, "offset")?;
     let consonant_ms = oto_number(fields.next(), line_no, "consonant")?;
@@ -347,8 +352,39 @@ pub struct Voicebank {
     entries: HashMap<String, OtoEntry>,
 }
 
+/// Collects `oto.ini` paths under `dir`: `dir`'s own first, then
+/// subfolders in sorted order (recursively). Used by
+/// [`Voicebank::load`] to merge split-folder banks the way UTAU does.
+fn collect_oto_inis(dir: &Path, out: &mut Vec<PathBuf>) {
+    let own = dir.join("oto.ini");
+    if own.is_file() {
+        out.push(own);
+    }
+    let Ok(read_dir) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let mut subdirs: Vec<PathBuf> = read_dir
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_dir())
+        .collect();
+    subdirs.sort_unstable();
+    for sub in subdirs {
+        collect_oto_inis(&sub, out);
+    }
+}
+
 impl Voicebank {
     /// Loads the voicebank in `dir` by parsing its `oto.ini`.
+    ///
+    /// Like UTAU itself, `oto.ini` files in subfolders are merged in:
+    /// some banks split their samples across subfolders (e.g. the
+    /// bundled Rizumu Teion English VCCV keeps sonorant CVs in `CV/`,
+    /// obstruent CVs in `CV_CVC/`, and pure vowels in `V/`). The root
+    /// `oto.ini` is read first, then subfolders in sorted order, and
+    /// each subfolder entry's sample path is rewritten relative to
+    /// `dir`; on duplicate aliases the first entry wins. Flat banks
+    /// (a single `oto.ini`, no subfolders) load exactly as before.
     ///
     /// oto.ini files in Japanese voicebanks are often Shift-JIS rather
     /// than UTF-8; that is tolerated (lossy decoding) because CV
@@ -356,24 +392,41 @@ impl Voicebank {
     ///
     /// # Errors
     ///
-    /// Returns [`WrapperError::Voicebank`] if `dir/oto.ini` does not
-    /// exist, [`WrapperError::Parse`] if it is malformed.
+    /// Returns [`WrapperError::Voicebank`] if no `oto.ini` exists in
+    /// `dir` or its subfolders, [`WrapperError::Parse`] if one is
+    /// malformed.
     pub fn load(dir: &Path) -> Result<Voicebank, WrapperError> {
-        let oto_path = dir.join("oto.ini");
-        let bytes = std::fs::read(&oto_path).map_err(|e| {
-            if e.kind() == std::io::ErrorKind::NotFound {
-                WrapperError::Voicebank(format!(
-                    "no oto.ini in {} (is that a voicebank folder?)",
-                    dir.display()
-                ))
-            } else {
-                WrapperError::Io(e)
+        let mut oto_paths = Vec::new();
+        collect_oto_inis(dir, &mut oto_paths);
+        if oto_paths.is_empty() {
+            return Err(WrapperError::Voicebank(format!(
+                "no oto.ini in {} (is that a voicebank folder?)",
+                dir.display()
+            )));
+        }
+        let mut entries = HashMap::new();
+        for oto_path in oto_paths {
+            let bytes = std::fs::read(&oto_path)?;
+            let text = String::from_utf8_lossy(&bytes);
+            let parsed = parse_oto_ini(&text)?;
+            // Sample paths in a subfolder oto.ini are relative to that
+            // subfolder; rewrite them relative to dir so rendering can
+            // simply join them onto dir (see render_song).
+            let parent = oto_path.parent().unwrap_or(dir);
+            let rel = parent.strip_prefix(dir).unwrap_or(Path::new(""));
+            for (alias, mut entry) in parsed {
+                if !rel.as_os_str().is_empty() {
+                    entry.file = PathBuf::from(rel)
+                        .join(&entry.file)
+                        .to_string_lossy()
+                        .into_owned();
+                }
+                entries.entry(alias).or_insert(entry);
             }
-        })?;
-        let text = String::from_utf8_lossy(&bytes);
+        }
         Ok(Voicebank {
             dir: dir.to_path_buf(),
-            entries: parse_oto_ini(&text)?,
+            entries,
         })
     }
 
@@ -889,8 +942,10 @@ mod tests {
     #[test]
     fn parse_oto_ini_rows() {
         let oto = "a.wav=a,0,100,500,50,-20\nka.wav=ka?,10,20\n; comment\n\
+                   d.wav=,1,2,3\n\
                    \"su.wav\"=\"su\",5,6,7,8,9\n";
         let entries = parse_oto_ini(oto).unwrap();
+        // The `d.wav=,...` line has an empty alias: skipped, not an error.
         assert_eq!(entries.len(), 3);
         let a = &entries["a"];
         assert_eq!(a.file, "a.wav");
@@ -1036,9 +1091,26 @@ mod tests {
     }
 
     #[test]
-    fn rizumu_sheets_parse_and_match_v_bank() {
+    fn voicebank_load_merges_subfolder_oto_ini() {
+        let dir = temp_dir("subbank");
+        std::fs::create_dir_all(dir.join("CV")).unwrap();
+        std::fs::write(dir.join("oto.ini"), "root.wav=root,0,0,0\n").unwrap();
+        std::fs::write(dir.join("CV/oto.ini"), "ka.wav=ka,0,0,0\n").unwrap();
+        let bank = Voicebank::load(&dir).unwrap();
+        assert!(bank.entry("root").is_some());
+        let ka = bank.entry("ka").expect("subfolder alias merged");
+        // Sample paths from subfolders are rewritten relative to dir.
+        assert_eq!(ka.file.replace('\\', "/"), "CV/ka.wav");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn rizumu_sheets_parse_and_match_bank() {
+        // Load the bank root: Voicebank::load merges the subfolders'
+        // oto.ini files (CV/, CV_CVC/, CVC_CV/, CCV/, V/, ...), which
+        // is where the sheets' consonant+vowel lyrics live.
         let bank_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("voicebanks/Rizumu_Teion_English_VCCV/V");
+            .join("voicebanks/Rizumu_Teion_English_VCCV");
         let bank = Voicebank::load(&bank_dir).unwrap();
         let sheets: [(&str, &str, usize); 3] = [
             (
@@ -1064,7 +1136,7 @@ mod tests {
                 if note.midi.is_some() {
                     assert!(
                         bank.entry(&note.lyric).is_some(),
-                        "{name} lyric {:?} missing from Rizumu V oto.ini",
+                        "{name} lyric {:?} missing from Rizumu bank oto.inis",
                         note.lyric
                     );
                 }

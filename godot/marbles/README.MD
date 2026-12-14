@@ -1,0 +1,72 @@
+# Marbles (After Dark screensaver) — Godot port
+
+A Godot 4.7 re-creation of the classic **After Dark Marbles** screensaver
+(`MARBLES2.AD`, 1992), mirroring [`rust/marbles`](../../rust/marbles) feature
+for feature but built on **Godot's built-in 2D physics engine** instead of a
+handwritten integrator: marbles are `RigidBody2D`s, pins/walls/floor are
+`StaticBody2D`s, and Godot's solver handles gravity, bouncing, friction and
+marble-on-marble collisions.
+
+## How it works
+
+- **Marbles drop** from the top at a random x, already falling (~300 px/s)
+  with a random sideways throw (up to ~450 px/s). One marble is in flight at
+  a time by default, with a 0.4s pause between drops; both are configurable
+  (`--max-concurrent`, `--delay`, or the `,/.` and `[`/`]` keys) — with several
+  in flight they bounce off each other via the physics engine.
+- **Gravity** is 900 px/s² (set in `project.godot`: `physics/2d/default_gravity`
+  and 120 physics ticks/sec). Bounciness is per-material, like the Rust
+  constants: pins ~85% velocity return, walls ~65%, floor ~55% (Godot combines
+  the two bodies' materials, so exact percentages vary slightly).
+- **Magical stacking**: when a marble slows below 100 px/s for 0.15s (or after
+  a 30s give-up timeout), it freezes onto the same lattice as the Rust port:
+  bottom row at x = 16n + 8, each row above offset by half a marble and 14px
+  up, nestled in the hollow between two below. Settled marbles remain frozen
+  physics bodies, so later marbles bounce off the pile naturally.
+- **Sensitive marble**: type 8 is a smiley face; when knocked hard
+  (>120 px/s relative speed, via `body_entered`) it shows the shocked face for
+  0.4s. Faces are drawn upright in `main.gd._draw()` regardless of body rotation.
+
+## Controls
+
+| Key | Action |
+|-----|--------|
+| `1` / `2` / `3` | Pin count: few / many / lots |
+| `4` / `5` / `6` | Pin size: xsmall / medium / big |
+| `,` / `.` | Max marbles in flight − / + |
+| `[` / `]` | Drop delay − / + (arms the spawn timer) |
+| `Space` | Pause / resume |
+| `R` | Reset (reload scene) |
+| `F` | Toggle fullscreen |
+| `Esc` / `Q` | Leave fullscreen, else quit |
+
+Command-line args (same names as the Rust app, via `--` user args in Godot):
+`--pins none|few|many|lots`, `--pin-size xsmall|medium|big`,
+`--speed slow|medium|fast` (sets `Engine.time_scale` 0.5/1.0/2.0),
+`--delay <seconds>`, `--max-concurrent <n>`, `--fullscreen`.
+
+## Running
+
+Open `project.godot` in Godot 4.7 and run the main scene, or headless:
+
+```
+godot --path godot/marbles -- --pins lots --max-concurrent 3 --fullscreen
+```
+
+The window is resizable (canvas_items stretch, expand aspect); pins and
+walls rebuild on resize, matching the Rust app's behaviour. Settled marbles
+keep their positions across a resize.
+
+## Files
+
+- `main.tscn` — root `Node2D` scene with HUD labels.
+- `main.gd` — simulation management: pins/walls creation, spawn timer,
+  settle-to-lattice logic, knock detection, input, CLI args, drawing.
+- `marble.gd` (`MarbleBody`) — `RigidBody2D` subclass holding per-marble
+  state (type, sensitivity, shocked timer, settle timers).
+- `project.godot` — Godot 4.7 project (1024×768, physics gravity 900,
+  120 ticks/sec).
+
+Note: marbles render as flat coloured circles with a highlight (and face for
+the sensitive marble) drawn by `_draw()` rather than sprite textures, so the
+project needs no art assets.
