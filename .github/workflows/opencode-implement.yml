@@ -31,7 +31,9 @@ jobs:
           sudo apt update
           sudo apt install libudev-dev libasound2-dev pkg-config -y
       - name: Install godot
-        run: sudo snap install godot-4
+        run: |
+          sudo snap install godot-4
+          godot-4 --version
 
       - uses: actions/checkout@v6
         with:
