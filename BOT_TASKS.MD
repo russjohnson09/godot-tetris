@@ -30,7 +30,7 @@
 - [x] create a rust library with a gui that can be used to create a custom voicebank following the instructions in docs\ENGLISH_VOICEBANKS_AND_CREATION.MD. The recitation list should be based on VCCV / Arpasing. The library should be able to select a microphone and output recitations to individual wav files for use and create a oto.ini out file pointing to these files. Basically everything required to make a full english voicebank to be used along with rust\straycat_wrapper
 - [x] rust\voicebank_creator\src\main.rs Show a simple amplitude wave from the input mic. Allow playback on the recitation. Trim silence from the left and right of each recitation.
 - [x] marbles are stopping after just one
-- [ ] rust\gba_rust\.cargo\config.toml I don't really understand all the steps being taken here. Give a more in depth breakdown of what is being done to get from the rust code to a fully functional gba_pong.gba binary. Include links to documentation and put findings under HOW_IT_WORKS.MD
+- [x] rust\gba_rust\.cargo\config.toml I don't really understand all the steps being taken here. Give a more in depth breakdown of what is being done to get from the rust code to a fully functional gba_pong.gba binary. Include links to documentation and put findings under HOW_IT_WORKS.MD
 - [ ] marbles allow for fullscreen and have configuration over the time delay between marble drops and how many marbles are allowed to be moving at the same time.
 - [ ] simple canasta implementation
 - [ ] straycat_wrapper Create some simple songs that will work with one of the voice banks under rust\straycat_wrapper\voicebanks. Include instructions on how to render them.
