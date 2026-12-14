@@ -68,4 +68,4 @@
 - [x] checkers: cargo run --manifest-path rust/Cargo.toml -p checkers_app should show options to host / join on the main page
 - [x] checkers: when playing in multiplayer mode as black. orient the board with black at the bottom
 - [x] checkers: add an option to login with email / password to establish a connection with firebase
-- [ ] pull in the actual cost of a session run at the end of an opencode implement run from openrouter.
+- [x] pull in the actual cost of a session run at the end of an opencode implement run from openrouter.
