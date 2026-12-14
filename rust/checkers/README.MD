@@ -61,6 +61,18 @@ bottom, ranks 5..8; Black at the top, ranks 0..3). Only dark squares
 (`(file + rank) % 2 == 1`) ever hold pieces. Red advances toward
 decreasing rank, Black toward increasing rank.
 
+**Orientation:** those logical coordinates never change; *which
+side is at the bottom of the window* is a presentation choice
+(`layout::Orientation`). Local games and a networked host (Red)
+see Red at the bottom. In multiplayer (networked) play as Black,
+the board is rotated 180° so **Black is at the bottom** from your
+side of the table — squares, pieces, highlights and clicks all
+rotate together (`square_center_oriented` /
+`hit_test_oriented` are exact inverses), while the core rules and
+the `move <ff> <fr> <tf> <tr>` wire format stay in logical
+coordinates, so both peers still replay identical games. The
+game-over board keeps your orientation too.
+
 ## Build and run
 
 Execute all cargo commands from the repository root:
@@ -167,6 +179,9 @@ the corresponding menu field.
   "connected to \<name\>". Clicks are accepted only on your colour's
   turn; AI playback, undo, restart and the menu are disabled in
   networked games (they would desync the boards) — `Esc`/`Q` quits.
+- **Board orientation follows your colour:** the host (Red) sees
+  Red at the bottom as usual; the joiner (Black) sees the board
+  rotated 180° with Black at the bottom (see "Orientation" above).
 - Useful flags: `--stun URL` (repeatable, default Google's public
   STUN), `--timeout-secs N` (default 120), `--id-token` /
   `$FIREBASE_ID_TOKEN` (if the project's Firestore rules are locked

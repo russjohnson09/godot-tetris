@@ -331,6 +331,15 @@ impl CheckersApp {
         self.black_type == PlayerType::Ai
     }
 
+    /// Which way round to draw (and click) the board from this
+    /// process's seat: Black at the bottom in a networked game
+    /// where we play Black, Red at the bottom otherwise (local
+    /// games, and a networked host). Purely presentational — the
+    /// logical board and the wire format are unaffected.
+    fn board_orientation(&self) -> layout::Orientation {
+        layout::Orientation::for_local_color(self.net.as_ref().map(|n| n.local_color))
+    }
+
     /// Whether local input may act now: always locally; in a networked
     /// game only on our colour's turn (the peer's hops arrive via
     /// `poll_network` and are applied without clicking).
@@ -630,11 +639,12 @@ impl CheckersApp {
                     black_ai: self.black_is_ai(),
                     message: self.message.as_deref(),
                     net_status: self.net_status.as_deref(),
+                    orientation: self.board_orientation(),
                 };
                 render::draw_game(ctx, canvas, &self.game, &view)?;
             }
             AppState::GameOverSummary => {
-                render::draw_game_over(ctx, canvas, &self.game)?;
+                render::draw_game_over(ctx, canvas, &self.game, self.board_orientation())?;
             }
         }
         Ok(())
@@ -864,7 +874,7 @@ impl EventHandler for CheckersApp {
             return Ok(());
         }
         if button == MouseButton::Left
-            && let Some(square) = layout::hit_test((x, y))
+            && let Some(square) = layout::hit_test_oriented((x, y), self.board_orientation())
         {
             self.click_square(square);
         }
@@ -880,7 +890,7 @@ impl EventHandler for CheckersApp {
         _dy: f32,
     ) -> GameResult {
         self.hover = if self.app_state == AppState::Playing {
-            layout::hit_test((x, y))
+            layout::hit_test_oriented((x, y), self.board_orientation())
         } else {
             None
         };

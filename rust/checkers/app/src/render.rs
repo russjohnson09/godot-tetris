@@ -75,6 +75,9 @@ pub struct GameView<'a> {
     pub message: Option<&'a str>,
     /// Persistent WebRTC status line (session / opponent), if networked.
     pub net_status: Option<&'a str>,
+    /// Which side is at the bottom: Red normally, Black for a
+    /// networked Black player (see `layout::Orientation`).
+    pub orientation: layout::Orientation,
 }
 
 /// Everything for an in-progress game: board, status line, optional
@@ -271,7 +274,14 @@ fn field_color(editing: bool) -> Color {
 }
 
 /// Finished-game summary: the board dimmed under a result panel.
-pub fn draw_game_over(ctx: &mut Context, canvas: &mut Canvas, game: &CheckersGame) -> GameResult {
+/// `orientation` is the finished game's own view, so a networked
+/// Black player still sees Black at the bottom here.
+pub fn draw_game_over(
+    ctx: &mut Context,
+    canvas: &mut Canvas,
+    game: &CheckersGame,
+    orientation: layout::Orientation,
+) -> GameResult {
     let view = GameView {
         selected: None,
         destinations: &[],
@@ -280,6 +290,7 @@ pub fn draw_game_over(ctx: &mut Context, canvas: &mut Canvas, game: &CheckersGam
         black_ai: false,
         message: None,
         net_status: None,
+        orientation,
     };
     draw_board(ctx, canvas, game, &view)?;
 
@@ -321,6 +332,10 @@ fn player_label(side: &str, is_ai: bool, key_hint: &str) -> String {
 }
 
 /// Board squares, destination markers, selection/hover rings, pieces.
+/// Every position goes through `layout` under the view's
+/// orientation, so a networked Black player sees the whole board
+/// (squares, pieces and highlights alike) rotated with Black at
+/// the bottom, while the logical game state is untouched.
 fn draw_board(
     ctx: &mut Context,
     canvas: &mut Canvas,
@@ -329,26 +344,34 @@ fn draw_board(
 ) -> GameResult {
     for file in 0..BOARD_SIZE {
         for rank in 0..BOARD_SIZE {
-            draw_square(ctx, canvas, file, rank)?;
+            draw_square(ctx, canvas, (file, rank), view.orientation)?;
         }
     }
     draw_destinations(ctx, canvas, view)?;
     for file in 0..BOARD_SIZE {
         for rank in 0..BOARD_SIZE {
             if let Some(piece) = game.piece_at((file, rank)) {
-                draw_piece(ctx, canvas, (file, rank), piece)?;
+                draw_piece(ctx, canvas, (file, rank), piece, view.orientation)?;
             }
         }
     }
     draw_overlays(ctx, canvas, game, view)
 }
 
-fn draw_square(ctx: &mut Context, canvas: &mut Canvas, file: usize, rank: usize) -> GameResult {
-    let color = if (file + rank) % 2 == 1 {
+fn draw_square(
+    ctx: &mut Context,
+    canvas: &mut Canvas,
+    square: (usize, usize),
+    orientation: layout::Orientation,
+) -> GameResult {
+    // Colour follows the logical square; the 180° rotation maps
+    // dark squares to dark squares, so the pattern is unchanged.
+    let color = if (square.0 + square.1) % 2 == 1 {
         dark_square()
     } else {
         light_square()
     };
+    let (file, rank) = orientation.display_square(square);
     let rect = Rect::new(
         layout::BOARD_X + file as f32 * layout::CELL_SIZE,
         layout::BOARD_Y + rank as f32 * layout::CELL_SIZE,
@@ -361,7 +384,7 @@ fn draw_square(ctx: &mut Context, canvas: &mut Canvas, file: usize, rank: usize)
 /// Gold dots on quiet destinations, orange rings on jumps.
 fn draw_destinations(ctx: &mut Context, canvas: &mut Canvas, view: &GameView) -> GameResult {
     for &(square, is_jump) in view.destinations {
-        let center = layout::square_center(square);
+        let center = layout::square_center_oriented(square, view.orientation);
         if is_jump {
             stroke_circle(
                 ctx,
@@ -386,7 +409,7 @@ fn draw_overlays(
     view: &GameView,
 ) -> GameResult {
     if let Some(selected) = view.selected {
-        let center = layout::square_center(selected);
+        let center = layout::square_center_oriented(selected, view.orientation);
         stroke_circle(
             ctx,
             canvas,
@@ -401,7 +424,7 @@ fn draw_overlays(
             .piece_at(hover)
             .is_some_and(|p| p.color() == game.current_player)
     {
-        let center = layout::square_center(hover);
+        let center = layout::square_center_oriented(hover, view.orientation);
         stroke_circle(ctx, canvas, center, PIECE_RADIUS + 6.0, 3.0, text_color())?;
     }
     Ok(())
@@ -414,8 +437,9 @@ fn draw_piece(
     canvas: &mut Canvas,
     square: (usize, usize),
     piece: Piece,
+    orientation: layout::Orientation,
 ) -> GameResult {
-    let center = layout::square_center(square);
+    let center = layout::square_center_oriented(square, orientation);
     let base = match piece.color() {
         PlayerColor::Red => red_piece(),
         PlayerColor::Black => black_piece(),
