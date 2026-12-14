@@ -35,7 +35,7 @@
 - [x] simple canasta implementation
 - [x] straycat_wrapper Create some simple songs that will work with one of the voice banks under rust\straycat_wrapper\voicebanks. Include instructions on how to render them.
 - [x] add a gui for rust\sqlite_chat. It should allow for inputing a username, selecting a chat room, and viewing all messages from yourself and other users that are in that chat room. Chat rooms are entered or created if they don't exist. No security around entering or leaving chatrooms or changing your username.
-- [ ] https://github.com/going-digital/talkie#introduction Research what would be necessary to port this library over to something in rust. Place findings under docs/
+- [x] https://github.com/going-digital/talkie#introduction Research what would be necessary to port this library over to something in rust. Place findings under docs/
 - [ ] Research car sounds that are under the public domain. Place findings under docs
 - [ ] Some simple top down racing car game 2d with car noises free to use public domain.
 - [ ] .github\workflows\opencode-implement.yml uses a backup model whenever the openrouter/free has been used up. openrouter already allows for a backup to a BYOK model. Document and include links to documentation on how to set this up. Don't make changes to the .github directory but you can make changes in other places. Include documentation under docs/ for anything reviewed and changes made.
