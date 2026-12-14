@@ -1,4 +1,5 @@
 
+- [ ] Create a rust project for establishing a webrtc p2p connection between two clients. The same firebase config used in chat_firebase can be used as the database to handshake.
 
 
 - [ ] Communicate ip address to connect to. Host a room.

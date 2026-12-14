@@ -59,5 +59,4 @@
 - [x] racing. laps should be shown on screen
 - [x] racing. There should be the option to try again.
 - [x] racing. When the race finishes the rev engine should stop playing.
-- [ ] racing. Play a happy jingle on player win and a sad jingle on player loses. Show You Win or You Lose
-- [ ] racing. AI should be 20% slower.
+- [ ] Create a rust project for establishing a webrtc p2p connection between two clients. The same firebase config used in chat_firebase can be used as the database to handshake.
