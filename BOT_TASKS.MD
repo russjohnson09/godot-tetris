@@ -29,4 +29,4 @@
 - [x] https://utaurepository.miraheze.org/wiki/Category:English_Voicebanks Lookup some popular english voicebanks. Try to find ones that are more open license that could be used for a commercial product if at all possible. If not research how to create your own voicebank for this purpose. Put findings under docs/
 - [x] create a rust library with a gui that can be used to create a custom voicebank following the instructions in docs\ENGLISH_VOICEBANKS_AND_CREATION.MD. The recitation list should be based on VCCV / Arpasing. The library should be able to select a microphone and output recitations to individual wav files for use and create a oto.ini out file pointing to these files. Basically everything required to make a full english voicebank to be used along with rust\straycat_wrapper
 - [x] rust\voicebank_creator\src\main.rs Show a simple amplitude wave from the input mic. Allow playback on the recitation. Trim silence from the left and right of each recitation.
-- [ ] marbles are stopping after just one
+- [x] marbles are stopping after just one
