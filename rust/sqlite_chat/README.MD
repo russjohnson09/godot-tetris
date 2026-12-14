@@ -21,6 +21,35 @@ This project demonstrates a simple chat application in Rust backed by a local SQ
 
 ---
 
+## GUI
+
+```sh
+cargo run --manifest-path rust/sqlite_chat/Cargo.toml --bin sqlite_chat_gui
+
+# Optional: start connected to a specific shared DB file
+cargo run --manifest-path rust/sqlite_chat/Cargo.toml --bin sqlite_chat_gui -- shared-chat.db
+```
+
+The GUI lets you type a username, pick a room from the room list, or
+type a new room name and press **Enter / create** — entering a room
+creates it if it does not exist yet. The message pane shows your
+messages and everyone else's in the selected room and refreshes about
+once per second, so other local clients sharing the same SQLite file
+appear without restarting. There is no security around usernames or
+rooms: any name can be typed, changed, or entered by anyone with
+access to the DB file.
+
+The CLI also accepts an optional `--room` on `send` and `list`
+(default: `general`), for example:
+
+```sh
+cargo run --manifest-path rust/sqlite_chat/Cargo.toml -- send --sender Alice --room random --message "Hello room!"
+cargo run --manifest-path rust/sqlite_chat/Cargo.toml -- list --room random
+```
+
+Existing pre-room databases are migrated automatically: their
+messages are assigned to the `general` room.
+
 ## Migrating from Local SQLite to Supabase (PostgreSQL)
 
 Supabase is built on **PostgreSQL**, offering robust cloud scaling, authentication, row-level security (RLS), and real-time subscriptions. When transitioning from local SQLite files to Supabase, several architectural features and differences must be accounted for:

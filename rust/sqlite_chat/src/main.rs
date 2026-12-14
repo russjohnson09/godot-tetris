@@ -1,12 +1,11 @@
 //! Simple Rust chat application using a local SQLite database file for message passing.
 //!
 //! Designed with architectural compatibility for Supabase (PostgreSQL) via ORMs like Diesel or SeaORM.
+//! The egui GUI (`sqlite_chat_gui`) uses the same `sqlite_chat` library storage.
 
 use anyhow::Result;
-use chrono::Utc;
 use clap::{Parser, Subcommand};
-use rusqlite::{params, Connection};
-use uuid::Uuid;
+use sqlite_chat::{ChatStore, DEFAULT_ROOM};
 
 #[derive(Parser)]
 #[command(name = "sqlite_chat")]
@@ -32,88 +31,43 @@ enum Commands {
         /// Message text
         #[arg(short, long)]
         message: String,
+        /// Chat room (created if it does not exist)
+        #[arg(short, long, default_value = DEFAULT_ROOM)]
+        room: String,
     },
     /// List recent chat messages
     List {
         /// Number of messages to show
         #[arg(short, long, default_value = "20")]
         limit: i64,
+        /// Chat room to list (created if it does not exist)
+        #[arg(short, long, default_value = DEFAULT_ROOM)]
+        room: String,
     },
-}
-
-#[derive(Debug)]
-#[allow(dead_code)]
-struct ChatMessage {
-    id: String,
-    sender: String,
-    message: String,
-    created_at: String,
 }
 
 fn main() -> Result<()> {
     let cli = Cli::parse();
-    let conn = Connection::open(&cli.db)?;
+    let store = ChatStore::open(&cli.db)?;
 
     match cli.command {
         Commands::Init => {
-            conn.execute(
-                "CREATE TABLE IF NOT EXISTS messages (
-                    id TEXT PRIMARY KEY,
-                    sender TEXT NOT NULL,
-                    message TEXT NOT NULL,
-                    created_at TEXT NOT NULL
-                )",
-                [],
-            )?;
             println!("Initialized SQLite database at {}", cli.db);
         }
-        Commands::Send { sender, message } => {
-            // Ensure table exists
-            conn.execute(
-                "CREATE TABLE IF NOT EXISTS messages (
-                    id TEXT PRIMARY KEY,
-                    sender TEXT NOT NULL,
-                    message TEXT NOT NULL,
-                    created_at TEXT NOT NULL
-                )",
-                [],
-            )?;
-
-            let id = Uuid::new_v4().to_string();
-            let created_at = Utc::now().to_rfc3339();
-
-            conn.execute(
-                "INSERT INTO messages (id, sender, message, created_at) VALUES (?1, ?2, ?3, ?4)",
-                params![id, sender, message, created_at],
-            )?;
+        Commands::Send {
+            sender,
+            message,
+            room,
+        } => {
+            store.send_message(&room, &sender, &message)?;
             println!("Message sent successfully!");
         }
-        Commands::List { limit } => {
-            conn.execute(
-                "CREATE TABLE IF NOT EXISTS messages (
-                    id TEXT PRIMARY KEY,
-                    sender TEXT NOT NULL,
-                    message TEXT NOT NULL,
-                    created_at TEXT NOT NULL
-                )",
-                [],
-            )?;
-
-            let mut stmt = conn.prepare(
-                "SELECT id, sender, message, created_at FROM messages ORDER BY created_at DESC LIMIT ?1",
-            )?;
-            let msg_iter = stmt.query_map(params![limit], |row| {
-                Ok(ChatMessage {
-                    id: row.get(0)?,
-                    sender: row.get(1)?,
-                    message: row.get(2)?,
-                    created_at: row.get(3)?,
-                })
-            })?;
-
-            println!("--- Recent Chat Messages ---");
-            for msg in msg_iter {
-                let m = msg?;
+        Commands::List { limit, room } => {
+            let messages = store.list_messages(&room, limit)?;
+            println!("--- Recent Chat Messages in #{room} ---");
+            // The library returns display order (oldest first); the CLI
+            // historically printed newest first.
+            for m in messages.iter().rev() {
                 println!("[{}] {}: {}", m.created_at, m.sender, m.message);
             }
         }
