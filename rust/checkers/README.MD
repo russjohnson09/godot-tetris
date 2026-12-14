@@ -48,7 +48,7 @@ rust/checkers/
 │   ├── src/ai.rs         best_turn — greedy one-ply AI (see below)
 │   └── tests/game_tests.rs   23 integration tests over hand-built positions
 └── app/                checkers_app — ggez 0.10 front-end (binary: checkers)
-    ├── src/main.rs       app state machine (menu/playing/summary), click-to-select/move input, paced AI turn playback
+    ├── src/main.rs       app state machine (menu/playing/summary), menu name/session text fields + host/join actions, click-to-select/move input, paced AI turn playback
     ├── src/layout.rs     board geometry and hit testing
     ├── src/network.rs    WebRTC P2P host/join (Firestore signalling via rust/webrtc_firebase)
     ├── src/sound.rs      synthesized step/capture knocks (in-memory WAV via ggez audio)
@@ -90,9 +90,13 @@ xvfb-run -a cargo run --manifest-path rust/Cargo.toml -p checkers_app
 
 | Action | Input |
 |--------|-------|
-| Start the game | `Enter` (in the menu) |
+| Start a local game | `Enter` (in the menu), or click the "Press ENTER to start a local game" line |
 | Toggle Red Human/AI | `1` (in the menu) |
 | Toggle Black Human/AI | `2` (in the menu) |
+| Type your name (for online play) | `N` in the menu (or click the "Your name" line), then type; `Enter` confirms, `Tab` switches to the session field, `Backspace` deletes, `Esc` stops typing |
+| Type the session to join | `S` in the menu (or click the "Session to join" line), then type the host's code; `Enter` joins, `Tab` switches field, `Backspace` deletes, `Esc` stops typing |
+| Host an online game (you are Red) | `H` in the menu, or click the "[H] Host…" line — creates a `checkers_…` session, prints it, and shows it on the game screen |
+| Join an online game (you are Black) | `J` in the menu, or click the "[J] Join…" line, once a session code is typed (with an empty field, `J` just focuses the session field) |
 | Move a piece | Click one of your pieces, then a highlighted square (gold dot = step, orange ring = jump) |
 | New game (same settings) | `Space`, or `R` on the summary screen |
 | Undo last hop | `U` |
@@ -114,7 +118,25 @@ so multi-jumps are easy to follow.
 Two processes can play one game over a direct WebRTC data channel,
 signalled through the same Firestore project as `rust/webrtc_firebase`
 and `rust/chat_firebase` (see `app/src/network.rs`, adapted from the
-`webrtc_firebase` CLI flow):
+`webrtc_firebase` CLI flow).
+
+**From the app (no flags):** `cargo run --manifest-path
+rust/Cargo.toml -p checkers_app` opens the main menu, which now
+lists the online options alongside the local game: type your name
+(`N`, or click the "Your name" line), then either press `H` (host:
+a fresh `checkers_XXXXXX` session is generated, printed, and shown
+on the game screen — give that code to the other player) or type
+the host's session code (`S`, or click the "Session to join" line)
+and press `J` — or `Enter` while typing the code — to join.
+While a field is being typed into, printable keys go into the
+field (the session field only accepts letters, digits, `_` and
+`-`), `Tab` switches fields, `Backspace` deletes, `Esc` stops
+typing without quitting, and `Enter` confirms (name) or joins
+(session). The menu rows are also clickable. A blank name field
+defaults to `Red` when hosting and `Black` when joining, exactly
+like the CLI.
+
+**Or from the command line** (skips the menu, unchanged):
 
 ```bash
 # Terminal 1 — host. Creates a unique session, prints it, plays Red:
@@ -124,6 +146,11 @@ cargo run --manifest-path rust/Cargo.toml -p checkers_app -- --host --name Alice
 cargo run --manifest-path rust/Cargo.toml -p checkers_app -- \
   --join checkers_XXXXXX --name Bob
 ```
+
+Hosting/joining from the menu reuses the CLI's `--stun`,
+`--timeout-secs` and `--id-token`/`$FIREBASE_ID_TOKEN` settings,
+and a `--name`/`--join` value given on the command line pre-fills
+the corresponding menu field.
 
 - **Session names are prefixed `checkers_`** so they cannot collide
   with other board games sharing the `webrtc_sessions` signalling

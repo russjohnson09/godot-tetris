@@ -10,13 +10,17 @@
 //! multi-jumps natural to follow); AI turns are queued hop by hop
 //! so a multi-jump plays out at a watchable pace.
 //!
-//! Networked play: `checkers --host` creates a unique `checkers_…`
-//! session (printed at startup) and plays Red; `checkers --join
-//! <session>` joins it as Black. Signalling reuses
-//! `rust/webrtc_firebase` (Firestore offer/answer documents); once
-//! connected, every hop crosses the WebRTC data channel and is
-//! replayed through the same core rules on the far side. With no
-//! flags the app behaves exactly as before (local menu/AI game).
+//! Networked play: the start (main) menu offers it directly —
+//! type a name (`N`) and a session code (`S`), then `[H]` hosts a
+//! unique `checkers_…` session (printed at startup, shown on the
+//! game screen) and plays Red, or `[J]` joins one as Black; the
+//! menu rows are also clickable. The equivalent CLI flags
+//! (`--host` / `--join <session>`) skip the menu, as before.
+//! Signalling reuses `rust/webrtc_firebase` (Firestore
+//! offer/answer documents); once connected, every hop crosses the
+//! WebRTC data channel and is replayed through the same core rules
+//! on the far side. With no flags and no host/join choice the app
+//! behaves exactly as before (local menu/AI game).
 
 mod layout;
 mod network;
@@ -93,6 +97,133 @@ impl Cli {
     }
 }
 
+/// Launch settings for a networked game, kept after startup so the
+/// start menu can host/join later (not just via CLI flags). Built
+/// from the CLI (`--stun`/`--timeout-secs`/`--id-token`) in `main`.
+#[derive(Clone)]
+struct NetConfig {
+    stun_servers: Vec<String>,
+    timeout_secs: u64,
+    id_token: Option<String>,
+}
+
+/// Which start-menu text field is currently being typed into.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MenuField {
+    /// "Your name" — published in the signalling document.
+    Name,
+    /// "Session to join" — the host's `checkers_…` code.
+    Session,
+}
+
+impl MenuField {
+    /// The other field (`Tab` while typing cycles between the two).
+    fn other(self) -> MenuField {
+        match self {
+            MenuField::Name => MenuField::Session,
+            MenuField::Session => MenuField::Name,
+        }
+    }
+}
+
+/// Maximum characters accepted into the name field.
+const MENU_NAME_MAX_CHARS: usize = 24;
+/// Maximum characters accepted into the session field (a full
+/// `checkers_XXXXXX` name is 15; this leaves room for bare codes
+/// and longer hand-made session names).
+const MENU_SESSION_MAX_CHARS: usize = 48;
+
+/// Text-entry state of the start menu: the two fields, which one is
+/// being typed into (`None` = menu keys like `H`/`J`/`1`/`2` act as
+/// commands instead of text), and the last menu status/error line.
+#[derive(Clone, Debug)]
+struct MenuState {
+    name: String,
+    session: String,
+    editing: Option<MenuField>,
+    status: Option<String>,
+}
+
+impl MenuState {
+    fn new(name: String, session: String) -> MenuState {
+        MenuState {
+            name,
+            session,
+            editing: None,
+            status: None,
+        }
+    }
+
+    /// The field being edited, if any.
+    fn active_mut(&mut self) -> Option<&mut String> {
+        match self.editing {
+            Some(MenuField::Name) => Some(&mut self.name),
+            Some(MenuField::Session) => Some(&mut self.session),
+            None => None,
+        }
+    }
+
+    /// Append one typed character to the active field. The name
+    /// field accepts any printable character (including spaces);
+    /// the session field only accepts the characters a session name
+    /// can contain (`checkers_XXXXXX`: letters, digits, `_`, `-`),
+    /// so a stray space can never be pasted into a code that would
+    /// then never match the host's document. Both fields are capped
+    /// in length. Returns whether the character was accepted.
+    fn push_char(&mut self, c: char) -> bool {
+        let Some(field) = self.editing else {
+            return false;
+        };
+        if c.is_control() {
+            return false;
+        }
+        let (text, max) = match field {
+            MenuField::Name => (&mut self.name, MENU_NAME_MAX_CHARS),
+            MenuField::Session => {
+                if !(c.is_ascii_alphanumeric() || c == '_' || c == '-') {
+                    return false;
+                }
+                (&mut self.session, MENU_SESSION_MAX_CHARS)
+            }
+        };
+        if text.chars().count() >= max {
+            return false;
+        }
+        text.push(c);
+        true
+    }
+
+    /// Remove the last character of the active field (no-op when not
+    /// editing or the field is empty).
+    fn backspace(&mut self) {
+        if let Some(text) = self.active_mut() {
+            text.pop();
+        }
+    }
+
+    /// `Tab`: start typing in the name field, or switch to the other
+    /// field while already typing.
+    fn cycle_field(&mut self) {
+        self.editing = Some(match self.editing {
+            None => MenuField::Name,
+            Some(field) => field.other(),
+        });
+        self.status = None;
+    }
+
+    /// The name to publish in signalling: the typed name, or
+    /// `fallback` ("Red" for a host, "Black" for a joiner — the same
+    /// defaults as the CLI) when the field is blank.
+    fn effective_name(&self, fallback: &str) -> String {
+        let trimmed = self.name.trim();
+        if trimmed.is_empty() {
+            fallback.to_string()
+        } else {
+            trimmed.to_string()
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PlayerType {
     Human,
@@ -138,10 +269,20 @@ struct CheckersApp {
     /// Persistent network status line ("waiting for opponent…",
     /// "connected to Bob", …), drawn above the help line.
     net_status: Option<String>,
+    /// Start-menu text fields (name/session) and typing state.
+    menu: MenuState,
+    /// STUN/timeout/token settings reused when hosting/joining from
+    /// the menu (from the CLI flags, exactly as `--host` uses them).
+    net_config: NetConfig,
 }
 
 impl CheckersApp {
-    fn new(ctx: &Context, net: Option<network::Network>) -> CheckersApp {
+    fn new(
+        ctx: &Context,
+        net: Option<network::Network>,
+        menu: MenuState,
+        net_config: NetConfig,
+    ) -> CheckersApp {
         // Networked games skip the menu: the host is Red and moves
         // first, the joiner (Black) waits for the host's first hop.
         let (app_state, net_status) = match &net {
@@ -172,6 +313,8 @@ impl CheckersApp {
             pending_screenshot: None,
             net,
             net_status,
+            menu,
+            net_config,
         };
         // A screenshot should show a game in progress, not the menu.
         if app.screenshot_path.is_some() {
@@ -221,6 +364,67 @@ impl CheckersApp {
         self.ai_hops.clear();
         self.ai_timer = 0.0;
         self.app_state = AppState::Playing;
+    }
+
+    /// Enter a networked game launched from the menu: a fresh board
+    /// plus the same "waiting for opponent…" status the CLI
+    /// `--host`/`--join` path shows. Typing always stops.
+    fn enter_network_game(&mut self, net: network::Network) {
+        self.menu.editing = None;
+        self.net_status = Some(format!(
+            "Session {} — waiting for opponent… (you are {})",
+            net.session,
+            net.local_color.name()
+        ));
+        self.net = Some(net);
+        self.start_game();
+    }
+
+    /// `[H]` on the main page: host a new session as Red using the
+    /// menu's name field (blank = "Red", as with the CLI) and the
+    /// CLI's STUN/timeout/token settings. The generated session
+    /// code is printed by `network::host` and shown on the game
+    /// screen for the joiner to type.
+    fn host_from_menu(&mut self) {
+        let name = self.menu.effective_name("Red");
+        match network::host(
+            &name,
+            &self.net_config.stun_servers,
+            self.net_config.timeout_secs,
+            self.net_config.id_token.clone(),
+        ) {
+            Ok(net) => self.enter_network_game(net),
+            Err(e) => {
+                self.menu.status = Some(format!("Could not host a game: {e:#}"));
+            }
+        }
+    }
+
+    /// `[J]` on the main page: join the session typed into the menu
+    /// as Black. With an empty session field this only prompts the
+    /// user to type one (and focuses the field) instead of starting
+    /// a doomed handshake.
+    fn join_from_menu(&mut self) {
+        let session = self.menu.session.trim().to_string();
+        if session.is_empty() {
+            self.menu.editing = Some(MenuField::Session);
+            self.menu.status =
+                Some("Type the host's session code first, then press ENTER or J.".to_string());
+            return;
+        }
+        let name = self.menu.effective_name("Black");
+        match network::join(
+            &session,
+            &name,
+            &self.net_config.stun_servers,
+            self.net_config.timeout_secs,
+            self.net_config.id_token.clone(),
+        ) {
+            Ok(net) => self.enter_network_game(net),
+            Err(e) => {
+                self.menu.status = Some(format!("Could not join that session: {e:#}"));
+            }
+        }
     }
 
     /// Destinations the selected piece may hop to: `(square, is_jump)`.
@@ -414,7 +618,7 @@ impl CheckersApp {
     fn draw_frame(&self, ctx: &mut Context, canvas: &mut graphics::Canvas) -> GameResult {
         match self.app_state {
             AppState::StartMenu => {
-                render::draw_menu(ctx, canvas, self.red_is_ai(), self.black_is_ai())?;
+                render::draw_menu(ctx, canvas, self.red_is_ai(), self.black_is_ai(), &self.menu)?;
             }
             AppState::Playing => {
                 let destinations = self.destinations();
@@ -542,14 +746,52 @@ impl EventHandler for CheckersApp {
 
     fn key_down_event(&mut self, ctx: &mut Context, input: KeyInput, _repeat: bool) -> GameResult {
         match self.app_state {
-            AppState::StartMenu => match input.event.logical_key {
-                Key::Character(ref s) if s == "1" => self.toggle_red(),
-                Key::Character(ref s) if s == "2" => self.toggle_black(),
-                Key::Named(NamedKey::Enter) => self.start_game(),
-                Key::Named(NamedKey::Escape) => ctx.request_quit(),
-                Key::Character(ref s) if s == "q" || s == "Q" => ctx.request_quit(),
-                _ => {}
-            },
+            AppState::StartMenu => {
+                if self.menu.editing.is_some() {
+                    // Typing into the name/session field: printable
+                    // characters go to the field instead of acting as
+                    // menu commands. ENTER confirms the name, or joins
+                    // straight away from the session field; Tab switches
+                    // field; Esc just stops typing (it does not quit).
+                    match input.event.logical_key {
+                        Key::Named(NamedKey::Escape) => self.menu.editing = None,
+                        Key::Named(NamedKey::Enter) => {
+                            let field = self.menu.editing.take();
+                            if field == Some(MenuField::Session) {
+                                self.join_from_menu();
+                            }
+                        }
+                        Key::Named(NamedKey::Tab) => self.menu.cycle_field(),
+                        Key::Named(NamedKey::Backspace) => self.menu.backspace(),
+                        Key::Character(ref s) => {
+                            for c in s.chars() {
+                                self.menu.push_char(c);
+                            }
+                        }
+                        _ => {}
+                    }
+                } else {
+                    match input.event.logical_key {
+                        Key::Character(ref s) if s == "1" => self.toggle_red(),
+                        Key::Character(ref s) if s == "2" => self.toggle_black(),
+                        Key::Character(ref s) if s == "n" || s == "N" => {
+                            self.menu.editing = Some(MenuField::Name);
+                            self.menu.status = None;
+                        }
+                        Key::Character(ref s) if s == "s" || s == "S" => {
+                            self.menu.editing = Some(MenuField::Session);
+                            self.menu.status = None;
+                        }
+                        Key::Character(ref s) if s == "h" || s == "H" => self.host_from_menu(),
+                        Key::Character(ref s) if s == "j" || s == "J" => self.join_from_menu(),
+                        Key::Named(NamedKey::Tab) => self.menu.cycle_field(),
+                        Key::Named(NamedKey::Enter) => self.start_game(),
+                        Key::Named(NamedKey::Escape) => ctx.request_quit(),
+                        Key::Character(ref s) if s == "q" || s == "Q" => ctx.request_quit(),
+                        _ => {}
+                    }
+                }
+            }
             AppState::Playing => match input.event.logical_key {
                 // In a networked game Esc/Q quits outright (going to the
                 // menu would strand the peer mid-game); Space/U are
@@ -588,6 +830,31 @@ impl EventHandler for CheckersApp {
         x: f32,
         y: f32,
     ) -> GameResult {
+        // Main-menu clicks: a field row selects it for typing, the
+        // host/join/local-start rows act immediately, and a click
+        // anywhere else just stops typing.
+        if self.app_state == AppState::StartMenu {
+            if button == MouseButton::Left {
+                match layout::menu_hit((x, y)) {
+                    Some(layout::MenuHit::Name) => {
+                        self.menu.editing = Some(MenuField::Name);
+                        self.menu.status = None;
+                    }
+                    Some(layout::MenuHit::Session) => {
+                        self.menu.editing = Some(MenuField::Session);
+                        self.menu.status = None;
+                    }
+                    Some(layout::MenuHit::Host) => self.host_from_menu(),
+                    Some(layout::MenuHit::Join) => self.join_from_menu(),
+                    Some(layout::MenuHit::StartLocal) => {
+                        self.menu.editing = None;
+                        self.start_game();
+                    }
+                    None => self.menu.editing = None,
+                }
+            }
+            return Ok(());
+        }
         if self.app_state != AppState::Playing
             || self.ai_to_move()
             || !self.is_local_turn()
@@ -626,6 +893,7 @@ impl CheckersApp {
         self.selected = None;
         self.ai_hops.clear();
         self.ai_timer = 0.0;
+        self.menu.editing = None;
         self.app_state = AppState::StartMenu;
     }
 }
@@ -647,6 +915,136 @@ pub fn main() -> GameResult {
                 .dimensions(layout::WINDOW_WIDTH, layout::WINDOW_HEIGHT),
         );
     let (ctx, event_loop) = cb.build()?;
-    let app = CheckersApp::new(&ctx, net);
+    // The menu's fields start from any `--name`/`--join` values (the
+    // `--host`/`--join` network game itself skips the menu, as
+    // before); the network settings are kept so hosting/joining from
+    // the menu uses the same STUN servers, timeout and ID token.
+    let menu = MenuState::new(
+        cli.name.clone().unwrap_or_default(),
+        cli.join.clone().unwrap_or_default(),
+    );
+    let net_config = NetConfig {
+        stun_servers: cli.stun_servers.clone(),
+        timeout_secs: cli.timeout_secs,
+        id_token: cli.id_token.clone(),
+    };
+    let app = CheckersApp::new(&ctx, net, menu, net_config);
     event::run(ctx, event_loop, app)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn typing(field: MenuField) -> MenuState {
+        let mut menu = MenuState::new(String::new(), String::new());
+        menu.editing = Some(field);
+        menu
+    }
+
+    #[test]
+    fn name_field_accepts_printable_text_including_spaces() {
+        let mut menu = typing(MenuField::Name);
+        for c in "Alice Smith".chars() {
+            assert!(menu.push_char(c), "{c:?}");
+        }
+        assert_eq!(menu.name, "Alice Smith");
+    }
+
+    #[test]
+    fn session_field_accepts_only_session_characters() {
+        let mut menu = typing(MenuField::Session);
+        for c in "checkers_ABC123".chars() {
+            assert!(menu.push_char(c), "{c:?}");
+        }
+        // Spaces, slashes and punctuation can never be session codes.
+        for c in [' ', '/', '.', '@'] {
+            assert!(!menu.push_char(c), "{c:?}");
+        }
+        assert_eq!(menu.session, "checkers_ABC123");
+    }
+
+    #[test]
+    fn typing_is_rejected_when_no_field_is_active_or_past_the_cap() {
+        let mut idle = MenuState::new(String::new(), String::new());
+        assert!(!idle.push_char('a'));
+        assert_eq!(idle.name, "");
+
+        let mut menu = typing(MenuField::Name);
+        for _ in 0..MENU_NAME_MAX_CHARS {
+            assert!(menu.push_char('x'));
+        }
+        assert!(!menu.push_char('x'));
+        assert_eq!(menu.name.chars().count(), MENU_NAME_MAX_CHARS);
+        // Control characters are never accepted either.
+        assert!(!menu.push_char('\n'));
+    }
+
+    #[test]
+    fn backspace_edits_only_the_active_field_and_is_safe_when_empty() {
+        let mut menu = MenuState::new("Al".to_string(), "checkers_X".to_string());
+        menu.backspace(); // not editing: no-op
+        assert_eq!(menu.name, "Al");
+
+        menu.editing = Some(MenuField::Session);
+        menu.backspace();
+        assert_eq!(menu.session, "checkers_");
+
+        menu.editing = Some(MenuField::Name);
+        menu.backspace();
+        menu.backspace();
+        menu.backspace(); // empty: still a safe no-op
+        assert_eq!(menu.name, "");
+    }
+
+    #[test]
+    fn tab_cycles_name_then_session() {
+        let mut menu = MenuState::new(String::new(), String::new());
+        menu.cycle_field();
+        assert_eq!(menu.editing, Some(MenuField::Name));
+        menu.cycle_field();
+        assert_eq!(menu.editing, Some(MenuField::Session));
+        menu.cycle_field();
+        assert_eq!(menu.editing, Some(MenuField::Name));
+        assert_eq!(MenuField::Name.other(), MenuField::Session);
+        assert_eq!(MenuField::Session.other(), MenuField::Name);
+    }
+
+    #[test]
+    fn effective_name_falls_back_when_blank() {
+        let mut menu = MenuState::new("  ".to_string(), String::new());
+        assert_eq!(menu.effective_name("Red"), "Red");
+        assert_eq!(menu.effective_name("Black"), "Black");
+        menu.name = "  Bob ".to_string();
+        assert_eq!(menu.effective_name("Red"), "Bob");
+    }
+
+    #[test]
+    fn menu_rows_hit_test_where_they_are_drawn() {
+        // Each reported row centre hits its own row (the same y
+        // constants `render::draw_menu` draws at).
+        assert_eq!(
+            layout::menu_hit((440.0, layout::MENU_NAME_Y)),
+            Some(layout::MenuHit::Name)
+        );
+        assert_eq!(
+            layout::menu_hit((440.0, layout::MENU_SESSION_Y)),
+            Some(layout::MenuHit::Session)
+        );
+        assert_eq!(
+            layout::menu_hit((440.0, layout::MENU_HOST_Y)),
+            Some(layout::MenuHit::Host)
+        );
+        assert_eq!(
+            layout::menu_hit((440.0, layout::MENU_JOIN_Y)),
+            Some(layout::MenuHit::Join)
+        );
+        assert_eq!(
+            layout::menu_hit((440.0, layout::MENU_START_Y)),
+            Some(layout::MenuHit::StartLocal)
+        );
+        // The keyboard-only toggle rows and off-window points miss.
+        assert_eq!(layout::menu_hit((440.0, layout::MENU_RED_Y)), None);
+        assert_eq!(layout::menu_hit((10.0, layout::MENU_HOST_Y)), None);
+    }
 }

@@ -9,6 +9,7 @@ use ggez::graphics::{Canvas, Color, DrawMode, DrawParam, Drawable, Mesh, Rect, T
 use ggez::{Context, GameResult};
 
 use crate::layout;
+use crate::{MenuField, MenuState};
 
 // Palette: dark-green felt window, cream/brown board, red vs black
 // pieces. (`Color::from_rgb` is not a const fn in ggez 0.10, so —
@@ -113,19 +114,24 @@ pub fn draw_game(
     Ok(())
 }
 
-/// The pre-game menu: title, per-side Human/AI toggles, rules recap.
+/// The pre-game (main) menu: title, per-side Human/AI toggles, the
+/// online-play fields and actions (your name, the session to join,
+/// `[H]` host / `[J]` join), the local-game start, a typing/status
+/// hint line, and the rules recap. Row y-positions come from
+/// `layout` so the clickable rows match what is drawn.
 pub fn draw_menu(
     ctx: &mut Context,
     canvas: &mut Canvas,
     red_ai: bool,
     black_ai: bool,
+    menu: &MenuState,
 ) -> GameResult {
     let cx = layout::WINDOW_WIDTH / 2.0;
-    draw_centered_text(ctx, canvas, (cx, 120.0), "CHECKERS", 64.0, text_color());
+    draw_centered_text(ctx, canvas, (cx, 72.0), "CHECKERS", 64.0, text_color());
     draw_centered_text(
         ctx,
         canvas,
-        (cx, 192.0),
+        (cx, 128.0),
         "English draughts: 8x8 board, 12 men per side",
         24.0,
         label_color(),
@@ -133,7 +139,7 @@ pub fn draw_menu(
     draw_centered_text(
         ctx,
         canvas,
-        (cx, 270.0),
+        (cx, layout::MENU_RED_Y),
         &player_label("Red (bottom)", red_ai, "[1]"),
         28.0,
         text_color(),
@@ -141,19 +147,89 @@ pub fn draw_menu(
     draw_centered_text(
         ctx,
         canvas,
-        (cx, 324.0),
+        (cx, layout::MENU_BLACK_Y),
         &player_label("Black (top)", black_ai, "[2]"),
         28.0,
+        text_color(),
+    );
+
+    // Online play: the two text fields and the host/join actions.
+    // A field being typed into is highlighted and ends in a cursor.
+    let name_line = format!(
+        "Your name: {}{}",
+        field_display(&menu.name, "(press N to type)"),
+        cursor(menu.editing == Some(MenuField::Name)),
+    );
+    draw_centered_text(
+        ctx,
+        canvas,
+        (cx, layout::MENU_NAME_Y),
+        &name_line,
+        26.0,
+        field_color(menu.editing == Some(MenuField::Name)),
+    );
+    let session_line = format!(
+        "Session to join: {}{}",
+        field_display(&menu.session, "(press S to type the host's code)"),
+        cursor(menu.editing == Some(MenuField::Session)),
+    );
+    draw_centered_text(
+        ctx,
+        canvas,
+        (cx, layout::MENU_SESSION_Y),
+        &session_line,
+        26.0,
+        field_color(menu.editing == Some(MenuField::Session)),
+    );
+    draw_centered_text(
+        ctx,
+        canvas,
+        (cx, layout::MENU_HOST_Y),
+        "[H] Host online game — you play Red, share the session code",
+        26.0,
         text_color(),
     );
     draw_centered_text(
         ctx,
         canvas,
-        (cx, 396.0),
-        "Press ENTER to start",
+        (cx, layout::MENU_JOIN_Y),
+        "[J] Join online game — you play Black, using the session above",
+        26.0,
+        text_color(),
+    );
+
+    draw_centered_text(
+        ctx,
+        canvas,
+        (cx, layout::MENU_START_Y),
+        "Press ENTER to start a local game",
         30.0,
         highlight_selected(),
     );
+
+    // One hint/status line under the actions: while typing it says
+    // how to finish the field; otherwise it carries the last menu
+    // message (e.g. "type a session code first") or the key summary.
+    let (hint, hint_color) = match menu.editing {
+        Some(MenuField::Name) => (
+            "Typing your name — ENTER confirms, Tab switches field, Esc stops, Backspace deletes"
+                .to_string(),
+            highlight_selected(),
+        ),
+        Some(MenuField::Session) => (
+            "Typing session — ENTER joins the game, Tab switches field, Esc stops, Backspace deletes"
+                .to_string(),
+            highlight_selected(),
+        ),
+        None => match &menu.status {
+            Some(status) => (status.clone(), highlight_capture()),
+            None => (
+                "N name   S session   H host   J join   (or click a line above)".to_string(),
+                label_color(),
+            ),
+        },
+    };
+    draw_centered_text(ctx, canvas, (cx, 496.0), &hint, 20.0, hint_color);
 
     let rules = [
         "Men move diagonally forward; kings move and jump both ways.",
@@ -165,13 +241,33 @@ pub fn draw_menu(
         draw_centered_text(
             ctx,
             canvas,
-            (cx, 462.0 + i as f32 * 30.0),
+            (cx, 542.0 + i as f32 * 30.0),
             line,
             20.0,
             text_color(),
         );
     }
     Ok(())
+}
+
+/// What a menu text field shows: its contents, or a parenthesised
+/// placeholder (dimmer is handled by the caller only for the active
+/// field, so an untouched field still reads clearly).
+fn field_display<'a>(value: &'a str, placeholder: &'a str) -> &'a str {
+    let trimmed = value.trim();
+    if trimmed.is_empty() { placeholder } else { trimmed }
+}
+
+fn cursor(editing: bool) -> &'static str {
+    if editing { " |" } else { "" }
+}
+
+fn field_color(editing: bool) -> Color {
+    if editing {
+        highlight_selected()
+    } else {
+        text_color()
+    }
 }
 
 /// Finished-game summary: the board dimmed under a result panel.
