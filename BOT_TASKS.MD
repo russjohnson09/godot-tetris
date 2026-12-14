@@ -31,7 +31,7 @@
 - [x] rust\voicebank_creator\src\main.rs Show a simple amplitude wave from the input mic. Allow playback on the recitation. Trim silence from the left and right of each recitation.
 - [x] marbles are stopping after just one
 - [x] rust\gba_rust\.cargo\config.toml I don't really understand all the steps being taken here. Give a more in depth breakdown of what is being done to get from the rust code to a fully functional gba_pong.gba binary. Include links to documentation and put findings under HOW_IT_WORKS.MD
-- [ ] marbles allow for fullscreen and have configuration over the time delay between marble drops and how many marbles are allowed to be moving at the same time.
+- [x] marbles allow for fullscreen and have configuration over the time delay between marble drops and how many marbles are allowed to be moving at the same time.
 - [ ] simple canasta implementation
 - [ ] straycat_wrapper Create some simple songs that will work with one of the voice banks under rust\straycat_wrapper\voicebanks. Include instructions on how to render them.
 - [ ] add a gui for rust\sqlite_chat. It should allow for inputing a username, selecting a chat room, and viewing all messages from yourself and other users that are in that chat room. Chat rooms are entered or created if they don't exist. No security around entering or leaving chatrooms or changing your username.
