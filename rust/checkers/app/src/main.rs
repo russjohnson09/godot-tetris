@@ -10,15 +10,16 @@
 //! multi-jumps natural to follow); AI turns are queued hop by hop
 //! so a multi-jump plays out at a watchable pace.
 //!
-//! Networked play: the start (main) menu offers it directly —
-//! type a name (`N`) and a session code (`S`), then `[H]` hosts a
-//! unique `checkers_…` session (printed at startup, shown on the
-//! game screen) and plays Red, or `[J]` joins one as Black; the
-//! menu rows are also clickable. The menu also offers an
-//! email/password sign-in (`E`/`P` fields, `[L]`) which obtains a
+//! Networked play: pressing `O` on the start (main) menu — or
+//! clicking its "[O] Online play…" row — opens an egui popup
+//! (`online_popup`) with the name and session fields, the
+//! Firebase email/password form (sign in *or* sign up), and
+//! Host/Join buttons. Host creates a unique `checkers_…`
+//! session (printed at startup, shown on the game screen) and
+//! plays Red; Join plays Black. Sign-in/sign-up obtain a
 //! Firebase ID token (via `rust/chat_firebase`) for the next
-//! host/join's signalling calls; `--email`/`--password` give the
-//! same sign-in on the CLI. The equivalent CLI flags
+//! host/join's signalling calls; `--email`/`--password` give a
+//! sign-in on the CLI. The equivalent CLI flags
 //! (`--host` / `--join <session>`) skip the menu, as before.
 //! Signalling reuses `rust/webrtc_firebase` (Firestore
 //! offer/answer documents); once connected, every hop crosses the
@@ -26,8 +27,10 @@
 //! on the far side. With no flags and no host/join choice the app
 //! behaves exactly as before (local menu/AI game).
 
+mod egui_backend;
 mod layout;
 mod network;
+mod online_popup;
 mod render;
 mod sound;
 
@@ -41,6 +44,7 @@ use ggez::input::keyboard::{Key, KeyInput};
 use ggez::winit::event::MouseButton;
 use ggez::winit::keyboard::NamedKey;
 use ggez::{Context, ContextBuilder, GameResult};
+use online_popup::{AuthMode, OnlinePopupState, PopupAction};
 use std::path::{Path, PathBuf};
 
 /// Pause before each AI hop, so AI turns stay watchable.
@@ -59,7 +63,10 @@ const SCREENSHOT_FRAME: u32 = 3;
 /// Command-line options. With neither `--host` nor `--join` the app
 /// starts the usual local menu game (backwards compatible).
 #[derive(Parser, Debug)]
-#[command(name = "checkers", about = "Checkers (English draughts), optionally over WebRTC")]
+#[command(
+    name = "checkers",
+    about = "Checkers (English draughts), optionally over WebRTC"
+)]
 struct Cli {
     /// Host a networked game: creates a unique `checkers_…` session
     /// and plays Red. Prints the session name to share with the joiner.
@@ -101,12 +108,27 @@ impl Cli {
     /// `None` for a local game.
     fn network(&self) -> Option<Result<network::Network, anyhow::Error>> {
         let name = self.name.clone().unwrap_or_else(|| {
-            if self.join.is_some() { "Black".into() } else { "Red".into() }
+            if self.join.is_some() {
+                "Black".into()
+            } else {
+                "Red".into()
+            }
         });
         if self.host {
-            Some(network::host(&name, &self.stun_servers, self.timeout_secs, self.id_token.clone()))
+            Some(network::host(
+                &name,
+                &self.stun_servers,
+                self.timeout_secs,
+                self.id_token.clone(),
+            ))
         } else if let Some(session) = &self.join {
-            Some(network::join(session, &name, &self.stun_servers, self.timeout_secs, self.id_token.clone()))
+            Some(network::join(
+                session,
+                &name,
+                &self.stun_servers,
+                self.timeout_secs,
+                self.id_token.clone(),
+            ))
         } else {
             None
         }
@@ -130,7 +152,33 @@ fn sign_in_with_email_blocking(
 ) -> Result<chat_firebase::AuthSession, anyhow::Error> {
     let mut client =
         chat_firebase::FirestoreClient::new(chat_firebase::FirebaseConfig::from_env())?;
-    Ok(client.sign_in_with_email(email, password)?)
+    client.sign_in_with_email(email, password)
+}
+
+/// Sign up for a new Firebase Auth email/password account (and
+/// sign in as it), via the same `chat_firebase` client as
+/// [`sign_in_with_email_blocking`]. The returned session's ID
+/// token is used for signalling exactly like a sign-in token.
+fn sign_up_with_email_blocking(
+    email: &str,
+    password: &str,
+) -> Result<chat_firebase::AuthSession, anyhow::Error> {
+    let mut client =
+        chat_firebase::FirestoreClient::new(chat_firebase::FirebaseConfig::from_env())?;
+    client.sign_up_with_email(email, password)
+}
+
+/// Dispatch one popup auth attempt by mode; runs on the
+/// background thread spawned by `start_auth_from_menu`.
+fn auth_with_email_blocking(
+    mode: AuthMode,
+    email: &str,
+    password: &str,
+) -> Result<chat_firebase::AuthSession, anyhow::Error> {
+    match mode {
+        AuthMode::SignIn => sign_in_with_email_blocking(email, password),
+        AuthMode::SignUp => sign_up_with_email_blocking(email, password),
+    }
 }
 
 /// Launch settings for a networked game, kept after startup so the
@@ -145,34 +193,6 @@ struct NetConfig {
     id_token: Option<String>,
 }
 
-/// Which start-menu text field is currently being typed into.
-/// Declaration order is the on-screen (top-to-bottom) order and
-/// the `Tab` cycle order.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum MenuField {
-    /// "Your name" — published in the signalling document.
-    Name,
-    /// "Email" — Firebase Auth sign-in identity.
-    Email,
-    /// "Password" — Firebase Auth sign-in secret (masked on screen,
-    /// cleared after a successful sign-in, never logged).
-    Password,
-    /// "Session to join" — the host's `checkers_…` code.
-    Session,
-}
-
-impl MenuField {
-    /// The next field (`Tab` while typing cycles through them all).
-    fn next(self) -> MenuField {
-        match self {
-            MenuField::Name => MenuField::Email,
-            MenuField::Email => MenuField::Password,
-            MenuField::Password => MenuField::Session,
-            MenuField::Session => MenuField::Name,
-        }
-    }
-}
-
 /// Maximum characters accepted into the name field.
 const MENU_NAME_MAX_CHARS: usize = 24;
 /// Maximum characters accepted into the email field.
@@ -184,11 +204,24 @@ const MENU_PASSWORD_MAX_CHARS: usize = 128;
 /// and longer hand-made session names).
 const MENU_SESSION_MAX_CHARS: usize = 48;
 
-/// Text-entry state of the start menu: the name/session fields and
-/// the email/password sign-in fields, which one is being typed
-/// into (`None` = menu keys like `H`/`J`/`L`/`1`/`2` act as
-/// commands instead of text), the sign-in state, and the last menu
-/// status/error line. Deliberately no `Debug` derive: the password
+/// Truncate `text` to at most `max` characters (never splitting a
+/// character), the length half of the popup fields' old inline
+/// typing caps.
+fn truncate_chars(text: &mut String, max: usize) {
+    if text.chars().count() > max {
+        let kept: String = text.chars().take(max).collect();
+        *text = kept;
+    }
+}
+
+/// Text-entry state of the start menu: the name/session fields
+/// and the email/password sign-in fields, who is signed in, the
+/// sign-in state, and the last menu status/error line. The
+/// fields are edited in the egui popup (`online_popup`), which
+/// writes straight into these strings; [`Self::sanitize_fields`]
+/// re-applies the old inline-typing rules (whitespace-free
+/// email, session-code characters only, length caps) after each
+/// popup frame. Deliberately no `Debug` derive: the password
 /// must never end up in a log line via a stray `{:?}`.
 #[derive(Clone)]
 struct MenuState {
@@ -196,12 +229,12 @@ struct MenuState {
     session: String,
     email: String,
     password: String,
-    /// Email of the account most recently signed in with, shown on
-    /// the login row; `None` until a menu/CLI sign-in succeeds.
+    /// Email of the account most recently signed in/up with,
+    /// shown on the menu's sign-in line and in the popup; `None`
+    /// until a menu/CLI sign-in succeeds.
     signed_in_email: Option<String>,
-    /// A background sign-in request is in flight.
+    /// A background sign-in/sign-up request is in flight.
     signing_in: bool,
-    editing: Option<MenuField>,
     status: Option<String>,
 }
 
@@ -214,96 +247,29 @@ impl MenuState {
             password: String::new(),
             signed_in_email: None,
             signing_in: false,
-            editing: None,
             status: None,
         }
     }
 
-    /// The field being edited, if any.
-    fn active_mut(&mut self) -> Option<&mut String> {
-        match self.editing {
-            Some(MenuField::Name) => Some(&mut self.name),
-            Some(MenuField::Email) => Some(&mut self.email),
-            Some(MenuField::Password) => Some(&mut self.password),
-            Some(MenuField::Session) => Some(&mut self.session),
-            None => None,
-        }
-    }
+    /// Re-apply the field rules the old inline typing enforced,
+    /// after the egui popup has edited the strings freely: the
+    /// name and password fields accept any printable character
+    /// (including spaces, capped in length); the email field
+    /// has whitespace stripped; the session field keeps only
+    /// the characters a session name can contain
+    /// (`checkers_XXXXXX`: letters, digits, `_`, `-`), so a
+    /// stray space can never be pasted into a code that would
+    /// then never match the host's document.
+    fn sanitize_fields(&mut self) {
+        truncate_chars(&mut self.name, MENU_NAME_MAX_CHARS);
+        truncate_chars(&mut self.password, MENU_PASSWORD_MAX_CHARS);
 
-    /// Append one typed character to the active field. The name and
-    /// password fields accept any printable character (including
-    /// spaces); the email field rejects whitespace; the session
-    /// field only accepts the characters a session name can contain
-    /// (`checkers_XXXXXX`: letters, digits, `_`, `-`), so a stray
-    /// space can never be pasted into a code that would then never
-    /// match the host's document. All fields are capped in length.
-    /// Returns whether the character was accepted.
-    fn push_char(&mut self, c: char) -> bool {
-        let Some(field) = self.editing else {
-            return false;
-        };
-        if c.is_control() {
-            return false;
-        }
-        let (text, max) = match field {
-            MenuField::Name => (&mut self.name, MENU_NAME_MAX_CHARS),
-            MenuField::Email => {
-                if c.is_whitespace() {
-                    return false;
-                }
-                (&mut self.email, MENU_EMAIL_MAX_CHARS)
-            }
-            MenuField::Password => (&mut self.password, MENU_PASSWORD_MAX_CHARS),
-            MenuField::Session => {
-                if !(c.is_ascii_alphanumeric() || c == '_' || c == '-') {
-                    return false;
-                }
-                (&mut self.session, MENU_SESSION_MAX_CHARS)
-            }
-        };
-        if text.chars().count() >= max {
-            return false;
-        }
-        text.push(c);
-        true
-    }
+        self.email.retain(|c| !c.is_whitespace());
+        truncate_chars(&mut self.email, MENU_EMAIL_MAX_CHARS);
 
-    /// Remove the last character of the active field (no-op when not
-    /// editing or the field is empty).
-    fn backspace(&mut self) {
-        if let Some(text) = self.active_mut() {
-            text.pop();
-        }
-    }
-
-    /// `Tab`: start typing in the name field, or switch to the next
-    /// field while already typing.
-    fn cycle_field(&mut self) {
-        self.editing = Some(match self.editing {
-            None => MenuField::Name,
-            Some(field) => field.next(),
-        });
-        self.status = None;
-    }
-
-    /// How the password field is drawn: one `*` per character, so
-    /// the password itself is never displayed (only its length
-    /// leaks, exactly as in most login forms).
-    fn password_display(&self) -> String {
-        "*".repeat(self.password.chars().count())
-    }
-
-    /// The first sign-in field that still needs input, if any:
-    /// `Email` when the email is blank, else `Password` when the
-    /// password is blank, else `None` (ready to sign in).
-    fn missing_login_field(&self) -> Option<MenuField> {
-        if self.email.trim().is_empty() {
-            Some(MenuField::Email)
-        } else if self.password.is_empty() {
-            Some(MenuField::Password)
-        } else {
-            None
-        }
+        self.session
+            .retain(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
+        truncate_chars(&mut self.session, MENU_SESSION_MAX_CHARS);
     }
 
     /// The name to publish in signalling: the typed name, or
@@ -364,14 +330,27 @@ struct CheckersApp {
     /// Persistent network status line ("waiting for opponent…",
     /// "connected to Bob", …), drawn above the help line.
     net_status: Option<String>,
-    /// Start-menu text fields (name/session) and typing state.
+    /// Start-menu text fields (name/session/email/password) and
+    /// the sign-in state — the data behind the egui popup.
     menu: MenuState,
     /// STUN/timeout/token settings reused when hosting/joining from
     /// the menu (from the CLI flags, exactly as `--host` uses them).
     net_config: NetConfig,
-    /// Receiver for an in-flight menu sign-in (background thread →
-    /// `poll_auth`); `Some` exactly while `menu.signing_in` holds.
+    /// Receiver for an in-flight menu sign-in/sign-up (background
+    /// thread → `poll_auth`); `Some` exactly while
+    /// `menu.signing_in` holds.
     auth_rx: Option<std::sync::mpsc::Receiver<Result<chat_firebase::AuthSession, String>>>,
+    /// Which auth mode the in-flight request is running, so
+    /// `poll_auth` can say "Signed up" vs "Signed in"; `Some`
+    /// exactly while `auth_rx` is `Some`.
+    pending_auth_mode: Option<AuthMode>,
+    /// egui backend for the online-play popup (its painter is
+    /// drawn over the menu while the popup is open).
+    egui_backend: egui_backend::GuiBackend,
+    /// Whether the online-play egui popup is currently open.
+    show_online_popup: bool,
+    /// Popup-only form state (auth mode, sign-up confirmation).
+    online_popup: OnlinePopupState,
 }
 
 impl CheckersApp {
@@ -414,6 +393,10 @@ impl CheckersApp {
             menu,
             net_config,
             auth_rx: None,
+            pending_auth_mode: None,
+            egui_backend: egui_backend::GuiBackend::new(ctx),
+            show_online_popup: false,
+            online_popup: OnlinePopupState::default(),
         };
         // A screenshot should show a game in progress, not the menu.
         if app.screenshot_path.is_some() {
@@ -476,9 +459,9 @@ impl CheckersApp {
 
     /// Enter a networked game launched from the menu: a fresh board
     /// plus the same "waiting for opponent…" status the CLI
-    /// `--host`/`--join` path shows. Typing always stops.
+    /// `--host`/`--join` path shows. The popup closes.
     fn enter_network_game(&mut self, net: network::Network) {
-        self.menu.editing = None;
+        self.show_online_popup = false;
         self.net_status = Some(format!(
             "Session {} — waiting for opponent… (you are {})",
             net.session,
@@ -488,15 +471,16 @@ impl CheckersApp {
         self.start_game();
     }
 
-    /// `[H]` on the main page: host a new session as Red using the
-    /// menu's name field (blank = "Red", as with the CLI) and the
+    /// Host from the popup: host a new session as Red using the
+    /// popup's name field (blank = "Red", as with the CLI) and the
     /// CLI's STUN/timeout/token settings. The generated session
     /// code is printed by `network::host` and shown on the game
-    /// screen for the joiner to type.
+    /// screen for the joiner to type. On success the popup closes
+    /// (via `enter_network_game`); on failure it stays open with
+    /// the error as its status line.
     fn host_from_menu(&mut self) {
         if self.menu.signing_in {
-            self.menu.status =
-                Some("Wait for sign-in to finish, then host.".to_string());
+            self.menu.status = Some("Wait for sign-in to finish, then host.".to_string());
             return;
         }
         let name = self.menu.effective_name("Red");
@@ -513,21 +497,17 @@ impl CheckersApp {
         }
     }
 
-    /// `[J]` on the main page: join the session typed into the menu
-    /// as Black. With an empty session field this only prompts the
-    /// user to type one (and focuses the field) instead of starting
-    /// a doomed handshake.
+    /// Join from the popup: join the session typed into the popup
+    /// as Black. With an empty session field this only sets the
+    /// popup's status line instead of starting a doomed handshake.
     fn join_from_menu(&mut self) {
         if self.menu.signing_in {
-            self.menu.status =
-                Some("Wait for sign-in to finish, then join.".to_string());
+            self.menu.status = Some("Wait for sign-in to finish, then join.".to_string());
             return;
         }
         let session = self.menu.session.trim().to_string();
         if session.is_empty() {
-            self.menu.editing = Some(MenuField::Session);
-            self.menu.status =
-                Some("Type the host's session code first, then press ENTER or J.".to_string());
+            self.menu.status = Some("Type the host's session code first, then Join.".to_string());
             return;
         }
         let name = self.menu.effective_name("Black");
@@ -545,59 +525,57 @@ impl CheckersApp {
         }
     }
 
-    /// `[L]` on the main page: sign in with the menu's email and
-    /// password. The (blocking) Firebase Auth call runs on a
-    /// background thread; its result is picked up by `poll_auth`.
-    /// With a blank email/password this only focuses the field
-    /// that needs typing. A sign-in already in flight makes this
-    /// a no-op. Login itself is optional: hosting/joining without
-    /// signing in still works, unauthenticated, wherever the
-    /// Firestore rules allow it (as before this option existed).
-    fn start_sign_in_from_menu(&mut self) {
+    /// Sign in (or sign up) with the popup's email and password.
+    /// The (blocking) Firebase Auth call runs on a background
+    /// thread; its result is picked up by `poll_auth`. Invalid
+    /// form state (blank email/password, or for sign-up a short
+    /// or mismatched password — see `online_popup::validate_auth`)
+    /// only sets the popup's status line. A request already in
+    /// flight makes this a no-op. Auth itself is optional:
+    /// hosting/joining without signing in still works,
+    /// unauthenticated, wherever the Firestore rules allow it
+    /// (as before this option existed).
+    fn start_auth_from_menu(&mut self, mode: AuthMode) {
         if self.auth_rx.is_some() {
             return;
         }
-        match self.menu.missing_login_field() {
-            Some(MenuField::Email) => {
-                self.menu.editing = Some(MenuField::Email);
-                self.menu.status =
-                    Some("Type your email first, then press ENTER or L.".to_string());
-                return;
-            }
-            Some(MenuField::Password) => {
-                self.menu.editing = Some(MenuField::Password);
-                self.menu.status =
-                    Some("Type your password first, then press ENTER or L.".to_string());
-                return;
-            }
-            _ => {}
+        if let Err(problem) = online_popup::validate_auth(
+            mode,
+            &self.menu.email,
+            &self.menu.password,
+            &self.online_popup.confirm_password,
+        ) {
+            self.menu.status = Some(problem);
+            return;
         }
         let email = self.menu.email.trim().to_string();
         let password = self.menu.password.clone();
         let (tx, rx) = std::sync::mpsc::channel();
         self.auth_rx = Some(rx);
+        self.pending_auth_mode = Some(mode);
         self.menu.signing_in = true;
-        self.menu.editing = None;
-        self.menu.status = Some(format!("Signing in as {email}…"));
+        self.menu.status = Some(format!("{} as {email}…", mode.busy_verb()));
         std::thread::spawn(move || {
-            let result = sign_in_with_email_blocking(&email, &password)
-                .map_err(|e| format!("{e:#}"));
+            let result =
+                auth_with_email_blocking(mode, &email, &password).map_err(|e| format!("{e:#}"));
             let _ = tx.send(result);
         });
     }
 
-    /// Pick up the background sign-in result, if it has landed. On
-    /// success the session's ID token becomes the token the next
-    /// host/join uses (`net_config.id_token`, replacing any
-    /// `--id-token` value), the login row shows who is signed in,
-    /// and the password field is cleared. On failure the typed
-    /// password is kept so a typo can be fixed in place.
+    /// Pick up the background sign-in/sign-up result, if it has
+    /// landed. On success the session's ID token becomes the
+    /// token the next host/join uses (`net_config.id_token`,
+    /// replacing any `--id-token` value), the menu/popup show who
+    /// is signed in (saying "Signed up" for a created account),
+    /// and the password fields are cleared. On failure the typed
+    /// passwords are kept so a typo can be fixed in place.
     fn poll_auth(&mut self) {
         let Some(rx) = self.auth_rx.take() else {
             return;
         };
         match rx.try_recv() {
             Ok(Ok(session)) => {
+                let mode = self.pending_auth_mode.take().unwrap_or(AuthMode::SignIn);
                 let who = session
                     .email
                     .clone()
@@ -605,23 +583,71 @@ impl CheckersApp {
                 self.net_config.id_token = Some(session.id_token);
                 self.menu.signed_in_email = Some(who.clone());
                 self.menu.password.clear();
+                self.online_popup.confirm_password.clear();
                 self.menu.signing_in = false;
                 self.menu.status = Some(format!(
-                    "Signed in as {who} — token ready (expires in ~{} min); host or join now",
+                    "{} as {who} — token ready (expires in ~{} min); host or join now",
+                    mode.done_verb(),
                     session.expires_in_secs / 60
                 ));
             }
             Ok(Err(error)) => {
+                let mode = self.pending_auth_mode.take().unwrap_or(AuthMode::SignIn);
                 self.menu.signing_in = false;
-                self.menu.status = Some(format!("Sign-in failed: {error}"));
+                self.menu.status = Some(format!("{} failed: {error}", mode.done_verb()));
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {
                 self.auth_rx = Some(rx);
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.pending_auth_mode = None;
                 self.menu.signing_in = false;
                 self.menu.status =
                     Some("Sign-in failed: the sign-in thread ended without a result".to_string());
+            }
+        }
+    }
+
+    /// Run one egui frame for the online-play popup (while it is
+    /// open on the start menu) and act on the button the user
+    /// pressed. No-op when the popup is closed or we are not in
+    /// the menu. Host/Join success closes the popup (the game
+    /// screen's status line takes over); failures keep it open.
+    /// Sign-in/sign-up keep it open either way, so the result is
+    /// visible in its status line.
+    fn update_online_popup(&mut self, ctx: &mut Context) {
+        if !self.show_online_popup || self.app_state != AppState::StartMenu {
+            return;
+        }
+        let mut open = true;
+        let action = {
+            let gui_ctx = self.egui_backend.begin_frame();
+            let action =
+                online_popup::show(&gui_ctx, &mut self.menu, &mut self.online_popup, &mut open);
+            self.egui_backend.end_frame();
+            action
+        };
+        self.egui_backend.bake(ctx);
+        self.menu.sanitize_fields();
+        if !open {
+            self.show_online_popup = false;
+            return;
+        }
+        match action {
+            PopupAction::None => {}
+            PopupAction::SignIn => self.start_auth_from_menu(AuthMode::SignIn),
+            PopupAction::SignUp => self.start_auth_from_menu(AuthMode::SignUp),
+            PopupAction::Host => {
+                self.host_from_menu();
+                if self.net.is_some() {
+                    self.show_online_popup = false;
+                }
+            }
+            PopupAction::Join => {
+                self.join_from_menu();
+                if self.net.is_some() {
+                    self.show_online_popup = false;
+                }
             }
         }
     }
@@ -706,7 +732,10 @@ impl CheckersApp {
         };
         for text in texts {
             if let Some(peer) = text.strip_prefix("__connected__:") {
-                self.net_status = Some(format!("Connected to {peer} — {} to move", self.game.current_player.name()));
+                self.net_status = Some(format!(
+                    "Connected to {peer} — {} to move",
+                    self.game.current_player.name()
+                ));
                 self.message = Some(format!("Connected to {peer}!"));
                 self.message_timer = MESSAGE_DURATION;
             } else if text == "__disconnected__" {
@@ -718,7 +747,8 @@ impl CheckersApp {
                 match self.game.make_step(from, to) {
                     Ok(outcome) => self.report_step(mover, outcome),
                     Err(_) => {
-                        self.message = Some("Ignored an out-of-sync move from the opponent".to_string());
+                        self.message =
+                            Some("Ignored an out-of-sync move from the opponent".to_string());
                         self.message_timer = MESSAGE_DURATION;
                     }
                 }
@@ -726,7 +756,6 @@ impl CheckersApp {
             // Unknown texts are ignored (forward compatibility).
         }
     }
-
 
     /// Feedback/selection bookkeeping for a successful hop.
     fn report_step(&mut self, mover: Color, outcome: StepOutcome) {
@@ -817,7 +846,13 @@ impl CheckersApp {
     fn draw_frame(&self, ctx: &mut Context, canvas: &mut graphics::Canvas) -> GameResult {
         match self.app_state {
             AppState::StartMenu => {
-                render::draw_menu(ctx, canvas, self.red_is_ai(), self.black_is_ai(), &self.menu)?;
+                render::draw_menu(
+                    ctx,
+                    canvas,
+                    self.red_is_ai(),
+                    self.black_is_ai(),
+                    &self.menu,
+                )?;
             }
             AppState::Playing => {
                 let destinations = self.destinations();
@@ -929,6 +964,7 @@ impl EventHandler for CheckersApp {
         }
         self.poll_network();
         self.poll_auth();
+        self.update_online_popup(ctx);
         Ok(())
     }
 
@@ -942,84 +978,57 @@ impl EventHandler for CheckersApp {
         }
         let mut canvas = graphics::Canvas::from_frame(ctx, render::window_bg());
         self.draw_frame(ctx, &mut canvas)?;
+        // The egui popup is drawn over the menu (its shapes were
+        // baked in `update_online_popup`).
+        if self.show_online_popup && self.app_state == AppState::StartMenu {
+            self.egui_backend.draw_painter(&mut canvas);
+        }
         canvas.finish(ctx)
     }
 
-    fn key_down_event(&mut self, ctx: &mut Context, input: KeyInput, _repeat: bool) -> GameResult {
-        match self.app_state {
-            AppState::StartMenu => {
-                if self.menu.editing.is_some() {
-                    // Typing into the name/session field: printable
-                    // characters go to the field instead of acting as
-                    // menu commands. ENTER confirms the name, moves
-                    // email -> password, signs in from the password
-                    // field, or joins straight away from the session
-                    // field; Tab switches field; Esc just stops typing
-                    // (it does not quit).
-                    match input.event.logical_key {
-                        Key::Named(NamedKey::Escape) => self.menu.editing = None,
-                        Key::Named(NamedKey::Enter) => {
-                            let field = self.menu.editing.take();
-                            match field {
-                                Some(MenuField::Email) => {
-                                    self.menu.editing = Some(MenuField::Password);
-                                }
-                                Some(MenuField::Password) => self.start_sign_in_from_menu(),
-                                Some(MenuField::Session) => self.join_from_menu(),
-                                _ => {}
-                            }
-                        }
-                        Key::Named(NamedKey::Tab) => self.menu.cycle_field(),
-                        Key::Named(NamedKey::Backspace) => self.menu.backspace(),
-                        Key::Character(ref s) => {
-                            for c in s.chars() {
-                                self.menu.push_char(c);
-                            }
-                        }
-                        _ => {}
-                    }
-                } else {
-                    match input.event.logical_key {
-                        Key::Character(ref s) if s == "1" => self.toggle_red(),
-                        Key::Character(ref s) if s == "2" => self.toggle_black(),
-                        Key::Character(ref s) if s == "n" || s == "N" => {
-                            self.menu.editing = Some(MenuField::Name);
-                            self.menu.status = None;
-                        }
-                        Key::Character(ref s) if s == "s" || s == "S" => {
-                            self.menu.editing = Some(MenuField::Session);
-                            self.menu.status = None;
-                        }
-                        Key::Character(ref s) if s == "e" || s == "E" => {
-                            self.menu.editing = Some(MenuField::Email);
-                            self.menu.status = None;
-                        }
-                        Key::Character(ref s) if s == "p" || s == "P" => {
-                            self.menu.editing = Some(MenuField::Password);
-                            self.menu.status = None;
-                        }
-                        Key::Character(ref s) if s == "l" || s == "L" => {
-                            self.start_sign_in_from_menu()
-                        }
-                        Key::Character(ref s) if s == "h" || s == "H" => self.host_from_menu(),
-                        Key::Character(ref s) if s == "j" || s == "J" => self.join_from_menu(),
-                        Key::Named(NamedKey::Tab) => self.menu.cycle_field(),
-                        Key::Named(NamedKey::Enter) => self.start_game(),
-                        Key::Named(NamedKey::Escape) => ctx.request_quit(),
-                        Key::Character(ref s) if s == "q" || s == "Q" => ctx.request_quit(),
-                        _ => {}
-                    }
-                }
+    fn key_down_event(&mut self, ctx: &mut Context, input: KeyInput, repeat: bool) -> GameResult {
+        // While the egui popup is open it owns the keyboard:
+        // every key goes to egui (typing fills its text fields,
+        // so `Q`/`H`/… must not act as app commands), except Esc,
+        // which closes the popup instead of quitting the app.
+        if self.show_online_popup && self.app_state == AppState::StartMenu {
+            if input.event.logical_key == Key::Named(NamedKey::Escape) {
+                self.show_online_popup = false;
+                return Ok(());
             }
+            self.egui_backend.on_key(&input, true, repeat);
+            return Ok(());
+        }
+        match self.app_state {
+            AppState::StartMenu => match input.event.logical_key {
+                Key::Character(ref s) if s == "1" => self.toggle_red(),
+                Key::Character(ref s) if s == "2" => self.toggle_black(),
+                Key::Character(ref s) if s == "o" || s == "O" => {
+                    self.show_online_popup = true;
+                    self.menu.status = None;
+                }
+                Key::Named(NamedKey::Enter) => self.start_game(),
+                Key::Named(NamedKey::Escape) => ctx.request_quit(),
+                Key::Character(ref s) if s == "q" || s == "Q" => ctx.request_quit(),
+                _ => {}
+            },
             AppState::Playing => match input.event.logical_key {
                 // In a networked game Esc/Q quits outright (going to the
                 // menu would strand the peer mid-game); Space/U are
                 // inert because both call guarded local-only paths.
                 Key::Named(NamedKey::Escape) => {
-                    if self.net.is_some() { ctx.request_quit() } else { self.go_to_menu() }
+                    if self.net.is_some() {
+                        ctx.request_quit()
+                    } else {
+                        self.go_to_menu()
+                    }
                 }
                 Key::Character(ref s) if s == "q" || s == "Q" => {
-                    if self.net.is_some() { ctx.request_quit() } else { self.go_to_menu() }
+                    if self.net.is_some() {
+                        ctx.request_quit()
+                    } else {
+                        self.go_to_menu()
+                    }
                 }
                 Key::Character(ref s) if s == " " && self.net.is_none() => self.start_game(),
                 Key::Character(ref s) if s == "u" || s == "U" => self.undo(),
@@ -1027,17 +1036,37 @@ impl EventHandler for CheckersApp {
             },
             AppState::GameOverSummary => match input.event.logical_key {
                 Key::Character(ref s) if s == "r" || s == "R" || s == " " => {
-                    if self.net.is_none() { self.start_game() }
+                    if self.net.is_none() {
+                        self.start_game()
+                    }
                 }
                 Key::Character(ref s) if s == "m" || s == "M" => {
-                    if self.net.is_some() { ctx.request_quit() } else { self.go_to_menu() }
+                    if self.net.is_some() {
+                        ctx.request_quit()
+                    } else {
+                        self.go_to_menu()
+                    }
                 }
                 Key::Named(NamedKey::Escape) => {
-                    if self.net.is_some() { ctx.request_quit() } else { self.go_to_menu() }
+                    if self.net.is_some() {
+                        ctx.request_quit()
+                    } else {
+                        self.go_to_menu()
+                    }
                 }
                 Key::Character(ref s) if s == "u" || s == "U" => self.undo(),
                 _ => {}
             },
+        }
+        Ok(())
+    }
+
+    fn key_up_event(&mut self, _ctx: &mut Context, input: KeyInput) -> GameResult {
+        // Release events only matter to egui (e.g. a button
+        // activated by Space must see the key go up while the
+        // popup is open); the game itself does not track them.
+        if self.show_online_popup && self.app_state == AppState::StartMenu {
+            self.egui_backend.on_key(&input, false, false);
         }
         Ok(())
     }
@@ -1049,36 +1078,27 @@ impl EventHandler for CheckersApp {
         x: f32,
         y: f32,
     ) -> GameResult {
-        // Main-menu clicks: a field row selects it for typing, the
-        // host/join/local-start rows act immediately, and a click
-        // anywhere else just stops typing.
+        // While the popup is open it owns the mouse: clicks go to
+        // egui (its buttons and text fields), not to the menu rows
+        // underneath it. Modifiers come from the keyboard state
+        // ggez tracks, which the popup reads on each event.
+        if self.show_online_popup && self.app_state == AppState::StartMenu {
+            let mods = _ctx.keyboard.active_modifiers;
+            self.egui_backend
+                .on_pointer_button(x, y, button, true, mods);
+            return Ok(());
+        }
+        // Main-menu clicks: the online row opens the egui popup,
+        // the local-start row starts the game immediately.
         if self.app_state == AppState::StartMenu {
             if button == MouseButton::Left {
                 match layout::menu_hit((x, y)) {
-                    Some(layout::MenuHit::Name) => {
-                        self.menu.editing = Some(MenuField::Name);
+                    Some(layout::MenuHit::Online) => {
+                        self.show_online_popup = true;
                         self.menu.status = None;
                     }
-                    Some(layout::MenuHit::Session) => {
-                        self.menu.editing = Some(MenuField::Session);
-                        self.menu.status = None;
-                    }
-                    Some(layout::MenuHit::Email) => {
-                        self.menu.editing = Some(MenuField::Email);
-                        self.menu.status = None;
-                    }
-                    Some(layout::MenuHit::Password) => {
-                        self.menu.editing = Some(MenuField::Password);
-                        self.menu.status = None;
-                    }
-                    Some(layout::MenuHit::Login) => self.start_sign_in_from_menu(),
-                    Some(layout::MenuHit::Host) => self.host_from_menu(),
-                    Some(layout::MenuHit::Join) => self.join_from_menu(),
-                    Some(layout::MenuHit::StartLocal) => {
-                        self.menu.editing = None;
-                        self.start_game();
-                    }
-                    None => self.menu.editing = None,
+                    Some(layout::MenuHit::StartLocal) => self.start_game(),
+                    None => {}
                 }
             }
             return Ok(());
@@ -1099,6 +1119,33 @@ impl EventHandler for CheckersApp {
         Ok(())
     }
 
+    fn mouse_button_up_event(
+        &mut self,
+        ctx: &mut Context,
+        button: MouseButton,
+        x: f32,
+        y: f32,
+    ) -> GameResult {
+        if self.show_online_popup && self.app_state == AppState::StartMenu {
+            let mods = ctx.keyboard.active_modifiers;
+            self.egui_backend
+                .on_pointer_button(x, y, button, false, mods);
+        }
+        Ok(())
+    }
+
+    fn mouse_wheel_event(&mut self, _ctx: &mut Context, x: f32, y: f32) -> GameResult {
+        if self.show_online_popup && self.app_state == AppState::StartMenu {
+            self.egui_backend.on_mouse_wheel(x, y);
+        }
+        Ok(())
+    }
+
+    fn resize_event(&mut self, _ctx: &mut Context, width: f32, height: f32) -> GameResult {
+        self.egui_backend.on_resize(width, height);
+        Ok(())
+    }
+
     fn mouse_motion_event(
         &mut self,
         _ctx: &mut Context,
@@ -1107,6 +1154,9 @@ impl EventHandler for CheckersApp {
         _dx: f32,
         _dy: f32,
     ) -> GameResult {
+        if self.show_online_popup && self.app_state == AppState::StartMenu {
+            self.egui_backend.on_pointer_moved(x, y);
+        }
         self.hover = if self.app_state == AppState::Playing {
             layout::hit_test_oriented((x, y), self.board_orientation())
         } else {
@@ -1121,7 +1171,7 @@ impl CheckersApp {
         self.selected = None;
         self.ai_hops.clear();
         self.ai_timer = 0.0;
-        self.menu.editing = None;
+        self.show_online_popup = false;
         self.app_state = AppState::StartMenu;
     }
 }
@@ -1140,20 +1190,20 @@ pub fn main() -> GameResult {
     let mut signed_in_email: Option<String> = None;
     if cli.host || cli.join.is_some() {
         match (&cli.email, &cli.password) {
-            (Some(email), Some(password)) => {
-                match sign_in_with_email_blocking(email, password) {
-                    Ok(session) => {
-                        println!("Signed in as {} — using its ID token for signalling.", session.email.as_deref().unwrap_or(email));
-                        signed_in_email =
-                            Some(session.email.clone().unwrap_or_else(|| email.clone()));
-                        cli.id_token = Some(session.id_token);
-                    }
-                    Err(e) => {
-                        eprintln!("error: sign-in failed: {e:#}");
-                        std::process::exit(2);
-                    }
+            (Some(email), Some(password)) => match sign_in_with_email_blocking(email, password) {
+                Ok(session) => {
+                    println!(
+                        "Signed in as {} — using its ID token for signalling.",
+                        session.email.as_deref().unwrap_or(email)
+                    );
+                    signed_in_email = Some(session.email.clone().unwrap_or_else(|| email.clone()));
+                    cli.id_token = Some(session.id_token);
                 }
-            }
+                Err(e) => {
+                    eprintln!("error: sign-in failed: {e:#}");
+                    std::process::exit(2);
+                }
+            },
             (None, None) => {}
             _ => {
                 eprintln!("error: --email and --password must be given together to sign in");
@@ -1211,120 +1261,54 @@ pub fn main() -> GameResult {
 mod tests {
     use super::*;
 
-    fn typing(field: MenuField) -> MenuState {
+    #[test]
+    fn sanitize_strips_whitespace_from_email_and_caps_its_length() {
         let mut menu = MenuState::new(String::new(), String::new());
-        menu.editing = Some(field);
-        menu
+        menu.email = "alice smith+x@example.co.uk".to_string();
+        menu.sanitize_fields();
+        assert_eq!(menu.email, "alicesmith+x@example.co.uk");
+
+        menu.email = "a".repeat(100);
+        menu.sanitize_fields();
+        assert_eq!(menu.email.chars().count(), MENU_EMAIL_MAX_CHARS);
     }
 
     #[test]
-    fn name_field_accepts_printable_text_including_spaces() {
-        let mut menu = typing(MenuField::Name);
-        for c in "Alice Smith".chars() {
-            assert!(menu.push_char(c), "{c:?}");
-        }
+    fn sanitize_keeps_only_session_characters_and_caps_the_length() {
+        let mut menu = MenuState::new(String::new(), String::new());
+        menu.session = "checkers_AB C-1/2.3".to_string();
+        menu.sanitize_fields();
+        assert_eq!(menu.session, "checkers_ABC-123");
+
+        menu.session = "x".repeat(100);
+        menu.sanitize_fields();
+        assert_eq!(menu.session.chars().count(), MENU_SESSION_MAX_CHARS);
+    }
+
+    #[test]
+    fn sanitize_caps_name_and_password_but_keeps_their_spaces() {
+        let mut menu = MenuState::new(String::new(), String::new());
+        menu.name = "Alice Smith".to_string();
+        menu.password = "p@ss phrase!1".to_string();
+        menu.sanitize_fields();
         assert_eq!(menu.name, "Alice Smith");
-    }
-
-    #[test]
-    fn session_field_accepts_only_session_characters() {
-        let mut menu = typing(MenuField::Session);
-        for c in "checkers_ABC123".chars() {
-            assert!(menu.push_char(c), "{c:?}");
-        }
-        // Spaces, slashes and punctuation can never be session codes.
-        for c in [' ', '/', '.', '@'] {
-            assert!(!menu.push_char(c), "{c:?}");
-        }
-        assert_eq!(menu.session, "checkers_ABC123");
-    }
-
-    #[test]
-    fn typing_is_rejected_when_no_field_is_active_or_past_the_cap() {
-        let mut idle = MenuState::new(String::new(), String::new());
-        assert!(!idle.push_char('a'));
-        assert_eq!(idle.name, "");
-
-        let mut menu = typing(MenuField::Name);
-        for _ in 0..MENU_NAME_MAX_CHARS {
-            assert!(menu.push_char('x'));
-        }
-        assert!(!menu.push_char('x'));
-        assert_eq!(menu.name.chars().count(), MENU_NAME_MAX_CHARS);
-        // Control characters are never accepted either.
-        assert!(!menu.push_char('\n'));
-    }
-
-    #[test]
-    fn backspace_edits_only_the_active_field_and_is_safe_when_empty() {
-        let mut menu = MenuState::new("Al".to_string(), "checkers_X".to_string());
-        menu.backspace(); // not editing: no-op
-        assert_eq!(menu.name, "Al");
-
-        menu.editing = Some(MenuField::Session);
-        menu.backspace();
-        assert_eq!(menu.session, "checkers_");
-
-        menu.editing = Some(MenuField::Name);
-        menu.backspace();
-        menu.backspace();
-        menu.backspace(); // empty: still a safe no-op
-        assert_eq!(menu.name, "");
-    }
-
-    #[test]
-    fn tab_cycles_through_all_fields_in_display_order() {
-        let mut menu = MenuState::new(String::new(), String::new());
-        for expected in [
-            MenuField::Name,
-            MenuField::Email,
-            MenuField::Password,
-            MenuField::Session,
-            MenuField::Name,
-        ] {
-            menu.cycle_field();
-            assert_eq!(menu.editing, Some(expected));
-        }
-        assert_eq!(MenuField::Name.next(), MenuField::Email);
-        assert_eq!(MenuField::Email.next(), MenuField::Password);
-        assert_eq!(MenuField::Password.next(), MenuField::Session);
-        assert_eq!(MenuField::Session.next(), MenuField::Name);
-    }
-
-    #[test]
-    fn email_field_rejects_whitespace_but_accepts_an_address() {
-        let mut menu = typing(MenuField::Email);
-        for c in "alice+dev@example.co.uk".chars() {
-            assert!(menu.push_char(c), "{c:?}");
-        }
-        assert!(!menu.push_char(' '));
-        assert!(!menu.push_char('\t'));
-        assert_eq!(menu.email, "alice+dev@example.co.uk");
-    }
-
-    #[test]
-    fn password_field_accepts_spaces_and_symbols_and_displays_masked() {
-        let mut menu = typing(MenuField::Password);
-        for c in "p@ss phrase!1".chars() {
-            assert!(menu.push_char(c), "{c:?}");
-        }
         assert_eq!(menu.password, "p@ss phrase!1");
-        // The on-screen form is only stars: the password itself
-        // must never be what the menu draws (or logs).
-        assert_eq!(menu.password_display(), "*************");
-        assert!(!menu.password_display().contains("p@ss"));
+
+        menu.name = "n".repeat(MENU_NAME_MAX_CHARS + 5);
+        menu.password = "p".repeat(MENU_PASSWORD_MAX_CHARS + 5);
+        menu.sanitize_fields();
+        assert_eq!(menu.name.chars().count(), MENU_NAME_MAX_CHARS);
+        assert_eq!(menu.password.chars().count(), MENU_PASSWORD_MAX_CHARS);
     }
 
     #[test]
-    fn missing_login_field_reports_the_first_blank_credential() {
+    fn sanitize_never_splits_a_multibyte_character_at_the_cap() {
         let mut menu = MenuState::new(String::new(), String::new());
-        assert_eq!(menu.missing_login_field(), Some(MenuField::Email));
-        menu.email = "  ".to_string();
-        assert_eq!(menu.missing_login_field(), Some(MenuField::Email));
-        menu.email = "alice@example.com".to_string();
-        assert_eq!(menu.missing_login_field(), Some(MenuField::Password));
-        menu.password = "secret1".to_string();
-        assert_eq!(menu.missing_login_field(), None);
+        // Three-byte characters straddling the name cap.
+        menu.name = "\u{20ac}".repeat(MENU_NAME_MAX_CHARS + 3);
+        menu.sanitize_fields();
+        assert_eq!(menu.name.chars().count(), MENU_NAME_MAX_CHARS);
+        assert!(menu.name.chars().all(|c| c == '\u{20ac}'));
     }
 
     #[test]
@@ -1341,32 +1325,12 @@ mod tests {
         // Each reported row centre hits its own row (the same y
         // constants `render::draw_menu` draws at).
         assert_eq!(
-            layout::menu_hit((440.0, layout::MENU_NAME_Y)),
-            Some(layout::MenuHit::Name)
+            layout::menu_hit((440.0, layout::MENU_ONLINE_Y)),
+            Some(layout::MenuHit::Online)
         );
         assert_eq!(
-            layout::menu_hit((440.0, layout::MENU_EMAIL_Y)),
-            Some(layout::MenuHit::Email)
-        );
-        assert_eq!(
-            layout::menu_hit((440.0, layout::MENU_PASSWORD_Y)),
-            Some(layout::MenuHit::Password)
-        );
-        assert_eq!(
-            layout::menu_hit((440.0, layout::MENU_LOGIN_Y)),
-            Some(layout::MenuHit::Login)
-        );
-        assert_eq!(
-            layout::menu_hit((440.0, layout::MENU_SESSION_Y)),
-            Some(layout::MenuHit::Session)
-        );
-        assert_eq!(
-            layout::menu_hit((440.0, layout::MENU_HOST_Y)),
-            Some(layout::MenuHit::Host)
-        );
-        assert_eq!(
-            layout::menu_hit((440.0, layout::MENU_JOIN_Y)),
-            Some(layout::MenuHit::Join)
+            layout::menu_hit((440.0, layout::MENU_SIGNED_IN_Y)),
+            Some(layout::MenuHit::Online)
         );
         assert_eq!(
             layout::menu_hit((440.0, layout::MENU_START_Y)),
@@ -1374,6 +1338,6 @@ mod tests {
         );
         // The keyboard-only toggle rows and off-window points miss.
         assert_eq!(layout::menu_hit((440.0, layout::MENU_RED_Y)), None);
-        assert_eq!(layout::menu_hit((10.0, layout::MENU_HOST_Y)), None);
+        assert_eq!(layout::menu_hit((10.0, layout::MENU_ONLINE_Y)), None);
     }
 }

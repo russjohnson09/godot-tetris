@@ -20,6 +20,12 @@ clap = { version = "4.5", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
 serde_json = "1.0"
 async-trait = "0.1"
+# egui for the online-play popup on the start menu (sign
+# in/sign up, host/join). Pinned to 0.26.2 — the same version the
+# vendored ggegui in rust/openrouter_chat uses, whose painter
+# `src/egui_backend.rs` ports to ggez 0.10 — so the tessellation
+# API the painter relies on is the one already proven in-tree.
+egui = "0.26.2"
 
 [[bin]]
 name = "checkers"

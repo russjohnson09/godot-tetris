@@ -8,8 +8,8 @@ use ggez::glam::Vec2;
 use ggez::graphics::{Canvas, Color, DrawMode, DrawParam, Drawable, Mesh, Rect, Text};
 use ggez::{Context, GameResult};
 
+use crate::MenuState;
 use crate::layout;
-use crate::{MenuField, MenuState};
 
 // Palette: dark-green felt window, cream/brown board, red vs black
 // pieces. (`Color::from_rgb` is not a const fn in ggez 0.10, so —
@@ -118,12 +118,12 @@ pub fn draw_game(
 }
 
 /// The pre-game (main) menu: title, per-side Human/AI toggles, the
-/// online-play fields and actions (your name, email/password +
-/// `[L]` sign-in, the session to join, `[H]` host / `[J]` join),
-/// the local-game start, a typing/status hint line, and the rules
-/// recap. Row y-positions come from `layout` so the clickable rows
-/// match what is drawn. The password is only ever drawn masked
-/// (one `*` per character, via `MenuState::password_display`).
+/// "[O] Online play…" opener (clicking it, or pressing `O`, opens
+/// the egui popup with the name/session fields, the Firebase
+/// sign-in/sign-up form and the Host/Join buttons), the sign-in
+/// status line, the local-game start, a hint/status line, and the
+/// rules recap. Row y-positions come from `layout` so the
+/// clickable rows match what is drawn.
 pub fn draw_menu(
     ctx: &mut Context,
     canvas: &mut Canvas,
@@ -158,100 +158,34 @@ pub fn draw_menu(
         text_color(),
     );
 
-    // Online play: the text fields (name, email/password, session)
-    // and the sign-in/host/join actions. A field being typed into
-    // is highlighted and ends in a cursor.
-    let name_line = format!(
-        "Your name: {}{}",
-        field_display(&menu.name, "(press N to type)"),
-        cursor(menu.editing == Some(MenuField::Name)),
-    );
+    // Online play now lives in the egui popup; the menu only
+    // offers the opener plus the current sign-in state.
     draw_centered_text(
         ctx,
         canvas,
-        (cx, layout::MENU_NAME_Y),
-        &name_line,
+        (cx, layout::MENU_ONLINE_Y),
+        "[O] Online play… — sign in / sign up, host or join a session",
         26.0,
-        field_color(menu.editing == Some(MenuField::Name)),
+        text_color(),
     );
-    let email_line = format!(
-        "Email: {}{}",
-        field_display(&menu.email, "(press E to type)"),
-        cursor(menu.editing == Some(MenuField::Email)),
-    );
-    draw_centered_text(
-        ctx,
-        canvas,
-        (cx, layout::MENU_EMAIL_Y),
-        &email_line,
-        26.0,
-        field_color(menu.editing == Some(MenuField::Email)),
-    );
-    // Masked: the password itself is never drawn, only its length.
-    let password_line = format!(
-        "Password: {}{}",
-        if menu.password.is_empty() {
-            "(press P to type)".to_string()
-        } else {
-            menu.password_display()
-        },
-        cursor(menu.editing == Some(MenuField::Password)),
-    );
-    draw_centered_text(
-        ctx,
-        canvas,
-        (cx, layout::MENU_PASSWORD_Y),
-        &password_line,
-        26.0,
-        field_color(menu.editing == Some(MenuField::Password)),
-    );
-    let login_line = if menu.signing_in {
-        "[L] Signing in…".to_string()
+    let signed_in_line = if menu.signing_in {
+        "Signing in…".to_string()
     } else if let Some(email) = &menu.signed_in_email {
-        format!("[L] Signed in as {email} — sign in again")
+        format!("Signed in as {email} (click to manage host/join)")
     } else {
-        "[L] Sign in with email/password (Firebase token for host/join)".to_string()
+        "Not signed in — login is optional for host/join".to_string()
     };
     draw_centered_text(
         ctx,
         canvas,
-        (cx, layout::MENU_LOGIN_Y),
-        &login_line,
-        24.0,
+        (cx, layout::MENU_SIGNED_IN_Y),
+        &signed_in_line,
+        22.0,
         if menu.signed_in_email.is_some() && !menu.signing_in {
             highlight_selected()
         } else {
-            text_color()
+            label_color()
         },
-    );
-    let session_line = format!(
-        "Session to join: {}{}",
-        field_display(&menu.session, "(press S to type the host's code)"),
-        cursor(menu.editing == Some(MenuField::Session)),
-    );
-    draw_centered_text(
-        ctx,
-        canvas,
-        (cx, layout::MENU_SESSION_Y),
-        &session_line,
-        26.0,
-        field_color(menu.editing == Some(MenuField::Session)),
-    );
-    draw_centered_text(
-        ctx,
-        canvas,
-        (cx, layout::MENU_HOST_Y),
-        "[H] Host online game — you play Red, share the session code",
-        26.0,
-        text_color(),
-    );
-    draw_centered_text(
-        ctx,
-        canvas,
-        (cx, layout::MENU_JOIN_Y),
-        "[J] Join online game — you play Black, using the session above",
-        26.0,
-        text_color(),
     );
 
     draw_centered_text(
@@ -263,40 +197,17 @@ pub fn draw_menu(
         highlight_selected(),
     );
 
-    // One hint/status line under the actions: while typing it says
-    // how to finish the field; otherwise it carries the last menu
-    // message (e.g. "type a session code first") or the key summary.
-    let (hint, hint_color) = match menu.editing {
-        Some(MenuField::Name) => (
-            "Typing your name — ENTER confirms, Tab switches field, Esc stops, Backspace deletes"
-                .to_string(),
-            highlight_selected(),
+    // One hint/status line under the actions: it carries the last
+    // menu message (e.g. "type a session code first") or the key
+    // summary. While the popup is open it hides behind the window.
+    let (hint, hint_color) = match &menu.status {
+        Some(status) => (status.clone(), highlight_capture()),
+        None => (
+            "O online play (popup)   1/2 Red/Black Human-AI".to_string(),
+            label_color(),
         ),
-        Some(MenuField::Email) => (
-            "Typing email — ENTER moves to password, Tab switches field, Esc stops, Backspace deletes"
-                .to_string(),
-            highlight_selected(),
-        ),
-        Some(MenuField::Password) => (
-            "Typing password (masked) — ENTER signs in, Tab switches field, Esc stops, Backspace deletes"
-                .to_string(),
-            highlight_selected(),
-        ),
-        Some(MenuField::Session) => (
-            "Typing session — ENTER joins the game, Tab switches field, Esc stops, Backspace deletes"
-                .to_string(),
-            highlight_selected(),
-        ),
-        None => match &menu.status {
-            Some(status) => (status.clone(), highlight_capture()),
-            None => (
-                "N name   E email   P password   L sign in   S session   H host   J join"
-                    .to_string(),
-                label_color(),
-            ),
-        },
     };
-    draw_centered_text(ctx, canvas, (cx, 556.0), &hint, 19.0, hint_color);
+    draw_centered_text(ctx, canvas, (cx, 384.0), &hint, 19.0, hint_color);
 
     let rules = [
         "Men move diagonally forward; kings move and jump both ways.",
@@ -308,33 +219,13 @@ pub fn draw_menu(
         draw_centered_text(
             ctx,
             canvas,
-            (cx, 592.0 + i as f32 * 28.0),
+            (cx, 424.0 + i as f32 * 28.0),
             line,
             19.0,
             text_color(),
         );
     }
     Ok(())
-}
-
-/// What a menu text field shows: its contents, or a parenthesised
-/// placeholder (dimmer is handled by the caller only for the active
-/// field, so an untouched field still reads clearly).
-fn field_display<'a>(value: &'a str, placeholder: &'a str) -> &'a str {
-    let trimmed = value.trim();
-    if trimmed.is_empty() { placeholder } else { trimmed }
-}
-
-fn cursor(editing: bool) -> &'static str {
-    if editing { " |" } else { "" }
-}
-
-fn field_color(editing: bool) -> Color {
-    if editing {
-        highlight_selected()
-    } else {
-        text_color()
-    }
 }
 
 /// Finished-game summary: the board dimmed under a result panel.

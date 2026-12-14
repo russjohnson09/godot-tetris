@@ -48,7 +48,9 @@ rust/checkers/
 │   ├── src/ai.rs         best_turn — greedy one-ply AI (see below)
 │   └── tests/game_tests.rs   23 integration tests over hand-built positions
 └── app/                checkers_app — ggez 0.10 front-end (binary: checkers)
-    ├── src/main.rs       app state machine (menu/playing/summary), menu name/session text fields + host/join actions, click-to-select/move input, paced AI turn playback
+    ├── src/main.rs       app state machine (menu/playing/summary), menu fields + popup host/join & sign-in/sign-up actions, click-to-select/move input, paced AI turn playback
+    ├── src/egui_backend.rs  minimal egui backend for ggez 0.10 (painter ported from vendored ggegui, event-driven input)
+    ├── src/online_popup.rs egui "Online play" popup window (name/session fields, sign-in/sign-up form, Host/Join buttons)
     ├── src/layout.rs     board geometry and hit testing
     ├── src/network.rs    WebRTC P2P host/join (Firestore signalling via rust/webrtc_firebase)
     ├── src/sound.rs      synthesized step/capture knocks (in-memory WAV via ggez audio)
@@ -105,13 +107,11 @@ xvfb-run -a cargo run --manifest-path rust/Cargo.toml -p checkers_app
 | Start a local game | `Enter` (in the menu), or click the "Press ENTER to start a local game" line |
 | Toggle Red Human/AI | `1` (in the menu) |
 | Toggle Black Human/AI | `2` (in the menu) |
-| Type your name (for online play) | `N` in the menu (or click the "Your name" line), then type; `Enter` confirms, `Tab` switches field, `Backspace` deletes, `Esc` stops typing |
-| Type the email for the Firebase login | `E` in the menu (or click the "Email" line), then type; `Enter` moves on to the password field, `Tab` switches field, `Backspace` deletes, `Esc` stops typing |
-| Type the password for the Firebase login | `P` in the menu (or click the "Password" line), then type — shown only as `*`s; `Enter` signs in, `Tab` switches field, `Backspace` deletes, `Esc` stops typing |
-| Sign in with email/password | `L` in the menu, or click the "[L] Sign in…" line — gets a Firebase ID token (on a background thread) that the next host/join uses for signalling; shows "Signed in as \<email\>" afterwards and clears the password field |
-| Type the session to join | `S` in the menu (or click the "Session to join" line), then type the host's code; `Enter` joins, `Tab` switches field, `Backspace` deletes, `Esc` stops typing |
-| Host an online game (you are Red) | `H` in the menu, or click the "[H] Host…" line — creates a `checkers_…` session, prints it, and shows it on the game screen |
-| Join an online game (you are Black) | `J` in the menu, or click the "[J] Join…" line, once a session code is typed (with an empty field, `J` just focuses the session field) |
+| Open the online-play popup | `O` in the menu, or click the "[O] Online play…" line — an egui window with your-name and session fields, the Firebase sign-in/sign-up form, and Host/Join buttons; `Esc` or its Close button dismisses it |
+| Type in the popup | Click a field and type (the password fields are masked; name/email/session keep the old inline rules — whitespace-free email, session-code characters only); `Enter` moves name → email → password, submits the form from the password field, or joins from the session field |
+| Sign in / Sign up with email/password | In the popup, pick the **Sign in** or **Sign up** radio, fill Email (+ Password, and Confirm password when signing up), then click that button — gets a Firebase ID token (on a background thread) that the next host/join uses for signalling; shows "Signed in/up as \<email\>" afterwards and clears the password fields |
+| Host an online game (you are Red) | In the popup, click **Host game** — creates a `checkers_…` session, prints it, and shows it on the game screen |
+| Join an online game (you are Black) | In the popup, type the host's session code and click **Join game** (with an empty field, Join just sets the popup's status line) |
 | Move a piece | Click one of your pieces, then a highlighted square (gold dot = step, orange ring = jump) |
 | New game (same settings) | `Space`, or `R` on the summary screen |
 | Undo last hop | `U` |
@@ -136,61 +136,73 @@ and `rust/chat_firebase` (see `app/src/network.rs`, adapted from the
 `webrtc_firebase` CLI flow).
 
 **From the app (no flags):** `cargo run --manifest-path
-rust/Cargo.toml -p checkers_app` opens the main menu, which now
-lists the online options alongside the local game: type your name
-(`N`, or click the "Your name" line), then either press `H` (host:
-a fresh `checkers_XXXXXX` session is generated, printed, and shown
-on the game screen — give that code to the other player) or type
-the host's session code (`S`, or click the "Session to join" line)
-and press `J` — or `Enter` while typing the code — to join.
-While a field is being typed into, printable keys go into the
-field (the session field only accepts letters, digits, `_` and
-`-`; the email field rejects whitespace), `Tab` switches fields
-(name → email → password → session), `Backspace` deletes, `Esc`
-stops typing without quitting, and `Enter` confirms (name), moves
-email → password, signs in (password), or joins (session). The
-menu rows are also clickable. A blank name field defaults to
-`Red` when hosting and `Black` when joining, exactly like the CLI.
+rust/Cargo.toml -p checkers_app` opens the main menu. Pressing
+`O` (or clicking the "[O] Online play…" line) opens an **egui
+popup window** over the menu (`app/src/online_popup.rs`, on the
+egui backend in `app/src/egui_backend.rs`) holding everything
+online play needs: your-name and session-to-join fields, the
+Firebase account form, and Host/Join buttons. `Esc`, the popup's
+Close button, or its window X dismisses it; while it is open it
+owns the keyboard and mouse (typing `Q` in a field types a `q`,
+it does not quit). Host creates a fresh `checkers_XXXXXX`
+session, prints it, and shows it on the game screen — give that
+code to the other player — and plays Red; Join plays Black. A
+blank name field defaults to `Red` when hosting and `Black` when
+joining, exactly like the CLI. The popup's fields keep the old
+inline-typing rules, re-applied after every frame by
+`MenuState::sanitize_fields`: session codes are letters/digits/
+`_`/`-` only, emails have whitespace stripped, and every field
+has the same length cap as before.
 
-**Signing in (email/password):** the main page has `Email` and
-`Password` fields plus a `[L] Sign in…` action. Signing in calls
-Firebase Auth (`signInWithPassword`, via the `chat_firebase`
-library — the same client `rust/chat_firebase/gui` uses) on a
-background thread and stores the returned ID token, in memory
-only, as the token the next host/join presents to Firestore for
-signalling (replacing any `--id-token` value). On success the
-login row shows "Signed in as \<email\>" and the password field
-is cleared; the password is never displayed (only `*` per
-character), logged, or written to disk, and closing the app
-discards everything. Sign-in is **optional and additive**:
+**Signing in / signing up (email/password):** the popup's
+account section has a **Sign in**/**Sign up** choice, Email and
+Password fields (plus a Confirm password field when signing
+up), and the matching submit button. Signing in calls Firebase
+Auth `signInWithPassword`; signing up calls `signUp` (creating
+the account, then signing in as it) — both via the
+`chat_firebase` library's `sign_in_with_email` /
+`sign_up_with_email`, the same client `rust/chat_firebase/gui`
+uses — on a background thread, and stores the returned ID token,
+in memory only, as the token the next host/join presents to
+Firestore for signalling (replacing any `--id-token` value). On
+success the menu line and the popup show "Signed in/up as
+\<email\>" and the password fields are cleared; the password is
+never displayed (only `*` per character in the masked fields),
+logged, or written to disk, and closing the app discards
+everything. Sign-up is validated before any network call:
+password at least 6 characters (Firebase's minimum) and the
+confirmation must match. Auth is **optional and additive**:
 hosting/joining without it behaves exactly as before
 (unauthenticated, wherever the project's Firestore rules allow
 public access — see `rust/webrtc_firebase/README.MD`).
 
-- The account must already exist (create it in the Firebase
-  console, or with `chat_firebase sign-up`) and the
-  **Email/password provider must be enabled** under
-  Authentication → Sign-in method — see
+- A sign-in account must already exist (create it in the Firebase
+  console, with `chat_firebase sign-up`, or with the popup's own
+  **Sign up** mode) and the **Email/password provider must be
+  enabled** under Authentication → Sign-in method — see
   `rust/chat_firebase/README.MD` for the console steps and the
   error strings (`INVALID_LOGIN_CREDENTIALS`,
-  `OPERATION_NOT_ALLOWED`, …), which the menu shows verbatim.
+  `OPERATION_NOT_ALLOWED`, `EMAIL_EXISTS`, …), which the popup
+  shows verbatim as its status line.
 - ID tokens expire after about an hour (`expiresIn` ≈ 3600 s).
   That is ample for the ≤120 s handshake; if a later host/join
-  fails with `PERMISSION_DENIED`/`UNAUTHENTICATED`, just sign in
-  again. (There is no refresh-token rotation here — retyping the
-  password is the rotation — unlike `chat_firebase_gui`, which
-  auto-refreshes 15 minutes before expiry.)
-- Hosting/joining while a sign-in is still in flight is refused
-  with a "wait for sign-in" message, so a game never starts with
-  the token half-swapped.
+  fails with `PERMISSION_DENIED`/`UNAUTHENTICATED`, just sign
+  in/up again. (There is no refresh-token rotation here —
+  retyping the password is the rotation — unlike
+  `chat_firebase_gui`, which auto-refreshes 15 minutes before
+  expiry.)
+- Hosting/joining while a sign-in/sign-up is still in flight is
+  refused with a "wait for sign-in" message, so a game never
+  starts with the token half-swapped.
 - CLI equivalent: `--email`/`$FIREBASE_EMAIL` and
   `--password`/`$FIREBASE_PASSWORD` (prefer the environment
   variables — a password on the command line is visible in
-  process listings). With `--host`/`--join` they sign in before
-  the handshake and a failed sign-in aborts with exit code 2
+  process listings; the CLI only signs in, sign-up is
+  popup-only). With `--host`/`--join` they sign in before the
+  handshake and a failed sign-in aborts with exit code 2
   (no silent fallback to an unauthenticated handshake);
   giving only one of the pair is likewise an error. Without
-  `--host`/`--join` they merely pre-fill the menu fields.
+  `--host`/`--join` they merely pre-fill the popup fields.
 
 **Or from the command line** (skips the menu, unchanged):
 
@@ -203,12 +215,13 @@ cargo run --manifest-path rust/Cargo.toml -p checkers_app -- \
   --join checkers_XXXXXX --name Bob
 ```
 
-Hosting/joining from the menu reuses the CLI's `--stun`,
+Hosting/joining from the popup reuses the CLI's `--stun`,
 `--timeout-secs` and `--id-token`/`$FIREBASE_ID_TOKEN` settings,
 and a `--name`/`--join`/`--email`/`--password` value given on the
-command line pre-fills the corresponding menu field. A menu
-sign-in (above) replaces the ID token those settings carry; the
-CLI sign-in token is used for a `--host`/`--join` launch.
+command line pre-fills the corresponding popup field. A popup
+sign-in/sign-up (above) replaces the ID token those settings
+carry; the CLI sign-in token is used for a `--host`/`--join`
+launch.
 
 - **Session names are prefixed `checkers_`** so they cannot collide
   with other board games sharing the `webrtc_sessions` signalling
@@ -234,7 +247,7 @@ CLI sign-in token is used for a `--host`/`--join` launch.
   down; see `rust/webrtc_firebase/README.MD` for the security-rules
   status and the rules this collection needs), `--email` /
   `$FIREBASE_EMAIL` + `--password` / `$FIREBASE_PASSWORD` (sign in
-  with email/password first — see "Signing in" above), `--name`.
+  with email/password first — see "Signing in / signing up" above), `--name`.
 - Limitations follow `webrtc_firebase`: STUN-only (no TURN relay for
   symmetric NAT/CGNAT pairs), non-trickle ICE, ~1 s polling latency
   during the handshake, sessions are permanent Firestore documents

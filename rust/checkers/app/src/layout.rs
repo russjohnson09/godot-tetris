@@ -73,17 +73,16 @@ pub fn square_center_oriented(square: (usize, usize), orientation: Orientation) 
 /// Vertical centres (pixels) of the start-menu rows. Rendering
 /// (`render::draw_menu`) and mouse hit testing (`menu_hit` below)
 /// both use these constants so the clickable rows can never drift
-/// from the drawn rows.
+/// from the drawn rows. The name/email/password/session fields
+/// and the sign-in/host/join actions used to be rows here; they
+/// now live in the egui popup (`online_popup`), leaving the menu
+/// with the online-play opener, a sign-in status line, and the
+/// local-game start.
 pub const MENU_RED_Y: f32 = 166.0;
 pub const MENU_BLACK_Y: f32 = 206.0;
-pub const MENU_NAME_Y: f32 = 254.0;
-pub const MENU_EMAIL_Y: f32 = 294.0;
-pub const MENU_PASSWORD_Y: f32 = 334.0;
-pub const MENU_LOGIN_Y: f32 = 372.0;
-pub const MENU_SESSION_Y: f32 = 412.0;
-pub const MENU_HOST_Y: f32 = 452.0;
-pub const MENU_JOIN_Y: f32 = 486.0;
-pub const MENU_START_Y: f32 = 522.0;
+pub const MENU_ONLINE_Y: f32 = 254.0;
+pub const MENU_SIGNED_IN_Y: f32 = 294.0;
+pub const MENU_START_Y: f32 = 340.0;
 /// Half-height of a clickable menu row band.
 const MENU_ROW_HALF_HEIGHT: f32 = 17.0;
 /// Clickable menu rows span most of the window width (the rows are
@@ -94,20 +93,10 @@ const MENU_ROW_MAX_X: f32 = WINDOW_WIDTH - 60.0;
 /// A clickable row of the start menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum MenuHit {
-    /// The "your name" text field row: clicking selects it for typing.
-    Name,
-    /// The "email" text field row (Firebase sign-in).
-    Email,
-    /// The "password" text field row (Firebase sign-in, masked).
-    Password,
-    /// The "[L] Sign in…" action row.
-    Login,
-    /// The "session to join" text field row: clicking selects it.
-    Session,
-    /// The "[H] Host…" action row.
-    Host,
-    /// The "[J] Join…" action row.
-    Join,
+    /// The "[O] Online play…" row (and the sign-in status row
+    /// under it): clicking opens the egui popup where the name,
+    /// session, email/password and host/join controls live.
+    Online,
     /// The "[Enter] Start local game" action row.
     StartLocal,
 }
@@ -120,13 +109,8 @@ pub fn menu_hit(point: (f32, f32)) -> Option<MenuHit> {
         return None;
     }
     let rows = [
-        (MENU_NAME_Y, MenuHit::Name),
-        (MENU_EMAIL_Y, MenuHit::Email),
-        (MENU_PASSWORD_Y, MenuHit::Password),
-        (MENU_LOGIN_Y, MenuHit::Login),
-        (MENU_SESSION_Y, MenuHit::Session),
-        (MENU_HOST_Y, MenuHit::Host),
-        (MENU_JOIN_Y, MenuHit::Join),
+        (MENU_ONLINE_Y, MenuHit::Online),
+        (MENU_SIGNED_IN_Y, MenuHit::Online),
         (MENU_START_Y, MenuHit::StartLocal),
     ];
     rows.into_iter()
@@ -139,10 +123,7 @@ pub fn menu_hit(point: (f32, f32)) -> Option<MenuHit> {
 /// through the orientation. This is the exact inverse of
 /// [`square_center_oriented`], so what is drawn is what is clicked
 /// in either orientation.
-pub fn hit_test_oriented(
-    point: (f32, f32),
-    orientation: Orientation,
-) -> Option<(usize, usize)> {
+pub fn hit_test_oriented(point: (f32, f32), orientation: Orientation) -> Option<(usize, usize)> {
     let file = ((point.0 - BOARD_X) / CELL_SIZE) as i32;
     let rank = ((point.1 - BOARD_Y) / CELL_SIZE) as i32;
     if (0..BOARD_SIZE as i32).contains(&file) && (0..BOARD_SIZE as i32).contains(&rank) {
@@ -203,10 +184,7 @@ mod tests {
             // Points off the board miss in either orientation.
             assert_eq!(hit_test_oriented((0.0, 0.0), orientation), None);
             assert_eq!(
-                hit_test_oriented(
-                    (WINDOW_WIDTH - 1.0, WINDOW_HEIGHT - 1.0),
-                    orientation
-                ),
+                hit_test_oriented((WINDOW_WIDTH - 1.0, WINDOW_HEIGHT - 1.0), orientation),
                 None
             );
         }
