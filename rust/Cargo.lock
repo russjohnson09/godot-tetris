@@ -689,21 +689,31 @@ name = "checkers_app"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "async-trait",
  "chat_firebase",
  "checkers_core",
+ "checkers_network",
  "clap",
  "egui",
  "ggez",
- "serde_json",
- "tokio",
- "webrtc",
- "webrtc_firebase",
 ]
 
 [[package]]
 name = "checkers_core"
 version = "0.1.0"
+
+[[package]]
+name = "checkers_network"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "async-trait",
+ "chat_firebase",
+ "checkers_core",
+ "serde_json",
+ "tokio",
+ "webrtc",
+ "webrtc_firebase",
+]
 
 [[package]]
 name = "chess_app"

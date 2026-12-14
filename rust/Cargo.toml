@@ -30,6 +30,7 @@ members = [
     "canasta/app",
     "canasta/core",
     "checkers/core",
+    "checkers/network",
     "checkers/app",
     "chess/core",
     "chess/app",
@@ -58,6 +59,14 @@ members = [
 # Everything else under rust/ is not a member of this workspace.
 exclude = [
     "chat_firebase",
+    # Standalone workspace (its own [workspace] table, like
+    # chat_firebase/webrtc_firebase below): the Godot GDExtension for
+    # godot/checkers. Kept out of this ggez workspace so the cdylib
+    # and its Android cross-build do not drag the `godot` crate into
+    # every ggez app's build (same arrangement as
+    # example_godot_extension), while still path-depending on
+    # checkers_core / checkers_network from here.
+    "checkers/checkers_godot",
     "crt_warp_shader",
     "example_godot_extension",
     "gba_rust",

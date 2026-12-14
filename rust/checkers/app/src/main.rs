@@ -163,9 +163,8 @@ fn sign_in_with_email_blocking(
     email: &str,
     password: &str,
 ) -> Result<chat_firebase::AuthSession, anyhow::Error> {
-    let mut client =
-        chat_firebase::FirestoreClient::new(chat_firebase::FirebaseConfig::from_env())?;
-    client.sign_in_with_email(email, password)
+    // Shared with the Godot extension via checkers_network.
+    network::sign_in_with_email_blocking(email, password)
 }
 
 /// Sign up for a new Firebase Auth email/password account (and
@@ -176,9 +175,8 @@ fn sign_up_with_email_blocking(
     email: &str,
     password: &str,
 ) -> Result<chat_firebase::AuthSession, anyhow::Error> {
-    let mut client =
-        chat_firebase::FirestoreClient::new(chat_firebase::FirebaseConfig::from_env())?;
-    client.sign_up_with_email(email, password)
+    // Shared with the Godot extension via checkers_network.
+    network::sign_up_with_email_blocking(email, password)
 }
 
 /// Dispatch one popup auth attempt by mode; runs on the
