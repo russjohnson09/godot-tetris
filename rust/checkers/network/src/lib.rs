@@ -287,6 +287,52 @@ pub fn format_move(from: (usize, usize), to: (usize, usize)) -> String {
     format!("move {} {} {} {}", from.0, from.1, to.0, to.1)
 }
 
+/// One rematch-control message on the established data channel:
+/// after a networked game ends, either peer may offer a rematch
+/// (`Request`), the other side answers `Accept` or `Decline`, and
+/// on agreement both sides simply reset their local board — the
+/// WebRTC connection (and therefore the session) is reused as-is,
+/// with no new handshake or session code. These are plain strings
+/// on the same channel as the `move …` hops; front-ends that do
+/// not know them (e.g. the ggez app) ignore them via
+/// [`parse_move`] returning `None`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RematchMessage {
+    /// "Play again on this connection?" (an offer).
+    Request,
+    /// "Yes" — the side that offered starts the new game on receipt.
+    Accept,
+    /// "No" — the offer lapses; both sides stay on the final board.
+    Decline,
+}
+
+/// Wire text for a rematch offer.
+pub const REMATCH_REQUEST_MESSAGE: &str = "rematch_request";
+/// Wire text for accepting a rematch offer.
+pub const REMATCH_ACCEPT_MESSAGE: &str = "rematch_accept";
+/// Wire text for declining a rematch offer.
+pub const REMATCH_DECLINE_MESSAGE: &str = "rematch_decline";
+
+/// Wire format for a rematch-control message.
+pub fn format_rematch(message: RematchMessage) -> &'static str {
+    match message {
+        RematchMessage::Request => REMATCH_REQUEST_MESSAGE,
+        RematchMessage::Accept => REMATCH_ACCEPT_MESSAGE,
+        RematchMessage::Decline => REMATCH_DECLINE_MESSAGE,
+    }
+}
+
+/// Parse a wire-format rematch message; `None` for any other
+/// message (moves and sentinels are handled by the caller first).
+pub fn parse_rematch(text: &str) -> Option<RematchMessage> {
+    match text.trim() {
+        REMATCH_REQUEST_MESSAGE => Some(RematchMessage::Request),
+        REMATCH_ACCEPT_MESSAGE => Some(RematchMessage::Accept),
+        REMATCH_DECLINE_MESSAGE => Some(RematchMessage::Decline),
+        _ => None,
+    }
+}
+
 /// Parse a wire-format hop back into `(from, to)`; `None` for any
 /// other message (sentinels are handled by the caller first).
 pub fn parse_move(text: &str) -> Option<((usize, usize), (usize, usize))> {
@@ -905,6 +951,25 @@ mod tests {
             hosted_games_from_sessions(&sessions, "2026-12-14T00:33:00.000000Z").is_empty(),
             "past the default 30-minute window nothing should stay listed"
         );
+    }
+
+    #[test]
+    fn rematch_wire_format_round_trips() {
+        for message in [
+            RematchMessage::Request,
+            RematchMessage::Accept,
+            RematchMessage::Decline,
+        ] {
+            assert_eq!(parse_rematch(format_rematch(message)), Some(message));
+        }
+        // Rematch texts are not moves (and vice versa), so a peer
+        // running a front-end without rematch support simply
+        // ignores them instead of misreading them as hops.
+        assert_eq!(parse_move(REMATCH_REQUEST_MESSAGE), None);
+        assert_eq!(parse_move(REMATCH_ACCEPT_MESSAGE), None);
+        assert_eq!(parse_rematch("move 2 5 3 4"), None);
+        assert_eq!(parse_rematch("__connected__:Bob"), None);
+        assert_eq!(parse_rematch(""), None);
     }
 
     #[test]

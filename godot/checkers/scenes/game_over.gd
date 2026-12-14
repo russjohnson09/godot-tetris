@@ -6,17 +6,31 @@ extends Control
 ## networked), matching the previous Rust input handling. The
 ## panel's StyleBoxFlat lives in the scene, so the summary can
 ## be restyled without code.
+##
+## Networked games get Rematch / Decline-rematch buttons instead
+## of Play again: the rematch handshake runs over the already
+## established peer-to-peer connection (the core's
+## request_rematch/decline_rematch funcs and rematch_changed
+## signal), so both players reset their boards and play again
+## with no new session code and no re-hosting. The same R/Space
+## keys drive it (offer when none is pending, accept an incoming
+## offer).
 
 var core: Node = null
 
 @onready var headline_label: Label = $Center/Panel/VBox/HeadlineLabel
 @onready var score_label: Label = $Center/Panel/VBox/ScoreLabel
 @onready var play_again_button: Button = $Center/Panel/VBox/PlayAgainButton
+@onready var rematch_button: Button = $Center/Panel/VBox/RematchButton
+@onready var decline_rematch_button: Button = $Center/Panel/VBox/DeclineRematchButton
+@onready var rematch_hint_label: Label = $Center/Panel/VBox/RematchHintLabel
 @onready var menu_button: Button = $Center/Panel/VBox/MenuButton
 
 
 func _ready() -> void:
 	play_again_button.pressed.connect(_on_play_again_pressed)
+	rematch_button.pressed.connect(_on_play_again_pressed)
+	decline_rematch_button.pressed.connect(_on_decline_rematch_pressed)
 	menu_button.pressed.connect(request_menu)
 
 
@@ -24,6 +38,7 @@ func bind_core(new_core: Node) -> void:
 	core = new_core
 	core.state_changed.connect(_on_state_changed)
 	core.game_over.connect(_on_game_over)
+	core.rematch_changed.connect(_on_rematch_changed)
 	refresh()
 
 
@@ -43,11 +58,58 @@ func refresh() -> void:
 	var red_count: int = core.get_piece_count("red")
 	var black_count: int = core.get_piece_count("black")
 	score_label.text = "Remaining — Red: %d   Black: %d" % [red_count, black_count]
+	_refresh_rematch_controls()
+
+
+func _on_rematch_changed(_status: String) -> void:
+	refresh()
+
+
+## Local games get Play again; networked games get the rematch
+## handshake on the same connection instead. Its button/hint
+## follow the core's rematch status ("none"/"requested"/
+## "incoming"), and Decline only appears while an offer from the
+## opponent is waiting for an answer.
+func _refresh_rematch_controls() -> void:
+	var networked: bool = bool(core.is_network_game())
+	play_again_button.visible = not networked
+	rematch_button.visible = networked
+	rematch_hint_label.visible = networked
+	if not networked:
+		decline_rematch_button.visible = false
+		return
+	var status := String(core.get_rematch_status())
+	var available: bool = bool(core.is_rematch_available())
+	decline_rematch_button.visible = status == "incoming"
+	match status:
+		"incoming":
+			rematch_button.text = "[R] Accept rematch"
+			rematch_button.disabled = not available
+			rematch_hint_label.text = "Your opponent wants a rematch on this connection. Accept to play again, or decline."
+		"requested":
+			rematch_button.text = "Waiting for opponent…"
+			rematch_button.disabled = true
+			rematch_hint_label.text = "You offered a rematch — waiting for your opponent to accept."
+		_:
+			rematch_button.text = "[R] Rematch"
+			rematch_button.disabled = not available
+			rematch_hint_label.text = "Rematch reuses this connection — no new session code." if available else "Your opponent has disconnected, so a rematch is not available."
 
 
 func _on_play_again_pressed() -> void:
-	if not bool(core.is_network_game()):
+	if bool(core.is_network_game()):
+		# Offer a rematch, or accept the opponent's pending one;
+		# the core starts the new game on both sides once the
+		# handshake completes.
+		core.request_rematch()
+		refresh()
+	else:
 		core.start_local_game()
+
+
+func _on_decline_rematch_pressed() -> void:
+	core.decline_rematch()
+	refresh()
 
 
 ## Return to the menu (local games) or quit (networked games

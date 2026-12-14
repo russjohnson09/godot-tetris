@@ -21,7 +21,8 @@
 //! join) and reacts to the `#[signal]`s (`state_changed`,
 //! `board_changed`, `step_applied`, `message_changed`,
 //! `net_status_changed`, `auth_changed`, `games_list_changed`,
-//! `game_over`, plus the original `open_online_popup` /
+//! `rematch_changed`, `game_over`, plus the original
+//! `open_online_popup` /
 //! `network_game_started`). Coordinates exchanged with GDScript
 //! are always logical `(file, rank)` squares (see
 //! `checkers_core`); display flipping for a networked Black
@@ -79,6 +80,28 @@ impl AppState {
             AppState::StartMenu => "menu",
             AppState::Playing => "playing",
             AppState::GameOverSummary => "game_over",
+        }
+    }
+}
+
+/// Where a post-game rematch handshake over the *existing*
+/// networked connection stands, from this side's point of view.
+/// `Requested` means we offered and await the peer's answer;
+/// `Incoming` means the peer offered and we have not answered yet.
+/// Exchanged with GDScript as the lowercase strings below.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RematchStatus {
+    None,
+    Requested,
+    Incoming,
+}
+
+impl RematchStatus {
+    fn as_str(self) -> &'static str {
+        match self {
+            RematchStatus::None => "none",
+            RematchStatus::Requested => "requested",
+            RematchStatus::Incoming => "incoming",
         }
     }
 }
@@ -176,6 +199,13 @@ pub struct CheckersCore {
     ai_timer: f32,
     net: Option<Network>,
     net_status: Option<String>,
+    /// True once the peer's data channel has opened
+    /// (`__connected__`) and until it drops; rematch offers are
+    /// only meaningful (and only enable-able in the UI) while set.
+    peer_connected: bool,
+    /// Rematch handshake state over the existing connection (see
+    /// [`RematchStatus`]); reset on every new game/round.
+    rematch_status: RematchStatus,
     // Online-popup state, driven by GDScript (online_popup.tscn)
     // through the #[func]s at the bottom of this file.
     popup_open: bool,
@@ -208,6 +238,8 @@ impl INode for CheckersCore {
             ai_timer: 0.0,
             net: None,
             net_status: None,
+            peer_connected: false,
+            rematch_status: RematchStatus::None,
             popup_open: false,
             id_token: None,
             signed_in_email: None,
@@ -291,6 +323,87 @@ impl CheckersCore {
     fn emit_games_list_changed(&mut self) {
         let listing = self.listing_games.to_variant();
         self.emit("games_list_changed", &[listing]);
+    }
+
+    fn set_rematch_status(&mut self, status: RematchStatus) {
+        if self.rematch_status != status {
+            self.rematch_status = status;
+            let text = status.as_str().to_variant();
+            self.emit("rematch_changed", &[text]);
+        }
+    }
+
+    /// Whether a rematch can be offered/answered right now: a
+    /// networked game, finished, with the peer still connected.
+    fn rematch_available(&self) -> bool {
+        self.net.is_some() && self.peer_connected && self.app_state == AppState::GameOverSummary
+    }
+
+    /// Queue one rematch-control string on the existing
+    /// connection; `false` when there is no live channel to send
+    /// it on (the caller then leaves its UI state unchanged).
+    fn send_rematch(&self, message: checkers_network::RematchMessage) -> bool {
+        match &self.net {
+            Some(n) => {
+                n.tx.send(checkers_network::format_rematch(message).to_string())
+                    .is_ok()
+            }
+            None => false,
+        }
+    }
+
+    /// Both sides agreed to a rematch: reset the board and play
+    /// again *on the same connection* — `self.net` (and with it
+    /// the session and each side's colour) is deliberately kept,
+    /// unlike `start_local_game` which drops it. Red moves first,
+    /// so the host (Red) opens every rematch round, exactly as in
+    /// the first game.
+    fn start_rematch_game(&mut self) {
+        self.rematch_status = RematchStatus::None;
+        self.start_game();
+        self.set_net_status(Some(
+            "Rematch started on the same connection — Red to move".to_string(),
+        ));
+        let text = RematchStatus::None.as_str().to_variant();
+        self.emit("rematch_changed", &[text]);
+    }
+
+    /// One rematch-control message arrived from the peer. Only
+    /// meaningful on the finished-game screen; anything arriving
+    /// after a rematch already started (e.g. the two offers
+    /// crossing in flight, each side having started from the
+    /// other's `Request`) is ignored, so a round can never be
+    /// reset twice.
+    fn handle_rematch(&mut self, message: checkers_network::RematchMessage) {
+        if self.net.is_none() || self.app_state != AppState::GameOverSummary {
+            return;
+        }
+        use checkers_network::RematchMessage;
+        match message {
+            RematchMessage::Request => match self.rematch_status {
+                RematchStatus::None => {
+                    self.set_rematch_status(RematchStatus::Incoming);
+                    self.message_timer = MESSAGE_DURATION;
+                    self.set_message(Some("Opponent wants a rematch!".to_string()));
+                }
+                // We had already offered too: the offers crossed,
+                // which is mutual agreement — start the rematch.
+                RematchStatus::Requested => self.start_rematch_game(),
+                RematchStatus::Incoming => {}
+            },
+            RematchMessage::Accept => {
+                if self.rematch_status == RematchStatus::Requested {
+                    self.start_rematch_game();
+                }
+            }
+            RematchMessage::Decline => {
+                if self.rematch_status == RematchStatus::Requested {
+                    self.set_rematch_status(RematchStatus::None);
+                    self.message_timer = MESSAGE_DURATION;
+                    self.set_message(Some("Opponent declined the rematch".to_string()));
+                }
+            }
+        }
     }
 
     fn quit(&mut self) {
@@ -551,6 +664,7 @@ impl CheckersCore {
 
     fn handle_network_text(&mut self, text: &str) {
         if let Some(peer) = text.strip_prefix("__connected__:") {
+            self.peer_connected = true;
             self.set_net_status(Some(format!(
                 "Connected to {peer} — {} to move",
                 self.game.current_player.name()
@@ -558,9 +672,16 @@ impl CheckersCore {
             self.message_timer = MESSAGE_DURATION;
             self.set_message(Some(format!("Connected to {peer}!")));
         } else if text == "__disconnected__" {
+            self.peer_connected = false;
+            // A pending offer dies with the connection: the
+            // game-over panel must not keep offering to rematch
+            // against a peer that is gone.
+            self.set_rematch_status(RematchStatus::None);
             self.set_net_status(Some("Opponent disconnected — [Esc] to quit".to_string()));
         } else if let Some(err) = text.strip_prefix("__error__:") {
             self.set_net_status(Some(format!("Connection error: {err}")));
+        } else if let Some(rematch) = checkers_network::parse_rematch(text) {
+            self.handle_rematch(rematch);
         } else if let Some((from, to)) = checkers_network::parse_move(text) {
             let mover = self.game.current_player;
             match self.game.make_step(from, to) {
@@ -587,6 +708,11 @@ impl CheckersCore {
             net.local_color.name()
         );
         self.net = Some(net);
+        // Not connected until the channel actually opens (the
+        // `__connected__` sentinel); a fresh session has no
+        // rematch history either.
+        self.peer_connected = false;
+        self.rematch_status = RematchStatus::None;
         self.set_net_status(Some(status));
         self.popup_open = false;
         self.start_game();
@@ -730,6 +856,12 @@ impl CheckersCore {
     #[signal]
     fn games_list_changed(listing: bool);
 
+    /// GDScript signal: the rematch handshake state changed
+    /// ("none" / "requested" / "incoming"); the game-over panel
+    /// re-labels its Rematch/Decline buttons from it.
+    #[signal]
+    fn rematch_changed(status: GString);
+
     /// Tell the node the GDScript popup is open/closed, so board
     /// clicks stay out of the way while it is.
     #[func]
@@ -752,6 +884,8 @@ impl CheckersCore {
     #[func]
     fn start_local_game(&mut self) {
         self.net = None;
+        self.peer_connected = false;
+        self.set_rematch_status(RematchStatus::None);
         self.set_net_status(None);
         self.start_game();
     }
@@ -777,6 +911,71 @@ impl CheckersCore {
     #[func]
     fn get_net_status(&self) -> GString {
         self.net_status.clone().unwrap_or_default().into()
+    }
+
+    // -- Rematch over the existing connection --------------------
+
+    /// Whether the game-over panel may offer/accept a rematch:
+    /// networked, finished, peer still connected.
+    #[func]
+    fn is_rematch_available(&self) -> bool {
+        self.rematch_available()
+    }
+
+    /// Rematch handshake state: "none", "requested" (we offered,
+    /// waiting) or "incoming" (the peer offered, unanswered).
+    #[func]
+    fn get_rematch_status(&self) -> GString {
+        self.rematch_status.as_str().into()
+    }
+
+    /// Offer a rematch on the existing connection — or, when the
+    /// peer has already offered (`incoming`), accept theirs. On
+    /// agreement both sides reset their board and play again
+    /// without any new session/host/join; the side that accepts
+    /// starts immediately and the side that offered starts when
+    /// the accept arrives. Returns `false` when unavailable or
+    /// already waiting on the peer.
+    #[func]
+    fn request_rematch(&mut self) -> bool {
+        if !self.rematch_available() {
+            return false;
+        }
+        use checkers_network::RematchMessage;
+        match self.rematch_status {
+            RematchStatus::Requested => false,
+            RematchStatus::Incoming => {
+                if self.send_rematch(RematchMessage::Accept) {
+                    self.start_rematch_game();
+                    true
+                } else {
+                    false
+                }
+            }
+            RematchStatus::None => {
+                if self.send_rematch(RematchMessage::Request) {
+                    self.set_rematch_status(RematchStatus::Requested);
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+    }
+
+    /// Decline the peer's pending rematch offer. Returns `false`
+    /// when no offer is incoming.
+    #[func]
+    fn decline_rematch(&mut self) -> bool {
+        if !self.rematch_available() || self.rematch_status != RematchStatus::Incoming {
+            return false;
+        }
+        if self.send_rematch(checkers_network::RematchMessage::Decline) {
+            self.set_rematch_status(RematchStatus::None);
+            true
+        } else {
+            false
+        }
     }
 
     // -- Board queries for the Godot board/HUD scenes -----------

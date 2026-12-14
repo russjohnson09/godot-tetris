@@ -72,6 +72,25 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "[R] Play again"
 
+[node name="RematchButton" type="Button" parent="Center/Panel/VBox" unique_name_in_owner=true]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "[R] Rematch"
+
+[node name="DeclineRematchButton" type="Button" parent="Center/Panel/VBox" unique_name_in_owner=true]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Decline rematch"
+
+[node name="RematchHintLabel" type="Label" parent="Center/Panel/VBox" unique_name_in_owner=true]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Rematch reuses this connection — no new session code."
+horizontal_alignment = 1
+autowrap_mode = 2
+
 [node name="MenuButton" type="Button" parent="Center/Panel/VBox" unique_name_in_owner=true]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
