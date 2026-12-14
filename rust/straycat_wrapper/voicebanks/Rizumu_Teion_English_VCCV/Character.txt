@@ -1,0 +1,4 @@
+Name=Rizumu Teion English VCCV
+image=Rizumu Teion Default icon.bmp
+author=Rita Leader
+sample=Sample VCCV

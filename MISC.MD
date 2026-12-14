@@ -1,5 +1,6 @@
 
 
+- [ ] Add a script that can detect what sounds are available against a uatau voicebank (a, i, u, e, o, etc.)
 
 - [ ] https://github.com/going-digital/talkie#introduction I want to be able to use this for speech synthesis
 

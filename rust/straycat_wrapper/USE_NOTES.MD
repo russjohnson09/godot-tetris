@@ -2,6 +2,9 @@
   [github.com/UtaUtaUtau/straycat-rs/releases](https://github.com/UtaUtaUtau/straycat-rs/releases/latest/download/straycat-rs.exe)
 
 
+nk
+
+
 cargo run --release --bin straycat_wrapper_gui  --manifest-path rust/straycat_wrapper/Cargo.toml -- --straycat ./straycat-rs.exe --voicebank rust/straycat_wrapper/my_custom_voicebank/
 
 
