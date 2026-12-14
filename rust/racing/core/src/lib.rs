@@ -27,7 +27,8 @@ const EDGE_DRAG: f64 = 3.0;
 /// Deliberately much slower than a player driving at full throttle:
 /// the player's `MAX_SPEED` on this oval works out to roughly
 /// 2.0-2.5 rad/s depending on where it is on the lap.
-const AI_TARGET_SPEED: f64 = 0.9;
+/// (`AI_TARGET_SPEED_PLAYER_RATIO` deliberately headroom below that.)
+const AI_TARGET_SPEED: f64 = 0.72;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Vec2 {
