@@ -57,6 +57,7 @@ members = [
 ]
 # Everything else under rust/ is not a member of this workspace.
 exclude = [
+    "chat_firebase",
     "crt_warp_shader",
     "example_godot_extension",
     "gba_rust",

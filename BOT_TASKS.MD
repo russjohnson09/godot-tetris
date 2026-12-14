@@ -49,4 +49,4 @@
 - [x] canasta: the cards are hard to see and should have their size increased. There is some overlapping text that needs correcting.
 - [x] racing. The cars should look more like cars. There should be a well defined racetrack with collision. The AI car should be going much slower.
 - [x] godot marbles. Too many pins. Marbles stop before they have reached the bottom. There is too much bounce by default on the pins.
-- [ ] read and execute rust\chat_firebase\IMPLEMENT.MD
+- [x] read and execute rust\chat_firebase\IMPLEMENT.MD
