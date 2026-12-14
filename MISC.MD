@@ -1,5 +1,9 @@
 
 
+- [ ] example_workflows/opencode-implement-checkers-apk.yml ensure the java environment and any apk build depenencies are installed ahead of the "Run OpenCode implement" step. Remove any use of docker from this workflow.
+
+
+- [ ] godot/checkers login should start anonymous by default and allow signing in or signing up. Signing up will link the anonymous firebase user to a email/password.
 
 
 - [ ] godot/checkers apk isn't updating for me. godot version may have changed?
