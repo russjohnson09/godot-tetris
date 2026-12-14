@@ -9,7 +9,7 @@ nothing until copied into `.github/workflows/`.
 | `build-godot-openrouter-chat-android.yml` | Builds the `godot_openrouter_chat` GDExtension for Android arm64, builds the Godot APK, and uploads both the library and the APK as artifacts |
 | `build-godot-checkers-android.yml` | Builds the debug Android APK for `godot/checkers` in Docker (`godot/checkers/Dockerfile`) and uploads `Checkers.apk` as an artifact |
 | `capture-godot-checkers-mobile-screenshots.yml` | On demand (`workflow_dispatch` only), captures the `godot/checkers` mobile-size screenshots with `godot/checkers/tools/capture-mobile-screenshots.sh`, uploads them as the `godot-checkers-mobile-screenshots` artifact, and posts the artifact link to Slack (the PNGs are not committed; `godot/checkers/screenshots/` is git-ignored) |
-| `opencode-implement-checkers-apk.yml` | Runs the OpenCode implement workflow (`.github/workflows/opencode-implement.yml` verbatim) and, on success, builds the `godot/checkers` APK in Docker from the just-implemented tree, uploads it as an artifact, and posts it (zipped) to Slack |
+| `opencode-implement-checkers-apk.yml` | Runs the OpenCode implement workflow (`.github/workflows/opencode-implement.yml` verbatim; the Java/Android/Godot APK toolchain is installed natively ahead of the implement step, with no Docker) and, on success, builds the `godot/checkers` APK natively from the just-implemented tree, uploads it as an artifact, and posts it (zipped) to Slack |
 
 ## `build-godot-openrouter-chat-android.yml`
 
@@ -231,59 +231,119 @@ inputs** — every run captures the script's default pair
 `.github/workflows/opencode-implement.yml` copied verbatim
 (same `feat/**` push triggers on `BOT_TASKS.MD`/implement
 plumbing, permissions, setup steps and "Run OpenCode implement"
-step/env), with steps appended **after** that step. The only
-changes to the copied part are the workflow display name and
-the `DOCKERFILE`/`IMAGE_NAME`/`APK_NAME`/`OUT_DIR` env block
-(same values as `build-godot-checkers-android.yml`).
+step/env), with the Java environment and every APK build
+dependency installed natively **ahead of** that step, and the
+APK build/export steps appended **after** it. There is no Docker
+in this workflow. The only changes to the copied part are the
+workflow display name and the env block (`GODOT_VERSION`,
+`ANDROID_TARGET`/`ANDROID_ABI`, `NDK_VERSION`,
+`ANDROID_BUILD_TOOLS_VERSION`, `ANDROID_PLATFORM_VERSION`,
+`APK_NAME`, `OUT_DIR` — the same pinned values as the native
+examples and the `godot/checkers/Dockerfile` defaults).
+
+The steps inserted ahead of "Run OpenCode implement", in order
+(mirroring `build-godot-openrouter-chat-android.yml` /
+`build-secure-password-store-android.yml`):
+
+1. **Install Java 17** — `actions/setup-java@v4`
+   (temurin 17): Godot's Android export requires a Java SDK and
+   `sdkmanager` needs a JDK; the Godot docs recommend OpenJDK 17.
+2. **Install Godot editor and export templates for APK
+   export** — official non-mono Godot 4.7.2 + its Android
+   templates (plus `xvfb`). The binary is installed as
+   `godot-apk` under `~/.local/bin` and invoked by absolute path
+   later, deliberately not as `godot`/`godot-4` on PATH, so it
+   cannot shadow the snap `godot-4` (mono) the implement agent
+   uses; the snap build is not used for export either way.
+3. **Add Android Rust target** — `rustup target add
+   aarch64-linux-android` for `cargo ndk`.
+4. **Install Android SDK** — `android-actions/setup-android@v4`.
+5. **Install NDK and cargo-ndk** — explicit
+   `sdkmanager "platform-tools" "build-tools;35.0.1"
+   "platforms;android-35" "ndk;27.2.12479018"` (setup-android
+   alone does not guarantee the versions Godot's export
+   validates), `ANDROID_NDK_HOME` exported for later steps, and
+   `cargo install cargo-ndk --locked`.
+6. **Configure Godot editor Android settings** — throwaway debug
+   keystore generated in-job, user editor settings
+   (`java_sdk_path`, `android_sdk_path`, `debug_keystore`,
+   `shutdown_adb_on_exit=false`, `adb start-server`), exactly
+   as in the native examples / Dockerfile.
+
+Installing them ahead of the implement step means toolchain
+problems fail fast (before the long implement run) and the
+install does not depend on the working tree that step rewrites;
+the added env (`JAVA_HOME`, `ANDROID_*`) and tools are harmless
+to the implement step itself.
 
 The appended steps, in order:
 
-1. **Build godot/checkers Docker image (debug)** — gated on
-   `if: success()`, so it only runs when the implement step
-   succeeded. Builds `godot/checkers/Dockerfile` verbatim
-   (`--build-arg CARGO_PROFILE=debug`, repo-root context). The
-   Dockerfile supplies the whole Android environment the
-   implement runner lacks — non-mono Godot 4.7.2 + templates
-   (the job's snap `godot-4` is the mono build and is not used
-   for export), OpenJDK 17, Android SDK 35 / build-tools 35.0.1 /
-   NDK 27.2.12479018, `cargo-ndk`, throwaway debug keystore +
-   editor Android settings, Xvfb import/export — so no
-   setup-java/setup-android steps are needed on the runner
-   (Docker is preinstalled on `ubuntu-latest`), and there is no
-   second copy of the pinned versions to drift.
-2. **Extract APK from image** — `docker run` the image to copy
-   `Checkers.apk` to `out/` on the runner.
-3. **Upload Android APK** — `godot-checkers-android-apk-debug`
+1. **Build host extension (debug)** — gated on `if: success()`,
+   so it only runs when the implement step succeeded.
+   `cargo build --manifest-path
+   rust/checkers/checkers_godot/Cargo.toml -p checkers_godot`,
+   so the editor's import scan finds the `linux.debug.x86_64`
+   library.
+2. **Import godot/checkers project** — `godot-apk` under Xvfb
+   (opengl3 + Dummy audio, not `--headless`), mirroring the
+   Dockerfile recipe.
+3. **Build Android arm64 extension (debug)** — from inside
+   `rust/checkers/checkers_godot`, `cargo ndk -t arm64-v8a build
+   -p checkers_godot`; asserts the library landed at the
+   `android.debug.arm64` path the `.gdextension` declares (`target/aarch64-linux-android/debug/libcheckers_godot.so`),
+   so no staging copy is needed.
+4. **Build APK with Godot editor (debug)** — from inside
+   `godot/checkers`, Xvfb `godot-apk … --export-debug Android
+   build/Checkers.apk`, signed with the in-job throwaway
+   keystore (`GODOT_ANDROID_KEYSTORE_DEBUG_*` set in-step, as in
+   the native examples).
+5. **Stage APK for upload** — copy to `out/Checkers.apk`.
+6. **Upload Android APK** — `godot-checkers-android-apk-debug`
    artifact containing the raw `out/Checkers.apk`.
-4. **Zip APK for Slack upload** — `out/Checkers.zip` with the
+7. **Zip APK for Slack upload** — `out/Checkers.zip` with the
    APK at the archive root (python3 stdlib `zipfile`).
-5. **Upload APK to Slack** — `./scripts/send-slack-file`
+8. **Upload APK to Slack** — `./scripts/send-slack-file`
    (title + comment explaining the zip) with the same
    `SLACK_CHANNEL_ID`/`SLACK_BOT_TOKEN` env as the implement
    step.
-6. **Summary** — run-summary note.
+9. **Summary** — run-summary note.
 
 Notes and limitations:
 
-- **Builds the just-implemented code.** The Docker build uses
+- **Builds the just-implemented code.** The native build uses
   the working tree as the implement step left it (its commits
   are already in the local checkout). There is deliberately no
   second `actions/checkout`: it would resolve the triggering
   `GITHUB_SHA` and miss the commits the implement run pushed
   mid-job.
+- **Pinned versions are now duplicated.** Dropping the
+  Dockerfile removed the single source of truth: the
+  Godot/NDK/build-tools/platform pins in this file's env block
+  must be kept in sync with `godot/checkers/Dockerfile` and the
+  native examples by hand. (The standalone
+  `build-godot-checkers-android.yml` still builds that
+  Dockerfile; only this implement+APK workflow is Docker-free.)
 - **Slack needs the zip.** `send-slack-file` (script-tools)
   accepts only image/video/zip uploads
   (`rust/script-tools/src/file.rs`); a raw `.apk` fails its
-  extension check before any upload. Hence step 4/5 above —
+  extension check before any upload. Hence steps 7/8 above —
   the artifact stays the raw APK. (This change also makes
   `scripts/send-slack-file` executable in git, like
   `scripts/send-slack-message`, so the literal
   `./scripts/send-slack-file` invocation works.)
 - **Shared 360-minute job budget.** One job, the starter's
-  timeout (the GitHub-hosted maximum): the from-scratch Docker
-  build runs after the implement step inside the same budget,
-  so a very long implement run can starve the APK build. For
+  timeout (the GitHub-hosted maximum): the SDK/NDK download +
+  `cargo install cargo-ndk` ahead of the implement step and the
+  host/Android/export builds after it all share that budget, so
+  a very long implement run can still starve the APK build. For
   an on-demand APK-only build use
   `build-godot-checkers-android.yml` instead.
 - **Debug, arm64-v8a, throwaway key** — as in the Dockerfile
   and `build-godot-checkers-android.yml` above.
+- **Verified the native sequence locally** end-to-end (Godot
+  4.7.2 download → cargo-ndk Android build → Xvfb import →
+  `--export-debug` signed APK containing
+  `lib/arm64-v8a/libcheckers_godot.so`), with the local SDK's
+  preinstalled NDK 27.3.x standing in for the pinned
+  sdkmanager-installed 27.2.12479018 and the host JDK for
+  setup-java's temurin 17.
