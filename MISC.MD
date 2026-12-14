@@ -1,7 +1,11 @@
 
+- [ ] godot/checkers should allow for rematches and reuse the same p2p connection already established
+- [ ] godot/checkers should highlight the last move made.
+- [ ] godot/checkers mobile should save the refresh token from a sign in and reuse it after the app has been closed and reopened or if the token in use expired.
+- [ ] godot/checkers mobile online login is still hard to use. The password field isn't properly set as a password field.
 
 
-
+- [ ] godot/checkers apk isn't updating for me. godot version may have changed?
 
 
 - [ ] docs/GODOT_CHECKERS_ANDROID_BUILD_TIME.MD I don't think anything needs to come out of this for now. I think the Dockerfile makes sense as the builder because I can use it locally as well with just docker as a dependency.
