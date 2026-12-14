@@ -43,7 +43,8 @@ joinable) from the other.
 - `main.tscn` — root `Main` (GDScript, builds the online popup) with a `CheckersCore` child from the extension
 - `main.gd` — the online-play popup UI (auth form, hosted-games list, Host/Join)
 - `CheckersGodot.gdextension` — registers the `checkers_godot` extension; points at the built library under `rust/checkers/checkers_godot/target/...`
-- `export_presets.cfg` — Android export preset (see "Android APK" below)
+- `export_presets.cfg` — Android export preset (see "Android APK (Docker)" below)
+- `Dockerfile` — builds the Android APK in one image (adapted from `godot_secure_password_store/Dockerfile` / `build-scripts/Dockerfile`)
 
 ## Building the Rust extension (required first!)
 
@@ -109,10 +110,55 @@ the placeholder node.
   works wherever the Firestore rules allow it, exactly as in the
   ggez app.
 
-## Android APK
+## Android APK (Docker)
 
-See "Android APK (Docker)" below / `Dockerfile` in this
-directory.
+`Dockerfile` in this directory builds a complete Android APK
+(`build/Checkers.apk`, arm64-v8a) in one image — no host-side
+Godot, Rust, JDK or Android SDK is needed, only Docker. It is
+adapted from the existing `godot_secure_password_store/Dockerfile`
+(which itself replicates the environment of
+`build-scripts/Dockerfile`: Ubuntu 24.04, Godot 4.7.2 editor +
+export templates, Android SDK/NDK, `cargo-ndk`, Xvfb import/export),
+scoped to this project: it cross-compiles `checkers_godot` (and its
+`checkers_core` / `checkers_network` / `chat_firebase` /
+`webrtc_firebase` path dependencies) with `cargo ndk`, imports the
+project under Xvfb, and exports with the `Android` preset in
+`export_presets.cfg`.
+
+**Build from the repository root** (not from this directory): the
+build context must be the repo root so the image can lay sources
+out as `/workspace/rust/...` + `/workspace/godot/checkers/`, which
+the `.gdextension`'s `res://../../rust/...` library paths require.
+
+```bash
+# from the repository root:
+mkdir -p out
+docker build -f godot/checkers/Dockerfile -t godot-checkers/android-apk .
+docker run --rm -v "$PWD/out:/out" godot-checkers/android-apk
+# -> ./out/Checkers.apk
+```
+
+Then install it on a device/emulator with
+`adb install out/Checkers.apk` (or copy it to the device).
+
+Useful build args (see the header of `Dockerfile` for the full list):
+
+- `--build-arg CARGO_PROFILE=release` — builds the release Rust
+  library and exports a release (not debug) APK. The APK is still
+  signed with the throwaway debug keystore generated inside the
+  image; supply a real release keystore before distributing.
+- `--build-arg GODOT_VERSION=4.7.2` — Godot editor/templates version
+  (keep in sync with `build-scripts/Dockerfile`).
+- `--build-arg ANDROID_ABI=arm64-v8a` / `ANDROID_TARGET` — only
+  arm64-v8a is enabled in `export_presets.cfg` and declared in
+  `CheckersGodot.gdextension`.
+
+Inside the image the steps are: host (x86_64) extension build →
+Xvfb `godot --import` → `cargo ndk -t arm64-v8a build` →
+`godot --export-debug`/`--export-release Android
+build/Checkers.apk`. Running the image copies the APK to the
+mounted `/out` directory. The preset grants the `INTERNET` and
+`ACCESS_NETWORK_STATE` permissions online play needs.
 
 ## Headless smoke check
 
