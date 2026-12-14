@@ -57,7 +57,7 @@
 - [x] godot marbles. The pin positions should be more randomized
 - [x] chat_firebase. Add a gui for this. Show the token expiration time on screen and be sure to rotate tokens once 15 minutes away from expiring.
 - [x] racing. laps should be shown on screen
-- [ ] racing. There should be the option to try again.
+- [x] racing. There should be the option to try again.
 - [ ] racing. When the race finishes the rev engine should stop playing.
 - [ ] racing. Play a happy jingle on player win and a sad jingle on player loses. Show You Win or You Lose
 - [ ] racing. AI should be 20% slower.
