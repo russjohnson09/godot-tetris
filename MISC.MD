@@ -1,5 +1,8 @@
 
 
+
+- [ ] godot/checkers/tools/capture-mobile-screenshots.sh screenshots should be available on demand through a github workflow and uploaded as an artifact and a link to that artifact should be posted on slack. No need to commit these screenshots directly to the repo though. The directories for these screenshots should be ignored and any existing screenshots can be deleted.
+
 - [ ] example_workflows/opencode-implement-checkers-apk.yml ensure the java environment and any apk build depenencies are installed ahead of the "Run OpenCode implement" step. Remove any use of docker from this workflow.
 
 
