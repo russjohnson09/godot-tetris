@@ -195,6 +195,12 @@ build/Checkers.apk`. Running the image copies the APK to the
 mounted `/out` directory. The preset grants the `INTERNET` and
 `ACCESS_NETWORK_STATE` permissions online play needs.
 
+A ready-to-copy GitHub Actions version of this build (manual
+`workflow_dispatch` only, no inputs, always debug) lives at
+`example_workflows/build-godot-checkers-android.yml`; copy it into
+`.github/workflows/` to build `Checkers.apk` in CI and download it as
+the `godot-checkers-android-apk-debug` workflow artifact.
+
 ## Headless smoke check
 
 Importing/running headlessly works best under a virtual display
