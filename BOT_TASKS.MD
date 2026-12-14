@@ -60,3 +60,5 @@
 - [x] racing. There should be the option to try again.
 - [x] racing. When the race finishes the rev engine should stop playing.
 - [x] Create a rust project for establishing a webrtc p2p connection between two clients. The same firebase config used in chat_firebase can be used as the database to handshake.
+- [ ] Using rust/webrtc_firebase as an example for establishing a webrtc connection. Add the functionality to host or join a rust/checkers game. For hosting you need to create a unique name. For the session name prefix with checkers_ to differentiate it with other potential board games. Once a webrtc connection is established all move communications should go through this connection.
+- [ ] Research whether or not a webrtc p2p connection would be good enough for a godot multiplayer platformer 2 - 4 players. Put findings under docs/. What alternatives are there?
