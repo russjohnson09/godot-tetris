@@ -2,54 +2,61 @@
 # Tab-delimited note sheet: note <TAB> beats <TAB> lyric
 # Lines starting with '#' and blank lines are ignored.
 #
-# Target: rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV/V
-# This bank folder is vowel-based, so each lyric is the closest available
-# V-folder vowel/coda alias rather than a full word. The word map used is:
-#   twin/lit/in -> 1; -kle/-tle/"a"/der/the -> a; star/are -> ar;
-#   how/what -> @; I/high/sky/dia -> i; won/mond/up -> 0; you -> Q;
-#   bove/so -> o; world -> O; Like -> &.
-# Render with the V folder as --voicebank (see README "Songs for the
-# bundled Rizumu Teion bank").
+# Target: rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV
+# (the bank root: the wrapper merges the subfolders' oto.ini files —
+# CV, CV_CVC, CVC_CV, CCV, V, ... — UTAU-style, so each lyric is a
+# consonant+vowel syllable rather than a bare vowel). Word map
+# (bank vowel symbols kept from the earlier vowel-only version):
+#   twin -> t1; -kle -> ka; lit -> l1; -tle -> ta; star -> stA
+#   (the r-coda of "ar" is dropped to gain the st- onset);
+#   how -> h@; I -> i; won -> w0; -der -> da; what -> w@;
+#   you -> Q; are -> ar; up -> 0; a -> a; -bove -> bo;
+#   the -> tha; world -> wO; so -> so; high -> hi; Like -> l&;
+#   dia- -> di; -mond -> m0; in -> 1; sky -> ski.
+# Vowel-initial syllables (I, are, up, a, in) keep their V-folder
+# vowel alias; everything else now carries its English onset.
+# Render with the bank root as --voicebank (see README "Songs for
+# the bundled Rizumu Teion bank").
 note	beats	lyric
-C4	1	1
-C4	1	a
-G4	1	1
-G4	1	a
-A4	1	1
-A4	1	a
-G4	2	ar
-F4	1	@
+C4	1	t1
+C4	1	ka
+G4	1	t1
+G4	1	ka
+A4	1	l1
+A4	1	ta
+G4	2	stA
+F4	1	h@
 F4	1	i
-E4	1	0
-E4	1	a
-D4	1	@
+E4	1	w0
+E4	1	da
+D4	1	w@
 D4	1	Q
 C4	2	ar
 G4	1	0
 G4	1	a
-F4	1	o
-F4	1	a
-E4	1	O
-E4	1	o
-D4	2	i
-G4	1	&
+F4	1	bo
+F4	1	tha
+E4	1	wO
+E4	1	so
+D4	2	hi
+G4	1	l&
 G4	1	a
-F4	1	i
-F4	1	0
+F4	1	di
+F4	1	m0
 E4	1	1
-E4	1	a
-D4	2	i
-C4	1	1
-C4	1	a
-G4	1	1
-G4	1	a
-A4	1	1
-A4	1	a
-G4	2	ar
-F4	1	@
-F4	1	i
-E4	1	0
-E4	1	a
-D4	1	@
-D4	1	Q
-C4	2	ar
+E4	1	tha
+D4	2	ski
+G4	1	t1
+G4	1	ka
+F4	1	l1
+F4	1	ta
+E4	1	stA
+E4	1	h@
+D4	1	i
+D4	1	w0
+C4	1	da
+C4	1	w@
+G4	1	Q
+G4	1	ar
+F4	1	0
+F4	1	a
