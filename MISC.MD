@@ -1,5 +1,6 @@
 
 
+- [ ] straycat_wrapper rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV/V is not a good voicebank for the example songs selected. Search the other voicebanks available under rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV to find a closer match with the english language that includes vowel + consonant sounds and not just vowel sounds
 - [ ] Create a new godot implementation of marbles under godot/marbles. It should have the same features as rust/marbles but should make use of the built in physics engine provided by godot.
 - [ ] canasta: Allow 4 AI canasta players. Create a half second delay between AI moves and include a pause button.
 - [ ] canasta: the cards are hard to see and should have their size increased. There is some overlapping text that needs correcting.
