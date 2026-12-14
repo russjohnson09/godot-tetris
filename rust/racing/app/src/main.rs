@@ -7,7 +7,7 @@ use ggez::graphics::{self, Color, DrawMode, DrawParam, Mesh, Text};
 use ggez::input::keyboard::{Key, KeyInput};
 use ggez::winit::keyboard::NamedKey;
 use ggez::{Context, ContextBuilder, GameResult};
-use racing_core::{Input, Race, RaceState, Track, TOTAL_LAPS};
+use racing_core::{Input, Race, RaceState, Track, Winner, TOTAL_LAPS};
 use std::f64::consts::TAU;
 
 struct RacingApp {
@@ -30,9 +30,20 @@ impl RacingApp {
     /// stops (loop paused, any rev/skid clip cut) instead of droning
     /// on at the frozen final speed.
     fn on_race_finished(&mut self) {
+        let winner = match self.race.state {
+            RaceState::Finished { winner } => Some(winner),
+            RaceState::Racing => None,
+        };
         if let Some(audio) = &self.audio {
+            // Stop the revving engine (and cut any rev/skid still
+            // sounding), then play the finish jingle for the winner.
             audio.stop_engine();
             audio.stop_one_shots();
+            match winner {
+                Some(Winner::Player) => audio.play_win_jingle(),
+                Some(Winner::Ai) => audio.play_lose_jingle(),
+                None => {}
+            }
         }
     }
 
@@ -347,7 +358,12 @@ fn draw_hud(ctx: &mut Context, canvas: &mut graphics::Canvas, race: &Race) {
 fn finish_banner(state: RaceState) -> Option<(&'static str, &'static str)> {
     match state {
         RaceState::Racing => None,
-        RaceState::Finished { .. } => Some(("Race finished!", "Press R or Enter to try again")),
+        RaceState::Finished {
+            winner: Winner::Player,
+        } => Some(("You Win!", "Press R or Enter to try again")),
+        RaceState::Finished { winner: Winner::Ai } => {
+            Some(("You Lose!", "Press R or Enter to try again"))
+        }
     }
 }
 
@@ -523,16 +539,15 @@ mod tests {
     fn finish_banner_only_shows_once_finished() {
         use racing_core::Winner;
         assert_eq!(finish_banner(RaceState::Racing), None);
-        let expected = Some(("Race finished!", "Press R or Enter to try again"));
         assert_eq!(
             finish_banner(RaceState::Finished {
                 winner: Winner::Player
             }),
-            expected
+            Some(("You Win!", "Press R or Enter to try again"))
         );
         assert_eq!(
             finish_banner(RaceState::Finished { winner: Winner::Ai }),
-            expected
+            Some(("You Lose!", "Press R or Enter to try again"))
         );
     }
 

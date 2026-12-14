@@ -16,11 +16,18 @@ A simple top-down 2D racing game built with ggez (0.10) and `rust/racing/core`.
   ~0.9 rad/s — much slower than a full-throttle player (~2.0–2.5 rad/s
   equivalent), so a careful player can win comfortably
 - **Laps**: 3 laps to finish; race position (1st/2nd) and lap counter shown in HUD
+- **Finish**: a centred banner shows `You Win!` / `You Lose!` with a try-again
+  prompt (R anytime, Enter once finished), and a synthesized jingle plays —
+  a rising C–E–G–C arpeggio on a win, a descending A–F–D–A phrase on a loss
+  (generated sine melody in `app/src/audio.rs`, no extra assets)
 - **Audio** (rodio, `app/src/audio.rs`): plays CC0 car sounds from `assets/sounds/` (Freesound preview MP3s; provenance in `assets/sounds/SOURCES.MD`)
   - engine loop (`engine_loop.mp3`, CC0 Freesound 369054 `car_idle_ext_loop.wav` by AndrewAlexander) — loops continuously while racing, pitch-shifted with speed via rodio `Player::set_speed`: 1.00× at idle (0 px/s) rising linearly to 2.50× at top speed (300 px/s), reverse clamped at 0.75× (examples in `docs/PUBLIC_DOMAIN_CAR_SOUNDS.MD`). It pauses the moment the race finishes (cutting any rev/skid still sounding) and resumes on restart
   - rev (`rev.mp3`, CC0 472610) — C key
   - skid (`skid.mp3`, CC0 637161) — auto-triggers on hard braking at speed (≥150 px/s)
   - horn (`horn.mp3`, CC0 371853) — Space key
+  - finish jingles — synthesized by the `Melody` rodio `Source` in `audio.rs`
+    (happy ascending arpeggio on a player win, sad descending phrase on a loss);
+    played the moment the race finishes, right after the engine/rev stops
 
 ## Controls
 
