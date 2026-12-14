@@ -339,7 +339,7 @@ func _find_supported_slot(p: Vector2) -> Dictionary:
 func _slot_supported(row: int, n: int) -> bool:
 	if row <= 0:
 		return true
-	var below: Array[int] = [n, n + 1] if row % 2 == 1 else [n - 1, n]
+	var below = [n, n + 1] if row % 2 == 1 else [n - 1, n]
 	return occupied.has("%d,%d" % [row - 1, below[0]]) and occupied.has("%d,%d" % [row - 1, below[1]])
 
 
