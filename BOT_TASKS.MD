@@ -48,3 +48,4 @@
 - [x] canasta: Allow 4 AI canasta players. Create a half second delay between AI moves and include a pause button.
 - [x] canasta: the cards are hard to see and should have their size increased. There is some overlapping text that needs correcting.
 - [ ] racing. The cars should look more like cars. There should be a well defined racetrack with collision. The AI car should be going much slower.
+- [ ] godot marbles. Too many pins. Marbles stop before they have reached the bottom. There is too much bounce by default on the pins.
