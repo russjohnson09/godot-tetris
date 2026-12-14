@@ -1,0 +1,46 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/hud.gd" id="1_hud"]
+
+[node name="Hud" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_hud")
+
+[node name="TurnLabel" type="Label" parent="." unique_name_in_owner=true]
+layout_mode = 1
+offset_left = 184.0
+offset_top = 6.0
+offset_right = 696.0
+offset_bottom = 40.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 24
+text = "Turn: Red    Red pieces: 12    Black pieces: 12    Moves: 0"
+
+[node name="MessageLabel" type="Label" parent="." unique_name_in_owner=true]
+layout_mode = 1
+offset_left = 184.0
+offset_top = 612.0
+offset_right = 696.0
+offset_bottom = 646.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.784314, 0.156863, 1)
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="HintLabel" type="Label" parent="." unique_name_in_owner=true]
+layout_mode = 1
+offset_left = 184.0
+offset_top = 648.0
+offset_right = 696.0
+offset_bottom = 676.0
+mouse_filter = 2
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+autowrap_mode = 2

@@ -1,40 +1,36 @@
-//! `CheckersCore` Godot node: the Godot front-end for English
-//! draughts, mirroring the ggez app in `rust/checkers/app`.
+//! `CheckersCore` Godot node: the headless logic/network half of
+//! the Godot checkers front-end (English draughts).
 //!
-//! All rules decisions live in `checkers_core`; this node turns
-//! Godot input into core API calls, draws the board/menu with
-//! Godot's `_draw` canvas API, plays the same synthesized knock
-//! sounds as the ggez app (`sound.rs`), runs the greedy AI with
-//! paced hop playback, and polls the shared `checkers_network`
-//! WebRTC connection in `_process`. The online-play popup (auth
-//! form, hosted-games list, Host/Join) is Godot UI built in
-//! GDScript (`godot/checkers/main.gd`); it calls the `#[func]`
-//! methods at the bottom of this file and reads status back
-//! through the getters, while this node emits `open_online_popup`
-//! when the menu's online row / `O` key is used and
-//! `network_game_started` once a host/join succeeds.
+//! Presentation used to live here too (the node drew the menu,
+//! board and pieces itself and synthesized knock sounds in
+//! `sound.rs`). It now lives in `godot/checkers` as separate,
+//! inspector-configurable scenes -- `scenes/board.tscn` +
+//! `scenes/piece.tscn` (board squares and one scene per checker
+//! piece), `scenes/start_menu.tscn`, `scenes/hud.tscn`,
+//! `scenes/game_over.tscn`, `scenes/online_popup.tscn` (login /
+//! hosted-games selection) and `scenes/sound_player.tscn` -- so
+//! restyling a piece never touches Rust. `sound.rs` is gone:
+//! this node only *emits events* (`step_applied`, `game_over`,
+//! ...); the Godot sound player reacts to them.
 //!
-//! Board geometry and the menu layout constants mirror
-//! `rust/checkers/app/src/layout.rs` (880x720 window, 64px cells,
-//! board at (184, 96)) so the Godot board looks and hit-tests
-//! exactly like the ggez one, including the 180-degree rotation
-//! for a networked Black player.
-
-mod sound;
+//! What stays in Rust is everything presentation-independent:
+//! the `checkers_core` rules, paced greedy-AI playback, and the
+//! `checkers_network` WebRTC/Firebase threads (sign-in/sign-up,
+//! hosted-games list, host/join). GDScript drives it through the
+//! `#[func]`s below (board queries, `click_square`, auth/host/
+//! join) and reacts to the `#[signal]`s (`state_changed`,
+//! `board_changed`, `step_applied`, `message_changed`,
+//! `net_status_changed`, `auth_changed`, `games_list_changed`,
+//! `game_over`, plus the original `open_online_popup` /
+//! `network_game_started`). Coordinates exchanged with GDScript
+//! are always logical `(file, rank)` squares (see
+//! `checkers_core`); display flipping for a networked Black
+//! player is a board-scene concern (`is_board_flipped`).
 
 use std::collections::VecDeque;
-use std::f32::consts::TAU;
 
-use godot::classes::audio_stream_wav::Format as WavFormat;
-use godot::classes::{
-    AudioStreamPlayer, AudioStreamWav, Font, INode2D, InputEvent, InputEventKey,
-    InputEventMouseButton, Node, Node2D, ThemeDb,
-};
-use godot::global::{HorizontalAlignment, Key, MouseButton};
+use godot::classes::{INode, Node};
 use godot::prelude::*;
-// The glob above also brings in godot's `Color`; this file's plain
-// `Color` is checkers_core's player colour, so alias godot's.
-use godot::prelude::Color as GColor;
 
 use checkers_core::{CheckersGame, Color, Piece, StepOutcome, best_turn};
 use checkers_network::{HostedGame, Network};
@@ -49,64 +45,25 @@ unsafe impl ExtensionLibrary for CheckersGodotExtension {}
 const AI_HOP_DELAY: f32 = 0.45;
 /// Seconds a move message ("Red captured!") stays on screen.
 const MESSAGE_DURATION: f32 = 2.5;
-
-// Board geometry, mirroring rust/checkers/app/src/layout.rs.
-const WINDOW_WIDTH: f32 = 880.0;
-const CELL_SIZE: f32 = 64.0;
-const BOARD_SIZE: usize = 8;
-const BOARD_X: f32 = (WINDOW_WIDTH - CELL_SIZE * BOARD_SIZE as f32) / 2.0;
-const BOARD_Y: f32 = 96.0;
-const PIECE_RADIUS: f32 = 24.0;
-
-// Start-menu row centres (layout.rs MENU_*_Y), for draw + hit test.
-const MENU_RED_Y: f32 = 166.0;
-const MENU_BLACK_Y: f32 = 206.0;
-const MENU_ONLINE_Y: f32 = 254.0;
-const MENU_SIGNED_IN_Y: f32 = 294.0;
-const MENU_START_Y: f32 = 340.0;
-const MENU_ROW_HALF_HEIGHT: f32 = 17.0;
-
-fn rgb(r: u8, g: u8, b: u8) -> GColor {
-    GColor::from_rgb(r as f32 / 255.0, g as f32 / 255.0, b as f32 / 255.0)
-}
-fn window_bg() -> GColor {
-    rgb(21, 60, 40)
-}
-fn light_square() -> GColor {
-    rgb(238, 214, 175)
-}
-fn dark_square() -> GColor {
-    rgb(122, 79, 48)
-}
-fn red_piece() -> GColor {
-    rgb(198, 52, 40)
-}
-fn black_piece() -> GColor {
-    rgb(32, 32, 38)
-}
-fn piece_edge() -> GColor {
-    rgb(20, 16, 12)
-}
-fn highlight_selected() -> GColor {
-    rgb(255, 200, 40)
-}
-fn highlight_dest() -> GColor {
-    rgb(255, 220, 90)
-}
-fn highlight_capture() -> GColor {
-    rgb(255, 90, 50)
-}
-fn text_color() -> GColor {
-    GColor::WHITE
-}
-fn label_color() -> GColor {
-    rgb(240, 220, 180)
-}
+/// Minimum sign-up password length Firebase requires (mirrors the
+/// ggez popup's `MIN_SIGNUP_PASSWORD_CHARS`).
+const MIN_SIGNUP_PASSWORD_CHARS: usize = 6;
+/// Board width/height in squares (`checkers_core::BOARD_SIZE`).
+const BOARD_SIZE: usize = checkers_core::BOARD_SIZE;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PlayerType {
     Human,
     Ai,
+}
+
+impl PlayerType {
+    fn as_str(self) -> &'static str {
+        match self {
+            PlayerType::Human => "human",
+            PlayerType::Ai => "ai",
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -116,46 +73,40 @@ enum AppState {
     GameOverSummary,
 }
 
-/// Which side is at the bottom (layout.rs `Orientation`).
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Orientation {
-    RedBottom,
-    BlackBottom,
-}
-
-impl Orientation {
-    fn for_local_color(local_color: Option<Color>) -> Orientation {
-        match local_color {
-            Some(Color::Black) => Orientation::BlackBottom,
-            _ => Orientation::RedBottom,
-        }
-    }
-    fn display_square(self, square: (usize, usize)) -> (usize, usize) {
+impl AppState {
+    fn as_str(self) -> &'static str {
         match self {
-            Orientation::RedBottom => square,
-            Orientation::BlackBottom => (BOARD_SIZE - 1 - square.0, BOARD_SIZE - 1 - square.1),
+            AppState::StartMenu => "menu",
+            AppState::Playing => "playing",
+            AppState::GameOverSummary => "game_over",
         }
     }
-    fn logical_square(self, display: (usize, usize)) -> (usize, usize) {
-        self.display_square(display)
+}
+
+/// Lowercase colour name exchanged with GDScript ("red"/"black").
+fn color_name(color: Color) -> &'static str {
+    match color {
+        Color::Red => "red",
+        Color::Black => "black",
     }
 }
 
-fn square_center(square: (usize, usize), orientation: Orientation) -> Vector2 {
-    let (file, rank) = orientation.display_square(square);
-    Vector2::new(
-        BOARD_X + file as f32 * CELL_SIZE + CELL_SIZE / 2.0,
-        BOARD_Y + rank as f32 * CELL_SIZE + CELL_SIZE / 2.0,
-    )
+fn color_from_name(name: &str) -> Color {
+    match name {
+        "black" => Color::Black,
+        _ => Color::Red,
+    }
 }
 
-fn hit_test(point: Vector2, orientation: Orientation) -> Option<(usize, usize)> {
-    let file = ((point.x - BOARD_X) / CELL_SIZE) as i32;
-    let rank = ((point.y - BOARD_Y) / CELL_SIZE) as i32;
-    if (0..BOARD_SIZE as i32).contains(&file) && (0..BOARD_SIZE as i32).contains(&rank) {
-        Some(orientation.logical_square((file as usize, rank as usize)))
-    } else {
-        None
+/// Numeric piece code for GDScript: 0 empty, 1 red man, 2 red
+/// king, 3 black man, 4 black king.
+fn piece_code(piece: Option<Piece>) -> i32 {
+    match piece {
+        None => 0,
+        Some(Piece::Man(Color::Red)) => 1,
+        Some(Piece::King(Color::Red)) => 2,
+        Some(Piece::Man(Color::Black)) => 3,
+        Some(Piece::King(Color::Black)) => 4,
     }
 }
 
@@ -171,25 +122,62 @@ fn outcome_message(mover: Color, outcome: StepOutcome) -> Option<String> {
         None
     }
 }
+
+fn effective_name(name: &str, fallback: &str) -> String {
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        fallback.to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn effective_game_name(game_name: &str) -> String {
+    let trimmed = game_name.trim();
+    if trimmed.is_empty() {
+        checkers_network::generate_game_name()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+/// Validate the online popup's auth form (mirrors the ggez
+/// popup's `validate_auth`); the error text is shown verbatim.
+fn validate_auth(email: &str, password: &str, confirm: &str, sign_up: bool) -> Result<(), String> {
+    if email.trim().is_empty() {
+        return Err("Type your email first.".to_string());
+    }
+    if password.is_empty() {
+        return Err("Type your password first.".to_string());
+    }
+    if sign_up && password.chars().count() < MIN_SIGNUP_PASSWORD_CHARS {
+        return Err(format!(
+            "Sign-up password must be at least {MIN_SIGNUP_PASSWORD_CHARS} characters (Firebase requirement)."
+        ));
+    }
+    if sign_up && password != confirm {
+        return Err("The confirmation password does not match.".to_string());
+    }
+    Ok(())
+}
+
 #[derive(GodotClass)]
-#[class(base = Node2D)]
+#[class(base = Node)]
 pub struct CheckersCore {
-    base: Base<Node2D>,
+    base: Base<Node>,
     game: CheckersGame,
     app_state: AppState,
     red_type: PlayerType,
     black_type: PlayerType,
     selected: Option<(usize, usize)>,
-    hover: Option<(usize, usize)>,
     message: Option<String>,
     message_timer: f32,
     ai_hops: VecDeque<((usize, usize), (usize, usize))>,
     ai_timer: f32,
-    step_player: Option<Gd<AudioStreamPlayer>>,
-    capture_player: Option<Gd<AudioStreamPlayer>>,
     net: Option<Network>,
     net_status: Option<String>,
-    // Online-popup state, driven by GDScript through the #[func]s.
+    // Online-popup state, driven by GDScript (online_popup.tscn)
+    // through the #[func]s at the bottom of this file.
     popup_open: bool,
     id_token: Option<String>,
     signed_in_email: Option<String>,
@@ -205,8 +193,8 @@ pub struct CheckersCore {
 }
 
 #[godot_api]
-impl INode2D for CheckersCore {
-    fn init(base: Base<Node2D>) -> Self {
+impl INode for CheckersCore {
+    fn init(base: Base<Node>) -> Self {
         Self {
             base,
             game: CheckersGame::new(),
@@ -214,13 +202,10 @@ impl INode2D for CheckersCore {
             red_type: PlayerType::Human,
             black_type: PlayerType::Human,
             selected: None,
-            hover: None,
             message: None,
             message_timer: 0.0,
             ai_hops: VecDeque::new(),
             ai_timer: 0.0,
-            step_player: None,
-            capture_player: None,
             net: None,
             net_status: None,
             popup_open: false,
@@ -239,10 +224,10 @@ impl INode2D for CheckersCore {
     }
 
     fn ready(&mut self) {
+        // No drawing or input handling here any more: the Godot
+        // scenes own both. Process only drives AI pacing, the
+        // message timer and the network/auth/games polling.
         self.base_mut().set_process(true);
-        self.base_mut().set_process_unhandled_input(true);
-        self.step_player = Some(self.make_player(&sound::knock_pcm(720.0, 0.09, 0.55)));
-        self.capture_player = Some(self.make_player(&sound::knock_pcm(240.0, 0.16, 0.9)));
         godot_print!("CheckersCore ready");
     }
 
@@ -251,22 +236,9 @@ impl INode2D for CheckersCore {
         if self.message_timer > 0.0 {
             self.message_timer -= dt;
             if self.message_timer <= 0.0 {
-                self.message = None;
+                self.message_timer = 0.0;
+                self.set_message(None);
             }
-        }
-        // Hover follows the mouse while playing (the ggez app's
-        // mouse-motion handler, via polling instead of an event).
-        let new_hover = if self.app_state == AppState::Playing {
-            hit_test(
-                self.base().get_global_mouse_position(),
-                self.board_orientation(),
-            )
-        } else {
-            None
-        };
-        if new_hover != self.hover {
-            self.hover = new_hover;
-            self.base_mut().queue_redraw();
         }
         if self.app_state == AppState::Playing && !self.game.is_game_over() {
             self.update_ai(dt);
@@ -275,118 +247,50 @@ impl INode2D for CheckersCore {
         self.poll_auth();
         self.poll_games();
     }
-
-    fn unhandled_input(&mut self, event: Gd<InputEvent>) {
-        // While the GDScript online popup is open it owns input
-        // (its fields/buttons consume events before they get here,
-        // and this flag is a backstop for anything that falls through).
-        if self.popup_open {
-            return;
-        }
-        if let Ok(key) = event.clone().try_cast::<InputEventKey>() {
-            if key.is_pressed() && !key.is_echo() {
-                let code = key.get_keycode();
-                match self.app_state {
-                    AppState::StartMenu => match code {
-                        Key::KEY_1 => self.toggle_red(),
-                        Key::KEY_2 => self.toggle_black(),
-                        Key::O => self.open_online_popup(),
-                        Key::ENTER | Key::KP_ENTER => self.start_game(),
-                        Key::ESCAPE | Key::Q => self.quit(),
-                        _ => {}
-                    },
-                    AppState::Playing => match code {
-                        Key::ESCAPE | Key::Q => {
-                            if self.net.is_some() {
-                                self.quit()
-                            } else {
-                                self.go_to_menu()
-                            }
-                        }
-                        Key::SPACE if self.net.is_none() => self.start_game(),
-                        Key::U => self.undo(),
-                        _ => {}
-                    },
-                    AppState::GameOverSummary => match code {
-                        Key::R | Key::SPACE => {
-                            if self.net.is_none() {
-                                self.start_game()
-                            }
-                        }
-                        Key::M | Key::ESCAPE => {
-                            if self.net.is_some() {
-                                self.quit()
-                            } else {
-                                self.go_to_menu()
-                            }
-                        }
-                        Key::U => self.undo(),
-                        _ => {}
-                    },
-                }
-            }
-        } else if let Ok(mouse) = event.try_cast::<InputEventMouseButton>() {
-            if !mouse.is_pressed() || mouse.get_button_index() != MouseButton::LEFT {
-                return;
-            }
-            let pos = mouse.get_position();
-            match self.app_state {
-                AppState::StartMenu => match menu_hit(pos) {
-                    Some(true) => self.open_online_popup(),
-                    Some(false) => self.start_game(),
-                    None => {}
-                },
-                AppState::Playing => {
-                    if self.ai_to_move()
-                        || !self.is_local_turn()
-                        || !self.ai_hops.is_empty()
-                        || self.game.is_game_over()
-                    {
-                        return;
-                    }
-                    if let Some(square) = hit_test(pos, self.board_orientation()) {
-                        self.click_square(square);
-                    }
-                }
-                AppState::GameOverSummary => {}
-            }
-        }
-    }
-
-    fn draw(&mut self) {
-        let viewport = self.base().get_viewport_rect().size;
-        self.base_mut()
-            .draw_rect(Rect2::new(Vector2::ZERO, viewport), window_bg());
-        match self.app_state {
-            AppState::StartMenu => self.draw_menu(),
-            AppState::Playing => self.draw_game_view(),
-            AppState::GameOverSummary => self.draw_game_over(),
-        }
-    }
 }
+
 impl CheckersCore {
-    fn make_player(&mut self, pcm: &[u8]) -> Gd<AudioStreamPlayer> {
-        let mut stream = AudioStreamWav::new_gd();
-        stream.set_format(WavFormat::FORMAT_16_BITS);
-        stream.set_mix_rate(sound::SAMPLE_RATE as i32);
-        stream.set_stereo(false);
-        stream.set_data(&PackedByteArray::from(pcm));
-        let mut player = AudioStreamPlayer::new_alloc();
-        player.set_stream(&stream);
-        self.base_mut().add_child(&player.clone().upcast::<Node>());
-        player
+    /// Emit a signal by name; argument Variants are built by the
+    /// caller with `.to_variant()` (see the example extension).
+    fn emit(&mut self, signal_name: &str, args: &[Variant]) {
+        let name = StringName::from(signal_name);
+        self.base_mut().emit_signal(&name, args);
     }
 
-    fn play_step_sound(&mut self) {
-        if let Some(p) = &mut self.step_player {
-            p.play();
-        }
+    fn emit_state_changed(&mut self) {
+        let state = self.app_state.as_str().to_variant();
+        self.emit("state_changed", &[state]);
     }
 
-    fn play_capture_sound(&mut self) {
-        if let Some(p) = &mut self.capture_player {
-            p.play();
-        }
+    fn emit_board_changed(&mut self) {
+        self.emit("board_changed", &[]);
+    }
+
+    fn set_message(&mut self, message: Option<String>) {
+        self.message = message;
+        let text = self.message.clone().unwrap_or_default().to_variant();
+        self.emit("message_changed", &[text]);
+    }
+
+    fn set_net_status(&mut self, status: Option<String>) {
+        self.net_status = status;
+        let text = self.net_status.clone().unwrap_or_default().to_variant();
+        self.emit("net_status_changed", &[text]);
+    }
+
+    fn emit_auth_changed(&mut self) {
+        let email = self
+            .signed_in_email
+            .clone()
+            .unwrap_or_default()
+            .to_variant();
+        let signing_in = self.signing_in.to_variant();
+        self.emit("auth_changed", &[email, signing_in]);
+    }
+
+    fn emit_games_list_changed(&mut self) {
+        let listing = self.listing_games.to_variant();
+        self.emit("games_list_changed", &[listing]);
     }
 
     fn quit(&mut self) {
@@ -398,12 +302,13 @@ impl CheckersCore {
     fn red_is_ai(&self) -> bool {
         self.red_type == PlayerType::Ai
     }
+
     fn black_is_ai(&self) -> bool {
         self.black_type == PlayerType::Ai
     }
 
-    fn board_orientation(&self) -> Orientation {
-        Orientation::for_local_color(self.net.as_ref().map(|n| n.local_color))
+    fn board_is_flipped(&self) -> bool {
+        matches!(&self.net, Some(n) if n.local_color == Color::Black)
     }
 
     fn is_local_turn(&self) -> bool {
@@ -424,26 +329,36 @@ impl CheckersCore {
             }
     }
 
+    /// Whether a GDScript board click may be applied right now.
+    fn player_can_move(&self) -> bool {
+        self.app_state == AppState::Playing
+            && !self.popup_open
+            && !self.game.is_game_over()
+            && !self.ai_to_move()
+            && self.is_local_turn()
+            && self.ai_hops.is_empty()
+    }
+
     fn start_game(&mut self) {
         self.game = CheckersGame::new();
         self.selected = None;
-        self.hover = None;
-        self.message = None;
         self.message_timer = 0.0;
         self.ai_hops.clear();
         self.ai_timer = 0.0;
         self.app_state = AppState::Playing;
-        self.base_mut().queue_redraw();
+        self.set_message(None);
+        self.emit_state_changed();
+        self.emit_board_changed();
     }
 
     fn go_to_menu(&mut self) {
         self.selected = None;
-        self.hover = None;
         self.ai_hops.clear();
         self.ai_timer = 0.0;
         self.popup_open = false;
         self.app_state = AppState::StartMenu;
-        self.base_mut().queue_redraw();
+        self.emit_state_changed();
+        self.emit_board_changed();
     }
 
     fn toggle_red(&mut self) {
@@ -451,7 +366,6 @@ impl CheckersCore {
             PlayerType::Human => PlayerType::Ai,
             PlayerType::Ai => PlayerType::Human,
         };
-        self.base_mut().queue_redraw();
     }
 
     fn toggle_black(&mut self) {
@@ -459,9 +373,10 @@ impl CheckersCore {
             PlayerType::Human => PlayerType::Ai,
             PlayerType::Ai => PlayerType::Human,
         };
-        self.base_mut().queue_redraw();
     }
 
+    /// Legal destinations for the selected piece as
+    /// `(square, is_jump)` pairs (empty when nothing is selected).
     fn destinations(&self) -> Vec<((usize, usize), bool)> {
         let Some(selected) = self.selected else {
             return Vec::new();
@@ -473,19 +388,18 @@ impl CheckersCore {
             .collect()
     }
 
-    fn click_square(&mut self, square: (usize, usize)) {
+    /// One board click on a logical square. Returns `true` when
+    /// the click completed a hop.
+    fn try_click_square(&mut self, square: (usize, usize)) -> bool {
         if self.game.must_jump_again() {
-            if self.destinations().iter().any(|(to, _)| *to == square) {
-                let from = self.selected.unwrap();
-                self.apply_step(from, square);
-            }
-            return;
+            let from = self.selected.unwrap_or(square);
+            let is_dest = self.destinations().iter().any(|(to, _)| *to == square);
+            return is_dest && self.apply_step(from, square);
         }
         if let Some(selected) = self.selected
             && self.destinations().iter().any(|(to, _)| *to == square)
         {
-            self.apply_step(selected, square);
-            return;
+            return self.apply_step(selected, square);
         }
         self.selected = if self.game.piece_at(square).is_some_and(|p| {
             p.color() == self.game.current_player && !self.game.legal_steps_from(square).is_empty()
@@ -494,13 +408,15 @@ impl CheckersCore {
         } else {
             None
         };
-        self.base_mut().queue_redraw();
+        self.emit_board_changed();
+        false
     }
 
-    fn apply_step(&mut self, from: (usize, usize), to: (usize, usize)) {
+    fn apply_step(&mut self, from: (usize, usize), to: (usize, usize)) -> bool {
         let mover = self.game.current_player;
-        let Ok(outcome) = self.game.make_step(from, to) else {
-            return;
+        let outcome = match self.game.make_step(from, to) {
+            Ok(outcome) => outcome,
+            Err(_) => return false,
         };
         self.report_step(mover, outcome);
         if let Some(n) = &self.net {
@@ -508,15 +424,14 @@ impl CheckersCore {
                 let _ = n.tx.send(checkers_network::format_move(from, to));
             }
         }
+        true
     }
 
+    /// Publish one applied hop to GDScript: message, `step_applied`
+    /// (the sound player's cue), `game_over` on a finish, and a
+    /// final `board_changed` so every visual scene refreshes.
     fn report_step(&mut self, mover: Color, outcome: StepOutcome) {
-        if outcome.captured.is_some() {
-            self.play_capture_sound();
-        } else {
-            self.play_step_sound();
-        }
-        self.message = outcome_message(mover, outcome);
+        self.set_message(outcome_message(mover, outcome));
         self.message_timer = if self.message.is_some() {
             MESSAGE_DURATION
         } else {
@@ -527,10 +442,43 @@ impl CheckersCore {
         } else {
             None
         };
+        let captured = outcome.captured.unwrap_or((usize::MAX, usize::MAX));
+        let captured_file = if outcome.captured.is_some() {
+            captured.0 as i32
+        } else {
+            -1
+        };
+        let captured_rank = if outcome.captured.is_some() {
+            captured.1 as i32
+        } else {
+            -1
+        };
+        let crowned = outcome.crowned.to_variant();
+        let mover_name = color_name(mover).to_variant();
+        self.emit(
+            "step_applied",
+            &[
+                (outcome.from.0 as i32).to_variant(),
+                (outcome.from.1 as i32).to_variant(),
+                (outcome.to.0 as i32).to_variant(),
+                (outcome.to.1 as i32).to_variant(),
+                captured_file.to_variant(),
+                captured_rank.to_variant(),
+                crowned,
+                mover_name,
+            ],
+        );
         if self.game.is_game_over() {
             self.app_state = AppState::GameOverSummary;
+            let winner = self
+                .game
+                .winner()
+                .map_or_else(String::new, |w| color_name(w).to_string())
+                .to_variant();
+            self.emit("game_over", &[winner]);
+            self.emit_state_changed();
         }
-        self.base_mut().queue_redraw();
+        self.emit_board_changed();
     }
 
     fn queue_ai_turn(&mut self) {
@@ -561,21 +509,21 @@ impl CheckersCore {
         }
     }
 
-    fn undo(&mut self) {
-        if self.net.is_some() {
-            return;
+    fn undo(&mut self) -> bool {
+        if self.net.is_some() || !self.game.undo() {
+            return false;
         }
-        if self.game.undo() {
-            self.selected = None;
-            self.message = None;
-            self.message_timer = 0.0;
-            self.ai_hops.clear();
-            self.ai_timer = 0.0;
-            if self.app_state == AppState::GameOverSummary {
-                self.app_state = AppState::Playing;
-            }
-            self.base_mut().queue_redraw();
+        self.selected = None;
+        self.message_timer = 0.0;
+        self.set_message(None);
+        self.ai_hops.clear();
+        self.ai_timer = 0.0;
+        if self.app_state == AppState::GameOverSummary {
+            self.app_state = AppState::Playing;
+            self.emit_state_changed();
         }
+        self.emit_board_changed();
+        true
     }
 
     fn poll_network(&mut self) {
@@ -596,33 +544,34 @@ impl CheckersCore {
                 v
             }
         };
-        let had_texts = !texts.is_empty();
         for text in texts {
-            if let Some(peer) = text.strip_prefix("__connected__:") {
-                self.net_status = Some(format!(
-                    "Connected to {peer} — {} to move",
-                    self.game.current_player.name()
-                ));
-                self.message = Some(format!("Connected to {peer}!"));
-                self.message_timer = MESSAGE_DURATION;
-            } else if text == "__disconnected__" {
-                self.net_status = Some("Opponent disconnected — [Esc] to quit".to_string());
-            } else if let Some(err) = text.strip_prefix("__error__:") {
-                self.net_status = Some(format!("Connection error: {err}"));
-            } else if let Some((from, to)) = checkers_network::parse_move(&text) {
-                let mover = self.game.current_player;
-                match self.game.make_step(from, to) {
-                    Ok(outcome) => self.report_step(mover, outcome),
-                    Err(_) => {
-                        self.message =
-                            Some("Ignored an out-of-sync move from the opponent".to_string());
-                        self.message_timer = MESSAGE_DURATION;
-                    }
+            self.handle_network_text(&text);
+        }
+    }
+
+    fn handle_network_text(&mut self, text: &str) {
+        if let Some(peer) = text.strip_prefix("__connected__:") {
+            self.set_net_status(Some(format!(
+                "Connected to {peer} — {} to move",
+                self.game.current_player.name()
+            )));
+            self.message_timer = MESSAGE_DURATION;
+            self.set_message(Some(format!("Connected to {peer}!")));
+        } else if text == "__disconnected__" {
+            self.set_net_status(Some("Opponent disconnected — [Esc] to quit".to_string()));
+        } else if let Some(err) = text.strip_prefix("__error__:") {
+            self.set_net_status(Some(format!("Connection error: {err}")));
+        } else if let Some((from, to)) = checkers_network::parse_move(text) {
+            let mover = self.game.current_player;
+            match self.game.make_step(from, to) {
+                Ok(outcome) => self.report_step(mover, outcome),
+                Err(_) => {
+                    self.message_timer = MESSAGE_DURATION;
+                    self.set_message(Some(
+                        "Ignored an out-of-sync move from the opponent".to_string(),
+                    ));
                 }
             }
-        }
-        if had_texts {
-            self.base_mut().queue_redraw();
         }
     }
 
@@ -632,61 +581,21 @@ impl CheckersCore {
         } else {
             format!(" ('{}')", net.game_name.trim())
         };
-        self.net_status = Some(format!(
+        let status = format!(
             "Session {}{game} — waiting for opponent… (you are {})",
             net.session,
             net.local_color.name()
-        ));
+        );
         self.net = Some(net);
+        self.set_net_status(Some(status));
         self.popup_open = false;
         self.start_game();
-        let signal_name = StringName::from("network_game_started");
-        self.base_mut().emit_signal(&signal_name, &[]);
+        self.emit("network_game_started", &[]);
     }
 
     fn open_online_popup(&mut self) {
-        let signal_name = StringName::from("open_online_popup");
-        self.base_mut().emit_signal(&signal_name, &[]);
+        self.emit("open_online_popup", &[]);
     }
-}
-/// Minimum sign-up password length Firebase requires (mirrors
-/// `online_popup::MIN_SIGNUP_PASSWORD_CHARS` in the ggez app).
-const MIN_SIGNUP_PASSWORD_CHARS: usize = 6;
-
-fn effective_name(name: &str, fallback: &str) -> String {
-    let trimmed = name.trim();
-    if trimmed.is_empty() {
-        fallback.to_string()
-    } else {
-        trimmed.to_string()
-    }
-}
-
-fn effective_game_name(game_name: &str) -> String {
-    let trimmed = game_name.trim();
-    if trimmed.is_empty() {
-        checkers_network::generate_game_name()
-    } else {
-        trimmed.to_string()
-    }
-}
-
-/// Menu row at `point`: `Some(true)` = online row, `Some(false)` =
-/// local-start row (mirrors layout.rs `menu_hit`).
-fn menu_hit(point: Vector2) -> Option<bool> {
-    if !(60.0..=(WINDOW_WIDTH - 60.0)).contains(&point.x) {
-        return None;
-    }
-    for (y, hit) in [
-        (MENU_ONLINE_Y, true),
-        (MENU_SIGNED_IN_Y, true),
-        (MENU_START_Y, false),
-    ] {
-        if (point.y - y).abs() <= MENU_ROW_HALF_HEIGHT {
-            return Some(hit);
-        }
-    }
-    None
 }
 
 impl CheckersCore {
@@ -716,6 +625,7 @@ impl CheckersCore {
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {
                 self.auth_rx = Some(rx);
+                return;
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                 self.signing_in = false;
@@ -723,6 +633,7 @@ impl CheckersCore {
                     Some("Sign-in failed: the sign-in thread ended without a result".to_string());
             }
         }
+        self.emit_auth_changed();
     }
 
     fn poll_games(&mut self) {
@@ -747,6 +658,7 @@ impl CheckersCore {
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {
                 self.games_rx = Some(rx);
+                return;
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                 self.listing_games = false;
@@ -754,13 +666,14 @@ impl CheckersCore {
                     Some("Listing failed: the fetch thread ended without a result".to_string());
             }
         }
+        self.emit_games_list_changed();
     }
 }
 
 #[godot_api]
 impl CheckersCore {
-    /// GDScript signal: the menu's online row / `O` key asked for
-    /// the online popup to open.
+    /// GDScript signal: the start menu's online row / `O` key asked
+    /// for the online popup to open.
     #[signal]
     fn open_online_popup();
 
@@ -769,8 +682,56 @@ impl CheckersCore {
     #[signal]
     fn network_game_started();
 
-    /// Tell the node the GDScript popup is open/closed, so game
-    /// input stays out of the way while it is.
+    /// GDScript signal: app state changed ("menu" / "playing" /
+    /// "game_over"); emitted on start, menu return, undo out of
+    /// game-over, and when a hop ends the game.
+    #[signal]
+    fn state_changed(state: GString);
+
+    /// GDScript signal: pieces, selection or destinations changed;
+    /// board/HUD scenes rebuild from the query funcs.
+    #[signal]
+    fn board_changed();
+
+    /// GDScript signal: one hop was applied. `captured_*` are -1
+    /// for a quiet step; `mover` is "red"/"black". The sound
+    /// player scene keys its step/capture/crown sounds off this.
+    #[signal]
+    fn step_applied(
+        from_file: i32,
+        from_rank: i32,
+        to_file: i32,
+        to_rank: i32,
+        captured_file: i32,
+        captured_rank: i32,
+        crowned: bool,
+        mover: GString,
+    );
+
+    /// GDScript signal: the game finished; `winner` is
+    /// "red"/"black", or "" for a draw.
+    #[signal]
+    fn game_over(winner: GString);
+
+    /// GDScript signal: the transient feedback message changed
+    /// ("" when it expired or was cleared).
+    #[signal]
+    fn message_changed(text: GString);
+
+    /// GDScript signal: the network status line changed.
+    #[signal]
+    fn net_status_changed(text: GString);
+
+    /// GDScript signal: sign-in finished/failed or started.
+    #[signal]
+    fn auth_changed(signed_in_email: GString, signing_in: bool);
+
+    /// GDScript signal: hosted-games listing started or finished.
+    #[signal]
+    fn games_list_changed(listing: bool);
+
+    /// Tell the node the GDScript popup is open/closed, so board
+    /// clicks stay out of the way while it is.
     #[func]
     fn set_popup_open(&mut self, open: bool) {
         self.popup_open = open;
@@ -781,11 +742,17 @@ impl CheckersCore {
         self.popup_open
     }
 
+    /// Ask for the online popup to open (emits `open_online_popup`).
+    #[func]
+    fn request_open_online_popup(&mut self) {
+        self.open_online_popup();
+    }
+
     /// Start a local (non-networked) game.
     #[func]
     fn start_local_game(&mut self) {
         self.net = None;
-        self.net_status = None;
+        self.set_net_status(None);
         self.start_game();
     }
 
@@ -794,6 +761,12 @@ impl CheckersCore {
         if self.net.is_none() {
             self.go_to_menu();
         }
+    }
+
+    /// Quit the application (networked-game Esc / menu quit).
+    #[func]
+    fn quit_game(&mut self) {
+        self.quit();
     }
 
     #[func]
@@ -805,6 +778,176 @@ impl CheckersCore {
     fn get_net_status(&self) -> GString {
         self.net_status.clone().unwrap_or_default().into()
     }
+
+    // -- Board queries for the Godot board/HUD scenes -----------
+
+    /// Current app state: "menu", "playing" or "game_over".
+    #[func]
+    fn get_app_state(&self) -> GString {
+        self.app_state.as_str().into()
+    }
+
+    /// Piece on a logical square as a code: 0 empty, 1 red man,
+    /// 2 red king, 3 black man, 4 black king.
+    #[func]
+    fn get_piece_code(&self, file: i32, rank: i32) -> i32 {
+        if !(0..BOARD_SIZE as i32).contains(&file) || !(0..BOARD_SIZE as i32).contains(&rank) {
+            return 0;
+        }
+        piece_code(self.game.piece_at((file as usize, rank as usize)))
+    }
+
+    /// Colour to move: "red" or "black".
+    #[func]
+    fn get_current_color(&self) -> GString {
+        color_name(self.game.current_player).into()
+    }
+
+    /// Local player's colour in a network game ("red"/"black"),
+    /// or "" in a local game.
+    #[func]
+    fn get_local_color(&self) -> GString {
+        match &self.net {
+            Some(n) => color_name(n.local_color).into(),
+            None => "".into(),
+        }
+    }
+
+    /// True when the local player is Black and the board scene
+    /// should draw from Black's side.
+    #[func]
+    fn is_board_flipped(&self) -> bool {
+        self.board_is_flipped()
+    }
+
+    #[func]
+    fn is_game_over(&self) -> bool {
+        self.game.is_game_over()
+    }
+
+    /// Winner once the game is over ("red"/"black"); "" while
+    /// playing or for a draw (tell those apart with `is_game_over`).
+    #[func]
+    fn get_winner(&self) -> GString {
+        self.game
+            .winner()
+            .map_or_else(String::new, |w| color_name(w).to_string())
+            .into()
+    }
+
+    #[func]
+    fn must_jump_again(&self) -> bool {
+        self.game.must_jump_again()
+    }
+
+    #[func]
+    fn get_moves_made(&self) -> i32 {
+        self.game.moves_made as i32
+    }
+
+    /// Pieces of `color` ("red"/"black"; anything else is red) on
+    /// the board.
+    #[func]
+    fn get_piece_count(&self, color: GString) -> i32 {
+        self.game.piece_count(color_from_name(&color.to_string())) as i32
+    }
+
+    /// Selected square's file, or -1 when nothing is selected.
+    #[func]
+    fn get_selected_file(&self) -> i32 {
+        self.selected.map_or(-1, |(f, _)| f as i32)
+    }
+
+    /// Selected square's rank, or -1 when nothing is selected.
+    #[func]
+    fn get_selected_rank(&self) -> i32 {
+        self.selected.map_or(-1, |(_, r)| r as i32)
+    }
+
+    /// Number of legal destinations for the selected piece.
+    #[func]
+    fn get_destination_count(&self) -> i32 {
+        self.destinations().len() as i32
+    }
+
+    /// Destination `index` for the selected piece as a Dictionary
+    /// (`file`, `rank`, `is_jump`); empty when out of range.
+    #[func]
+    fn get_destination(&self, index: i32) -> Dictionary {
+        let mut dict = Dictionary::new();
+        if index >= 0
+            && let Some((square, is_jump)) = self.destinations().get(index as usize)
+        {
+            dict.set("file", square.0 as i32);
+            dict.set("rank", square.1 as i32);
+            dict.set("is_jump", *is_jump);
+        }
+        dict
+    }
+
+    /// Whether a board click may move a piece right now (playing,
+    /// local turn, no AI hop in flight, popup closed).
+    #[func]
+    fn can_player_move(&self) -> bool {
+        self.player_can_move()
+    }
+
+    /// Whether the AI is to move/will move next in a local game.
+    #[func]
+    fn is_ai_to_move(&self) -> bool {
+        self.ai_to_move()
+    }
+
+    /// Apply one board click on a logical square (select a piece
+    /// or complete a hop). Returns `true` when a hop was applied.
+    #[func]
+    fn click_square(&mut self, file: i32, rank: i32) -> bool {
+        if !self.player_can_move()
+            || !(0..BOARD_SIZE as i32).contains(&file)
+            || !(0..BOARD_SIZE as i32).contains(&rank)
+        {
+            return false;
+        }
+        self.try_click_square((file as usize, rank as usize))
+    }
+
+    /// Undo one hop in a local game; `false` when unavailable.
+    #[func]
+    fn undo_move(&mut self) -> bool {
+        self.undo()
+    }
+
+    /// Transient feedback message ("" when none is showing).
+    #[func]
+    fn get_message(&self) -> GString {
+        self.message.clone().unwrap_or_default().into()
+    }
+
+    // -- Start-menu player types --------------------------------
+
+    #[func]
+    fn get_red_type(&self) -> GString {
+        self.red_type.as_str().into()
+    }
+
+    #[func]
+    fn get_black_type(&self) -> GString {
+        self.black_type.as_str().into()
+    }
+
+    #[func]
+    fn toggle_red_player(&mut self) {
+        self.toggle_red();
+    }
+
+    #[func]
+    fn toggle_black_player(&mut self) {
+        self.toggle_black();
+    }
+
+    // -- Online popup: auth, host/join, hosted-games list -------
+    // (UI lives in scenes/online_popup.tscn; these funcs are the
+    // Rust/network half it calls.)
 
     /// Sign in (or sign up, when `sign_up`) with the popup's
     /// credentials on a background thread. Validation mirrors the
@@ -825,25 +968,9 @@ impl CheckersCore {
         let email_str = email.to_string();
         let pw_str = password.to_string();
         let confirm_str = confirm.to_string();
-        if email_str.trim().is_empty() {
-            self.popup_status = Some("Type your email first.".to_string());
+        if let Err(error) = validate_auth(&email_str, &pw_str, &confirm_str, sign_up) {
+            self.popup_status = Some(error);
             return false;
-        }
-        if pw_str.is_empty() {
-            self.popup_status = Some("Type your password first.".to_string());
-            return false;
-        }
-        if sign_up {
-            if pw_str.chars().count() < MIN_SIGNUP_PASSWORD_CHARS {
-                self.popup_status = Some(format!(
-                    "Sign-up password must be at least {MIN_SIGNUP_PASSWORD_CHARS} characters (Firebase requirement)."
-                ));
-                return false;
-            }
-            if pw_str != confirm_str {
-                self.popup_status = Some("The confirmation password does not match.".to_string());
-                return false;
-            }
         }
         let trimmed_email = email_str.trim().to_string();
         let (tx, rx) = std::sync::mpsc::channel();
@@ -854,6 +981,7 @@ impl CheckersCore {
             "{} as {trimmed_email}…",
             if sign_up { "Signing up" } else { "Signing in" }
         ));
+        self.emit_auth_changed();
         std::thread::spawn(move || {
             let result = if sign_up {
                 checkers_network::sign_up_with_email_blocking(&trimmed_email, &pw_str)
@@ -877,7 +1005,8 @@ impl CheckersCore {
     /// Host a game as Red (30-minute hosted window, the shared
     /// `checkers_network::DEFAULT_TIMEOUT_SECS`). Blank names fall
     /// back exactly like the ggez popup. Returns whether the
-    /// handshake thread started; the popup should close on `true`.
+    /// handshake thread started; the popup should close on `true`
+    /// (signalled via `network_game_started`).
     #[func]
     fn start_host(&mut self, name: GString, game_name: GString) -> bool {
         if self.signing_in {
@@ -946,6 +1075,7 @@ impl CheckersCore {
         self.games_rx = Some(rx);
         self.listing_games = true;
         self.list_status = None;
+        self.emit_games_list_changed();
         let id_token = self.id_token.clone();
         std::thread::spawn(move || {
             let result =
@@ -1011,309 +1141,5 @@ impl CheckersCore {
             dict.set("created_at", game.created_at.clone());
         }
         dict
-    }
-}
-impl CheckersCore {
-    fn draw_centered(
-        &mut self,
-        font: &Gd<Font>,
-        center: Vector2,
-        text: &str,
-        size: i32,
-        color: GColor,
-    ) {
-        let width = font.get_string_size_ex(text).font_size(size).done().x;
-        self.base_mut()
-            .draw_string_ex(
-                font,
-                Vector2::new(center.x - width / 2.0, center.y + size as f32 * 0.35),
-                text,
-            )
-            .alignment(HorizontalAlignment::LEFT)
-            .font_size(size)
-            .modulate(color)
-            .done();
-    }
-
-    fn draw_left(&mut self, font: &Gd<Font>, pos: Vector2, text: &str, size: i32, color: GColor) {
-        self.base_mut()
-            .draw_string_ex(font, pos, text)
-            .alignment(HorizontalAlignment::LEFT)
-            .font_size(size)
-            .modulate(color)
-            .done();
-    }
-
-    fn stroke_circle(&mut self, center: Vector2, radius: f32, width: f32, color: GColor) {
-        self.base_mut()
-            .draw_arc_ex(center, radius, 0.0, TAU, 48, color)
-            .width(width)
-            .done();
-    }
-
-    fn draw_menu(&mut self) {
-        let Some(font) = ThemeDb::singleton().get_fallback_font() else {
-            return;
-        };
-        let cx = WINDOW_WIDTH / 2.0;
-        self.draw_centered(&font, Vector2::new(cx, 60.0), "CHECKERS", 64, text_color());
-        self.draw_centered(
-            &font,
-            Vector2::new(cx, 114.0),
-            "English draughts: 8x8 board, 12 men per side",
-            24,
-            label_color(),
-        );
-        let red_kind = if self.red_is_ai() { "AI" } else { "Human" };
-        let black_kind = if self.black_is_ai() { "AI" } else { "Human" };
-        self.draw_centered(
-            &font,
-            Vector2::new(cx, MENU_RED_Y),
-            &format!("Red (bottom): {red_kind}  [1]"),
-            28,
-            text_color(),
-        );
-        self.draw_centered(
-            &font,
-            Vector2::new(cx, MENU_BLACK_Y),
-            &format!("Black (top): {black_kind}  [2]"),
-            28,
-            text_color(),
-        );
-        self.draw_centered(
-            &font,
-            Vector2::new(cx, MENU_ONLINE_Y),
-            "[O] Online play… — browse open games, sign in / sign up, host or join",
-            26,
-            text_color(),
-        );
-        let (signed_in_line, signed_in_color) = if self.signing_in {
-            ("Signing in…".to_string(), label_color())
-        } else if let Some(email) = &self.signed_in_email {
-            (
-                format!("Signed in as {email} (click to manage host/join)"),
-                highlight_selected(),
-            )
-        } else {
-            (
-                "Not signed in — login is optional for host/join".to_string(),
-                label_color(),
-            )
-        };
-        self.draw_centered(
-            &font,
-            Vector2::new(cx, MENU_SIGNED_IN_Y),
-            &signed_in_line,
-            22,
-            signed_in_color,
-        );
-        self.draw_centered(
-            &font,
-            Vector2::new(cx, MENU_START_Y),
-            "Press ENTER to start a local game",
-            30,
-            highlight_selected(),
-        );
-        let (hint, hint_color) = match &self.popup_status {
-            Some(status) => (status.clone(), highlight_capture()),
-            None => (
-                "O online play (popup)   1/2 Red/Black Human-AI".to_string(),
-                label_color(),
-            ),
-        };
-        self.draw_centered(&font, Vector2::new(cx, 384.0), &hint, 19, hint_color);
-        let rules = [
-            "Men move diagonally forward; kings move and jump both ways.",
-            "Jumping is mandatory, and a multi-jump must be completed.",
-            "Reach the far rank to be crowned — crowning ends the turn.",
-            "Capture every enemy piece, or leave them with no move, to win.",
-        ];
-        for (i, line) in rules.iter().enumerate() {
-            self.draw_centered(
-                &font,
-                Vector2::new(cx, 424.0 + i as f32 * 28.0),
-                line,
-                19,
-                text_color(),
-            );
-        }
-    }
-
-    fn draw_game_view(&mut self) {
-        self.draw_board();
-        let Some(font) = ThemeDb::singleton().get_fallback_font() else {
-            return;
-        };
-        let current = self.game.current_player;
-        let suffix = match current {
-            Color::Red if self.red_is_ai() => " (AI)",
-            Color::Black if self.black_is_ai() => " (AI)",
-            _ => "",
-        };
-        let middle = if self.game.must_jump_again() {
-            " — jump again!"
-        } else {
-            ""
-        };
-        let status = format!(
-            "Turn: {}{suffix}{middle}    Red pieces: {}    Black pieces: {}    Moves: {}",
-            current.name(),
-            self.game.piece_count(Color::Red),
-            self.game.piece_count(Color::Black),
-            self.game.moves_made
-        );
-        self.draw_left(
-            &font,
-            Vector2::new(BOARD_X, 40.0),
-            &status,
-            24,
-            text_color(),
-        );
-        let cx = WINDOW_WIDTH / 2.0;
-        if let Some(text) = &self.message {
-            let text = text.clone();
-            self.draw_centered(
-                &font,
-                Vector2::new(cx, 636.0),
-                &text,
-                26,
-                highlight_selected(),
-            );
-        }
-        if let Some(text) = &self.net_status {
-            let text = text.clone();
-            self.draw_centered(&font, Vector2::new(cx, 668.0), &text, 20, label_color());
-        } else {
-            self.draw_centered(
-                &font,
-                Vector2::new(cx, 668.0),
-                "Click a piece, then a highlighted square.    [Space] new game    [U] undo    [Esc] menu",
-                20,
-                text_color(),
-            );
-        }
-    }
-
-    fn draw_game_over(&mut self) {
-        self.draw_board();
-        let Some(font) = ThemeDb::singleton().get_fallback_font() else {
-            return;
-        };
-        let board_rect = Rect2::new(
-            Vector2::new(BOARD_X - 10.0, BOARD_Y - 10.0),
-            Vector2::new(532.0, 532.0),
-        );
-        self.base_mut()
-            .draw_rect(board_rect, GColor::from_rgba(0.0, 0.0, 0.0, 120.0 / 255.0));
-        let panel = Rect2::new(Vector2::new(200.0, 260.0), Vector2::new(480.0, 200.0));
-        self.base_mut().draw_rect(
-            panel,
-            GColor::from_rgba(40.0 / 255.0, 40.0 / 255.0, 40.0 / 255.0, 225.0 / 255.0),
-        );
-        self.base_mut()
-            .draw_rect_ex(panel, label_color())
-            .filled(false)
-            .width(3.0)
-            .done();
-        let headline = match self.game.state {
-            checkers_core::GameState::GameOver {
-                winner: Some(winner),
-            } => format!("{} Wins!", winner.name()),
-            checkers_core::GameState::GameOver { winner: None } => "It's a Draw!".to_string(),
-            checkers_core::GameState::Playing => "Game Over".to_string(),
-        };
-        let cx = WINDOW_WIDTH / 2.0;
-        self.draw_centered(&font, Vector2::new(cx, 310.0), &headline, 40, text_color());
-        let score_line = format!(
-            "Remaining — Red: {}   Black: {}",
-            self.game.piece_count(Color::Red),
-            self.game.piece_count(Color::Black)
-        );
-        self.draw_centered(
-            &font,
-            Vector2::new(cx, 366.0),
-            &score_line,
-            26,
-            label_color(),
-        );
-        self.draw_centered(
-            &font,
-            Vector2::new(cx, 418.0),
-            "[R] Play again    [M] Menu",
-            24,
-            text_color(),
-        );
-    }
-
-    fn draw_board(&mut self) {
-        let orientation = self.board_orientation();
-        for file in 0..BOARD_SIZE {
-            for rank in 0..BOARD_SIZE {
-                let color = if (file + rank) % 2 == 1 {
-                    dark_square()
-                } else {
-                    light_square()
-                };
-                let (df, dr) = orientation.display_square((file, rank));
-                let rect = Rect2::new(
-                    Vector2::new(
-                        BOARD_X + df as f32 * CELL_SIZE,
-                        BOARD_Y + dr as f32 * CELL_SIZE,
-                    ),
-                    Vector2::new(CELL_SIZE, CELL_SIZE),
-                );
-                self.base_mut().draw_rect(rect, color);
-            }
-        }
-        // Destination markers.
-        for (square, is_jump) in self.destinations() {
-            let center = square_center(square, orientation);
-            if is_jump {
-                self.stroke_circle(center, PIECE_RADIUS + 4.0, 4.0, highlight_capture());
-            } else {
-                self.base_mut().draw_circle(center, 8.0, highlight_dest());
-            }
-        }
-        // Pieces.
-        for file in 0..BOARD_SIZE {
-            for rank in 0..BOARD_SIZE {
-                if let Some(piece) = self.game.piece_at((file, rank)) {
-                    self.draw_piece((file, rank), piece, orientation);
-                }
-            }
-        }
-        // Selection / hover rings.
-        if let Some(selected) = self.selected {
-            let center = square_center(selected, orientation);
-            self.stroke_circle(center, CELL_SIZE / 2.0 - 3.0, 4.0, highlight_selected());
-        }
-        if let Some(hover) = self.hover
-            && self
-                .game
-                .piece_at(hover)
-                .is_some_and(|p| p.color() == self.game.current_player)
-        {
-            let center = square_center(hover, orientation);
-            self.stroke_circle(center, PIECE_RADIUS + 6.0, 3.0, text_color());
-        }
-    }
-
-    fn draw_piece(&mut self, square: (usize, usize), piece: Piece, orientation: Orientation) {
-        let center = square_center(square, orientation);
-        let base = match piece.color() {
-            Color::Red => red_piece(),
-            Color::Black => black_piece(),
-        };
-        self.base_mut()
-            .draw_circle(center, PIECE_RADIUS + 2.0, piece_edge());
-        self.base_mut().draw_circle(center, PIECE_RADIUS, base);
-        self.stroke_circle(center, PIECE_RADIUS - 7.0, 2.5, light_square());
-        if piece.is_king() {
-            for i in 0..5 {
-                let angle = std::f32::consts::PI * (0.15 + 0.175 * i as f32);
-                let dot = center + Vector2::new(angle.cos() * 9.0, -angle.sin() * 9.0);
-                self.base_mut().draw_circle(dot, 2.6, light_square());
-            }
-        }
     }
 }

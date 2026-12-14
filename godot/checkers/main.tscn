@@ -1,8 +1,30 @@
-[gd_scene format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/board.tscn" id="2_board"]
+[ext_resource type="PackedScene" path="res://scenes/sound_player.tscn" id="3_sound"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="4_hud"]
+[ext_resource type="PackedScene" path="res://scenes/start_menu.tscn" id="5_menu"]
+[ext_resource type="PackedScene" path="res://scenes/game_over.tscn" id="6_over"]
+[ext_resource type="PackedScene" path="res://scenes/online_popup.tscn" id="7_popup"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
 
 [node name="CheckersCore" type="CheckersCore" parent="."]
+
+[node name="Board" parent="." instance=ExtResource("2_board")]
+position = Vector2(184, 96)
+
+[node name="SoundPlayer" parent="." instance=ExtResource("3_sound")]
+
+[node name="UiLayer" type="CanvasLayer" parent="."]
+layer = 1
+
+[node name="Hud" parent="UiLayer" instance=ExtResource("4_hud")]
+
+[node name="StartMenu" parent="UiLayer" instance=ExtResource("5_menu")]
+
+[node name="GameOver" parent="UiLayer" instance=ExtResource("6_over")]
+
+[node name="OnlinePopup" parent="." instance=ExtResource("7_popup")]
