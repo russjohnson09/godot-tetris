@@ -59,4 +59,4 @@
 - [x] racing. laps should be shown on screen
 - [x] racing. There should be the option to try again.
 - [x] racing. When the race finishes the rev engine should stop playing.
-- [ ] Create a rust project for establishing a webrtc p2p connection between two clients. The same firebase config used in chat_firebase can be used as the database to handshake.
+- [x] Create a rust project for establishing a webrtc p2p connection between two clients. The same firebase config used in chat_firebase can be used as the database to handshake.
