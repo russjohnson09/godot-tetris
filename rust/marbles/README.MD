@@ -11,9 +11,11 @@ CSS recreation and the original module analysis in its
 
 ## How it works
 
-- **One marble at a time** drops from the top at a random x position,
-  already falling (~300 px/s) with a random sideways throw (up to
-  ~450 px/s).
+- **Marbles drop** from the top at a random x position, already falling
+  (~300 px/s) with a random sideways throw (up to ~450 px/s). By default
+  one marble is in flight at a time, with a 0.4s pause between drops;
+  both are configurable (`--max-concurrent`, `--delay`, or the `,/.` and
+  `[`/`]` keys) — with several in flight they also bounce off each other.
 - **Gravity** is ~900 px/s². Pins are lively (a marble leaves one at
   ~85% of its arrival speed); side walls return ~65%, the floor
   ~55%. The marble then rolls along the floor and bounces off any
@@ -46,7 +48,7 @@ cargo run --manifest-path rust/Cargo.toml -p marbles_app
 ### Command-line options
 
 ```bash
-cargo run --manifest-path rust/Cargo.toml -p marbles_app -- --pins lots --pin-size big --speed fast
+cargo run --manifest-path rust/Cargo.toml -p marbles_app -- --pins lots --pin-size big --speed fast --delay 0.15 --max-concurrent 4 --fullscreen
 ```
 
 | Option | Values | Default |
@@ -54,6 +56,9 @@ cargo run --manifest-path rust/Cargo.toml -p marbles_app -- --pins lots --pin-si
 | `--pins` | `none` \| `few` \| `many` \| `lots` | `many` |
 | `--pin-size` | `xsmall` \| `medium` \| `big` | `big` |
 | `--speed` | `slow` \| `medium` \| `fast` | `medium` |
+| `--delay` | seconds between marble releases (float ≥ 0) | `0.4` |
+| `--max-concurrent` | max marbles in flight at once (integer ≥ 1) | `1` |
+| `--fullscreen` | start in fullscreen (toggle any time with `F`) | off |
 
 ### Keyboard controls
 
@@ -61,6 +66,9 @@ cargo run --manifest-path rust/Cargo.toml -p marbles_app -- --pins lots --pin-si
 |-----|--------|
 | `1` / `2` / `3` | Pin count: few / many / lots |
 | `4` / `5` / `6` | Pin size: x-small / medium / big |
+| `F` | Toggle fullscreen (Esc leaves fullscreen before quitting) |
+| `,` / `.` | Fewer / more marbles in flight at once (1–50) |
+| `[` / `]` | Halve / double the delay between marble drops |
 | `Space` | Pause / resume |
 | `R` | Reset (clear pile, re-scatter pins) |
 | `Esc` / `Q` | Quit |

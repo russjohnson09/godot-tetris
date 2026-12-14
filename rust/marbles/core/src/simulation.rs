@@ -73,6 +73,10 @@ pub struct SimConfig {
     pub speed: Speed,
     /// Seconds before screen clears and pins re-scatter (None = never).
     pub redraw_interval: Option<f32>,
+    /// Seconds between marble releases (while a spawn slot is free).
+    pub drop_delay: f32,
+    /// Maximum number of marbles in flight at the same time. At least 1.
+    pub max_concurrent: usize,
 }
 
 impl Default for SimConfig {
@@ -82,6 +86,8 @@ impl Default for SimConfig {
             pin_size: PinSize::Big,
             speed: Speed::Medium,
             redraw_interval: Some(300.0), // 5 minutes
+            drop_delay: NEXT_DELAY,
+            max_concurrent: 1,
         }
     }
 }
@@ -109,10 +115,11 @@ pub struct MarblesSim {
     pub pile: Vec<SettledMarble>,
     /// Lattice slots occupied: (row, col) -> true.
     slots: HashSet<(i32, i32)>,
-    /// Currently falling marble.
-    pub falling: Option<Marble>,
-    /// Delay before next marble release.
-    wait_timer: f32,
+    /// Currently falling marbles (up to `config.max_concurrent`).
+    pub falling: Vec<Marble>,
+    /// Countdown to the next marble release (ticks only while a spawn
+    /// slot is free). Loaded with `config.drop_delay` after each release.
+    spawn_timer: f32,
     /// Leftover simulation time not yet stepped: physics only ever advances
     /// in whole `STEP` increments, and the remainder of a frame's `dt` is
     /// carried over here instead of being run as a partial step.
@@ -125,7 +132,10 @@ pub struct MarblesSim {
 
 impl MarblesSim {
     /// Create a new simulation with the given config and screen size.
-    pub fn new(config: SimConfig, width: f32, height: f32) -> MarblesSim {
+    pub fn new(mut config: SimConfig, width: f32, height: f32) -> MarblesSim {
+        // Sanitise the live-tunable values so a bad config still behaves.
+        config.max_concurrent = config.max_concurrent.max(1);
+        config.drop_delay = config.drop_delay.max(0.0);
         let mut sim = MarblesSim {
             config,
             width,
@@ -133,8 +143,8 @@ impl MarblesSim {
             pins: Vec::new(),
             pile: Vec::new(),
             slots: HashSet::new(),
-            falling: None,
-            wait_timer: 0.0,
+            falling: Vec::new(),
+            spawn_timer: 0.0,
             step_accumulator: 0.0,
             clock: 0.0,
             rng_state: 0x853c_49e6_748f_ea9b, // Fixed seed for reproducibility
@@ -205,8 +215,8 @@ impl MarblesSim {
         self.height = height;
         self.pile.clear();
         self.slots.clear();
-        self.falling = None;
-        self.wait_timer = 0.0;
+        self.falling.clear();
+        self.spawn_timer = 0.0;
         self.step_accumulator = 0.0;
         self.clock = 0.0;
         self.scatter_pins();
@@ -217,7 +227,7 @@ impl MarblesSim {
         let marble_type = (self.rand() * (NUM_TYPES as f32)) as usize % NUM_TYPES;
         let x = self.rand_range(RADIUS, self.width - RADIUS);
         let vx = self.rand_range(-THROW, THROW);
-        self.falling = Some(Marble::new(
+        self.falling.push(Marble::new(
             marble_type,
             (x, -RADIUS),
             (vx, DROP_SPEED),
@@ -238,11 +248,20 @@ impl MarblesSim {
             }
         }
 
-        if self.falling.is_none() {
-            self.wait_timer -= dt;
-            if self.wait_timer <= 0.0 {
+        // Spawn manager: while fewer than `max_concurrent` marbles are in
+        // flight, count down `drop_delay` and release another marble each
+        // time it expires. With the default `max_concurrent = 1` this is
+        // exactly the original behaviour: a marble settles, the delay
+        // elapses, the next one drops.
+        if self.falling.len() < self.config.max_concurrent {
+            self.spawn_timer -= dt;
+            if self.spawn_timer <= 0.0 {
                 self.release_marble();
+                self.spawn_timer = self.config.drop_delay;
             }
+        }
+
+        if self.falling.is_empty() {
             return;
         }
 
@@ -269,38 +288,122 @@ impl MarblesSim {
             self.step_accumulator -= STEP;
             let sub = STEP;
 
-            let mut marble = self.falling.take().unwrap();
-            let resting = self.move_marble(&mut marble, sub);
-            marble.age += sub;
+            // Step every falling marble (move, drag, stop detection).
+            // `replace` swaps a dummy in so `move_marble(&self, ...)` can
+            // borrow the sim while one marble is mutated.
+            for i in 0..self.falling.len() {
+                let mut marble = std::mem::replace(
+                    &mut self.falling[i],
+                    Marble::new(0, (0.0, 0.0), (0.0, 0.0)),
+                );
+                let resting = self.move_marble(&mut marble, sub);
+                marble.age += sub;
 
-            if marble.oh_timer > 0.0 {
-                marble.oh_timer -= sub;
+                if marble.oh_timer > 0.0 {
+                    marble.oh_timer -= sub;
+                }
+
+                if resting {
+                    let v = marble.speed();
+                    let drag = ROLL_DRAG * sub;
+                    if v > drag && v > 0.001 {
+                        marble.vel.0 -= marble.vel.0 / v * drag;
+                        marble.vel.1 -= marble.vel.1 / v * drag;
+                    }
+                }
+
+                if resting && marble.speed() < STOP_SPEED {
+                    marble.slow_time += sub;
+                } else {
+                    marble.slow_time = 0.0;
+                }
+
+                self.falling[i] = marble;
             }
 
-            if resting {
-                let v = marble.speed();
-                let drag = ROLL_DRAG * sub;
-                if v > drag && v > 0.001 {
-                    marble.vel.0 -= marble.vel.0 / v * drag;
-                    marble.vel.1 -= marble.vel.1 / v * drag;
+            // Falling marbles collide with each other too.
+            self.collide_falling_marbles();
+
+            // Settle any marbles that have stopped. (Settling may reset
+            // the whole pile if it reached the top; `reset` clears
+            // `falling`, which ends this loop.)
+            let mut settled_any = false;
+            let mut i = 0;
+            while i < self.falling.len() {
+                if self.falling[i].slow_time >= STOP_TIME
+                    || self.falling[i].age > GIVE_UP_TIME
+                {
+                    let marble = self.falling.remove(i);
+                    settled_any = true;
+                    self.settle_marble(marble);
+                } else {
+                    i += 1;
                 }
             }
 
-            if resting && marble.speed() < STOP_SPEED {
-                marble.slow_time += sub;
-            } else {
-                marble.slow_time = 0.0;
-            }
-
-            if marble.slow_time >= STOP_TIME || marble.age > GIVE_UP_TIME {
+            if settled_any {
                 // Discard leftover accumulated time, as the original
                 // code discarded the rest of the frame on settling.
                 self.step_accumulator = 0.0;
-                self.settle_marble(marble);
-                return;
             }
+        }
+    }
 
-            self.falling = Some(marble);
+    /// Push overlapping falling marbles apart and exchange the velocity
+    /// component along their connecting line (equal masses, lively —
+    /// same restitution as pin bounces). Only matters when
+    /// `max_concurrent > 1`.
+    fn collide_falling_marbles(&mut self) {
+        let reach = CELL; // two marble radii
+        for a in 0..self.falling.len() {
+            for b in (a + 1)..self.falling.len() {
+                // Read-only pass first so the borrow checker is happy.
+                let (dx, dy, d_sq) = {
+                    let ma = &self.falling[a];
+                    let mb = &self.falling[b];
+                    (
+                        mb.pos.0 - ma.pos.0,
+                        mb.pos.1 - ma.pos.1,
+                        (mb.pos.0 - ma.pos.0).powi(2) + (mb.pos.1 - ma.pos.1).powi(2),
+                    )
+                };
+                if d_sq >= reach * reach || d_sq < 0.001 {
+                    continue;
+                }
+                let d = d_sq.sqrt();
+                let nx = dx / d;
+                let ny = dy / d;
+
+                let (ma, mb) = {
+                    let (left, right) = self.falling.split_at_mut(b);
+                    (&mut left[a], &mut right[0])
+                };
+
+                // Separate so the marbles just touch.
+                let overlap = (reach - d) / 2.0;
+                ma.pos.0 -= nx * overlap;
+                ma.pos.1 -= ny * overlap;
+                mb.pos.0 += nx * overlap;
+                mb.pos.1 += ny * overlap;
+
+                // Bounce along the normal, if moving together.
+                let vel_along = (mb.vel.0 - ma.vel.0) * nx + (mb.vel.1 - ma.vel.1) * ny;
+                if vel_along < 0.0 {
+                    let impulse = -(1.0 + PIN_BOUNCE) * vel_along / 2.0;
+                    ma.vel.0 -= impulse * nx;
+                    ma.vel.1 -= impulse * ny;
+                    mb.vel.0 += impulse * nx;
+                    mb.vel.1 += impulse * ny;
+                    if -vel_along > KNOCK_THRESHOLD {
+                        if ma.sensitive {
+                            ma.oh_timer = OH_DURATION;
+                        }
+                        if mb.sensitive {
+                            mb.oh_timer = OH_DURATION;
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -455,9 +558,6 @@ impl MarblesSim {
             pos: settled_pos,
         });
 
-        self.falling = None;
-        self.wait_timer = NEXT_DELAY;
-
         // If pile reached near the top, reset
         if settled_pos.1 < CELL * 2.0 {
             let (w, h) = (self.width, self.height);
@@ -473,6 +573,11 @@ impl MarblesSim {
     /// Number of pins.
     pub fn pin_count(&self) -> usize {
         self.pins.len()
+    }
+
+    /// Number of marbles currently in flight.
+    pub fn falling_count(&self) -> usize {
+        self.falling.len()
     }
 }
 
@@ -507,7 +612,7 @@ mod tests {
             sim.update(1.0 / 60.0);
         }
         // Should have at least released a marble (falling or settled)
-        assert!(sim.falling.is_some() || sim.pile_count() > 0);
+        assert!(!sim.falling.is_empty() || sim.pile_count() > 0);
     }
 
     /// Regression test for "marbles are stopping after just one".
@@ -527,7 +632,8 @@ mod tests {
             ..Default::default()
         };
         let mut sim = MarblesSim::with_seed(config, 800.0, 600.0, 42);
-        sim.falling = Some(Marble::new(0, (400.0, 600.0 - RADIUS), (0.0, -1.0)));
+        sim.falling
+            .push(Marble::new(0, (400.0, 600.0 - RADIUS), (0.0, -1.0)));
 
         let mut t = 0.0f32;
         while sim.pile_count() == 0 && t < 5.0 {
@@ -589,5 +695,85 @@ mod tests {
                 assert!(d >= min_gap - 0.01, "Pins {} and {} too close: {}", i, j, d);
             }
         }
+    }
+
+    /// With `max_concurrent > 1` several marbles are in flight at once,
+    /// but never more than the cap.
+    #[test]
+    fn max_concurrent_is_respected() {
+        let config = SimConfig {
+            pin_count: PinCount::None,
+            drop_delay: 0.2,
+            max_concurrent: 3,
+            ..Default::default()
+        };
+        let mut sim = MarblesSim::with_seed(config, 800.0, 600.0, 42);
+        let mut max_seen = 0;
+        for _ in 0..600 {
+            sim.update(1.0 / 60.0);
+            max_seen = max_seen.max(sim.falling_count());
+            assert!(sim.falling_count() <= 3);
+        }
+        assert_eq!(max_seen, 3, "should reach 3 marbles in flight");
+        assert!(sim.pile_count() > 0, "marbles should also be settling");
+    }
+
+    /// `drop_delay` gates releases: with a long delay, only one marble
+    /// is released early even though slots are free.
+    #[test]
+    fn drop_delay_gates_releases() {
+        let config = SimConfig {
+            pin_count: PinCount::None,
+            drop_delay: 1.0,
+            max_concurrent: 5,
+            ..Default::default()
+        };
+        let mut sim = MarblesSim::with_seed(config, 800.0, 600.0, 42);
+        for _ in 0..30 {
+            // 0.5s: only the first (immediate) release may have happened.
+            sim.update(1.0 / 60.0);
+        }
+        assert_eq!(sim.falling_count() + sim.pile_count(), 1);
+        for _ in 0..150 {
+            sim.update(1.0 / 60.0);
+        }
+        assert!(
+            sim.falling_count() + sim.pile_count() >= 3,
+            "delay should still release marbles over time"
+        );
+    }
+
+    /// Two falling marbles never overlap after a step: the
+    /// marble-vs-marble collision separates them.
+    #[test]
+    fn falling_marbles_do_not_overlap() {
+        let config = SimConfig {
+            pin_count: PinCount::None,
+            max_concurrent: 2,
+            ..Default::default()
+        };
+        let mut sim = MarblesSim::with_seed(config, 800.0, 600.0, 42);
+        sim.falling
+            .push(Marble::new(0, (400.0, 300.0), (100.0, 0.0)));
+        sim.falling
+            .push(Marble::new(1, (410.0, 300.0), (-100.0, 0.0)));
+        sim.update(1.0 / 60.0);
+        assert_eq!(sim.falling_count(), 2);
+        let (a, b) = (&sim.falling[0], &sim.falling[1]);
+        let d = ((b.pos.0 - a.pos.0).powi(2) + (b.pos.1 - a.pos.1).powi(2)).sqrt();
+        assert!(d >= CELL - 0.5, "marbles overlap: distance {d} < CELL");
+    }
+
+    /// Degenerate config values are clamped in `MarblesSim::new`.
+    #[test]
+    fn degenerate_config_is_clamped() {
+        let config = SimConfig {
+            max_concurrent: 0,
+            drop_delay: -1.0,
+            ..Default::default()
+        };
+        let sim = MarblesSim::new(config, 800.0, 600.0);
+        assert_eq!(sim.config.max_concurrent, 1);
+        assert_eq!(sim.config.drop_delay, 0.0);
     }
 }

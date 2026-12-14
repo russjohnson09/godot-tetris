@@ -4,10 +4,12 @@
 //! (MARBLES2.AD): colourful marbles drop from the top, bounce through a
 //! field of pins, and "magically" stack on a lattice at the bottom.
 //!
-//! One marble is in play at a time. It falls with gravity, bounces off
-//! pins (lively, ~85% velocity return), walls (~65%), and the floor (~55%).
-//! When it comes to rest, it snaps to the nearest valid lattice slot:
-//! the bottom row at x = 16n, each row above offset by half a marble
+//! Marbles drop from the top (one at a time by default; up to
+//! `SimConfig::max_concurrent` at once, spaced by `SimConfig::drop_delay`),
+//! fall with gravity, and bounce off pins (lively, ~85% velocity return),
+//! walls (~65%), the floor (~55%), and each other when several are in
+//! flight. When one comes to rest, it snaps to the nearest valid lattice
+//! slot: the bottom row at x = 16n, each row above offset by half a marble
 //! and 14px up, nestled in the hollow between two below.
 //!
 //! The simulation is display-independent; rendering lives in the

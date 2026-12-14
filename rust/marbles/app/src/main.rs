@@ -1,14 +1,19 @@
 //! After Dark Marbles ggez front-end.
 //!
 //! All simulation logic lives in `marbles_core`; this file draws the
-//! pins, falling marble, and settled pile, and handles keyboard
+//! pins, falling marbles, and settled pile, and handles keyboard
 //! controls for settings.
 //!
 //! Controls: [1/2/3] pin count (few/many/lots), [4/5/6] pin size,
-//! [Space] pause, [R] reset, [Esc/Q] quit. Command-line args:
+//! [F] fullscreen toggle, [,]/.] max marbles in flight,
+//! [[]/[]] drop delay (arms the spawn timer for the next release),
+//! [Space] pause, [R] reset, [Esc/Q] quit (Esc first leaves
+//! fullscreen). Command-line args:
 //! --pins none|few|many|lots --pin-size xsmall|medium|big
-//! --speed slow|medium|fast
+//! --speed slow|medium|fast --delay <seconds>
+//! --max-concurrent <n> --fullscreen
 
+use ggez::conf::FullscreenType;
 use ggez::event::{self, EventHandler};
 use ggez::glam::Vec2;
 use ggez::graphics::{
@@ -45,13 +50,16 @@ fn marble_color(marble_type: usize) -> Color {
     }
 }
 
-fn parse_config_from_args() -> SimConfig {
+/// Parse CLI args into (simulation config, start-in-fullscreen flag).
+fn parse_config_from_args() -> (SimConfig, bool) {
     let args: Vec<String> = std::env::args().collect();
     let mut config = SimConfig::default();
+    let mut fullscreen = false;
 
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
+            "--fullscreen" => fullscreen = true,
             "--pins" if i + 1 < args.len() => {
                 config.pin_count = match args[i + 1].to_lowercase().as_str() {
                     "none" => PinCount::None,
@@ -77,16 +85,33 @@ fn parse_config_from_args() -> SimConfig {
                 };
                 i += 1;
             }
+            "--delay" if i + 1 < args.len() => {
+                if let Ok(secs) = args[i + 1].parse::<f32>() {
+                    config.drop_delay = secs.max(0.0);
+                }
+                i += 1;
+            }
+            "--max-concurrent" if i + 1 < args.len() => {
+                if let Ok(n) = args[i + 1].parse::<usize>() {
+                    config.max_concurrent = n.max(1);
+                }
+                i += 1;
+            }
             _ => {}
         }
         i += 1;
     }
 
-    config
+    (config, fullscreen)
 }
 
 struct MarblesApp {
     sim: MarblesSim,
+    /// Current drawable width/height (windowed or fullscreen). Kept in
+    /// sync via `resize_event`; the sim is reset to this size.
+    width: f32,
+    height: f32,
+    fullscreen: bool,
     paused: bool,
     screenshot_path: Option<PathBuf>,
     screenshot_frames: u32,
@@ -94,10 +119,14 @@ struct MarblesApp {
 }
 
 impl MarblesApp {
-    fn new() -> MarblesApp {
-        let config = parse_config_from_args();
+    fn new(ctx: &Context) -> MarblesApp {
+        let (config, fullscreen) = parse_config_from_args();
+        let (width, height) = ctx.gfx.drawable_size();
         MarblesApp {
-            sim: MarblesSim::new(config, WINDOW_WIDTH, WINDOW_HEIGHT),
+            sim: MarblesSim::new(config, width, height),
+            width,
+            height,
+            fullscreen,
             paused: false,
             screenshot_path: screenshot_destination(),
             screenshot_frames: 0,
@@ -106,14 +135,14 @@ impl MarblesApp {
     }
 
     fn reset_with_config(&mut self, config: SimConfig) {
-        self.sim.reset(WINDOW_WIDTH, WINDOW_HEIGHT);
         self.sim.config = config;
-        self.sim.reset(WINDOW_WIDTH, WINDOW_HEIGHT);
+        let (w, h) = (self.width, self.height);
+        self.sim.reset(w, h);
     }
 
     fn draw_frame(&self, ctx: &mut Context, canvas: &mut Canvas) -> GameResult {
         // Black background (like the original)
-        let full = Rect::new(0.0, 0.0, WINDOW_WIDTH, WINDOW_HEIGHT);
+        let full = Rect::new(0.0, 0.0, self.width, self.height);
         let mesh = Mesh::new_rectangle(ctx, DrawMode::fill(), full, Color::BLACK)?;
         canvas.draw(&mesh, DrawParam::default());
 
@@ -142,24 +171,35 @@ impl MarblesApp {
             self.draw_marble(ctx, canvas, settled.pos, settled.marble_type)?;
         }
 
-        // Draw falling marble
-        if let Some(marble) = &self.sim.falling {
+        // Draw falling marbles
+        for marble in &self.sim.falling {
             self.draw_marble(ctx, canvas, marble.pos, marble.display_type())?;
         }
 
         // HUD (small, bottom corner)
         let hud = format!(
-            "Marbles: {}  Pins: {}  {}",
+            "Marbles: {}  Falling: {}  Pins: {}  Delay: {:.2}s  Max falling: {}  {}",
             self.sim.pile_count(),
+            self.sim.falling_count(),
             self.sim.pin_count(),
+            self.sim.config.drop_delay,
+            self.sim.config.max_concurrent,
             if self.paused { "[PAUSED]" } else { "" }
         );
+        let hud_color = Color::from_rgba(150, 150, 150, 180);
         draw_text(
             canvas,
             &hud,
-            (10.0, WINDOW_HEIGHT - 22.0),
+            (10.0, self.height - 22.0),
             16.0,
-            Color::from_rgba(150, 150, 150, 180),
+            hud_color,
+        );
+        draw_text(
+            canvas,
+            "[F] fullscreen  [,]/.] max falling  [[]/[]] delay  [Space] pause  [R] reset",
+            (10.0, self.height - 42.0),
+            14.0,
+            Color::from_rgba(110, 110, 110, 160),
         );
 
         Ok(())
@@ -286,16 +326,63 @@ impl EventHandler for MarblesApp {
         canvas.finish(ctx)
     }
 
+    fn resize_event(&mut self, _ctx: &mut Context, width: f32, height: f32) -> GameResult {
+        // Entering/leaving fullscreen (or dragging the window) lands
+        // here: re-fit the simulation to the new drawable size.
+        if (width - self.width).abs() > 0.5 || (height - self.height).abs() > 0.5 {
+            self.width = width;
+            self.height = height;
+            let config = self.sim.config.clone();
+            self.reset_with_config(config);
+        }
+        Ok(())
+    }
+
     fn key_down_event(&mut self, ctx: &mut Context, input: KeyInput, _repeat: bool) -> GameResult {
         match input.event.logical_key {
-            Key::Named(NamedKey::Escape) => ctx.request_quit(),
+            // Esc leaves fullscreen first, then quits.
+            Key::Named(NamedKey::Escape) => {
+                if self.fullscreen {
+                    self.fullscreen = false;
+                    ctx.gfx.set_fullscreen(FullscreenType::Windowed)?;
+                } else {
+                    ctx.request_quit();
+                }
+            }
             Key::Character(ref s) if s == "q" || s == "Q" => ctx.request_quit(),
+            Key::Character(ref s) if s == "f" || s == "F" => {
+                self.fullscreen = !self.fullscreen;
+                let kind = if self.fullscreen {
+                    FullscreenType::Desktop
+                } else {
+                    FullscreenType::Windowed
+                };
+                ctx.gfx.set_fullscreen(kind)?;
+            }
             Key::Character(ref s) if s == " " => {
                 self.paused = !self.paused;
             }
             Key::Character(ref s) if s == "r" || s == "R" => {
                 let config = self.sim.config.clone();
                 self.reset_with_config(config);
+            }
+            // Drop delay: [/] halves/doubles (applies from next release).
+            Key::Character(ref s) if s == "[" => {
+                self.sim.config.drop_delay =
+                    (self.sim.config.drop_delay * 0.5).clamp(0.02, 10.0);
+            }
+            Key::Character(ref s) if s == "]" => {
+                self.sim.config.drop_delay =
+                    (self.sim.config.drop_delay * 2.0).clamp(0.02, 10.0);
+            }
+            // Max concurrent marbles: ,/. -- (live, no reset needed).
+            Key::Character(ref s) if s == "," => {
+                let n = self.sim.config.max_concurrent;
+                self.sim.config.max_concurrent = n.saturating_sub(1).max(1);
+            }
+            Key::Character(ref s) if s == "." => {
+                let n = self.sim.config.max_concurrent;
+                self.sim.config.max_concurrent = (n + 1).min(50);
             }
             // Pin count: 1=few, 2=many, 3=lots
             Key::Character(ref s) if s == "1" => {
@@ -366,12 +453,17 @@ fn draw_text(canvas: &mut Canvas, text: &str, pos: (f32, f32), scale: f32, color
 }
 
 pub fn main() -> GameResult {
+    let start_fullscreen = std::env::args().any(|a| a == "--fullscreen");
+    let mut window_mode = ggez::conf::WindowMode::default()
+        .dimensions(WINDOW_WIDTH, WINDOW_HEIGHT)
+        .resizable(true);
+    if start_fullscreen {
+        window_mode = window_mode.fullscreen_type(FullscreenType::Desktop);
+    }
     let cb = ContextBuilder::new("marbles", "ggez")
         .window_setup(ggez::conf::WindowSetup::default().title("Marbles"))
-        .window_mode(
-            ggez::conf::WindowMode::default().dimensions(WINDOW_WIDTH, WINDOW_HEIGHT),
-        );
+        .window_mode(window_mode);
     let (ctx, event_loop) = cb.build()?;
-    let app = MarblesApp::new();
+    let app = MarblesApp::new(&ctx);
     event::run(ctx, event_loop, app)
 }
