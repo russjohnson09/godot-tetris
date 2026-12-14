@@ -53,5 +53,5 @@
 - [x] racing. controls should be displayed onscreen
 - [x] godot marbles. The marbles should be less bouncy. Marbles should settle once they have not moved for 1 second.
 - [x] godot marbles. remove the display for speed this is not configurable
-- [ ] godot marbles. allow fullscreen with an f press
+- [x] godot marbles. allow fullscreen with an f press
 - [ ] godot marbles. The pin positions should be more randomized
