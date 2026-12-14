@@ -1,4 +1,12 @@
 
+- [ ] Some car game 2d with car noises free to use public domain.
+- [ ] Research car sounds that are under the public domain.
+
+- [ ] by default voicebank_create places the new voicebank in the current directory ./new_voicebank
+- [ ] .github\workflows\opencode-implement.yml uses a backup model whenever the openrouter/free has been used up. openrouter already allows for a backup to a BYOK model. Document and include links to documentation on how to set this up. Don't make changes to the .github directory but you can make changes in other places. Include documentation under docs for anything reviewed and changes made.
+
+- [ ] voicebank_creator Show examples of each sound used in a sentence and the IPA symbol for this sound. https://en.wikipedia.org/wiki/International_Phonetic_Alphabet
+- [ ] voicebank_creater incorporate the straycat_wrapper to allow playback of the most recent recitation in C4
 
 - [ ] create a rust library with a gui that can be used to create a custom voicebank following the instructions in docs\ENGLISH_VOICEBANKS_AND_CREATION.MD. The recitation list should be based on VCCV / Arpasing. The library should be able to select a microphone and output recitations to individual wav files for use and create a oto.ini out file pointing to these files. Basically everything required to make a full english voicebank to be used along with rust\straycat_wrapper
 
