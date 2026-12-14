@@ -1,0 +1,7 @@
+[package]
+name = "racing_core"
+version = "0.1.0"
+edition = "2021"
+description = "Display-independent top-down racing simulation (track, cars, laps, AI)"
+
+[dependencies]

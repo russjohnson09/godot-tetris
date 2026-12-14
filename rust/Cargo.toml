@@ -44,6 +44,8 @@ members = [
     "mancala/app",
     "marbles/core",
     "marbles/app",
+    "racing/core",
+    "racing/app",
     "peggle/core",
     "peggle/app",
     "pyramid/core",
