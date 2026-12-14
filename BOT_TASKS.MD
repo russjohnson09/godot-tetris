@@ -47,3 +47,4 @@
 - [x] Create a new godot implementation of marbles under godot/marbles. It should have the same features as rust/marbles but should make use of the built in physics engine provided by godot.
 - [x] canasta: Allow 4 AI canasta players. Create a half second delay between AI moves and include a pause button.
 - [x] canasta: the cards are hard to see and should have their size increased. There is some overlapping text that needs correcting.
+- [ ] racing. The cars should look more like cars. There should be a well defined racetrack with collision. The AI car should be going much slower.
