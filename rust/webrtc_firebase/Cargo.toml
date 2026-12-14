@@ -1,0 +1,28 @@
+[package]
+name = "webrtc_firebase"
+version = "0.1.0"
+edition = "2021"
+description = "WebRTC peer-to-peer data channel between two clients, using Cloud Firestore (same Firebase project/config as rust/chat_firebase) purely as the signalling database for the SDP/ICE handshake."
+
+# Standalone workspace, like rust/chat_firebase: this project is
+# listed in the `exclude` list of rust/Cargo.toml so the shared ggez
+# workspace does not claim it.
+[workspace]
+members = ["."]
+resolver = "2"
+
+[dependencies]
+anyhow = "1.0"
+async-trait = "0.1"
+chrono = "0.4"
+clap = { version = "4.5", features = ["derive", "env"] }
+# Async client with pure-Rust rustls TLS, matching rust/chat_firebase:
+# no native-tls/OpenSSL system dependency, so the same code builds
+# the same way on Windows/Linux/macOS.
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls-webpki-roots"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-util", "io-std", "signal", "sync", "time"] }
+# Pure-Rust WebRTC implementation (webrtc-rs): peer connections, ICE,
+# DTLS-SRTP and SCTP data channels with no C library dependency.
+webrtc = "0.21"

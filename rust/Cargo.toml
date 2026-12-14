@@ -78,4 +78,5 @@ exclude = [
     "tts_wrapper",
     "tv_static_shader",
     "voicebank_creator",
+    "webrtc_firebase",
 ]
