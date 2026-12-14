@@ -72,6 +72,25 @@ impl CarAudio {
         self.engine.set_speed(engine_rate_for_speed(speed));
     }
 
+    /// Stops the engine loop: pauses the player so it goes silent
+    /// but stays queued to resume. Called when the race finishes, so
+    /// the revving engine doesn't drone on over the results.
+    pub fn stop_engine(&self) {
+        self.engine.pause();
+    }
+
+    /// Resumes the engine loop paused by [`CarAudio::stop_engine`]
+    /// (called when a new race starts).
+    pub fn start_engine(&self) {
+        self.engine.play();
+    }
+
+    /// Cuts everything sounding on the one-shot player (rev, skid,
+    /// horn) and clears its queue.
+    pub fn stop_one_shots(&self) {
+        self.one_shots.stop();
+    }
+
     /// Ignition/rev one-shot (C key).
     pub fn rev(&self) {
         self.play_one_shot(REV);

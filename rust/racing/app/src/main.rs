@@ -26,7 +26,33 @@ impl RacingApp {
         })
     }
 
+    /// What happens the moment the race finishes: the revving engine
+    /// stops (loop paused, any rev/skid clip cut) instead of droning
+    /// on at the frozen final speed.
+    fn on_race_finished(&mut self) {
+        if let Some(audio) = &self.audio {
+            audio.stop_engine();
+            audio.stop_one_shots();
+        }
+    }
+
+    /// Starts a fresh race (R anytime; Enter once finished): resets
+    /// the simulation and resumes the engine loop stopped by
+    /// `on_race_finished`.
+    fn restart_race(&mut self) {
+        self.race.reset();
+        if let Some(audio) = &self.audio {
+            audio.start_engine();
+        }
+    }
+
     fn update_audio(&mut self) {
+        // Once finished the engine has been stopped (see
+        // `on_race_finished`); keep it silent — no pitch updates and
+        // no skid clips over the results screen.
+        if self.race.state != RaceState::Racing {
+            return;
+        }
         let speed = self.race.player.speed;
         let braking = self.input.brake > 0.0;
         if let Some(audio) = &mut self.audio {
@@ -38,8 +64,13 @@ impl RacingApp {
 
 impl EventHandler for RacingApp {
     fn update(&mut self, _ctx: &mut Context) -> GameResult {
-        // Simulate at 60 fps
+        // Simulate at 60 fps; on the racing->finished transition,
+        // stop the engine/rev sounds (see `on_race_finished`).
+        let was_racing = self.race.state == RaceState::Racing;
         self.race.step(self.input, 1.0 / 60.0);
+        if was_racing && self.race.state != RaceState::Racing {
+            self.on_race_finished();
+        }
         self.update_audio();
         Ok(())
     }
@@ -82,7 +113,7 @@ impl EventHandler for RacingApp {
                 // (R restarts at any time — see the finish banner and
                 // the on-screen controls list).
                 if !repeat && self.race.state != RaceState::Racing {
-                    self.race.reset();
+                    self.restart_race();
                 }
             }
             Key::Named(NamedKey::Space) => {
@@ -102,13 +133,14 @@ impl EventHandler for RacingApp {
                 "a" | "A" => self.input.steer = -1.0,
                 "d" | "D" => self.input.steer = 1.0,
                 "c" | "C" => {
-                    if !repeat {
+                    // No revving once finished (the engine has stopped).
+                    if !repeat && self.race.state == RaceState::Racing {
                         if let Some(audio) = &self.audio {
                             audio.rev();
                         }
                     }
                 }
-                "r" | "R" => self.race.reset(),
+                "r" | "R" => self.restart_race(),
                 _ => {}
             },
             _ => {}
@@ -502,5 +534,21 @@ mod tests {
             finish_banner(RaceState::Finished { winner: Winner::Ai }),
             expected
         );
+    }
+
+    #[test]
+    fn finish_and_restart_are_safe_without_an_audio_device() {
+        // In this environment there is no audio device, so the app's
+        // `audio` is None; stopping the engine and restarting must
+        // still be harmless no-ops (on a real desktop they pause/play
+        // the rodio players). The transition logic in `update` is
+        // covered by construction: `on_race_finished` only touches
+        // `self.audio`.
+        let mut app = RacingApp::new().expect("app constructs headless");
+        app.on_race_finished();
+        app.update_audio();
+        app.restart_race();
+        assert_eq!(app.race.state, RaceState::Racing);
+        assert_eq!(app.race.elapsed, 0.0);
     }
 }
