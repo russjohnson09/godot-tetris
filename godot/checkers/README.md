@@ -25,8 +25,8 @@ front-end splits responsibility in two:
 - **Godot scenes (`scenes/`)** — every individual UI piece is its
   own configurable scene object, so restyling never touches
   Rust:
-  - `scenes/board.tscn` — the 8x8 board: squares, destination /
-    selection / hover highlights, board mouse input (converted
+  - `scenes/board.tscn` — the 8x8 board: squares, last-move /
+    destination / selection / hover highlights, board mouse input (converted
     to logical squares, flipped for a networked Black player),
     and the playing-state keys (Space/U/Esc). Colours and cell
     size are `@export`s.
@@ -153,7 +153,10 @@ the placeholder node.
   for Black, `Enter` (or click the start row) to begin a local
   game. Press `O` (or click the online row) for online play.
 - **During the game:** click a piece, then a highlighted square
-  (gold dot = step, orange ring = jump). Captures are mandatory
+  (gold dot = step, orange ring = jump). The source and
+  destination squares of the most recent move stay highlighted
+  in teal until the next move is made (undo clears it).
+  Captures are mandatory
   and multi-jumps must be completed with the same piece. `Space`
   starts a new game, `U` undoes a step (local games only), `Esc`
   returns to the menu (in a networked game `Esc`/`Q` quits).
@@ -276,7 +279,7 @@ the real `main.tscn` and drives it through the core's own funcs):
 | File | Screen |
 |---|---|
 | `01-start-menu.png` | Start menu |
-| `02-local-game.png` | Local game, opening piece selected (selection ring + destination dot) |
+| `02-local-game.png` | Local game after Red's opening move (teal last-move highlight on the from/to squares), a Black piece selected (selection ring + destination dot) |
 | `03-online-popup.png` | Online popup, scrolled to the top |
 | `04-online-popup-sign-in.png` | Popup scrolled to the bottom (email/password/sign-in) — **landscape only** |
 | `05-online-popup-sign-up.png` | Popup scrolled to the bottom in sign-up mode (confirm-password field) |
@@ -336,7 +339,9 @@ rendering-relevant changed — look at the diff.
   board (it wraps — watch for a lone orphan word) and the
   top-right **Main menu** button do not overlap the board or
   each other; the selected piece's ring and destination
-  dots/rings are visible.
+  dots/rings are visible, and the teal last-move highlight
+  frames the source/destination squares of the move just made
+  (distinct from the gold selection ring).
 - **Online popup (all of `03`–`05`):** Close, the status line
   and both Host/Join buttons are visible in every shot
   (pinned outside the scroll area); at landscape size the

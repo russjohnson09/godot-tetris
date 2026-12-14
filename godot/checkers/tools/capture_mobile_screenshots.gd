@@ -19,8 +19,11 @@ extends Node
 ##
 ## Screens captured, in order:
 ##   01-start-menu.png            -- initial menu state
-##   02-local-game.png            -- local game, opening piece selected
-##                                   (selection ring + destination dots)
+##   02-local-game.png            -- local game after Red's opening
+##                                   move (last-move highlight on the
+##                                   from/to squares) with a Black
+##                                   piece selected (selection ring +
+##                                   destination dots)
 ##   03-online-popup.png          -- online popup, scrolled to top
 ##   04-online-popup-sign-in.png  -- popup scrolled to the bottom
 ##                                   (email/password/sign-in fields);
@@ -148,12 +151,16 @@ func _run() -> void:
 	# 01: start menu (the initial state _ready settles into).
 	await _capture("01-start-menu.png")
 
-	# 02: local game with an opening piece selected, so the shot
-	# shows the board, pieces, HUD and the selection/destination
-	# highlights -- the most layout-sensitive screen.
+	# 02: local game after Red's opening move, with a Black piece
+	# then selected, so the shot shows the board, pieces, HUD,
+	# the last-move highlight on Red's from/to squares and the
+	# selection/destination highlights -- the most
+	# layout-sensitive screen.
 	core.call("start_local_game")
 	await _settle()
-	_select_opening_piece(core)
+	_make_opening_move(core)
+	await _settle()
+	_select_piece_with_destinations(core, [3, 4])
 	await _settle()
 	await _capture("02-local-game.png")
 
@@ -199,16 +206,28 @@ func _run() -> void:
 	get_tree().quit(1 if failures > 0 else 0)
 
 
-## Click the first red piece (logical order) that has a legal
-## destination, mirroring a player tapping it in the opening.
-func _select_opening_piece(core: Node) -> void:
+## Click the first piece whose code is in `codes` (1/2 = red,
+## 3/4 = black, logical order) that has a legal destination,
+## mirroring a player tapping it.
+func _select_piece_with_destinations(core: Node, codes: Array) -> void:
 	for file in range(8):
 		for rank in range(8):
 			var code: int = int(core.call("get_piece_code", file, rank))
-			if code == 1 or code == 2:
+			if code in codes:
 				core.call("click_square", file, rank)
 				if int(core.call("get_destination_count")) > 0:
 					return
+
+
+## Play Red's first legal opening move through the core's own
+## click path (select a red piece, then click its first
+## destination), so the board has a last move to highlight.
+func _make_opening_move(core: Node) -> void:
+	_select_piece_with_destinations(core, [1, 2])
+	if int(core.call("get_destination_count")) == 0:
+		return
+	var dest: Dictionary = core.call("get_destination", 0)
+	core.call("click_square", int(dest.get("file", -1)), int(dest.get("rank", -1)))
 
 
 ## Let layout settle and a rendered frame be available to read
