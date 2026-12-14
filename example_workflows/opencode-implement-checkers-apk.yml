@@ -1,0 +1,210 @@
+# Example: opencode-implement, then build the godot/checkers
+# Android APK, upload it as an artifact, and post it to Slack.
+#
+# This file lives in example_workflows/ and is NOT active. To use
+# it, copy it to .github/workflows/ (same filename). It then runs
+# on the same triggers as .github/workflows/opencode-implement.yml
+# (pushes to feat/** touching BOT_TASKS.MD or the implement
+# plumbing) — i.e. every implement run also produces an APK of
+# the code that run just wrote. (If you only want the APK build
+# on demand, build-godot-checkers-android.yml in this directory
+# is the standalone, workflow_dispatch version of the second
+# half of this file.)
+#
+# Starting point: .github/workflows/opencode-implement.yml,
+# copied verbatim (triggers, permissions, toolchain/setup steps
+# and the "Run OpenCode implement" step, including its env).
+# The only changes to the copied part are this workflow's shorter
+# display name (so the two don't show identical names in the
+# Actions tab if both are active) and the APK_* env block below.
+#
+# What was added, and why: everything the Android build needs
+# that the implement workflow's runner does not have — official
+# non-mono Godot 4.7.2 + export templates, OpenJDK 17, Android
+# SDK (platform 35 / build-tools 35.0.1) + NDK 27.2.12479018,
+# cargo-ndk, a throwaway debug keystore + Godot editor Android
+# settings, and the Xvfb import under which the editor can run
+# in a container — is exactly the environment
+# godot/checkers/Dockerfile builds. Rather than duplicating
+# that list as runner steps here (and drifting from the
+# Dockerfile's pinned versions), the added steps run the
+# Dockerfile verbatim, exactly as
+# build-godot-checkers-android.yml does: the ubuntu-latest
+# runner already provides Docker, so no setup-java /
+# setup-android / rustup steps are needed for the APK half.
+# (The snap `godot-4` installed earlier in the job is for the
+# implement agent; it is the mono build and is NOT used for the
+# APK export — the image installs its own Godot.)
+#
+# Sequencing notes:
+# - The APK steps come after "Run OpenCode implement" and the
+#   Docker build runs from the working tree as that step left
+#   it, i.e. it builds the commits the implement run just made
+#   (already pushed by the implement script). Do NOT add a
+#   fresh actions/checkout here: a re-checkout would resolve
+#   the triggering GITHUB_SHA, which predates the implement
+#   run's own pushes, and would build stale code.
+# - The Docker build step carries if: success(), so the APK is
+#   only built/artifacts/Slack-posted when the implement step
+#   succeeded (later steps are additionally gated by its
+#   success by default).
+# - Everything shares the starter's single job and its
+#   360-minute timeout (the GitHub-hosted maximum): the Docker
+#   build from scratch (SDK/NDK download, cargo-ndk, host +
+#   Android Rust builds; see build-godot-checkers-android.yml,
+#   which allows it 120 minutes standalone) runs after the
+#   implement step within the same budget.
+#
+# Slack upload note: ./scripts/send-slack-file (script-tools)
+# only accepts image/video/zip uploads — a raw .apk is rejected
+# by its extension check (rust/script-tools/src/file.rs). The
+# APK artifact therefore stays the raw Checkers.apk, and the
+# Slack step uploads out/Checkers.zip (the APK at the archive
+# root, created with python3's stdlib zipfile) with a comment
+# saying so. Unzip it to get Checkers.apk.
+#
+# The APK is the debug build (CARGO_PROFILE=debug, the
+# Dockerfile default), signed with the throwaway debug keystore
+# generated inside the image — supply a real release keystore
+# before distributing a release APK.
+# Godot's Android requirements:
+# https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
+name: opencode-implement (with godot/checkers APK)
+
+on:
+  push:
+    branches:
+      - 'feat/**'
+    paths:
+      - 'BOT_TASKS.MD'
+      - '.github/workflows/opencode-implement.yml'
+      - 'scripts/opencode-implement.sh'
+      - 'scripts/opencode-common.sh'
+  # pull_request:
+  #   types: [opened, synchronize, reopened, ready_for_review]
+
+# Same names/values as example_workflows/build-godot-checkers-android.yml,
+# where the Dockerfile build is the whole workflow. Harmless to
+# the implement step above (no name collisions with its env).
+env:
+  DOCKERFILE: godot/checkers/Dockerfile
+  IMAGE_NAME: godot-checkers/android-apk
+  APK_NAME: Checkers.apk
+  OUT_DIR: out
+
+jobs:
+  implement:
+    timeout-minutes: 360 # 6 hour timeout (starter value; shared with the APK build below)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # required for push to work.
+      # pull-requests: read
+      # issues: write
+      # id-token: write
+    steps:
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+
+
+      - name: Install sound
+        run: |
+          sudo apt update
+          sudo apt install libudev-dev libasound2-dev pkg-config -y
+      - name: Install godot
+        run: |
+          sudo snap install godot-4
+          godot-4 --version
+
+      - uses: actions/checkout@v6
+        with:
+            # include token to allow commits
+            token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run OpenCode implement
+        # https://coderuss.slack.com/archives/G4NKS3G3D
+        run: bash ./scripts/opencode-implement.sh
+        env:
+          SLACK_CHANNEL_ID: G4NKS3G3D
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+          GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
+          MODEL: openrouter/openrouter/free
+
+      # ---- Added: build the godot/checkers APK from the tree
+      # the implement step just produced. The Dockerfile
+      # supplies the whole Android environment (see header);
+      # these steps are the build/extract steps of
+      # build-godot-checkers-android.yml, verbatim.
+
+      - name: Build godot/checkers Docker image (debug)
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker --version
+          docker build \
+            --build-arg CARGO_PROFILE=debug \
+            -f "$DOCKERFILE" \
+            -t "$IMAGE_NAME" \
+            .
+
+      - name: Extract APK from image
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          docker run --rm -v "$PWD/$OUT_DIR:/out" "$IMAGE_NAME"
+          test -s "$OUT_DIR/$APK_NAME"
+          ls -lh "$OUT_DIR/$APK_NAME"
+          file "$OUT_DIR/$APK_NAME"
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-checkers-android-apk-debug
+          path: ${{ env.OUT_DIR }}/${{ env.APK_NAME }}
+          if-no-files-found: error
+
+      # send-slack-file only accepts image/video/zip uploads
+      # (rust/script-tools/src/file.rs), so zip the APK (at the
+      # archive root) for the Slack post; the artifact above
+      # remains the raw APK.
+      - name: Zip APK for Slack upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd "$OUT_DIR" && python3 -m zipfile -c "${APK_NAME%.apk}.zip" "$APK_NAME")
+          test -s "$OUT_DIR/${APK_NAME%.apk}.zip"
+          ls -lh "$OUT_DIR/${APK_NAME%.apk}.zip"
+          python3 -m zipfile -l "$OUT_DIR/${APK_NAME%.apk}.zip"
+
+      - name: Upload APK to Slack
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/send-slack-file \
+            --title "Checkers.apk (zipped)" \
+            --comment "godot/checkers debug APK built after the OpenCode implement run ${GITHUB_RUN_ID} (${GITHUB_SHA}). Uploaded as a zip because send-slack-file only accepts image/video/zip files; unzip Checkers.zip to get Checkers.apk. The raw APK is also in this run's godot-checkers-android-apk-debug artifact." \
+            "$OUT_DIR/${APK_NAME%.apk}.zip"
+        env:
+          SLACK_CHANNEL_ID: G4NKS3G3D
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+
+      - name: Summary
+        shell: bash
+        run: |
+          {
+            echo "### godot/checkers APK after opencode-implement"
+            echo ""
+            echo "The implement step succeeded, so \`$DOCKERFILE\` was built (debug) and extracted to \`$OUT_DIR/$APK_NAME\`."
+            echo "It is attached to this run as the \`godot-checkers-android-apk-debug\` artifact and was also posted to Slack as \`$OUT_DIR/${APK_NAME%.apk}.zip\` (send-slack-file accepts only image/video/zip; unzip to get \`$APK_NAME\`)."
+            echo "Install it with \`adb install $APK_NAME\`. Signed with the throwaway debug keystore generated inside the image -- supply a real release keystore before distributing a release APK."
+          } >> "$GITHUB_STEP_SUMMARY"
