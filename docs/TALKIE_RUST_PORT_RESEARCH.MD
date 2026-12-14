@@ -1,294 +1,328 @@
-# Porting going-digital/Talkie to Rust — research findings
+# Software TMS5220-family LPC speech synthesis in Rust — research findings
 
 Date: 2026-12-14
-Task: research what would be necessary to port
-<https://github.com/going-digital/talkie#introduction> to Rust.
-This is research only; no Rust Talkie code was added.
+Task: research a **software implementation of the Texas Instruments
+TMS5220-family LPC speech synthesis architecture** that runs on
+Windows from a Cargo project. Research only — no code was added.
+
+> **Scope correction vs. the previous version of this document:**
+> the earlier draft was framed as "port the Arduino library
+> going-digital/Talkie to Rust" (AVR timers, PWM pins, `delay(25)`).
+> That framing is dropped. The Arduino target is irrelevant here:
+> the deliverable imagined is a plain Windows desktop Cargo project
+> that takes TMS5220-format speech data and synthesizes audio
+> samples in software. Talkie remains useful only as the simplest
+> readable *behavioral reference* for the bitstream format and as a
+> source of small test vocabularies — not as something to port.
 
 ## TL;DR
 
-A Rust port is very feasible because the decoder core is tiny
-(`Talkie/talkie.cpp` is 6.7 KB). The work is mostly *separation*,
-not DSP invention:
+- The TMS5220 decoder algorithm is small and fully documented:
+  25 ms frames at 8 kHz sample rate; each frame carries an energy
+  (4 bits), a pitch period (6 bits, 0 = unvoiced), a repeat flag,
+  and up to ten LPC reflection coefficients quantized at decreasing
+  precision (K1–K2: 5 bits, K3–K7: 4 bits, K8–K10: 3 bits). A voiced
+  excitation impulse ("chirp") or white noise (unvoiced, via a
+  16-bit LFSR) drives a 10th-order lattice filter; output is
+  clamped to 10 bits.
+- As a Windows Cargo project this is a **dependency-free decoder
+  core** plus a thin playback adapter. Playback follows this repo's
+  existing pattern: `rodio` 0.23 → `cpal` → WASAPI default device
+  (the same stack `rust/soundboard` uses). No Windows-specific code
+  is needed in the core; `cargo run --release` yields an `.exe`.
+- The DSP is the easy half. The real questions are (a) **speech
+  data** — the chip only ever played pre-encoded ROM vocabularies,
+  and ROM-extracted data carries its own rights issues — and
+  (b) **licensing of references** if code/tables are copied rather
+  than re-derived from TI's published patents/datasheet.
+- **No Rust implementation exists**: crates.io API searches for
+  `tms5220` (2026-12-14) return zero crates; `tms5200` returns one
+  unrelated pinball tool. Adjacent LPC crates (`pipit`,
+  `oxideav-g728`, …) use different bitstreams and are not drop-in.
 
-1. Extract the bit reader + TMS5220 LPC lattice filter from the
-   Arduino timer/PWM plumbing into a pull-based, state-owned Rust
-   decoder (`&[u8]` in, `i16` samples out).
-2. Extract one or more vocabularies from the `.ino` examples into
-   byte-array constants (or blobs) — they are currently C arrays
-   interleaved with Arduino sketches.
-3. Decide the licensing story first (see below): the upstream
-   headers say GPLv2 and there is no `LICENSE` file in the repo.
+## The TMS5220 architecture (what to implement)
 
-The optional encoder (`Talkie/encoder/freemat/*.m`) is a separate,
-larger DSP project and is *not* needed to play existing Talkie data.
+The TMS5100 (1978), TMS5200, TMS5220, TMS5220C and compatible
+second-sources (CD2501E etc.) are single-chip LPC vocoders: the
+host streams compressed speech parameters from a serial speech ROM
+and the chip synthesizes audio. Machines that shipped it include
+the Speak & Spell learning aid, the TI-99/4A Speech Synthesizer,
+the Acorn BBC Speech Synthesiser, and Atari arcade hardware.
 
-## What Talkie is
+Signal chain, per sample:
 
-Talkie is a software implementation of the Texas Instruments
-TMS5220-family LPC speech synthesis architecture (late
-1970s/early 1980s), as used in Speak & Spell, the TI-99/4A Speech
-System, the Acorn BBC Speech Synthesiser, Atari arcade games, etc.
-It speaks a **fixed vocabulary** of pre-encoded words; contradicting
-its "speech library" name, it has no text-to-phoneme or rules-based
-infinite vocabulary (the upstream README lists that only as a future
-plan). Sample rate is 8000 Hz (`#define FS 8000`).
-
-Repository layout (upstream `master`, verified via the GitHub API):
-
-| Path | Size | Role |
-| --- | --- | --- |
-| `Talkie/talkie.h` | 435 B | `Talkie` class: `say(uint8_t*)`, bit-reader state |
-| `Talkie/talkie.cpp` | 6.7 KB | Decoder tables, frame parser, AVR ISR synth |
-| `Talkie/examples/_1_Getting_Started/` | 4.0 KB | Tiny starter example (8 words) |
-| `Talkie/examples/Vocab_US_Clock/` | 21 KB | Small female US voice, 35 words (time) |
-| `Talkie/examples/Vocab_US_TI99/` | 161 KB | Deep male US voice, TI-99/4A data |
-| `Talkie/examples/Vocab_US_Male(_Large)/` | 87/256 KB | Male US aeronautics voices |
-| `Talkie/examples/Vocab_UK_Acorn/` | 86 KB | UK male voice (Kenneth Kendall), home-computing words |
-| `Talkie/examples/Vocab_Soundbites/`, `_2_Voltmeter/` | 15/14 KB | Extra examples |
-| `Talkie/examples/Demo_Toms_Diner/` | 121 KB | Compressor demo with music data — not a speech vocabulary |
-| `Talkie/encoder/freemat/*.m` | ~0.3–5 KB each | Work-in-progress Freemat encoder (analysis → TMS bitstream) |
-
-## How the upstream decoder works
-
-Understanding these exact semantics is the porting surface:
-
-- **Blocking decode loop (`say`)**: `say(data)` sets a bit pointer,
-  then repeatedly decodes one frame and calls Arduino `delay(25)`
-  — i.e. one frame every 25 ms (40 frames/s, 200 samples per frame
-  at 8 kHz) — until a stop frame. Output hardware is configured on
-  first call: Timer2 as 62.5 kHz PWM on digital pin 3, Timer1
-  compare interrupt at exactly `F_CPU / 8000` Hz.
-- **Bit reader (`rev` + `getBits`)**: TI speech ROMs were serial,
-  so each stored byte is bit-reversed before use. `getBits(n)`
-  (n ≤ 6 in practice) reads across byte boundaries from one or two
-  reversed bytes. There is no bounds checking: `pgm_read_byte`
-  past the end of an array is the caller's problem to avoid; the
-  stop frame is the real terminator.
-- **Frame format** (all fields MSB-first after reversal):
-  - `energy`: 4 bits via `tmsEnergy[16]`.
-    - `0` → rest frame (silence for this frame).
-    - `15` → stop frame: zero energy and all coefficients, end.
-    - otherwise: `repeat`: 1 bit; `period`: 6 bits via
-      `tmsPeriod[64]` (0 = unvoiced/noise excitation).
-  - If `repeat == 0`, coefficients follow and are looked up in
-    tables: K1/K2 5 bits each (`tmsK1[32]`, `tmsK2[32]`), K3–K7
-    4 bits each (`tmsK3..tmsK7[16]`), K8–K10 3 bits each
-    (`tmsK8..tmsK10[8]`). If `period != 0` (voiced), K5–K10 are
-    also present; unvoiced frames carry only K1–K4.
-  - If `repeat == 1`, the previous coefficients are reused with
-    the new energy/period (the common steady-vowel case).
-- **Per-sample synth (Timer1 ISR)**: 10th-order LPC lattice
-  filter. Voiced excitation is a 41-entry `chirp[]` impulse
-  (scaled by energy, indexed by a period counter that wraps at
-  `synthPeriod`); unvoiced excitation is a 16-bit LFSR
-  (`rand = (rand >> 1) ^ ((rand & 1) ? 0xB800 : 0)`, then
-  `u10 = ±synthEnergy` from the *updated* low bit — order
-  matters). Forward path `u9..u0`, clamp `u0` to
-  `[-512, 511]` (10-bit), reverse path updates state `x0..x10`,
-  PWM byte is `(u0 >> 2) + 0x80`.
-
-## What a Rust port must change
-
-### 1. Cut the Arduino/AVR coupling (required)
-
-- `pgm_read_byte(ptr)` → plain slice indexing `data[i]`.
-- `delay(25)` per frame → frame = 200 samples at 8 kHz in a
-  pull model (see API sketch below).
-- `pinMode`, `TCCR1/2`, `TIMSK`, `ISR(TIMER1_COMPA_vect)`,
-  `OCR2B` PWM → delete from the core. Output becomes an
-  added-later adapter (WAV writer for desktop/tests; PWM/DAC
-  driver behind a feature on embedded).
-- File-scope globals (`synthEnergy`, `synthK1..K10`, static ISR
-  state `x0..x10`, `synthRand`, `periodCounter`) → fields of one
-  `Tms5220` struct. This also fixes the upstream quirk that two
-  `Talkie` objects would share synth state.
-
-### 2. Integer semantics (required, easy to get subtly wrong)
-
-- C++ relies on integer promotion: e.g. `((int16_t)synthK10 * x9) >> 7`
-  is computed in `int`, then assigned back to `int16_t` with
-  wraparound narrowing. In Rust, compute in `i32` and use
-  `as i16` casts (defined truncation) rather than `i16`
-  arithmetic, which panics on overflow in debug builds.
-- Tables: `tmsK1/tmsK2` contain values like `0x82C0` stored in
-  `int16_t` (negative when read signed); `tmsK3..K10` contain
-  `int8_t` values like `0x92`. Transcribe them as
-  `0x82C0_u16 as i16` / `0x92_u8 as i8` bit patterns, or as the
-  equivalent negatives — never as positive `i16` literals > 32767.
-- `rev()` is a fixed 3-step bit permutation; in Rust use
-  `u8::reverse_bits()` — identical result, one instruction.
-
-### 3. Bit reader bounds (required improvement)
-
-Keep `rev`/`getBits` semantics bit-for-bit, but make the reader
-fallible: reading past the end should end synthesis cleanly
-(return `None`/stop) instead of the C++ out-of-bounds read.
-Well-formed Talkie data always ends with the energy-15 stop
-frame, so EOF handling only matters for truncated/corrupt input.
-
-### 4. Vocabulary data extraction (required for usable output)
-
-Words in the examples look like:
-
-```cpp
-uint8_t spON[] PROGMEM = {0x65, 0x4A, 0xEA, ...};
-voice.say(spON);
+```text
+bitstream ──► frame parser ──► {energy, pitch period, K1..K10}
+                                    │
+                voiced: chirp impulse train (period from pitch idx)
+                unvoiced: white noise from 16-bit LFSR
+                                    │
+                            10th-order lattice filter
+                                    │
+                        clamp to [-512, 511] ──► DAC (10-bit)
 ```
 
-A small extractor script (Python is fine; a Rust tool is also
-easy) should:
+### Frame format
 
-- parse `uint8_t spNAME[] PROGMEM = {...};` arrays out of a
-  chosen `.ino` file, skipping `//`-commented arrays;
-- emit one Rust file per vocabulary (`pub static SP_ON: &[u8] = &[0x65, ...];`)
-  or a single concatenated blob + offset table if size matters;
-- preserve the stored byte order exactly — do *not* un-reverse
-  bytes in the extractor, because the decoder's `rev()` expects
-  the ROM order.
+Speech data is a serial bitstream (each byte stored bit-reversed,
+because the original ROMs were serial devices; decoders apply an
+8-bit reversal per byte — `u8::reverse_bits()` in Rust). Frames are
+25 ms = 200 samples at the 8 kHz rate. Fields, MSB-first:
 
-Start with `_1_Getting_Started` (8 tiny words) or `Vocab_US_Clock`
-(35 words) for tests; add TI99/Acorn/Large vocabularies only as
-needed, since each is tens of KB of source.
+| Field | Bits | Meaning |
+|-------|------|---------|
+| energy index | 4 | Table lookup (`tmsEnergy[16]`, roughly logarithmic). `0` = silence frame; `15` = **stop** frame (end of utterance; everything after is ignored). |
+| repeat flag | 1 | `1` = reuse the previous frame's K coefficients with the new energy/pitch (the common steady-vowel case — this is how the format stays compact). |
+| pitch index | 6 | Table lookup (`tmsPeriod[64]`, fundamental period in samples). `0` = unvoiced (noise excitation). A stop/silence frame has no further fields. |
+| K1, K2 | 5 + 5 | First reflection coefficients, only if `repeat == 0`. |
+| K3..K7 | 4 each | Only if `repeat == 0`. |
+| K8..K10 | 3 each | Only if `repeat == 0` **and** voiced (pitch ≠ 0). Unvoiced frames carry K1–K4 only; K5–K10 are treated as zero. |
 
-### 5. Optional later: encoder
+### Excitation
 
-`Talkie/encoder/freemat/` contains a work-in-progress chain:
-`autocorrelate.m`, `levinsonDurbin.m`, `pitchRefine.m`,
-`lpcQuantise.m` (quantises to the same TMS tables above),
-`lpcSynth.m`, `romgen.m`/`bitEmit.m`, plus a 2 MB sample WAV.
-Porting *that* to Rust (autocorrelation LPC analysis, pitch
-tracking, quantisation, bit packing) is a DSP project of its own
-and upstream itself calls the quality not-yet-satisfactory.
-It is only needed to encode *new* recordings; playing the
-bundled vocabularies does not need it.
+- **Voiced:** a pseudo-impulse synthesized by the chip's chirp ROM —
+  a fixed 41-entry waveform scaled by the frame energy, repeated
+  every `period` samples (period counter wraps at the frame pitch).
+  This is what gives the TMS voice its characteristic buzz.
+- **Unvoiced:** white noise from a 16-bit linear feedback shift
+  register (`rand = (rand >> 1) ^ ((rand & 1) ? 0xB800 : 0)`), output
+  as ±frame-energy selected by the low bit. Update order matters
+  for sample-exactness (the *updated* bit selects the sign).
 
-## Suggested Rust API shape
+### Lattice filter
 
-A `no_std`-friendly core with no allocation and no I/O, matching
-how this repo's other cores are structured:
+Tenth-order LPC lattice driven by the frame's K coefficients
+(tables `tmsK1[32]` … `tmsK10[8]` map indices to signed
+coefficients). Per sample, the forward path propagates the
+excitation through the stages and the reverse path updates the
+state; the forward output is clamped to the 10-bit range
+`[-512, 511]` before output. Scale that to `i16` by `<< 6` for
+host audio.
+
+### Two fidelity levels worth knowing about
+
+MAME's emulation (see References) implements the *hardware*
+behavior beyond the bitstream format: coefficients are
+**interpolated** between frames over sub-cycles (the "IP" counter)
+and the TMS5220C variant adds a per-frame rate-control field. The
+simpler standalone decoders in the wild (Talkie and its descendants)
+skip interpolation and step coefficients per frame — audibly fine
+for fixed-vocabulary playback, and it is the semantics that
+ROM-extracted data is normally played with on desktop software.
+Recommendation: implement the simple per-frame model first (it is
+what all existing speech data expects), and treat interpolation as
+an optional fidelity upgrade, not a v1 requirement. Do **not**
+implement the chip's register/FIFO/IRQ interface at all — on a PC
+we feed the decoder bytes directly; there is no host bus to emulate.
+
+Primary sources for a clean-room implementation: TI's patents
+US 4,209,844 (LPC encoding), US 4,331,836 (51xx chip) and
+US 4,335,277 (52xx chip) describe the frame format, tables, chirp
+excitation and lattice in detail — this is the documentation MAME's
+emulation was built from. See References.
+
+## Windows Cargo project shape
+
+Mirror this repo's core+app split (e.g. `rust/racing/core` +
+`rust/racing/app`, `rust/canasta/core` + `app`):
+
+```text
+rust/talkie/
+├── core/   # tms5220_core — pure decoder, no dependencies
+│   └── src/lib.rs     # bit reader, tables, lattice; Iterator<i16>
+└── app/    # tms5220 (bin) — Windows playback + WAV dump example
+    └── src/main.rs    # rodio playback, word picker, --wav out
+```
+
+Suggested core API (std is fine on Windows; nothing here needs
+`no_std`, but keeping the core dependency-free and allocation-free
+makes it unit-testable headless):
 
 ```rust
 pub struct Tms5220<'a> {
     data: &'a [u8],
     byte_pos: usize,
     bit_pos: u32,
-    // current frame: energy, period, k1..k10,
-    // chirp index, period counter, lfsr, lattice state x0..x10,
-    // samples_left_in_frame: u16,
-}
-
-impl<'a> Tms5220<'a> {
-    pub fn new(data: &'a [u8]) -> Self { /* ... */ }
+    frame: Frame,               // energy, period, k1..k10
+    samples_left_in_frame: u16, // 200 per frame at 8 kHz
+    chirp_pos: usize,           // index into the 41-entry chirp
+    period_counter: u32,
+    lfsr: u16,
+    state: [i16; 11],           // lattice state x0..x10
 }
 
 impl Iterator for Tms5220<'_> {
-    type Item = i16; // 8 kHz mono; scale the 10-bit clamp << 6
+    type Item = i16; // 8 kHz mono, 10-bit clamp scaled << 6
     fn next(&mut self) -> Option<i16> { /* one lattice step */ }
 }
 
-/// Convenience: render a whole word to samples (host/tests).
+/// Render a whole encoded word to samples (tests, WAV export).
 pub fn synthesize(data: &[u8]) -> Vec<i16> { Tms5220::new(data).collect() }
 ```
 
-Desktop playback (rodio/cpal, as in `rust/tts_wrapper`), embedded
-PWM/DAC output, and WAV-file dumping are adapters on top of this
-iterator, not part of the core.
+### Output on Windows
 
-## Licensing — decide this first
+- **Live playback:** `rodio` 0.23 (already the repo's audio backend
+  in `rust/soundboard` and `rust/racing`) over `cpal`, which uses
+  WASAPI for the default output device on Windows. Pattern:
+  `DeviceSinkBuilder::open_default_sink()`, decode/queue samples,
+  keep the sink alive while playing. No platform cfg code required.
+- **Sample rate:** the decoder produces 8 kHz mono. Rodio/cpal
+  handle conversion to the device's native rate (typically
+  48 kHz), but for deterministic output (and credible WAV files)
+  prefer resampling explicitly in the adapter — linear interpolation
+  is plenty for 8 kHz speech — rather than depending on mixer
+  conversion behavior. Decide once, test the WAV, done.
+- **Offline rendering:** `synthesize()` + a minimal WAV writer gives
+  golden-test files and a listen check with no audio hardware —
+  the same reason `rust/speech_synthesis` exists alongside
+  `rust/tts_wrapper` in this repo: when you need actual samples,
+  bypass the OS voice service.
+- **Not the right tool:** `rust/tts_wrapper` (the repo's preferred
+  *text-to-speech* route) speaks text via OS voices (SAPI/WinRT on
+  Windows). A TMS5220 synthesizer generates samples from encoded
+  LPC data by design — complementary, not competing.
 
-- `talkie.h`, `talkie.cpp`, the examples, and the encoder scripts
-  all carry `Copyright 2011 Peter Knight … GPLv2` headers.
-- The GitHub API reports **no license file** for the repo
-  (`GET /repos/going-digital/Talkie/license` → 404); the GPLv2
-  notices are in the source headers.
-- Translating the decoder/tables and redistributing the encoded
-  vocabularies in Rust would normally create a GPLv2 derivative
-  work. That is fine for an open-source/GPL release, but it is a
-  gating question for closed or commercial use. (This section is
-  engineering research, not legal advice.)
-- Vocabulary *provenance* varies per README: Acorn ROM data
-  (voiced by Kenneth Kendall), TI-99/4A ROM data, and two
-  "unknown origin" ROM serials; the `Demo_Toms_Diner` data wraps
-  a commercial Suzanne Vega recording and should not be reused.
-  Even setting code licensing aside, reusing ROM-extracted speech
-  data has its own rights questions.
-- Clean-room alternative: implement the TMS5220 algorithm from
-  TI's published documentation / emulator references rather than
-  transliterating Talkie. MAME's device emulation
-  (`tms5220.cpp`, BSD-3-Clause) is a useful cross-check, but
-  copying its tables/code wholesale just swaps one license for
-  another process. Third-party data you recorded and encoded
-  yourself avoids the ROM-data issue entirely (but needs the
-  encoder, above).
+### Integer semantics (the classic porting trap)
 
-## What already exists in Rust?
+Implement the lattice in `i32` and narrow with `as i16` casts
+(defined truncation). The C references this is cross-checked
+against rely on C integer promotion + wraparound narrowing;
+naive `i16` arithmetic in Rust panics on overflow in debug builds.
+Transcribe table constants by bit pattern (`0x82C0_u16 as i16`,
+`0x92_u8 as i8`) or their negative equivalents — several table
+entries are negative values stored in unsigned-looking hex.
 
-- crates.io searches for `tms5220` / `tms5200` return **no
-  TMS5220-compatible crate** (checked 2026-12-14). Adjacent hits
-  (`pipit`, `oxideav-g728`, `lac`, …) are unrelated LPC codecs
-  with different bitstreams — useful as code-reading references
-  for lattice/LPC idioms, not drop-in decoders.
-- This repo's `rust/tts_wrapper` uses OS text-to-speech voices;
-  Talkie would instead give a tiny, deterministic,
-  fixed-vocabulary retro voice — a different tool, complementary
-  rather than a replacement.
+### Bit reader bounds
 
-## Testing plan for a future port
+Keep the bit-order semantics exact, but make reads fallible:
+running past the end of the slice ends synthesis cleanly (`None`)
+instead of reading out of bounds. Well-formed data always contains
+the energy-15 stop frame, so EOF only matters for truncated input.
+(Real hardware behaves equivalently: an empty ROM FIFO halts speech
+exactly like a stop frame.)
 
-1. **Golden samples**: render `_1_Getting_Started` words
-   (`spON`, `spIS`, …) and compare sample-for-sample against a
-   reference: either the upstream C++ compiled for host with
-   Arduino stubs (`delay`/pins/timers as no-ops, ISR body called
-   manually), or careful hand-transcription of the ISR math.
-2. **Frame-level unit tests**: rest frame (energy 0 → silence),
-   stop frame (energy 15 → end + zeroed coeffs), repeat frame
-   (coeffs held, energy/period updated), unvoiced frame
-   (period 0 → LFSR path, K5–K10 *not* consumed), voiced frame
-   with period > chirp length (excitation 0 past `chirp[41]`).
-3. **Robustness**: truncated data (EOF mid-frame) ends cleanly;
+## Speech data: the decoder is useless without it
+
+The TMS5220 has no text-to-phoneme rules — it only ever played
+**pre-encoded vocabularies** stored in speech ROMs. Any Windows
+synthesizer project therefore needs encoded data from one of:
+
+1. **ROM extracts** (TI-99/4A, Speak & Spell, Acorn speech ROMs).
+   Largest vocabularies, but provenance and rights vary per ROM;
+   treat as user-supplied data unless you have a clear licence for
+   the specific dump.
+2. **Talkie's bundled vocabularies** (see licensing below): small
+   sets extracted from those ROMs and shipped as C arrays —
+   `_1_Getting_Started` (8 words), `Vocab_US_Clock` (35 words),
+   `Vocab_US_TI99`, `Vocab_US_Male`, `Vocab_UK_Acorn`, etc. An
+   extractor that lifts the `uint8_t spNAME[]` arrays into `&[u8]`
+   constants is ~30 lines and preserves byte order (do **not**
+   un-reverse; the decoder's bit reversal expects ROM order).
+3. **Self-encoded data** — record WAVs, then run LPC analysis
+   (autocorrelation + Levinson-Durbin, pitch tracking, quantize to
+   the TMS tables, bit-pack frames). Talkie's `encoder/freemat/`
+   is a work-in-progress reference chain for exactly this; porting
+   or reimplementing it is a separate DSP project (days–weeks) and
+   only needed to create *new* utterances.
+
+Recommended sequencing: decoder + Talkie `_1_Getting_Started` /
+`Vocab_US_Clock` data for golden tests (pending the licence
+decision below), encoder only if new vocabulary is ever required.
+
+## Existing implementations (study, don't port an Arduino sketch)
+
+| Implementation | Language / target | Licence | Role for this project |
+|----------------|-------------------|---------|-----------------------|
+| MAME `tms5220.cpp` | C++, full chip emulation (registers, FIFO, interpolation, 5220C modes) | BSD-3-Clause | Gold-standard behavioral reference; cross-check tables/frame semantics. Its register interface is out of scope for us. |
+| going-digital/Talkie | C++, Arduino/AVR (`talkie.cpp`, ~6.7 KB decoder) | GPLv2 headers, no LICENSE file in repo | Simplest readable decoder + small vocabularies. Use as behavioral reference and test-data source (see licensing). |
+| TI patents US4209844 / US4331836 / US4335277 | Primary documentation | — (patents expired) | Clean-room basis: frame format, tables, chirp, lattice described in prose/figures. |
+| Rust crates | — | — | None found (crates.io API: `tms5220` → 0 crates, checked 2026-12-14). |
+
+## Licensing — decide before writing code
+
+- **Talkie** headers (`talkie.h/.cpp`, examples, encoder) carry
+  `Copyright 2011 Peter Knight … GPLv2`; the repo has no `LICENSE`
+  file (GitHub API license endpoint 404s — rechecked in prior
+  research). Translating its decoder/tables or redistributing its
+  vocabularies in Rust would normally create a GPLv2 derivative.
+  Fine for an open-source/GPL release; a gating question for
+  closed/commercial use. (Research note, not legal advice.)
+- **MAME** device code is BSD-3-Clause — permissive, but copying
+  its tables/code still needs attribution and is best treated as
+  reference material rather than a code source.
+- **Clean-room route:** implement from the TI patents/datasheet
+  descriptions, using MAME/Talkie only to validate behavior
+  (golden samples). This avoids code-licensing inheritance; the
+  remaining rights question is purely the **speech data** (option 1
+  vs 2 vs 3 above). Note Talkie's `Demo_Toms_Diner` data wraps a
+  commercial Suzanne Vega recording — never reuse that one.
+- Vocabulary provenance inside Talkie varies (Acorn ROM voiced by
+  Kenneth Kendall, TI-99/4A ROM data, two "unknown origin" serials)
+  — check per-vocabulary before shipping any of it.
+
+## Testing plan (for a future implementation)
+
+1. **Golden samples:** render the `_1_Getting_Started` words and
+   compare sample-for-sample against a reference render — MAME's
+   decoder path (with interpolation disabled/equalized) or Talkie's
+   decoder logic transcribed for host. Decide the reference
+   *semantics* (interpolated vs per-frame step) up front and pin it
+   in the test.
+2. **Frame-level unit tests:** silence frame (energy 0 → 200 silent
+   samples), stop frame (energy 15 → iterator ends, coefficients
+   zeroed), repeat frame (K held, energy/pitch updated), unvoiced
+   frame (pitch 0 → LFSR path, K5–K10 not consumed from the
+   bitstream), voiced frame with period > 41 (chirp contributes 0
+   past its table).
+3. **Robustness:** truncated data (EOF mid-frame) ends cleanly;
    output always within the 10-bit clamp scaled to `i16`.
-4. **Listen check**: dump a WAV per word (as `synthesize` above)
-   and verify intelligibility by ear before wiring any playback.
+4. **Windows smoke test:** `cargo run --release` plays a word via
+   rodio/WASAPI; `--wav` dump listened to for intelligibility
+   before claiming audibility. Tests themselves must not need audio
+   hardware (assert on samples/WAV bytes only).
 
 ## Effort estimate
 
 | Piece | Estimate | Notes |
-| --- | --- | --- |
-| Core decoder (bit reader + tables + lattice Iterator) | 1–3 days | Small, but integer-semantics care is the whole job |
-| Vocab extractor script + 1 vocabulary wired up | ~0.5 day | Regex/brace matching over `.ino` arrays |
-| Golden tests vs host-stubbed C++ reference | 0.5–1 day | Stub Arduino.h/avr headers |
-| Desktop playback adapter (rodio) | ~0.5 day pattern-copy | Same shape as `tts_wrapper` |
-| Embedded PWM/DAC adapter | separate project | Timer/PWM HAL differs per board |
-| Freemat encoder port | separate project (days–weeks) | Only for making new data |
-
-The long pole is not code volume; it is (a) the GPL/data-rights
-decision and (b) matching sample-exact behaviour.
+|-------|----------|-------|
+| Decoder core (bit reader + tables + lattice Iterator) | 1–3 days | Small; integer-semantics care is the whole job |
+| Vocab extractor + 1–2 small vocabularies | ~0.5 day | Only if Talkie-data licence route is chosen |
+| Golden tests vs reference semantics | 0.5–1 day | Pin interpolation choice first |
+| Windows playback adapter (rodio) + WAV dump | ~0.5 day | Pattern-copy from `rust/soundboard` |
+| Optional interpolation fidelity pass | ~0.5 day | Sub-cycle coefficient interpolation à la MAME |
+| LPC encoder (new recordings → TMS data) | separate project, days–weeks | Defer unless new vocabulary is needed |
 
 ## Recommended path (if pursued)
 
-1. Decide distribution intent (GPL-OK vs clean-room) and pick a
-   vocabulary whose data you're comfortable shipping
-   (start: `_1_Getting_Started` or `Vocab_US_Clock`).
-2. Create `rust/talkie/` following this repo's core+app pattern:
-   `talkie_core` (`no_std` decoder + tables + tests) and a thin
-   `talkie` example that renders words to WAV / plays via rodio.
-3. Land the extractor script under `rust/talkie/tools/` so adding
-   a vocabulary is a one-command regeneration.
-4. Defer the encoder and any on-device PWM output until the
-   offline renderer is proven by golden tests.
+1. Decide distribution intent (GPL-OK vs clean-room) and speech-data
+   source; start with `_1_Getting_Started` or `Vocab_US_Clock`.
+2. Create `rust/talkie/` in the repo's core+app pattern:
+   dependency-free `tms5220_core` decoder + a thin Windows app
+   binary (rodio playback, WAV dump).
+3. Implement from TI patent/datasheet descriptions; validate
+   against Talkie/MAME behavior with golden tests.
+4. Defer the encoder (and hardware interpolation) until the decoder
+   is proven sample-exact against the chosen reference semantics.
 
 ## References
 
-- Upstream repo: <https://github.com/going-digital/talkie>
-  - Decoder: `Talkie/talkie.cpp`, `Talkie/talkie.h`
-  - Vocabularies/examples: `Talkie/examples/`
-  - Encoder: `Talkie/encoder/freemat/` (`lpcQuantise.m`, `romgen.m`, …)
-- MAME TMS5200/5220 device emulation (BSD-3-Clause):
+- TI patents (primary sources; used by MAME's emulation):
+  US 4,209,844 (LPC encoding) · US 4,331,836 (51xx) ·
+  US 4,335,277 (52xx) — <https://patents.google.com/>
+- MAME TMS5200/5220 device emulation (BSD-3-Clause, full-chip
+  reference incl. frame parsing, interpolation, chirp/LFSR):
   <https://github.com/mamedev/mame/blob/master/src/devices/sound/tms5220.cpp>
-- Rust reference / `no_std` background:
-  <https://doc.rust-lang.org/nomicon/> ·
-  <https://docs.rust-embedded.org/book/>
-- crates.io searches (no TMS5220 port found):
-  <https://crates.io/search?q=tms5220> ·
-  <https://crates.io/search?q=lpc+speech>
+- going-digital/Talkie (GPLv2; simplest decoder + test vocabularies;
+  behavioral reference only — **not** an Arduino porting target):
+  <https://github.com/going-digital/talkie>
+- crates.io API searches, 2026-12-14 (no Rust TMS5220 crate):
+  <https://crates.io/api/v1/crates?q=tms5220> (0 results) ·
+  <https://crates.io/api/v1/crates?q=tms5200> (1 unrelated result)
+- Repo audio precedents: `rust/soundboard` (rodio 0.23 playback of
+  generated samples), `rust/tts_wrapper` (OS TTS via SAPI on
+  Windows — different tool, see README), `rust/speech_synthesis`
+  (offline sample rendering).
+- What exists in Rust today: nothing TMS5220-compatible; adjacent
+  LPC crates (`pipit`, `oxideav-g728`, `lac`) use different
+  bitstreams — code-reading references for lattice idioms at most.
