@@ -52,7 +52,8 @@ marble-on-marble collisions.
 
 Command-line args (same names as the Rust app, via `--` user args in Godot):
 `--pins none|few|many|lots`, `--pin-size xsmall|medium|big`,
-`--speed slow|medium|fast` (sets `Engine.time_scale` 0.5/1.0/2.0),
+`--speed slow|medium|fast` (sets `Engine.time_scale` 0.5/1.0/2.0 at startup
+only; it is not shown in the HUD and cannot be changed with a key),
 `--delay <seconds>`, `--max-concurrent <n>`, `--fullscreen`.
 
 ## Running

@@ -61,7 +61,6 @@ var pin_count: int = 2 # Many
 var pin_size: int = 2 # Big
 var max_concurrent: int = 1
 var drop_delay: float = NEXT_DELAY
-var speed_name: String = "medium"
 var paused: bool = false
 var pending_fullscreen: bool = false
 
@@ -129,16 +128,15 @@ func _parse_cli_args() -> void:
 					"big": pin_size = 2
 				i += 1
 			"--speed":
+				# Startup-only Engine.time_scale; deliberately not shown in
+				# the HUD, since there is no on-screen key to change it.
 				match val:
 					"slow":
 						Engine.time_scale = 0.5
-						speed_name = "slow"
 					"medium":
 						Engine.time_scale = 1.0
-						speed_name = "medium"
 					"fast":
 						Engine.time_scale = 2.0
-						speed_name = "fast"
 				i += 1
 			"--delay":
 				drop_delay = clampf(val.to_float(), 0.0, 10.0)
@@ -355,10 +353,10 @@ func _slot_supported(row: int, n: int) -> bool:
 func _update_hud() -> void:
 	if hud_counts == null:
 		return
-	hud_counts.text = "Pins: %s (size %s)   Falling: %d   Settled: %d   Max flight: %d   Delay: %.2fs   Speed: %s%s" % [
+	hud_counts.text = "Pins: %s (size %s)   Falling: %d   Settled: %d   Max flight: %d   Delay: %.2fs%s" % [
 		PIN_COUNT_NAMES[pin_count], PIN_SIZE_NAMES[pin_size],
 		in_flight.size(), settled.size(), max_concurrent,
-		drop_delay, speed_name, "   PAUSED" if paused else "",
+		drop_delay, "   PAUSED" if paused else "",
 	]
 	hud_help.text = "[1/2/3] pins  [4/5/6] pin size  [,/.] max flight  [[/]] drop delay  [Space] pause  [R] reset  [F] fullscreen  [Esc/Q] quit"
 
