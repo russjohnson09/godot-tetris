@@ -74,15 +74,18 @@ pub fn square_center_oriented(square: (usize, usize), orientation: Orientation) 
 /// (`render::draw_menu`) and mouse hit testing (`menu_hit` below)
 /// both use these constants so the clickable rows can never drift
 /// from the drawn rows.
-pub const MENU_RED_Y: f32 = 182.0;
-pub const MENU_BLACK_Y: f32 = 226.0;
-pub const MENU_NAME_Y: f32 = 280.0;
-pub const MENU_SESSION_Y: f32 = 324.0;
-pub const MENU_HOST_Y: f32 = 374.0;
-pub const MENU_JOIN_Y: f32 = 410.0;
-pub const MENU_START_Y: f32 = 452.0;
+pub const MENU_RED_Y: f32 = 166.0;
+pub const MENU_BLACK_Y: f32 = 206.0;
+pub const MENU_NAME_Y: f32 = 254.0;
+pub const MENU_EMAIL_Y: f32 = 294.0;
+pub const MENU_PASSWORD_Y: f32 = 334.0;
+pub const MENU_LOGIN_Y: f32 = 372.0;
+pub const MENU_SESSION_Y: f32 = 412.0;
+pub const MENU_HOST_Y: f32 = 452.0;
+pub const MENU_JOIN_Y: f32 = 486.0;
+pub const MENU_START_Y: f32 = 522.0;
 /// Half-height of a clickable menu row band.
-const MENU_ROW_HALF_HEIGHT: f32 = 20.0;
+const MENU_ROW_HALF_HEIGHT: f32 = 17.0;
 /// Clickable menu rows span most of the window width (the rows are
 /// centred text, so any x in this range counts as "on the row").
 const MENU_ROW_MIN_X: f32 = 60.0;
@@ -93,6 +96,12 @@ const MENU_ROW_MAX_X: f32 = WINDOW_WIDTH - 60.0;
 pub enum MenuHit {
     /// The "your name" text field row: clicking selects it for typing.
     Name,
+    /// The "email" text field row (Firebase sign-in).
+    Email,
+    /// The "password" text field row (Firebase sign-in, masked).
+    Password,
+    /// The "[L] Sign in…" action row.
+    Login,
     /// The "session to join" text field row: clicking selects it.
     Session,
     /// The "[H] Host…" action row.
@@ -112,6 +121,9 @@ pub fn menu_hit(point: (f32, f32)) -> Option<MenuHit> {
     }
     let rows = [
         (MENU_NAME_Y, MenuHit::Name),
+        (MENU_EMAIL_Y, MenuHit::Email),
+        (MENU_PASSWORD_Y, MenuHit::Password),
+        (MENU_LOGIN_Y, MenuHit::Login),
         (MENU_SESSION_Y, MenuHit::Session),
         (MENU_HOST_Y, MenuHit::Host),
         (MENU_JOIN_Y, MenuHit::Join),

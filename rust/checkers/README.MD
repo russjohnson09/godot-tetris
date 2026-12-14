@@ -105,7 +105,10 @@ xvfb-run -a cargo run --manifest-path rust/Cargo.toml -p checkers_app
 | Start a local game | `Enter` (in the menu), or click the "Press ENTER to start a local game" line |
 | Toggle Red Human/AI | `1` (in the menu) |
 | Toggle Black Human/AI | `2` (in the menu) |
-| Type your name (for online play) | `N` in the menu (or click the "Your name" line), then type; `Enter` confirms, `Tab` switches to the session field, `Backspace` deletes, `Esc` stops typing |
+| Type your name (for online play) | `N` in the menu (or click the "Your name" line), then type; `Enter` confirms, `Tab` switches field, `Backspace` deletes, `Esc` stops typing |
+| Type the email for the Firebase login | `E` in the menu (or click the "Email" line), then type; `Enter` moves on to the password field, `Tab` switches field, `Backspace` deletes, `Esc` stops typing |
+| Type the password for the Firebase login | `P` in the menu (or click the "Password" line), then type — shown only as `*`s; `Enter` signs in, `Tab` switches field, `Backspace` deletes, `Esc` stops typing |
+| Sign in with email/password | `L` in the menu, or click the "[L] Sign in…" line — gets a Firebase ID token (on a background thread) that the next host/join uses for signalling; shows "Signed in as \<email\>" afterwards and clears the password field |
 | Type the session to join | `S` in the menu (or click the "Session to join" line), then type the host's code; `Enter` joins, `Tab` switches field, `Backspace` deletes, `Esc` stops typing |
 | Host an online game (you are Red) | `H` in the menu, or click the "[H] Host…" line — creates a `checkers_…` session, prints it, and shows it on the game screen |
 | Join an online game (you are Black) | `J` in the menu, or click the "[J] Join…" line, once a session code is typed (with an empty field, `J` just focuses the session field) |
@@ -142,11 +145,52 @@ the host's session code (`S`, or click the "Session to join" line)
 and press `J` — or `Enter` while typing the code — to join.
 While a field is being typed into, printable keys go into the
 field (the session field only accepts letters, digits, `_` and
-`-`), `Tab` switches fields, `Backspace` deletes, `Esc` stops
-typing without quitting, and `Enter` confirms (name) or joins
-(session). The menu rows are also clickable. A blank name field
-defaults to `Red` when hosting and `Black` when joining, exactly
-like the CLI.
+`-`; the email field rejects whitespace), `Tab` switches fields
+(name → email → password → session), `Backspace` deletes, `Esc`
+stops typing without quitting, and `Enter` confirms (name), moves
+email → password, signs in (password), or joins (session). The
+menu rows are also clickable. A blank name field defaults to
+`Red` when hosting and `Black` when joining, exactly like the CLI.
+
+**Signing in (email/password):** the main page has `Email` and
+`Password` fields plus a `[L] Sign in…` action. Signing in calls
+Firebase Auth (`signInWithPassword`, via the `chat_firebase`
+library — the same client `rust/chat_firebase/gui` uses) on a
+background thread and stores the returned ID token, in memory
+only, as the token the next host/join presents to Firestore for
+signalling (replacing any `--id-token` value). On success the
+login row shows "Signed in as \<email\>" and the password field
+is cleared; the password is never displayed (only `*` per
+character), logged, or written to disk, and closing the app
+discards everything. Sign-in is **optional and additive**:
+hosting/joining without it behaves exactly as before
+(unauthenticated, wherever the project's Firestore rules allow
+public access — see `rust/webrtc_firebase/README.MD`).
+
+- The account must already exist (create it in the Firebase
+  console, or with `chat_firebase sign-up`) and the
+  **Email/password provider must be enabled** under
+  Authentication → Sign-in method — see
+  `rust/chat_firebase/README.MD` for the console steps and the
+  error strings (`INVALID_LOGIN_CREDENTIALS`,
+  `OPERATION_NOT_ALLOWED`, …), which the menu shows verbatim.
+- ID tokens expire after about an hour (`expiresIn` ≈ 3600 s).
+  That is ample for the ≤120 s handshake; if a later host/join
+  fails with `PERMISSION_DENIED`/`UNAUTHENTICATED`, just sign in
+  again. (There is no refresh-token rotation here — retyping the
+  password is the rotation — unlike `chat_firebase_gui`, which
+  auto-refreshes 15 minutes before expiry.)
+- Hosting/joining while a sign-in is still in flight is refused
+  with a "wait for sign-in" message, so a game never starts with
+  the token half-swapped.
+- CLI equivalent: `--email`/`$FIREBASE_EMAIL` and
+  `--password`/`$FIREBASE_PASSWORD` (prefer the environment
+  variables — a password on the command line is visible in
+  process listings). With `--host`/`--join` they sign in before
+  the handshake and a failed sign-in aborts with exit code 2
+  (no silent fallback to an unauthenticated handshake);
+  giving only one of the pair is likewise an error. Without
+  `--host`/`--join` they merely pre-fill the menu fields.
 
 **Or from the command line** (skips the menu, unchanged):
 
@@ -161,8 +205,10 @@ cargo run --manifest-path rust/Cargo.toml -p checkers_app -- \
 
 Hosting/joining from the menu reuses the CLI's `--stun`,
 `--timeout-secs` and `--id-token`/`$FIREBASE_ID_TOKEN` settings,
-and a `--name`/`--join` value given on the command line pre-fills
-the corresponding menu field.
+and a `--name`/`--join`/`--email`/`--password` value given on the
+command line pre-fills the corresponding menu field. A menu
+sign-in (above) replaces the ID token those settings carry; the
+CLI sign-in token is used for a `--host`/`--join` launch.
 
 - **Session names are prefixed `checkers_`** so they cannot collide
   with other board games sharing the `webrtc_sessions` signalling
@@ -186,7 +232,9 @@ the corresponding menu field.
   STUN), `--timeout-secs N` (default 120), `--id-token` /
   `$FIREBASE_ID_TOKEN` (if the project's Firestore rules are locked
   down; see `rust/webrtc_firebase/README.MD` for the security-rules
-  status and the rules this collection needs), `--name`.
+  status and the rules this collection needs), `--email` /
+  `$FIREBASE_EMAIL` + `--password` / `$FIREBASE_PASSWORD` (sign in
+  with email/password first — see "Signing in" above), `--name`.
 - Limitations follow `webrtc_firebase`: STUN-only (no TURN relay for
   symmetric NAT/CGNAT pairs), non-trickle ICE, ~1 s polling latency
   during the handshake, sessions are permanent Firestore documents

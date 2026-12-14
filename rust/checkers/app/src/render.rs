@@ -118,10 +118,12 @@ pub fn draw_game(
 }
 
 /// The pre-game (main) menu: title, per-side Human/AI toggles, the
-/// online-play fields and actions (your name, the session to join,
-/// `[H]` host / `[J]` join), the local-game start, a typing/status
-/// hint line, and the rules recap. Row y-positions come from
-/// `layout` so the clickable rows match what is drawn.
+/// online-play fields and actions (your name, email/password +
+/// `[L]` sign-in, the session to join, `[H]` host / `[J]` join),
+/// the local-game start, a typing/status hint line, and the rules
+/// recap. Row y-positions come from `layout` so the clickable rows
+/// match what is drawn. The password is only ever drawn masked
+/// (one `*` per character, via `MenuState::password_display`).
 pub fn draw_menu(
     ctx: &mut Context,
     canvas: &mut Canvas,
@@ -130,11 +132,11 @@ pub fn draw_menu(
     menu: &MenuState,
 ) -> GameResult {
     let cx = layout::WINDOW_WIDTH / 2.0;
-    draw_centered_text(ctx, canvas, (cx, 72.0), "CHECKERS", 64.0, text_color());
+    draw_centered_text(ctx, canvas, (cx, 60.0), "CHECKERS", 64.0, text_color());
     draw_centered_text(
         ctx,
         canvas,
-        (cx, 128.0),
+        (cx, 114.0),
         "English draughts: 8x8 board, 12 men per side",
         24.0,
         label_color(),
@@ -156,8 +158,9 @@ pub fn draw_menu(
         text_color(),
     );
 
-    // Online play: the two text fields and the host/join actions.
-    // A field being typed into is highlighted and ends in a cursor.
+    // Online play: the text fields (name, email/password, session)
+    // and the sign-in/host/join actions. A field being typed into
+    // is highlighted and ends in a cursor.
     let name_line = format!(
         "Your name: {}{}",
         field_display(&menu.name, "(press N to type)"),
@@ -170,6 +173,56 @@ pub fn draw_menu(
         &name_line,
         26.0,
         field_color(menu.editing == Some(MenuField::Name)),
+    );
+    let email_line = format!(
+        "Email: {}{}",
+        field_display(&menu.email, "(press E to type)"),
+        cursor(menu.editing == Some(MenuField::Email)),
+    );
+    draw_centered_text(
+        ctx,
+        canvas,
+        (cx, layout::MENU_EMAIL_Y),
+        &email_line,
+        26.0,
+        field_color(menu.editing == Some(MenuField::Email)),
+    );
+    // Masked: the password itself is never drawn, only its length.
+    let password_line = format!(
+        "Password: {}{}",
+        if menu.password.is_empty() {
+            "(press P to type)".to_string()
+        } else {
+            menu.password_display()
+        },
+        cursor(menu.editing == Some(MenuField::Password)),
+    );
+    draw_centered_text(
+        ctx,
+        canvas,
+        (cx, layout::MENU_PASSWORD_Y),
+        &password_line,
+        26.0,
+        field_color(menu.editing == Some(MenuField::Password)),
+    );
+    let login_line = if menu.signing_in {
+        "[L] Signing in…".to_string()
+    } else if let Some(email) = &menu.signed_in_email {
+        format!("[L] Signed in as {email} — sign in again")
+    } else {
+        "[L] Sign in with email/password (Firebase token for host/join)".to_string()
+    };
+    draw_centered_text(
+        ctx,
+        canvas,
+        (cx, layout::MENU_LOGIN_Y),
+        &login_line,
+        24.0,
+        if menu.signed_in_email.is_some() && !menu.signing_in {
+            highlight_selected()
+        } else {
+            text_color()
+        },
     );
     let session_line = format!(
         "Session to join: {}{}",
@@ -219,6 +272,16 @@ pub fn draw_menu(
                 .to_string(),
             highlight_selected(),
         ),
+        Some(MenuField::Email) => (
+            "Typing email — ENTER moves to password, Tab switches field, Esc stops, Backspace deletes"
+                .to_string(),
+            highlight_selected(),
+        ),
+        Some(MenuField::Password) => (
+            "Typing password (masked) — ENTER signs in, Tab switches field, Esc stops, Backspace deletes"
+                .to_string(),
+            highlight_selected(),
+        ),
         Some(MenuField::Session) => (
             "Typing session — ENTER joins the game, Tab switches field, Esc stops, Backspace deletes"
                 .to_string(),
@@ -227,12 +290,13 @@ pub fn draw_menu(
         None => match &menu.status {
             Some(status) => (status.clone(), highlight_capture()),
             None => (
-                "N name   S session   H host   J join   (or click a line above)".to_string(),
+                "N name   E email   P password   L sign in   S session   H host   J join"
+                    .to_string(),
                 label_color(),
             ),
         },
     };
-    draw_centered_text(ctx, canvas, (cx, 496.0), &hint, 20.0, hint_color);
+    draw_centered_text(ctx, canvas, (cx, 556.0), &hint, 19.0, hint_color);
 
     let rules = [
         "Men move diagonally forward; kings move and jump both ways.",
@@ -244,9 +308,9 @@ pub fn draw_menu(
         draw_centered_text(
             ctx,
             canvas,
-            (cx, 542.0 + i as f32 * 30.0),
+            (cx, 592.0 + i as f32 * 28.0),
             line,
-            20.0,
+            19.0,
             text_color(),
         );
     }

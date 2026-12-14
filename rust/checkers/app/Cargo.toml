@@ -9,6 +9,12 @@ ggez = "0.10.0"
 checkers_core = { path = "../core" }
 webrtc = "0.21"
 webrtc_firebase = { path = "../../webrtc_firebase" }
+# Firebase Auth (Identity Toolkit) email/password sign-in for the
+# menu's login option; the resulting ID token is passed to the
+# webrtc_firebase signalling client. Same arrangement as
+# webrtc_firebase above: chat_firebase keeps its own workspace and
+# is used here purely as a path library dependency.
+chat_firebase = { path = "../../chat_firebase" }
 anyhow = "1.0"
 clap = { version = "4.5", features = ["derive"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }

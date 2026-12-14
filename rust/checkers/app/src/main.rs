@@ -14,7 +14,11 @@
 //! type a name (`N`) and a session code (`S`), then `[H]` hosts a
 //! unique `checkers_…` session (printed at startup, shown on the
 //! game screen) and plays Red, or `[J]` joins one as Black; the
-//! menu rows are also clickable. The equivalent CLI flags
+//! menu rows are also clickable. The menu also offers an
+//! email/password sign-in (`E`/`P` fields, `[L]`) which obtains a
+//! Firebase ID token (via `rust/chat_firebase`) for the next
+//! host/join's signalling calls; `--email`/`--password` give the
+//! same sign-in on the CLI. The equivalent CLI flags
 //! (`--host` / `--join <session>`) skip the menu, as before.
 //! Signalling reuses `rust/webrtc_firebase` (Firestore
 //! offer/answer documents); once connected, every hop crosses the
@@ -78,6 +82,18 @@ struct Cli {
     /// (or $FIREBASE_ID_TOKEN; mint one with `chat_firebase sign-in`).
     #[arg(long, env = "FIREBASE_ID_TOKEN")]
     id_token: Option<String>,
+    /// Email for Firebase email/password sign-in (or $FIREBASE_EMAIL).
+    /// With `--password`, and together with `--host`/`--join`, the
+    /// app signs in before starting the handshake and uses the
+    /// resulting ID token for signalling; without `--host`/`--join`
+    /// it only pre-fills the menu's email field.
+    #[arg(long, env = "FIREBASE_EMAIL")]
+    email: Option<String>,
+    /// Password for `--email` (or $FIREBASE_PASSWORD; prefer the
+    /// environment variable — a CLI argument is visible in process
+    /// listings). Prefills the menu's masked password field.
+    #[arg(long, env = "FIREBASE_PASSWORD")]
+    password: Option<String>,
 }
 
 impl Cli {
@@ -97,9 +113,31 @@ impl Cli {
     }
 }
 
+/// Sign in to Firebase Auth with email/password (blocking REST
+/// call via `chat_firebase`, the same client `chat_firebase_gui`
+/// uses). Returns the session whose `id_token` authorizes the
+/// Firestore signalling calls in `network`. Called on the main
+/// thread for the CLI `--host/--join --email/--password` path, and
+/// on a background thread for the menu login (never on the ggez
+/// event thread, so a slow network cannot freeze the window). The
+/// Firebase project/config comes from `chat_firebase`'s
+/// `FirebaseConfig::from_env` — the same built-in defaults and
+/// `FIREBASE_*` overrides as the signalling client's config in
+/// `webrtc_firebase`, so both sides talk to the same project.
+fn sign_in_with_email_blocking(
+    email: &str,
+    password: &str,
+) -> Result<chat_firebase::AuthSession, anyhow::Error> {
+    let mut client =
+        chat_firebase::FirestoreClient::new(chat_firebase::FirebaseConfig::from_env())?;
+    Ok(client.sign_in_with_email(email, password)?)
+}
+
 /// Launch settings for a networked game, kept after startup so the
 /// start menu can host/join later (not just via CLI flags). Built
-/// from the CLI (`--stun`/`--timeout-secs`/`--id-token`) in `main`.
+/// from the CLI (`--stun`/`--timeout-secs`/`--id-token`) in `main`;
+/// a successful menu sign-in replaces `id_token` with the fresh
+/// Firebase ID token.
 #[derive(Clone)]
 struct NetConfig {
     stun_servers: Vec<String>,
@@ -108,19 +146,28 @@ struct NetConfig {
 }
 
 /// Which start-menu text field is currently being typed into.
+/// Declaration order is the on-screen (top-to-bottom) order and
+/// the `Tab` cycle order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum MenuField {
     /// "Your name" — published in the signalling document.
     Name,
+    /// "Email" — Firebase Auth sign-in identity.
+    Email,
+    /// "Password" — Firebase Auth sign-in secret (masked on screen,
+    /// cleared after a successful sign-in, never logged).
+    Password,
     /// "Session to join" — the host's `checkers_…` code.
     Session,
 }
 
 impl MenuField {
-    /// The other field (`Tab` while typing cycles between the two).
-    fn other(self) -> MenuField {
+    /// The next field (`Tab` while typing cycles through them all).
+    fn next(self) -> MenuField {
         match self {
-            MenuField::Name => MenuField::Session,
+            MenuField::Name => MenuField::Email,
+            MenuField::Email => MenuField::Password,
+            MenuField::Password => MenuField::Session,
             MenuField::Session => MenuField::Name,
         }
     }
@@ -128,18 +175,32 @@ impl MenuField {
 
 /// Maximum characters accepted into the name field.
 const MENU_NAME_MAX_CHARS: usize = 24;
+/// Maximum characters accepted into the email field.
+const MENU_EMAIL_MAX_CHARS: usize = 64;
+/// Maximum characters accepted into the password field.
+const MENU_PASSWORD_MAX_CHARS: usize = 128;
 /// Maximum characters accepted into the session field (a full
 /// `checkers_XXXXXX` name is 15; this leaves room for bare codes
 /// and longer hand-made session names).
 const MENU_SESSION_MAX_CHARS: usize = 48;
 
-/// Text-entry state of the start menu: the two fields, which one is
-/// being typed into (`None` = menu keys like `H`/`J`/`1`/`2` act as
-/// commands instead of text), and the last menu status/error line.
-#[derive(Clone, Debug)]
+/// Text-entry state of the start menu: the name/session fields and
+/// the email/password sign-in fields, which one is being typed
+/// into (`None` = menu keys like `H`/`J`/`L`/`1`/`2` act as
+/// commands instead of text), the sign-in state, and the last menu
+/// status/error line. Deliberately no `Debug` derive: the password
+/// must never end up in a log line via a stray `{:?}`.
+#[derive(Clone)]
 struct MenuState {
     name: String,
     session: String,
+    email: String,
+    password: String,
+    /// Email of the account most recently signed in with, shown on
+    /// the login row; `None` until a menu/CLI sign-in succeeds.
+    signed_in_email: Option<String>,
+    /// A background sign-in request is in flight.
+    signing_in: bool,
     editing: Option<MenuField>,
     status: Option<String>,
 }
@@ -149,6 +210,10 @@ impl MenuState {
         MenuState {
             name,
             session,
+            email: String::new(),
+            password: String::new(),
+            signed_in_email: None,
+            signing_in: false,
             editing: None,
             status: None,
         }
@@ -158,18 +223,21 @@ impl MenuState {
     fn active_mut(&mut self) -> Option<&mut String> {
         match self.editing {
             Some(MenuField::Name) => Some(&mut self.name),
+            Some(MenuField::Email) => Some(&mut self.email),
+            Some(MenuField::Password) => Some(&mut self.password),
             Some(MenuField::Session) => Some(&mut self.session),
             None => None,
         }
     }
 
-    /// Append one typed character to the active field. The name
-    /// field accepts any printable character (including spaces);
-    /// the session field only accepts the characters a session name
-    /// can contain (`checkers_XXXXXX`: letters, digits, `_`, `-`),
-    /// so a stray space can never be pasted into a code that would
-    /// then never match the host's document. Both fields are capped
-    /// in length. Returns whether the character was accepted.
+    /// Append one typed character to the active field. The name and
+    /// password fields accept any printable character (including
+    /// spaces); the email field rejects whitespace; the session
+    /// field only accepts the characters a session name can contain
+    /// (`checkers_XXXXXX`: letters, digits, `_`, `-`), so a stray
+    /// space can never be pasted into a code that would then never
+    /// match the host's document. All fields are capped in length.
+    /// Returns whether the character was accepted.
     fn push_char(&mut self, c: char) -> bool {
         let Some(field) = self.editing else {
             return false;
@@ -179,6 +247,13 @@ impl MenuState {
         }
         let (text, max) = match field {
             MenuField::Name => (&mut self.name, MENU_NAME_MAX_CHARS),
+            MenuField::Email => {
+                if c.is_whitespace() {
+                    return false;
+                }
+                (&mut self.email, MENU_EMAIL_MAX_CHARS)
+            }
+            MenuField::Password => (&mut self.password, MENU_PASSWORD_MAX_CHARS),
             MenuField::Session => {
                 if !(c.is_ascii_alphanumeric() || c == '_' || c == '-') {
                     return false;
@@ -201,14 +276,34 @@ impl MenuState {
         }
     }
 
-    /// `Tab`: start typing in the name field, or switch to the other
+    /// `Tab`: start typing in the name field, or switch to the next
     /// field while already typing.
     fn cycle_field(&mut self) {
         self.editing = Some(match self.editing {
             None => MenuField::Name,
-            Some(field) => field.other(),
+            Some(field) => field.next(),
         });
         self.status = None;
+    }
+
+    /// How the password field is drawn: one `*` per character, so
+    /// the password itself is never displayed (only its length
+    /// leaks, exactly as in most login forms).
+    fn password_display(&self) -> String {
+        "*".repeat(self.password.chars().count())
+    }
+
+    /// The first sign-in field that still needs input, if any:
+    /// `Email` when the email is blank, else `Password` when the
+    /// password is blank, else `None` (ready to sign in).
+    fn missing_login_field(&self) -> Option<MenuField> {
+        if self.email.trim().is_empty() {
+            Some(MenuField::Email)
+        } else if self.password.is_empty() {
+            Some(MenuField::Password)
+        } else {
+            None
+        }
     }
 
     /// The name to publish in signalling: the typed name, or
@@ -274,6 +369,9 @@ struct CheckersApp {
     /// STUN/timeout/token settings reused when hosting/joining from
     /// the menu (from the CLI flags, exactly as `--host` uses them).
     net_config: NetConfig,
+    /// Receiver for an in-flight menu sign-in (background thread →
+    /// `poll_auth`); `Some` exactly while `menu.signing_in` holds.
+    auth_rx: Option<std::sync::mpsc::Receiver<Result<chat_firebase::AuthSession, String>>>,
 }
 
 impl CheckersApp {
@@ -315,6 +413,7 @@ impl CheckersApp {
             net_status,
             menu,
             net_config,
+            auth_rx: None,
         };
         // A screenshot should show a game in progress, not the menu.
         if app.screenshot_path.is_some() {
@@ -395,6 +494,11 @@ impl CheckersApp {
     /// code is printed by `network::host` and shown on the game
     /// screen for the joiner to type.
     fn host_from_menu(&mut self) {
+        if self.menu.signing_in {
+            self.menu.status =
+                Some("Wait for sign-in to finish, then host.".to_string());
+            return;
+        }
         let name = self.menu.effective_name("Red");
         match network::host(
             &name,
@@ -414,6 +518,11 @@ impl CheckersApp {
     /// user to type one (and focuses the field) instead of starting
     /// a doomed handshake.
     fn join_from_menu(&mut self) {
+        if self.menu.signing_in {
+            self.menu.status =
+                Some("Wait for sign-in to finish, then join.".to_string());
+            return;
+        }
         let session = self.menu.session.trim().to_string();
         if session.is_empty() {
             self.menu.editing = Some(MenuField::Session);
@@ -432,6 +541,87 @@ impl CheckersApp {
             Ok(net) => self.enter_network_game(net),
             Err(e) => {
                 self.menu.status = Some(format!("Could not join that session: {e:#}"));
+            }
+        }
+    }
+
+    /// `[L]` on the main page: sign in with the menu's email and
+    /// password. The (blocking) Firebase Auth call runs on a
+    /// background thread; its result is picked up by `poll_auth`.
+    /// With a blank email/password this only focuses the field
+    /// that needs typing. A sign-in already in flight makes this
+    /// a no-op. Login itself is optional: hosting/joining without
+    /// signing in still works, unauthenticated, wherever the
+    /// Firestore rules allow it (as before this option existed).
+    fn start_sign_in_from_menu(&mut self) {
+        if self.auth_rx.is_some() {
+            return;
+        }
+        match self.menu.missing_login_field() {
+            Some(MenuField::Email) => {
+                self.menu.editing = Some(MenuField::Email);
+                self.menu.status =
+                    Some("Type your email first, then press ENTER or L.".to_string());
+                return;
+            }
+            Some(MenuField::Password) => {
+                self.menu.editing = Some(MenuField::Password);
+                self.menu.status =
+                    Some("Type your password first, then press ENTER or L.".to_string());
+                return;
+            }
+            _ => {}
+        }
+        let email = self.menu.email.trim().to_string();
+        let password = self.menu.password.clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.auth_rx = Some(rx);
+        self.menu.signing_in = true;
+        self.menu.editing = None;
+        self.menu.status = Some(format!("Signing in as {email}…"));
+        std::thread::spawn(move || {
+            let result = sign_in_with_email_blocking(&email, &password)
+                .map_err(|e| format!("{e:#}"));
+            let _ = tx.send(result);
+        });
+    }
+
+    /// Pick up the background sign-in result, if it has landed. On
+    /// success the session's ID token becomes the token the next
+    /// host/join uses (`net_config.id_token`, replacing any
+    /// `--id-token` value), the login row shows who is signed in,
+    /// and the password field is cleared. On failure the typed
+    /// password is kept so a typo can be fixed in place.
+    fn poll_auth(&mut self) {
+        let Some(rx) = self.auth_rx.take() else {
+            return;
+        };
+        match rx.try_recv() {
+            Ok(Ok(session)) => {
+                let who = session
+                    .email
+                    .clone()
+                    .unwrap_or_else(|| self.menu.email.trim().to_string());
+                self.net_config.id_token = Some(session.id_token);
+                self.menu.signed_in_email = Some(who.clone());
+                self.menu.password.clear();
+                self.menu.signing_in = false;
+                self.menu.status = Some(format!(
+                    "Signed in as {who} — token ready (expires in ~{} min); host or join now",
+                    session.expires_in_secs / 60
+                ));
+            }
+            Ok(Err(error)) => {
+                self.menu.signing_in = false;
+                self.menu.status = Some(format!("Sign-in failed: {error}"));
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {
+                self.auth_rx = Some(rx);
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.menu.signing_in = false;
+                self.menu.status =
+                    Some("Sign-in failed: the sign-in thread ended without a result".to_string());
             }
         }
     }
@@ -738,6 +928,7 @@ impl EventHandler for CheckersApp {
             self.update_ai(dt);
         }
         self.poll_network();
+        self.poll_auth();
         Ok(())
     }
 
@@ -760,15 +951,22 @@ impl EventHandler for CheckersApp {
                 if self.menu.editing.is_some() {
                     // Typing into the name/session field: printable
                     // characters go to the field instead of acting as
-                    // menu commands. ENTER confirms the name, or joins
-                    // straight away from the session field; Tab switches
-                    // field; Esc just stops typing (it does not quit).
+                    // menu commands. ENTER confirms the name, moves
+                    // email -> password, signs in from the password
+                    // field, or joins straight away from the session
+                    // field; Tab switches field; Esc just stops typing
+                    // (it does not quit).
                     match input.event.logical_key {
                         Key::Named(NamedKey::Escape) => self.menu.editing = None,
                         Key::Named(NamedKey::Enter) => {
                             let field = self.menu.editing.take();
-                            if field == Some(MenuField::Session) {
-                                self.join_from_menu();
+                            match field {
+                                Some(MenuField::Email) => {
+                                    self.menu.editing = Some(MenuField::Password);
+                                }
+                                Some(MenuField::Password) => self.start_sign_in_from_menu(),
+                                Some(MenuField::Session) => self.join_from_menu(),
+                                _ => {}
                             }
                         }
                         Key::Named(NamedKey::Tab) => self.menu.cycle_field(),
@@ -791,6 +989,17 @@ impl EventHandler for CheckersApp {
                         Key::Character(ref s) if s == "s" || s == "S" => {
                             self.menu.editing = Some(MenuField::Session);
                             self.menu.status = None;
+                        }
+                        Key::Character(ref s) if s == "e" || s == "E" => {
+                            self.menu.editing = Some(MenuField::Email);
+                            self.menu.status = None;
+                        }
+                        Key::Character(ref s) if s == "p" || s == "P" => {
+                            self.menu.editing = Some(MenuField::Password);
+                            self.menu.status = None;
+                        }
+                        Key::Character(ref s) if s == "l" || s == "L" => {
+                            self.start_sign_in_from_menu()
                         }
                         Key::Character(ref s) if s == "h" || s == "H" => self.host_from_menu(),
                         Key::Character(ref s) if s == "j" || s == "J" => self.join_from_menu(),
@@ -854,6 +1063,15 @@ impl EventHandler for CheckersApp {
                         self.menu.editing = Some(MenuField::Session);
                         self.menu.status = None;
                     }
+                    Some(layout::MenuHit::Email) => {
+                        self.menu.editing = Some(MenuField::Email);
+                        self.menu.status = None;
+                    }
+                    Some(layout::MenuHit::Password) => {
+                        self.menu.editing = Some(MenuField::Password);
+                        self.menu.status = None;
+                    }
+                    Some(layout::MenuHit::Login) => self.start_sign_in_from_menu(),
                     Some(layout::MenuHit::Host) => self.host_from_menu(),
                     Some(layout::MenuHit::Join) => self.join_from_menu(),
                     Some(layout::MenuHit::StartLocal) => {
@@ -909,7 +1127,40 @@ impl CheckersApp {
 }
 
 pub fn main() -> GameResult {
-    let cli = Cli::parse();
+    let mut cli = Cli::parse();
+    // CLI email/password sign-in: with `--host`/`--join` (which skip
+    // the menu) both credentials sign in *before* the handshake
+    // starts and the resulting ID token replaces any `--id-token`;
+    // a failed sign-in is fatal here rather than silently falling
+    // back to unauthenticated signalling the user did not ask for.
+    // Without `--host`/`--join` the credentials only pre-fill the
+    // menu fields below. Exactly one half is always an error in
+    // the host/join case, so a stray FIREBASE_EMAIL in the
+    // environment cannot be silently ignored there.
+    let mut signed_in_email: Option<String> = None;
+    if cli.host || cli.join.is_some() {
+        match (&cli.email, &cli.password) {
+            (Some(email), Some(password)) => {
+                match sign_in_with_email_blocking(email, password) {
+                    Ok(session) => {
+                        println!("Signed in as {} — using its ID token for signalling.", session.email.as_deref().unwrap_or(email));
+                        signed_in_email =
+                            Some(session.email.clone().unwrap_or_else(|| email.clone()));
+                        cli.id_token = Some(session.id_token);
+                    }
+                    Err(e) => {
+                        eprintln!("error: sign-in failed: {e:#}");
+                        std::process::exit(2);
+                    }
+                }
+            }
+            (None, None) => {}
+            _ => {
+                eprintln!("error: --email and --password must be given together to sign in");
+                std::process::exit(2);
+            }
+        }
+    }
     let net = match cli.network() {
         Some(Ok(n)) => Some(n),
         Some(Err(e)) => {
@@ -925,14 +1176,28 @@ pub fn main() -> GameResult {
                 .dimensions(layout::WINDOW_WIDTH, layout::WINDOW_HEIGHT),
         );
     let (ctx, event_loop) = cb.build()?;
-    // The menu's fields start from any `--name`/`--join` values (the
-    // `--host`/`--join` network game itself skips the menu, as
-    // before); the network settings are kept so hosting/joining from
-    // the menu uses the same STUN servers, timeout and ID token.
-    let menu = MenuState::new(
+    // The menu's fields start from any `--name`/`--join`/
+    // `--email`/`--password` values (the `--host`/`--join` network
+    // game itself skips the menu, as before); the network settings
+    // are kept so hosting/joining from the menu uses the same STUN
+    // servers, timeout and ID token (a menu sign-in later replaces
+    // the token). `signed_in_email` is only set on the CLI
+    // sign-in path above, which skips the menu — it is carried
+    // into the menu state for completeness if the play ever came
+    // back to it.
+    let mut menu = MenuState::new(
         cli.name.clone().unwrap_or_default(),
         cli.join.clone().unwrap_or_default(),
     );
+    menu.email = cli.email.clone().unwrap_or_default();
+    menu.password = cli.password.clone().unwrap_or_default();
+    menu.signed_in_email = signed_in_email;
+    if cli.id_token.is_some() && menu.signed_in_email.is_none() {
+        menu.status = Some(
+            "Firebase ID token supplied (--id-token/$FIREBASE_ID_TOKEN) — host/join will use it"
+                .to_string(),
+        );
+    }
     let net_config = NetConfig {
         stun_servers: cli.stun_servers.clone(),
         timeout_secs: cli.timeout_secs,
@@ -1008,16 +1273,58 @@ mod tests {
     }
 
     #[test]
-    fn tab_cycles_name_then_session() {
+    fn tab_cycles_through_all_fields_in_display_order() {
         let mut menu = MenuState::new(String::new(), String::new());
-        menu.cycle_field();
-        assert_eq!(menu.editing, Some(MenuField::Name));
-        menu.cycle_field();
-        assert_eq!(menu.editing, Some(MenuField::Session));
-        menu.cycle_field();
-        assert_eq!(menu.editing, Some(MenuField::Name));
-        assert_eq!(MenuField::Name.other(), MenuField::Session);
-        assert_eq!(MenuField::Session.other(), MenuField::Name);
+        for expected in [
+            MenuField::Name,
+            MenuField::Email,
+            MenuField::Password,
+            MenuField::Session,
+            MenuField::Name,
+        ] {
+            menu.cycle_field();
+            assert_eq!(menu.editing, Some(expected));
+        }
+        assert_eq!(MenuField::Name.next(), MenuField::Email);
+        assert_eq!(MenuField::Email.next(), MenuField::Password);
+        assert_eq!(MenuField::Password.next(), MenuField::Session);
+        assert_eq!(MenuField::Session.next(), MenuField::Name);
+    }
+
+    #[test]
+    fn email_field_rejects_whitespace_but_accepts_an_address() {
+        let mut menu = typing(MenuField::Email);
+        for c in "alice+dev@example.co.uk".chars() {
+            assert!(menu.push_char(c), "{c:?}");
+        }
+        assert!(!menu.push_char(' '));
+        assert!(!menu.push_char('\t'));
+        assert_eq!(menu.email, "alice+dev@example.co.uk");
+    }
+
+    #[test]
+    fn password_field_accepts_spaces_and_symbols_and_displays_masked() {
+        let mut menu = typing(MenuField::Password);
+        for c in "p@ss phrase!1".chars() {
+            assert!(menu.push_char(c), "{c:?}");
+        }
+        assert_eq!(menu.password, "p@ss phrase!1");
+        // The on-screen form is only stars: the password itself
+        // must never be what the menu draws (or logs).
+        assert_eq!(menu.password_display(), "*************");
+        assert!(!menu.password_display().contains("p@ss"));
+    }
+
+    #[test]
+    fn missing_login_field_reports_the_first_blank_credential() {
+        let mut menu = MenuState::new(String::new(), String::new());
+        assert_eq!(menu.missing_login_field(), Some(MenuField::Email));
+        menu.email = "  ".to_string();
+        assert_eq!(menu.missing_login_field(), Some(MenuField::Email));
+        menu.email = "alice@example.com".to_string();
+        assert_eq!(menu.missing_login_field(), Some(MenuField::Password));
+        menu.password = "secret1".to_string();
+        assert_eq!(menu.missing_login_field(), None);
     }
 
     #[test]
@@ -1036,6 +1343,18 @@ mod tests {
         assert_eq!(
             layout::menu_hit((440.0, layout::MENU_NAME_Y)),
             Some(layout::MenuHit::Name)
+        );
+        assert_eq!(
+            layout::menu_hit((440.0, layout::MENU_EMAIL_Y)),
+            Some(layout::MenuHit::Email)
+        );
+        assert_eq!(
+            layout::menu_hit((440.0, layout::MENU_PASSWORD_Y)),
+            Some(layout::MenuHit::Password)
+        );
+        assert_eq!(
+            layout::menu_hit((440.0, layout::MENU_LOGIN_Y)),
+            Some(layout::MenuHit::Login)
         );
         assert_eq!(
             layout::menu_hit((440.0, layout::MENU_SESSION_Y)),
