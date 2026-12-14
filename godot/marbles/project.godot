@@ -18,14 +18,13 @@ config/features=PackedStringArray("4.7")
 
 window/size/viewport_width=1024
 window/size/viewport_height=768
-window/size/resizable=true
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 
 [physics]
 
-2d/default_gravity=900.0
 common/physics_ticks_per_second=120
+2d/default_gravity=900.0
 
 [rendering]
 

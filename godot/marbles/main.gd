@@ -258,7 +258,7 @@ func _on_marble_body_entered(other: Node2D, marble) -> void:
 	var other_vel := Vector2.ZERO
 	if other is RigidBody2D:
 		other_vel = (other as RigidBody2D).linear_velocity
-	var rel := (marble.linear_velocity - other_vel).length()
+	var rel = (marble.linear_velocity - other_vel).length()
 	if rel > KNOCK_THRESHOLD:
 		if marble.sensitive:
 			marble.oh_timer = MARBLE_SCRIPT.OH_DURATION

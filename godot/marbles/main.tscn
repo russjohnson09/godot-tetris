@@ -1,10 +1,10 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://cul045elt5fjr"]
 
-[ext_resource type="Script" path="res://main.gd" id="1"]
+[ext_resource type="Script" uid="uid://b3tqdvxbyprn8" path="res://main.gd" id="1"]
 
-[node name="Main" type="Node2D"]
+[node name="Main" type="Node2D" unique_id=1659025026]
 script = ExtResource("1")
 
-[node name="HudCounts" type="Label" parent="."]
+[node name="HudCounts" type="Label" parent="." unique_id=370629687]
 
-[node name="HudHelp" type="Label" parent="."]
+[node name="HudHelp" type="Label" parent="." unique_id=1130859887]
