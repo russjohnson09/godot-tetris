@@ -1,5 +1,9 @@
 
 
+- [ ] Create a new godot implementation of marbles under godot/marbles. It should have the same features as rust/marbles but should make use of the built in physics engine provided by godot.
+- [ ] canasta: Allow 4 AI canasta players. Create a half second delay between AI moves and include a pause button.
+- [ ] canasta: the cards are hard to see and should have their size increased. There is some overlapping text that needs correcting.
+
 
 
 - [ ] by default voicebank_create should place the new voicebank in the current directory ./new_voicebank
