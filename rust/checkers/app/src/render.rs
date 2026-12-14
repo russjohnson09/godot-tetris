@@ -164,7 +164,7 @@ pub fn draw_menu(
         ctx,
         canvas,
         (cx, layout::MENU_ONLINE_Y),
-        "[O] Online play… — sign in / sign up, host or join a session",
+        "[O] Online play… — browse open games, sign in / sign up, host or join",
         26.0,
         text_color(),
     );

@@ -50,7 +50,7 @@ rust/checkers/
 └── app/                checkers_app — ggez 0.10 front-end (binary: checkers)
     ├── src/main.rs       app state machine (menu/playing/summary), menu fields + popup host/join & sign-in/sign-up actions, click-to-select/move input, paced AI turn playback
     ├── src/egui_backend.rs  minimal egui backend for ggez 0.10 (painter ported from vendored ggegui, event-driven input)
-    ├── src/online_popup.rs egui "Online play" popup window (name/session fields, sign-in/sign-up form, Host/Join buttons)
+    ├── src/online_popup.rs egui "Online play" popup window (name/session fields, discoverable open-games list newest first, sign-in/sign-up form, Host/Join buttons)
     ├── src/layout.rs     board geometry and hit testing
     ├── src/network.rs    WebRTC P2P host/join (Firestore signalling via rust/webrtc_firebase)
     ├── src/sound.rs      synthesized step/capture knocks (in-memory WAV via ggez audio)
@@ -111,7 +111,8 @@ xvfb-run -a cargo run --manifest-path rust/Cargo.toml -p checkers_app
 | Type in the popup | Click a field and type (the password fields are masked; name/email/session keep the old inline rules — whitespace-free email, session-code characters only); `Enter` moves name → email → password, submits the form from the password field, or joins from the session field |
 | Sign in / Sign up with email/password | In the popup, pick the **Sign in** or **Sign up** radio, fill Email (+ Password, and Confirm password when signing up), then click that button — gets a Firebase ID token (on a background thread) that the next host/join uses for signalling; shows "Signed in/up as \<email\>" afterwards and clears the password fields |
 | Host an online game (you are Red) | In the popup, click **Host game** — creates a `checkers_…` session, prints it, and shows it on the game screen |
-| Join an online game (you are Black) | In the popup, type the host's session code and click **Join game** (with an empty field, Join just sets the popup's status line) |
+| Join an online game (you are Black) | In the popup, type the host's session code and click **Join game** (with an empty field, Join just sets the popup's status line), or pick a game from the open-games list (below) |
+| Browse open hosted games | Opening the popup fetches the list automatically; **Refresh list** re-fetches it. Click a row to select it (fills the session field), or its **Join** button to join it immediately. Rows are newest first and show the host's game/session name, host name and publish time |
 | Move a piece | Click one of your pieces, then a highlighted square (gold dot = step, orange ring = jump) |
 | New game (same settings) | `Space`, or `R` on the summary screen |
 | Undo last hop | `U` |
@@ -153,6 +154,25 @@ inline-typing rules, re-applied after every frame by
 `MenuState::sanitize_fields`: session codes are letters/digits/
 `_`/`-` only, emails have whitespace stripped, and every field
 has the same length cap as before.
+
+**Browsing open hosted games:** opening the popup automatically
+fetches the joinable games in the background (and **Refresh
+list** re-fetches on demand, e.g. after signing in, since the
+listing uses the current signalling token). The fetch is one
+Firestore `runQuery` over `webrtc_sessions` ordered by
+`createdAt` descending (`SignalingClient::list_sessions_newest_first`
+in `rust/webrtc_firebase`), then filtered client-side to
+checkers sessions that still await an answer and have not passed
+their join-by deadline — so the list is always **newest first**.
+Clicking a row selects that game (it fills the session field);
+the row's **Join** button joins it straight away. Typing a code
+by hand still works for games that are not listed (private
+codes, or a host older than the newest-100 window the query
+looks at). Note the privacy trade-off this implies: anyone the
+Firestore rules allow to query the collection can discover open
+games (and see their offers' IPs) — that is the point of a
+discoverable lobby, but do not host under test-mode rules if you
+wanted the session code to stay secret.
 
 **Signing in / signing up (email/password):** the popup's
 account section has a **Sign in**/**Sign up** choice, Email and
@@ -251,7 +271,11 @@ launch.
 - Limitations follow `webrtc_firebase`: STUN-only (no TURN relay for
   symmetric NAT/CGNAT pairs), non-trickle ICE, ~1 s polling latency
   during the handshake, sessions are permanent Firestore documents
-  (delete in the console to clean up), no mid-game undo/restart.
+  (delete in the console to clean up; the hosted-games list simply
+  stops offering answered/expired ones), no mid-game undo/restart.
+  The list looks at the newest 100 signalling documents, so a
+  still-open older game can scroll out of it — join that one by
+  its session code instead.
 
 ## Core API sketch
 

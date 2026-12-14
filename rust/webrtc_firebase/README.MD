@@ -70,7 +70,8 @@ One document per handshake, no subcollections:
 webrtc_sessions/{sessionId}   { offer, answer, callerName, calleeName,
                                 state: "offered" → "answered",
                                 createdAt, clientCreatedAt,
-                                updatedAt, clientUpdatedAt }
+                                updatedAt, clientUpdatedAt,
+                                gameName, expiresAt   (optional lobby metadata) }
 ```
 
 - `offer`/`answer` hold serialized `RTCSessionDescription` JSON
@@ -81,6 +82,23 @@ webrtc_sessions/{sessionId}   { offer, answer, callerName, calleeName,
   fields (`PATCH` + `updateMask`).
 - Session ids go through the same sanitization as
   `chat_firebase`'s room ids (`/` → `-`, reserved shapes escaped).
+- **Optional lobby metadata:** a host publishing via
+  `create_session_with_metadata` adds `gameName` (a human-readable
+  game name string, written — possibly empty — by every create)
+  and `expiresAt` (a timestamp join-by deadline, present only
+  when a TTL was given). Listing clients
+  (`list_sessions_newest_first`) parse the document id out of the
+  resource name and both fields back into `Session::session_id` /
+  `game_name` / `expires_at`; helpers `sort_sessions_newest_first`
+  and `session_is_expired` (which falls back to
+  `createdAt + TTL` for documents without `expiresAt`) implement
+  the newest-first, still-joinable filtering lobbies need.
+- **Listing:** `list_sessions_newest_first(limit)` is one
+  `POST …/documents:runQuery` with a bare
+  `orderBy createdAt DESCENDING, limit` (no `where` clause — an
+  equality filter plus ordering by another field would need a
+  composite index; a single-field order uses the automatic
+  single-field index, and callers filter the page client-side).
 
 ### Signalling flow (non-trickle, polled)
 
@@ -181,7 +199,8 @@ resolved config (apiKey as `…last4`).
           allow create: if request.auth != null
             && request.resource.data.keys().hasOnly(
                  ['offer', 'answer', 'callerName', 'calleeName',
-                  'state', 'createdAt', 'clientCreatedAt'])
+                  'state', 'createdAt', 'clientCreatedAt',
+                  'gameName', 'expiresAt'])
             && request.resource.data.state == 'offered'
             && request.resource.data.offer is string
             && request.resource.data.offer.size() <= 20000;
@@ -216,8 +235,14 @@ use webrtc_firebase::{FirebaseConfig, SignalingClient};
 
 let client = SignalingClient::new(FirebaseConfig::from_env(), None)?; // None = no ID token
 client.create_session("demo", &offer_sdp_json, "Alice").await?;
+// …or publish lobby metadata (game name + join-by TTL) with it:
+client.create_session_with_metadata(
+    "demo2", &offer_sdp_json, "Alice", "Brave Harbor", Some(std::time::Duration::from_secs(1800)),
+).await?;
 let session = client.get_session("demo").await?;        // Option<Session>
 client.set_answer("demo", &answer_sdp_json, "Bob").await?;
+// Discover open games: newest first, filter client-side.
+let newest = client.list_sessions_newest_first(100).await?;
 # Ok::<(), anyhow::Error>(())
 ```
 

@@ -192,8 +192,26 @@ fn clean_required(value: &str, what: &str) -> Result<String> {
     Ok(cleaned.to_string())
 }
 
-fn now_rfc3339() -> String {
+/// Current UTC time as an RFC 3339 string with microsecond
+/// precision (`2026-12-14T12:34:56.123456Z`) — the format every
+/// `createdAt`/`expiresAt` timestamp in a session document uses,
+/// so plain lexicographic order matches chronological order within
+/// that format (parsing helpers below exist for the cases where it
+/// might not: same-second values with differing fractional digits).
+pub fn now_rfc3339() -> String {
     Utc::now().to_rfc3339_opts(SecondsFormat::Micros, true)
+}
+
+/// Parse an RFC 3339 timestamp back into a UTC instant; `None` for
+/// anything that is not a parseable timestamp.
+pub fn parse_rfc3339_utc(value: &str) -> Option<chrono::DateTime<Utc>> {
+    chrono::DateTime::parse_from_rfc3339(value.trim())
+        .ok()
+        .map(|dt| dt.with_timezone(&Utc))
+}
+
+fn format_rfc3339_utc(dt: &chrono::DateTime<Utc>) -> String {
+    dt.to_rfc3339_opts(SecondsFormat::Micros, true)
 }
 
 fn string_field(value: &str) -> Value {
@@ -263,49 +281,126 @@ async fn read_json_response(response: reqwest::Response, context: &str) -> Resul
 /// state of one handshake. `offer`/`answer` hold serialized
 /// `RTCSessionDescription` JSON (SDP with all ICE candidates
 /// embedded — non-trickle signalling), `state` walks
-/// `offered` → `answered`.
+/// `offered` → `answered`. `game_name`/`expires_at` are optional
+/// lobby metadata a host may publish alongside the offer (written
+/// by `checkers`, read by anyone listing open games to join; empty
+/// on documents published without them, e.g. by the plain
+/// `webrtc_firebase` CLI or before the fields existed).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Session {
+    /// Document id (`checkers_XXXXXX` for checkers hosts), taken
+    /// from the document's resource `name`; empty when the JSON
+    /// carried no usable name (see [`parse_session_document`]).
+    pub session_id: String,
     pub offer: String,
     pub answer: String,
     pub caller_name: String,
     pub callee_name: String,
     pub state: String,
     pub created_at: String,
+    /// Optional human-readable game name shown in hosted-game
+    /// lists (the `gameName` field); empty when unpublished.
+    pub game_name: String,
+    /// Optional join-by deadline (the `expiresAt` field); empty
+    /// when unpublished — see [`session_is_expired`] for how a
+    /// caller-supplied TTL substitutes for it on old documents.
+    pub expires_at: String,
 }
 
 impl Default for Session {
     fn default() -> Self {
         Self {
+            session_id: String::new(),
             offer: String::new(),
             answer: String::new(),
             caller_name: String::new(),
             callee_name: String::new(),
             state: String::new(),
             created_at: String::new(),
+            game_name: String::new(),
+            expires_at: String::new(),
         }
     }
 }
 
 /// Parse one Firestore `Document` JSON object into a [`Session`].
 /// Missing fields come back empty; the caller decides what "not yet
-/// published" means for each side.
+/// published" means for each side. The session id is the last path
+/// segment of the document's resource `name`
+/// (`…/documents/webrtc_sessions/{sessionId}`); a bare name without
+/// a slash is used as-is.
 pub fn parse_session_document(document: &Value) -> Session {
     let fields = document.get("fields").cloned().unwrap_or_else(|| json!({}));
+    let session_id = document
+        .get("name")
+        .and_then(Value::as_str)
+        .map(|name| name.rsplit('/').next().unwrap_or(name).to_string())
+        .unwrap_or_default();
     Session {
+        session_id,
         offer: field_as_string(&fields, "offer").unwrap_or_default(),
         answer: field_as_string(&fields, "answer").unwrap_or_default(),
         caller_name: field_as_string(&fields, "callerName").unwrap_or_default(),
         callee_name: field_as_string(&fields, "calleeName").unwrap_or_default(),
         state: field_as_string(&fields, "state").unwrap_or_default(),
         created_at: field_as_string(&fields, "createdAt").unwrap_or_default(),
+        game_name: field_as_string(&fields, "gameName").unwrap_or_default(),
+        expires_at: field_as_string(&fields, "expiresAt").unwrap_or_default(),
+    }
+}
+
+/// Sort sessions newest first: by parsed `createdAt` instant
+/// descending, falling back to the RFC 3339 string itself when a
+/// timestamp does not parse (all writers emit one format, so the
+/// fallback is only for hand-edited/legacy documents). Ties break
+/// on session id descending, keeping the order deterministic.
+pub fn sort_sessions_newest_first(sessions: &mut [Session]) {
+    sessions.sort_by(|a, b| {
+        let by_time = match (
+            parse_rfc3339_utc(&a.created_at),
+            parse_rfc3339_utc(&b.created_at),
+        ) {
+            (Some(ta), Some(tb)) => tb.cmp(&ta),
+            _ => b.created_at.cmp(&a.created_at),
+        };
+        by_time.then_with(|| b.session_id.cmp(&a.session_id))
+    });
+}
+
+/// Whether a session's join-by deadline has passed at `now_rfc3339`.
+/// The deadline is the published `expiresAt` when present;
+/// otherwise `createdAt + fallback_ttl` — so documents published
+/// before `expiresAt` existed still age out after the same window
+/// new hosts advertise. A session with no parseable deadline at
+/// all is *not* expired (unknown age stays joinable; the handshake
+/// timeout on the joining side still bounds a dead offer).
+pub fn session_is_expired(session: &Session, now_rfc3339: &str, fallback_ttl: Duration) -> bool {
+    let expiry = if !session.expires_at.trim().is_empty() {
+        parse_rfc3339_utc(&session.expires_at)
+    } else {
+        parse_rfc3339_utc(&session.created_at).and_then(|created| {
+            created.checked_add_signed(chrono::Duration::from_std(fallback_ttl).ok()?)
+        })
+    };
+    let Some(expiry) = expiry else {
+        return false;
+    };
+    match parse_rfc3339_utc(now_rfc3339) {
+        Some(now) => now >= expiry,
+        // Unparseable "now" (should not happen with `now_rfc3339`):
+        // fall back to comparing the formatted instants as strings.
+        None => now_rfc3339 >= format_rfc3339_utc(&expiry).as_str(),
     }
 }
 
 /// Build the `fields` map for a fresh session document carrying the
 /// caller's offer. `answer`/`calleeName` start empty and are filled
 /// in by [`SignalingClient::set_answer`].
-pub fn build_offer_fields(offer_sdp_json: &str, caller_name: &str, created_at_rfc3339: &str) -> Value {
+pub fn build_offer_fields(
+    offer_sdp_json: &str,
+    caller_name: &str,
+    created_at_rfc3339: &str,
+) -> Value {
     json!({
         "offer": string_field(offer_sdp_json),
         "answer": string_field(""),
@@ -319,9 +414,72 @@ pub fn build_offer_fields(offer_sdp_json: &str, caller_name: &str, created_at_rf
     })
 }
 
+/// Like [`build_offer_fields`], plus optional lobby metadata: a
+/// human-readable `gameName` string and an `expiresAt` timestamp
+/// (join-by deadline). Empty values are still written for
+/// `gameName` (a plain string field), but an empty `expiresAt` is
+/// omitted entirely — an empty timestampValue would be invalid.
+pub fn build_offer_fields_with_metadata(
+    offer_sdp_json: &str,
+    caller_name: &str,
+    created_at_rfc3339: &str,
+    game_name: &str,
+    expires_at_rfc3339: &str,
+) -> Value {
+    let mut fields = build_offer_fields(offer_sdp_json, caller_name, created_at_rfc3339)
+        .as_object()
+        .cloned()
+        .unwrap_or_default();
+    fields.insert("gameName".to_string(), string_field(game_name));
+    if !expires_at_rfc3339.trim().is_empty() {
+        fields.insert("expiresAt".to_string(), timestamp_field(expires_at_rfc3339));
+    }
+    Value::Object(fields)
+}
+
+/// Build the `structuredQuery` body for listing sessions newest
+/// first (`runQuery` against the `webrtc_sessions` collection).
+/// Deliberately a bare `orderBy createdAt DESCENDING` + `limit`
+/// with **no `where` clause**: equality on `state` combined with
+/// ordering by a different field would need a composite index
+/// created in the console, while a single-field order uses the
+/// automatic single-field index. Callers filter the returned page
+/// client-side (session-id prefix, still-unanswered, unexpired).
+pub fn build_list_sessions_query_body(limit: i64) -> Value {
+    json!({
+        "structuredQuery": {
+            "from": [{ "collectionId": SESSIONS_COLLECTION }],
+            "orderBy": [{
+                "field": { "fieldPath": "createdAt" },
+                "direction": "DESCENDING",
+            }],
+            "limit": limit,
+        }
+    })
+}
+
+/// Parse a `runQuery` response (an array of `{document: …}`
+/// entries, as returned newest-first by
+/// [`build_list_sessions_query_body`]) into sessions. Entries
+/// without a document are skipped.
+pub fn parse_sessions_query_response(value: &Value) -> Vec<Session> {
+    let Some(entries) = value.as_array() else {
+        return Vec::new();
+    };
+    entries
+        .iter()
+        .filter_map(|entry| entry.get("document"))
+        .map(parse_session_document)
+        .collect()
+}
+
 /// Build the `fields` map for the callee's answer update (applied
 /// with a `PATCH` + `updateMask`, so the offer fields are untouched).
-pub fn build_answer_fields(answer_sdp_json: &str, callee_name: &str, updated_at_rfc3339: &str) -> Value {
+pub fn build_answer_fields(
+    answer_sdp_json: &str,
+    callee_name: &str,
+    updated_at_rfc3339: &str,
+) -> Value {
     json!({
         "answer": string_field(answer_sdp_json),
         "calleeName": string_field(callee_name),
@@ -387,16 +545,62 @@ impl SignalingClient {
         offer_sdp_json: &str,
         caller_name: &str,
     ) -> Result<()> {
+        self.create_session_with_fields(session_id, offer_sdp_json, caller_name, "", None)
+            .await
+    }
+
+    /// Publish a fresh offer with lobby metadata: an optional
+    /// human-readable `gameName` for hosted-game lists and, when
+    /// `ttl` is given, an `expiresAt` deadline of
+    /// `createdAt + ttl` (both timestamps taken from one clock
+    /// reading, so the pair is always consistent). See
+    /// [`build_offer_fields_with_metadata`]; fails on an existing
+    /// session id exactly like [`Self::create_session`].
+    pub async fn create_session_with_metadata(
+        &self,
+        session_id: &str,
+        offer_sdp_json: &str,
+        caller_name: &str,
+        game_name: &str,
+        ttl: Option<Duration>,
+    ) -> Result<()> {
+        self.create_session_with_fields(session_id, offer_sdp_json, caller_name, game_name, ttl)
+            .await
+    }
+
+    async fn create_session_with_fields(
+        &self,
+        session_id: &str,
+        offer_sdp_json: &str,
+        caller_name: &str,
+        game_name: &str,
+        ttl: Option<Duration>,
+    ) -> Result<()> {
         let session_id = clean_required(session_id, "session id")?;
         let offer_sdp_json = clean_required(offer_sdp_json, "offer SDP")?;
         let caller_name = clean_required(caller_name, "caller name")?;
+        let created_at = now_rfc3339();
+        let expires_at = match (ttl, parse_rfc3339_utc(&created_at)) {
+            (Some(ttl), Some(created)) => chrono::Duration::from_std(ttl)
+                .ok()
+                .and_then(|delta| created.checked_add_signed(delta))
+                .map(|expiry| format_rfc3339_utc(&expiry))
+                .unwrap_or_default(),
+            _ => String::new(),
+        };
         let url = format!(
             "{}/{SESSIONS_COLLECTION}?documentId={}",
             self.config.documents_base_url(),
             encode_segment(&session_id),
         );
         let body = json!({
-            "fields": build_offer_fields(&offer_sdp_json, &caller_name, &now_rfc3339()),
+            "fields": build_offer_fields_with_metadata(
+                &offer_sdp_json,
+                &caller_name,
+                &created_at,
+                game_name,
+                &expires_at,
+            ),
         });
         let response = self
             .authed(self.http.post(&url))
@@ -427,6 +631,35 @@ impl SignalingClient {
         }
         let document = read_json_response(response, "get session").await?;
         Ok(Some(parse_session_document(&document)))
+    }
+
+    /// List the newest `limit` sessions in the collection (one
+    /// `runQuery` page, `createdAt` descending — see
+    /// [`build_list_sessions_query_body`] for why there is no
+    /// server-side filter). The returned sessions are re-sorted
+    /// newest first client-side as a belt-and-braces measure, so
+    /// callers can rely on the order even if a future writer
+    /// stamps a non-standard `createdAt`. This is the discovery
+    /// half of hosted-game lobbies: filter for the session ids,
+    /// unanswered offers and deadlines you care about.
+    pub async fn list_sessions_newest_first(&self, limit: i64) -> Result<Vec<Session>> {
+        if limit <= 0 {
+            bail!("limit must be positive");
+        }
+        let url = format!("{}:runQuery", self.config.documents_base_url());
+        let response = self
+            .authed(
+                self.http
+                    .post(&url)
+                    .json(&build_list_sessions_query_body(limit)),
+            )
+            .send()
+            .await
+            .context("listing sessions")?;
+        let value = read_json_response(response, "list sessions").await?;
+        let mut sessions = parse_sessions_query_response(&value);
+        sort_sessions_newest_first(&mut sessions);
+        Ok(sessions)
     }
 
     /// Publish the callee's answer into an existing session document
@@ -467,10 +700,7 @@ mod tests {
         let cfg = FirebaseConfig::default();
         assert_eq!(cfg.project_id, "russ-8bb71");
         assert_eq!(cfg.database_id, "(default)");
-        assert_eq!(
-            cfg.api_key,
-            "AIzaSyCaRDiJya07vV-RVM_u_N_4q2wToAApJcM"
-        );
+        assert_eq!(cfg.api_key, "AIzaSyCaRDiJya07vV-RVM_u_N_4q2wToAApJcM");
         assert_eq!(
             cfg.documents_base_url(),
             "https://firestore.googleapis.com/v1/projects/russ-8bb71/databases/(default)/documents"
@@ -509,7 +739,8 @@ mod tests {
 
     #[test]
     fn offer_answer_fields_round_trip_through_parser() {
-        let offer_fields = build_offer_fields("{\"sdp\":\"v=0...\"}", "Alice", "2026-12-14T00:00:00Z");
+        let offer_fields =
+            build_offer_fields("{\"sdp\":\"v=0...\"}", "Alice", "2026-12-14T00:00:00Z");
         let doc = json!({
             "name": "projects/p/databases/(default)/documents/webrtc_sessions/demo",
             "fields": offer_fields,
@@ -538,9 +769,156 @@ mod tests {
     }
 
     #[test]
-    fn parse_missing_fields_yield_empty_session() {
+    fn parse_missing_fields_yield_empty_session_except_the_id() {
+        // The id still comes from the resource name.
         let session = parse_session_document(&json!({ "name": "x" }));
-        assert_eq!(session, Session::default());
+        assert_eq!(
+            session,
+            Session {
+                session_id: "x".to_string(),
+                ..Session::default()
+            }
+        );
+        assert_eq!(parse_session_document(&json!({})), Session::default());
+    }
+
+    #[test]
+    fn offer_fields_with_metadata_carry_game_name_and_expiry() {
+        let fields = build_offer_fields_with_metadata(
+            "{\"sdp\":\"v=0...\"}",
+            "Alice",
+            "2026-12-14T00:00:00.000000Z",
+            "Brave Harbor",
+            "2026-12-14T00:30:00.000000Z",
+        );
+        assert_eq!(fields["gameName"], json!({ "stringValue": "Brave Harbor" }));
+        assert_eq!(
+            fields["expiresAt"],
+            json!({ "timestampValue": "2026-12-14T00:30:00.000000Z" })
+        );
+        // The plain builder writes neither field (an empty
+        // timestampValue would be invalid, and the metadata
+        // builder is explicit about what it adds).
+        let plain = build_offer_fields("{\"sdp\":\"v=0...\"}", "Alice", "2026-12-14T00:00:00Z");
+        assert!(plain.get("gameName").is_none());
+        assert!(plain.get("expiresAt").is_none());
+    }
+
+    #[test]
+    fn list_query_body_orders_newest_first_without_a_where_clause() {
+        let body = build_list_sessions_query_body(100);
+        let query = &body["structuredQuery"];
+        assert_eq!(query["from"][0]["collectionId"], SESSIONS_COLLECTION);
+        assert_eq!(query["orderBy"][0]["field"]["fieldPath"], "createdAt");
+        assert_eq!(query["orderBy"][0]["direction"], "DESCENDING");
+        assert_eq!(query["limit"], 100);
+        // No filter: equality + foreign-field order would need a
+        // composite index; filtering happens client-side instead.
+        assert!(query.get("where").is_none());
+    }
+
+    #[test]
+    fn parse_query_response_reads_documents_and_session_ids() {
+        let value = json!([
+            { "document": {
+                "name": "projects/p/databases/(default)/documents/webrtc_sessions/checkers_NEW",
+                "fields": {
+                    "offer": { "stringValue": "o2" },
+                    "callerName": { "stringValue": "Alice" },
+                    "state": { "stringValue": "offered" },
+                    "gameName": { "stringValue": "Brave Harbor" },
+                    "createdAt": { "timestampValue": "2026-12-14T00:01:00Z" }
+                }
+            } },
+            { "readTime": "2026-12-14T00:02:00Z" },
+            { "document": {
+                "name": "projects/p/databases/(default)/documents/webrtc_sessions/checkers_OLD",
+                "fields": {
+                    "offer": { "stringValue": "o1" },
+                    "createdAt": { "timestampValue": "2026-12-14T00:00:00Z" },
+                    "expiresAt": { "timestampValue": "2026-12-14T00:30:00Z" }
+                }
+            } }
+        ]);
+        let sessions = parse_sessions_query_response(&value);
+        assert_eq!(sessions.len(), 2);
+        assert_eq!(sessions[0].session_id, "checkers_NEW");
+        assert_eq!(sessions[0].game_name, "Brave Harbor");
+        assert_eq!(sessions[0].caller_name, "Alice");
+        assert_eq!(sessions[1].session_id, "checkers_OLD");
+        assert_eq!(sessions[1].expires_at, "2026-12-14T00:30:00Z");
+        // A non-array response parses to nothing rather than failing.
+        assert!(parse_sessions_query_response(&json!({})).is_empty());
+    }
+
+    #[test]
+    fn sort_newest_first_orders_by_created_at_then_session_id() {
+        let mut sessions = vec![
+            Session {
+                session_id: "checkers_B".into(),
+                created_at: "2026-12-14T00:00:00.000000Z".into(),
+                ..Session::default()
+            },
+            Session {
+                session_id: "checkers_C".into(),
+                created_at: "2026-12-14T00:01:00.000000Z".into(),
+                ..Session::default()
+            },
+            Session {
+                session_id: "checkers_A".into(),
+                created_at: "2026-12-14T00:00:00.000000Z".into(),
+                ..Session::default()
+            },
+        ];
+        sort_sessions_newest_first(&mut sessions);
+        let ids: Vec<&str> = sessions.iter().map(|s| s.session_id.as_str()).collect();
+        assert_eq!(ids, ["checkers_C", "checkers_B", "checkers_A"]);
+    }
+
+    #[test]
+    fn expiry_uses_expires_at_then_created_plus_fallback_ttl() {
+        let ttl = Duration::from_secs(120);
+        let published = Session {
+            created_at: "2026-12-14T00:00:00.000000Z".into(),
+            expires_at: "2026-12-14T00:30:00.000000Z".into(),
+            ..Session::default()
+        };
+        // Inside the published deadline: open. At/past it: expired,
+        // even though created+120s would have expired much earlier.
+        assert!(!session_is_expired(
+            &published,
+            "2026-12-14T00:05:00.000000Z",
+            ttl
+        ));
+        assert!(session_is_expired(
+            &published,
+            "2026-12-14T00:30:00.000000Z",
+            ttl
+        ));
+
+        // Legacy document without expiresAt ages out at created+ttl.
+        let legacy = Session {
+            expires_at: String::new(),
+            ..published.clone()
+        };
+        assert!(!session_is_expired(
+            &legacy,
+            "2026-12-14T00:01:59.000000Z",
+            ttl
+        ));
+        assert!(session_is_expired(
+            &legacy,
+            "2026-12-14T00:02:00.000000Z",
+            ttl
+        ));
+
+        // No parseable deadline at all: never treated as expired.
+        let undated = Session::default();
+        assert!(!session_is_expired(
+            &undated,
+            "2026-12-14T00:02:00.000000Z",
+            ttl
+        ));
     }
 
     #[test]

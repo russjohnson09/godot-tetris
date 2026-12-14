@@ -20,7 +20,7 @@
 //! database for the SDP handshake; once the data channel opens, all
 //! move communication goes peer-to-peer and never touches Firestore.
 
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result, bail};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
@@ -39,6 +39,106 @@ pub const SESSION_PREFIX: &str = "checkers_";
 const DATA_CHANNEL_LABEL: &str = "checkers";
 const DEFAULT_STUN: &str = "stun:stun.l.google.com:19302";
 const POLL_INTERVAL: Duration = Duration::from_secs(1);
+
+/// Default handshake/host waiting window in seconds (`--timeout-secs`):
+/// how long a host's offer stays published waiting for a joiner to
+/// answer, and the TTL a published `expiresAt` deadline is taken
+/// from. The CLI, the popup's host/join paths and the hosted-game
+/// list's expiry fallback all read this one constant so they can
+/// never disagree about when a hosted game stops being joinable.
+pub const DEFAULT_TIMEOUT_SECS: u64 = 120;
+
+/// How many of the newest signalling documents the hosted-game
+/// list looks at before filtering client-side (see
+/// `webrtc_firebase::build_list_sessions_query_body` for why the
+/// filter is not pushed into the query).
+const HOSTED_GAMES_QUERY_LIMIT: i64 = 100;
+
+/// One joinable hosted game, distilled from a signalling document
+/// for display in the online-play popup's hosted-games list.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HostedGame {
+    /// Full session id (`checkers_XXXXXX`) — what Join uses.
+    pub session: String,
+    /// The host's published game name; empty for hosts that did
+    /// not publish one (older builds, hand-made sessions).
+    pub game_name: String,
+    /// The host's display name (`callerName`); may be empty.
+    pub host_name: String,
+    /// When the host published the offer (RFC 3339).
+    pub created_at: String,
+}
+
+impl HostedGame {
+    /// The name to show in the list: the host's game name when
+    /// published, else the session code itself (always unique and
+    /// copyable, so the row still identifies the game).
+    pub fn display_name(&self) -> &str {
+        if self.game_name.trim().is_empty() {
+            &self.session
+        } else {
+            self.game_name.trim()
+        }
+    }
+}
+
+/// Distil raw signalling sessions into the joinable checkers
+/// games: `checkers_`-prefixed ids only (the collection is shared
+/// with other games/tools), still awaiting an answer (non-empty
+/// offer, empty answer, `offered` state — a legacy empty state
+/// counts as offered), and not past their join-by deadline (the
+/// published `expiresAt`, or `createdAt + DEFAULT_TIMEOUT_SECS`
+/// for documents without one). Sorted newest first.
+pub fn hosted_games_from_sessions(
+    sessions: &[webrtc_firebase::Session],
+    now_rfc3339: &str,
+) -> Vec<HostedGame> {
+    let mut open: Vec<webrtc_firebase::Session> = sessions
+        .iter()
+        .filter(|s| s.session_id.starts_with(SESSION_PREFIX))
+        .filter(|s| !s.offer.trim().is_empty())
+        .filter(|s| s.answer.trim().is_empty())
+        .filter(|s| s.state.trim().is_empty() || s.state == "offered")
+        .filter(|s| {
+            !webrtc_firebase::session_is_expired(
+                s,
+                now_rfc3339,
+                Duration::from_secs(DEFAULT_TIMEOUT_SECS),
+            )
+        })
+        .cloned()
+        .collect();
+    webrtc_firebase::sort_sessions_newest_first(&mut open);
+    open.into_iter()
+        .map(|s| HostedGame {
+            session: s.session_id,
+            game_name: s.game_name,
+            host_name: s.caller_name,
+            created_at: s.created_at,
+        })
+        .collect()
+}
+
+/// Fetch the currently joinable hosted checkers games (blocking;
+/// call on a background thread, like the popup's sign-in). Queries
+/// the newest signalling documents and filters them with
+/// [`hosted_games_from_sessions`] against the current time.
+pub fn fetch_hosted_games(id_token: Option<String>) -> Result<Vec<HostedGame>> {
+    let runtime = tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+        .context("building tokio runtime for hosted-games list")?;
+    let sessions = runtime.block_on(async {
+        let client = SignalingClient::new(FirebaseConfig::from_env(), id_token)?;
+        client
+            .list_sessions_newest_first(HOSTED_GAMES_QUERY_LIMIT)
+            .await
+    })?;
+    Ok(hosted_games_from_sessions(
+        &sessions,
+        &webrtc_firebase::now_rfc3339(),
+    ))
+}
 
 /// The live network connection handed to the ggez app. `tx` sends
 /// move strings to the background thread (which forwards them to the
@@ -134,7 +234,9 @@ pub fn host(
          \x20   checkers --join {session} --name <their-name>"
     );
     Ok(spawn(
-        Mode::Host { session: session.clone() },
+        Mode::Host {
+            session: session.clone(),
+        },
         name.to_string(),
         stun_list(stun_servers),
         Duration::from_secs(timeout_secs),
@@ -155,7 +257,9 @@ pub fn join(
 ) -> Result<Network> {
     let session = session_name(session_input)?;
     Ok(spawn(
-        Mode::Join { session: session.clone() },
+        Mode::Join {
+            session: session.clone(),
+        },
         name.to_string(),
         stun_list(stun_servers),
         Duration::from_secs(timeout_secs),
@@ -195,12 +299,26 @@ fn spawn(
         };
         let run_tx = in_tx.clone();
         if let Err(e) = runtime.block_on(async move {
-            run(mode, &name, &stun_servers, timeout, id_token, out_rx, run_tx).await
+            run(
+                mode,
+                &name,
+                &stun_servers,
+                timeout,
+                id_token,
+                out_rx,
+                run_tx,
+            )
+            .await
         }) {
             let _ = in_tx.send(format!("__error__:{e:#}"));
         }
     });
-    Network { session, local_color, tx: out_tx, rx: in_rx }
+    Network {
+        session,
+        local_color,
+        tx: out_tx,
+        rx: in_rx,
+    }
 }
 
 /// Background-thread entry: run the handshake for `mode`, then pump
@@ -218,7 +336,9 @@ async fn run(
     let client = SignalingClient::new(FirebaseConfig::from_env(), id_token)?;
     let (dc, mut parts, peer_name) = match &mode {
         Mode::Host { session } => offer_flow(&client, session, name, stun_servers, timeout).await?,
-        Mode::Join { session } => answer_flow(&client, session, name, stun_servers, timeout).await?,
+        Mode::Join { session } => {
+            answer_flow(&client, session, name, stun_servers, timeout).await?
+        }
     };
     // Wait for the channel to open, then tell the game.
     match tokio::time::timeout(Duration::from_secs(30), parts.opened_rx).await {
@@ -294,7 +414,12 @@ impl PeerConnectionEventHandler for MoveHandler {
                 let _ = tx.send(dc.clone());
             }
         }
-        spawn_dc_loop(self.runtime.clone(), dc, self.msg_tx.clone(), self.open_tx.clone());
+        spawn_dc_loop(
+            self.runtime.clone(),
+            dc,
+            self.msg_tx.clone(),
+            self.open_tx.clone(),
+        );
     }
 }
 
@@ -364,7 +489,14 @@ fn parts() -> Parts {
         open_tx: Arc::new(Mutex::new(Some(open_tx))),
         msg_tx,
     });
-    Parts { handler, runtime, gather_rx, msg_rx, opened_rx, dc_rx: Some(dc_rx) }
+    Parts {
+        handler,
+        runtime,
+        gather_rx,
+        msg_rx,
+        opened_rx,
+        dc_rx: Some(dc_rx),
+    }
 }
 
 async fn build_peer_connection(
@@ -418,7 +550,8 @@ async fn offer_flow(
     timeout: Duration,
 ) -> Result<(Arc<dyn DataChannel>, Parts, String)> {
     let mut parts = parts();
-    let pc = build_peer_connection(stun_servers, parts.handler.clone(), parts.runtime.clone()).await?;
+    let pc =
+        build_peer_connection(stun_servers, parts.handler.clone(), parts.runtime.clone()).await?;
     let dc = pc
         .create_data_channel(DATA_CHANNEL_LABEL, None)
         .await
@@ -430,10 +563,15 @@ async fn offer_flow(
         parts.handler.open_tx.clone(),
     );
     let offer = pc.create_offer(None).await.context("creating offer")?;
-    pc.set_local_description(offer).await.context("setting local description (offer)")?;
+    pc.set_local_description(offer)
+        .await
+        .context("setting local description (offer)")?;
     let offer_json = gather_local_description(&pc, &mut parts.gather_rx, timeout).await?;
     client.create_session(session, &offer_json, name).await?;
-    println!("Offer published; waiting up to {}s for the answer on '{session}'...", timeout.as_secs());
+    println!(
+        "Offer published; waiting up to {}s for the answer on '{session}'...",
+        timeout.as_secs()
+    );
 
     let deadline = tokio::time::Instant::now() + timeout;
     let peer_name = loop {
@@ -441,14 +579,23 @@ async fn offer_flow(
             Ok(Some(s)) if !s.answer.trim().is_empty() => {
                 let answer: RTCSessionDescription =
                     serde_json::from_str(&s.answer).context("parsing answer SDP from Firestore")?;
-                pc.set_remote_description(answer).await.context("setting remote description (answer)")?;
-                break if s.callee_name.trim().is_empty() { "peer".to_string() } else { s.callee_name };
+                pc.set_remote_description(answer)
+                    .await
+                    .context("setting remote description (answer)")?;
+                break if s.callee_name.trim().is_empty() {
+                    "peer".to_string()
+                } else {
+                    s.callee_name
+                };
             }
             Ok(_) => {}
             Err(e) => eprintln!("(polling session: {e})"),
         }
         if tokio::time::Instant::now() >= deadline {
-            bail!("timed out after {}s waiting for an answer on session '{session}'", timeout.as_secs());
+            bail!(
+                "timed out after {}s waiting for an answer on session '{session}'",
+                timeout.as_secs()
+            );
         }
         tokio::time::sleep(POLL_INTERVAL).await;
     };
@@ -468,30 +615,45 @@ async fn answer_flow(
     stun_servers: &[String],
     timeout: Duration,
 ) -> Result<(Arc<dyn DataChannel>, Parts, String)> {
-    println!("Waiting up to {}s for session '{session}' to appear in Firestore...", timeout.as_secs());
+    println!(
+        "Waiting up to {}s for session '{session}' to appear in Firestore...",
+        timeout.as_secs()
+    );
     let deadline = tokio::time::Instant::now() + timeout;
     let (offer_json, peer_name) = loop {
         match client.get_session(session).await {
             Ok(Some(s)) if !s.offer.trim().is_empty() => {
-                let caller = if s.caller_name.trim().is_empty() { "peer".to_string() } else { s.caller_name };
+                let caller = if s.caller_name.trim().is_empty() {
+                    "peer".to_string()
+                } else {
+                    s.caller_name
+                };
                 break (s.offer, caller);
             }
             Ok(_) => {}
             Err(e) => eprintln!("(polling session: {e})"),
         }
         if tokio::time::Instant::now() >= deadline {
-            bail!("timed out after {}s waiting for an offer on session '{session}' (is the host running?)", timeout.as_secs());
+            bail!(
+                "timed out after {}s waiting for an offer on session '{session}' (is the host running?)",
+                timeout.as_secs()
+            );
         }
         tokio::time::sleep(POLL_INTERVAL).await;
     };
 
     let mut parts = parts();
-    let pc = build_peer_connection(stun_servers, parts.handler.clone(), parts.runtime.clone()).await?;
+    let pc =
+        build_peer_connection(stun_servers, parts.handler.clone(), parts.runtime.clone()).await?;
     let offer: RTCSessionDescription =
         serde_json::from_str(&offer_json).context("parsing offer SDP from Firestore")?;
-    pc.set_remote_description(offer).await.context("setting remote description (offer)")?;
+    pc.set_remote_description(offer)
+        .await
+        .context("setting remote description (offer)")?;
     let answer = pc.create_answer(None).await.context("creating answer")?;
-    pc.set_local_description(answer).await.context("setting local description (answer)")?;
+    pc.set_local_description(answer)
+        .await
+        .context("setting local description (answer)")?;
     let answer_json = gather_local_description(&pc, &mut parts.gather_rx, timeout).await?;
     client.set_answer(session, &answer_json, name).await?;
     println!("Answer published. Waiting for the data channel to open...");
@@ -524,6 +686,67 @@ mod tests {
         assert!(a.starts_with(SESSION_PREFIX), "{a}");
         assert_eq!(a.len(), SESSION_PREFIX.len() + 6);
         assert_ne!(a, b);
+    }
+
+    #[test]
+    fn hosted_games_filter_to_open_checkers_sessions_newest_first() {
+        let open = |id: &str, created: &str| webrtc_firebase::Session {
+            session_id: id.to_string(),
+            offer: "{\"sdp\":\"v=0\"}".to_string(),
+            state: "offered".to_string(),
+            created_at: created.to_string(),
+            ..Default::default()
+        };
+        let mut older = open("checkers_OLD001", "2026-12-14T00:03:00.000000Z");
+        older.caller_name = "Alice".to_string();
+        older.game_name = "Brave Harbor".to_string();
+        let mut answered = open("checkers_ANS001", "2026-12-14T00:04:30.000000Z");
+        answered.answer = "{\"sdp\":\"v=1\"}".to_string();
+        answered.state = "answered".to_string();
+        let mut expired = open("checkers_EXP001", "2026-12-14T00:04:40.000000Z");
+        // Published deadline already past at "now", despite the
+        // fresh createdAt (created+120s fallback would keep it).
+        expired.expires_at = "2026-12-14T00:04:50.000000Z".to_string();
+        let mut other_game = open("chess_ABC123", "2026-12-14T00:04:45.000000Z");
+        other_game.offer = "{\"sdp\":\"v=0\"}".to_string();
+        let mut no_offer = open("checkers_NO0001", "2026-12-14T00:04:46.000000Z");
+        no_offer.offer = String::new();
+        // Legacy: empty state still counts as offered, and a
+        // missing gameName falls back to the session code.
+        let mut legacy = open("checkers_LEG001", "2026-12-14T00:03:30.000000Z");
+        legacy.state = String::new();
+
+        let sessions = vec![
+            older.clone(),
+            answered,
+            expired,
+            other_game,
+            no_offer,
+            legacy.clone(),
+            open("checkers_NEW001", "2026-12-14T00:04:00.000000Z"),
+        ];
+        // "Now" is 00:04:55: inside the 120 s fallback TTL of the
+        // three open games (expiring 00:05:00/00:05:30/00:06:00),
+        // but past the expired game's published 00:04:50 deadline.
+        let games = hosted_games_from_sessions(&sessions, "2026-12-14T00:04:55.000000Z");
+        let ids: Vec<&str> = games.iter().map(|g| g.session.as_str()).collect();
+        assert_eq!(
+            ids,
+            ["checkers_NEW001", "checkers_LEG001", "checkers_OLD001"]
+        );
+        // Game name/host ride along for the list row...
+        assert_eq!(games[2].display_name(), "Brave Harbor");
+        assert_eq!(games[2].host_name, "Alice");
+        // ...and unnamed games display their session code.
+        assert_eq!(games[0].display_name(), "checkers_NEW001");
+        assert_eq!(games[1].display_name(), "checkers_LEG001");
+
+        // Past every fallback-TTL deadline (the newest game goes
+        // at 00:06:00) nothing stays listed.
+        assert!(
+            hosted_games_from_sessions(&sessions, "2026-12-14T00:06:30.000000Z").is_empty(),
+            "past the default window nothing should stay listed"
+        );
     }
 
     #[test]

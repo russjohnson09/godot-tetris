@@ -50,7 +50,9 @@ impl AuthMode {
 
 /// Popup-only state that is not part of the (CLI-prefilled,
 /// host/join-facing) [`MenuState`]: which account mode is
-/// selected and the sign-up confirmation password. The
+/// selected, the sign-up confirmation password, and the
+/// hosted-games list (the last fetched open games, whether a
+/// refresh is in flight, and its status/error line). The
 /// confirmation is deliberately not stored on `MenuState` — it
 /// is single-use form state, cleared on mode switch and on a
 /// successful sign-up, and must never pre-fill from anything.
@@ -58,6 +60,14 @@ impl AuthMode {
 pub struct OnlinePopupState {
     pub mode: AuthMode,
     pub confirm_password: String,
+    /// Open hosted games from the last successful listing,
+    /// newest first; empty until the first fetch lands.
+    pub hosted_games: Vec<crate::network::HostedGame>,
+    /// A background listing fetch is in flight.
+    pub listing_games: bool,
+    /// Listing status line: why the list is empty, or why the
+    /// last fetch failed. `None` when the list shows normally.
+    pub list_status: Option<String>,
 }
 
 /// What the user asked for in the popup this frame. `None` covers
@@ -70,6 +80,23 @@ pub enum PopupAction {
     SignUp,
     Host,
     Join,
+    /// Ask the app to re-fetch the hosted-games list in the
+    /// background (the popup keeps showing the previous list).
+    RefreshGames,
+}
+
+/// Short display form of an RFC 3339 timestamp (`2026-12-14
+/// 12:34`): everything after the minutes is noise in a list row.
+/// Unparseable-looking values (empty, too short) degrade to
+/// "unknown time" / the raw string rather than panicking on a
+/// byte boundary — slicing is by char count, not bytes.
+pub fn short_timestamp(rfc3339: &str) -> String {
+    let trimmed = rfc3339.trim();
+    if trimmed.is_empty() {
+        return "unknown time".to_string();
+    }
+    let short: String = trimmed.chars().take(16).collect();
+    short.replace('T', " ")
 }
 
 /// Validate the account form before any network call. Shared by
@@ -139,6 +166,70 @@ pub fn show(
                     .hint_text("checkers_XXXXXX")
                     .desired_width(320.0),
             );
+
+            ui.separator();
+            ui.label("Open checkers games (newest first) — pick one, or type a code above:");
+            ui.horizontal(|ui| {
+                let refresh_label = if popup.listing_games {
+                    "Refreshing…"
+                } else {
+                    "Refresh list"
+                };
+                if ui
+                    .add_enabled(!popup.listing_games, egui::Button::new(refresh_label))
+                    .clicked()
+                {
+                    action = PopupAction::RefreshGames;
+                }
+                if let Some(status) = &popup.list_status {
+                    ui.label(status);
+                }
+            });
+            // Fixed-height scroll area: the window itself is not
+            // resizable, and an unbounded list would push the
+            // Host/Join buttons off-screen. Clicking a row selects
+            // it (fills the session field above); its Join button
+            // selects and joins in one step.
+            let mut join_clicked = false;
+            egui::ScrollArea::vertical()
+                .max_height(150.0)
+                .show(ui, |ui| {
+                    if popup.hosted_games.is_empty() {
+                        let text = if popup.listing_games {
+                            "Looking for open games…"
+                        } else {
+                            "No open games found. Host one below, or Refresh \
+                             after a friend starts hosting."
+                        };
+                        ui.label(text);
+                    }
+                    for game in &popup.hosted_games {
+                        let selected = menu.session == game.session;
+                        ui.horizontal(|ui| {
+                            if ui.button("Join").clicked() {
+                                menu.session = game.session.clone();
+                                join_clicked = true;
+                            }
+                            let host = if game.host_name.trim().is_empty() {
+                                "unknown host"
+                            } else {
+                                game.host_name.trim()
+                            };
+                            let row = format!(
+                                "{} · host {} · {}",
+                                game.display_name(),
+                                host,
+                                short_timestamp(&game.created_at)
+                            );
+                            if ui.selectable_label(selected, row).clicked() {
+                                menu.session = game.session.clone();
+                            }
+                        });
+                    }
+                });
+            if join_clicked {
+                action = PopupAction::Join;
+            }
 
             ui.separator();
             ui.label("Firebase account — optional; its ID token authorizes signalling:");
@@ -289,5 +380,22 @@ mod tests {
         let popup = OnlinePopupState::default();
         assert_eq!(popup.mode, AuthMode::SignIn);
         assert_eq!(popup.confirm_password, "");
+        assert!(popup.hosted_games.is_empty());
+        assert!(!popup.listing_games);
+        assert_eq!(popup.list_status, None);
+    }
+
+    #[test]
+    fn short_timestamp_truncates_to_date_and_minutes() {
+        assert_eq!(
+            short_timestamp("2026-12-14T12:34:56.123456Z"),
+            "2026-12-14 12:34"
+        );
+        assert_eq!(short_timestamp("2026-12-14T12:34Z"), "2026-12-14 12:34");
+        assert_eq!(short_timestamp(""), "unknown time");
+        assert_eq!(short_timestamp("  "), "unknown time");
+        // Short/odd strings pass through (no panic, no slicing).
+        assert_eq!(short_timestamp("soon"), "soon");
+        assert_eq!(short_timestamp("2026-12-14"), "2026-12-14");
     }
 }

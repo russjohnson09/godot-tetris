@@ -83,7 +83,7 @@ struct Cli {
     #[arg(long = "stun")]
     stun_servers: Vec<String>,
     /// Seconds to wait for the other side during the handshake.
-    #[arg(long, default_value = "120")]
+    #[arg(long, default_value_t = network::DEFAULT_TIMEOUT_SECS)]
     timeout_secs: u64,
     /// Existing Firebase ID token to authorize signalling calls
     /// (or $FIREBASE_ID_TOKEN; mint one with `chat_firebase sign-in`).
@@ -344,6 +344,10 @@ struct CheckersApp {
     /// `poll_auth` can say "Signed up" vs "Signed in"; `Some`
     /// exactly while `auth_rx` is `Some`.
     pending_auth_mode: Option<AuthMode>,
+    /// Receiver for an in-flight hosted-games listing (background
+    /// thread → `poll_games`); `Some` exactly while
+    /// `online_popup.listing_games` holds.
+    games_rx: Option<std::sync::mpsc::Receiver<Result<Vec<network::HostedGame>, String>>>,
     /// egui backend for the online-play popup (its painter is
     /// drawn over the menu while the popup is open).
     egui_backend: egui_backend::GuiBackend,
@@ -394,6 +398,7 @@ impl CheckersApp {
             net_config,
             auth_rx: None,
             pending_auth_mode: None,
+            games_rx: None,
             egui_backend: egui_backend::GuiBackend::new(ctx),
             show_online_popup: false,
             online_popup: OnlinePopupState::default(),
@@ -608,6 +613,73 @@ impl CheckersApp {
         }
     }
 
+    /// Open the online-play popup (the `O` key / menu row) and
+    /// kick off a hosted-games listing, so the discoverable-games
+    /// list is already populated when the window appears. A fetch
+    /// already in flight is not duplicated.
+    fn open_online_popup(&mut self) {
+        self.show_online_popup = true;
+        self.menu.status = None;
+        self.start_listing_games();
+    }
+
+    /// Fetch the open hosted games on a background thread (the
+    /// Firestore query must never block the ggez event thread),
+    /// using the current signalling token — a popup sign-in
+    /// replaces it, and the next Refresh then lists with the
+    /// fresh token. No-op while a fetch is already running; the
+    /// previous list stays visible meanwhile. The result lands in
+    /// `poll_games`.
+    fn start_listing_games(&mut self) {
+        if self.games_rx.is_some() {
+            return;
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.games_rx = Some(rx);
+        self.online_popup.listing_games = true;
+        self.online_popup.list_status = None;
+        let id_token = self.net_config.id_token.clone();
+        std::thread::spawn(move || {
+            let result = network::fetch_hosted_games(id_token).map_err(|e| format!("{e:#}"));
+            let _ = tx.send(result);
+        });
+    }
+
+    /// Pick up the background listing result, if it has landed.
+    /// Success replaces the popup's list (newest first, as
+    /// filtered by `network::hosted_games_from_sessions`); failure
+    /// keeps the previous list and explains itself in the list's
+    /// status line instead of clobbering the popup's main status.
+    fn poll_games(&mut self) {
+        let Some(rx) = self.games_rx.take() else {
+            return;
+        };
+        match rx.try_recv() {
+            Ok(Ok(games)) => {
+                let empty = games.is_empty();
+                self.online_popup.hosted_games = games;
+                self.online_popup.listing_games = false;
+                self.online_popup.list_status = if empty {
+                    Some("No open games right now.".to_string())
+                } else {
+                    None
+                };
+            }
+            Ok(Err(error)) => {
+                self.online_popup.listing_games = false;
+                self.online_popup.list_status = Some(format!("Could not list games: {error}"));
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {
+                self.games_rx = Some(rx);
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.online_popup.listing_games = false;
+                self.online_popup.list_status =
+                    Some("Listing failed: the fetch thread ended without a result".to_string());
+            }
+        }
+    }
+
     /// Run one egui frame for the online-play popup (while it is
     /// open on the start menu) and act on the button the user
     /// pressed. No-op when the popup is closed or we are not in
@@ -649,6 +721,7 @@ impl CheckersApp {
                     self.show_online_popup = false;
                 }
             }
+            PopupAction::RefreshGames => self.start_listing_games(),
         }
     }
 
@@ -964,6 +1037,7 @@ impl EventHandler for CheckersApp {
         }
         self.poll_network();
         self.poll_auth();
+        self.poll_games();
         self.update_online_popup(ctx);
         Ok(())
     }
@@ -1004,8 +1078,7 @@ impl EventHandler for CheckersApp {
                 Key::Character(ref s) if s == "1" => self.toggle_red(),
                 Key::Character(ref s) if s == "2" => self.toggle_black(),
                 Key::Character(ref s) if s == "o" || s == "O" => {
-                    self.show_online_popup = true;
-                    self.menu.status = None;
+                    self.open_online_popup();
                 }
                 Key::Named(NamedKey::Enter) => self.start_game(),
                 Key::Named(NamedKey::Escape) => ctx.request_quit(),
@@ -1094,8 +1167,7 @@ impl EventHandler for CheckersApp {
             if button == MouseButton::Left {
                 match layout::menu_hit((x, y)) {
                     Some(layout::MenuHit::Online) => {
-                        self.show_online_popup = true;
-                        self.menu.status = None;
+                        self.open_online_popup();
                     }
                     Some(layout::MenuHit::StartLocal) => self.start_game(),
                     None => {}
