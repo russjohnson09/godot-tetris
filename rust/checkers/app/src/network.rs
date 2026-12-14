@@ -41,12 +41,19 @@ const DEFAULT_STUN: &str = "stun:stun.l.google.com:19302";
 const POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 /// Default handshake/host waiting window in seconds (`--timeout-secs`):
-/// how long a host's offer stays published waiting for a joiner to
-/// answer, and the TTL a published `expiresAt` deadline is taken
-/// from. The CLI, the popup's host/join paths and the hosted-game
-/// list's expiry fallback all read this one constant so they can
-/// never disagree about when a hosted game stops being joinable.
-pub const DEFAULT_TIMEOUT_SECS: u64 = 120;
+/// **30 minutes**. A hosted game's offer stays published — and
+/// listed as joinable — for this long while the host waits for a
+/// joiner to answer (a host started from the popup may simply be
+/// waiting for a friend to wander over; 2 minutes, the previous
+/// default, was far too short for that). The same value is the
+/// TTL behind the published `expiresAt` deadline
+/// (`createdAt + timeout`), so the host's own handshake timeout
+/// and the moment the game disappears from hosted-games lists
+/// coincide. The CLI, the popup's host/join paths and the list's
+/// expiry fallback for documents without `expiresAt` all read
+/// this one constant so they can never disagree. (30 minutes
+/// also stays well inside the ~1 hour Firebase ID-token expiry.)
+pub const DEFAULT_TIMEOUT_SECS: u64 = 30 * 60;
 
 /// How many of the newest signalling documents the hosted-game
 /// list looks at before filtering client-side (see
@@ -639,8 +646,12 @@ async fn offer_flow(
         .await
         .context("setting local description (offer)")?;
     let offer_json = gather_local_description(&pc, &mut parts.gather_rx, timeout).await?;
+    // Publish the join-by deadline alongside the offer: the same
+    // timeout this host waits for its answer, so hosted-games
+    // lists stop offering the game exactly when the host's own
+    // handshake window closes.
     client
-        .create_session_with_metadata(session, &offer_json, name, game_name, None)
+        .create_session_with_metadata(session, &offer_json, name, game_name, Some(timeout))
         .await?;
     println!(
         "Offer published; waiting up to {}s for the answer on '{session}'...",
@@ -779,6 +790,16 @@ mod tests {
     }
 
     #[test]
+    fn default_timeout_is_thirty_minutes() {
+        // The hosted-game window (CLI default, popup host/join,
+        // published expiresAt TTL and the list's expiry fallback)
+        // is 30 minutes by design — a host may wait a while for a
+        // joiner to show up.
+        assert_eq!(DEFAULT_TIMEOUT_SECS, 1800);
+        assert_eq!(DEFAULT_TIMEOUT_SECS, 30 * 60);
+    }
+
+    #[test]
     fn host_names_are_prefixed_and_unique() {
         let a = host_session_name();
         let b = host_session_name();
@@ -796,23 +817,23 @@ mod tests {
             created_at: created.to_string(),
             ..Default::default()
         };
-        let mut older = open("checkers_OLD001", "2026-12-14T00:03:00.000000Z");
+        let mut older = open("checkers_OLD001", "2026-12-14T00:00:00.000000Z");
         older.caller_name = "Alice".to_string();
         older.game_name = "Brave Harbor".to_string();
-        let mut answered = open("checkers_ANS001", "2026-12-14T00:04:30.000000Z");
+        let mut answered = open("checkers_ANS001", "2026-12-14T00:10:00.000000Z");
         answered.answer = "{\"sdp\":\"v=1\"}".to_string();
         answered.state = "answered".to_string();
-        let mut expired = open("checkers_EXP001", "2026-12-14T00:04:40.000000Z");
+        let mut expired = open("checkers_EXP001", "2026-12-14T00:12:00.000000Z");
         // Published deadline already past at "now", despite the
-        // fresh createdAt (created+120s fallback would keep it).
-        expired.expires_at = "2026-12-14T00:04:50.000000Z".to_string();
-        let mut other_game = open("chess_ABC123", "2026-12-14T00:04:45.000000Z");
+        // fresh createdAt (the created+30 min fallback would keep it).
+        expired.expires_at = "2026-12-14T00:12:30.000000Z".to_string();
+        let mut other_game = open("chess_ABC123", "2026-12-14T00:12:15.000000Z");
         other_game.offer = "{\"sdp\":\"v=0\"}".to_string();
-        let mut no_offer = open("checkers_NO0001", "2026-12-14T00:04:46.000000Z");
+        let mut no_offer = open("checkers_NO0001", "2026-12-14T00:12:16.000000Z");
         no_offer.offer = String::new();
         // Legacy: empty state still counts as offered, and a
         // missing gameName falls back to the session code.
-        let mut legacy = open("checkers_LEG001", "2026-12-14T00:03:30.000000Z");
+        let mut legacy = open("checkers_LEG001", "2026-12-14T00:01:00.000000Z");
         legacy.state = String::new();
 
         let sessions = vec![
@@ -822,12 +843,13 @@ mod tests {
             other_game,
             no_offer,
             legacy.clone(),
-            open("checkers_NEW001", "2026-12-14T00:04:00.000000Z"),
+            open("checkers_NEW001", "2026-12-14T00:02:00.000000Z"),
         ];
-        // "Now" is 00:04:55: inside the 120 s fallback TTL of the
-        // three open games (expiring 00:05:00/00:05:30/00:06:00),
-        // but past the expired game's published 00:04:50 deadline.
-        let games = hosted_games_from_sessions(&sessions, "2026-12-14T00:04:55.000000Z");
+        // "Now" is 00:13:00: 13 minutes after the oldest open
+        // game — comfortably inside the 30-minute default window
+        // (fallback expiries 00:30/00:31/00:32), but past the
+        // expired game's published 00:12:30 deadline.
+        let games = hosted_games_from_sessions(&sessions, "2026-12-14T00:13:00.000000Z");
         let ids: Vec<&str> = games.iter().map(|g| g.session.as_str()).collect();
         assert_eq!(
             ids,
@@ -840,11 +862,11 @@ mod tests {
         assert_eq!(games[0].display_name(), "checkers_NEW001");
         assert_eq!(games[1].display_name(), "checkers_LEG001");
 
-        // Past every fallback-TTL deadline (the newest game goes
-        // at 00:06:00) nothing stays listed.
+        // Past every fallback deadline (the newest open game goes
+        // at 00:32:00, created + 30 minutes) nothing stays listed.
         assert!(
-            hosted_games_from_sessions(&sessions, "2026-12-14T00:06:30.000000Z").is_empty(),
-            "past the default window nothing should stay listed"
+            hosted_games_from_sessions(&sessions, "2026-12-14T00:33:00.000000Z").is_empty(),
+            "past the default 30-minute window nothing should stay listed"
         );
     }
 

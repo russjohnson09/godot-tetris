@@ -91,6 +91,10 @@ struct Cli {
     #[arg(long = "stun")]
     stun_servers: Vec<String>,
     /// Seconds to wait for the other side during the handshake.
+    /// For a host this is also how long its game stays published
+    /// and listed as joinable (the `expiresAt` deadline written
+    /// with the offer is createdAt + this timeout), so the
+    /// default is a generous 30 minutes.
     #[arg(long, default_value_t = network::DEFAULT_TIMEOUT_SECS)]
     timeout_secs: u64,
     /// Existing Firebase ID token to authorize signalling calls
