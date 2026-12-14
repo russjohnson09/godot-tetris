@@ -47,11 +47,17 @@
 #                       with build-scripts/Dockerfile and
 #                       example_workflows/build-godot-openrouter-chat-android.yml.
 #
-# No Android-specific extension setup is needed (unlike
-# godot_secure_password_store's ndk-context Option A): the
-# extension and its webrtc/rustls/tokio dependencies are pure
-# Rust, so the stock Godot Android export this image performs is
-# enough.
+# Android-specific extension setup: the extension stores the
+# Firebase refresh token in the OS secure store
+# (secure_password_store_core, Android Keystore-encrypted
+# SharedPreferences), which needs an initialized ndk-context.
+# Like godot_secure_password_store's Option A, the extension
+# initializes it lazily from inside itself (src/android_context_init.rs
+# in checkers_godot, via JNI) — no Java/Kotlin plugin and no
+# export-preset changes are needed, so the stock Godot Android
+# export this image performs is still enough. If that init ever
+# fails on-device the store calls degrade to errors and the app
+# simply stays signed-out between launches.
 #
 # The APK is signed with a throwaway debug keystore generated in the
 # image (reused for release exports via env vars, exactly like
@@ -222,16 +228,18 @@ ENV GODOT_ANDROID_KEYSTORE_DEBUG_PATH=/root/.local/share/godot/keystores/debug.k
 WORKDIR /workspace
 
 # The extension crates and their path dependencies (checkers_core,
-# checkers_network, and network's chat_firebase / webrtc_firebase
-# dependencies) plus the Godot project, laid out exactly as in the
-# repository so the .gdextension's res://../../rust/... paths resolve.
-# The repo-root .dockerignore keeps host-built target/ and .godot/ out
-# of the context, so these are clean sources.
+# checkers_network, network's chat_firebase / webrtc_firebase
+# dependencies, and checkers_godot's secure_password_store_core for
+# the saved-session store) plus the Godot project, laid out exactly
+# as in the repository so the .gdextension's res://../../rust/...
+# paths resolve. The repo-root .dockerignore keeps host-built
+# target/ and .godot/ out of the context, so these are clean sources.
 COPY rust/checkers/core ./rust/checkers/core
 COPY rust/checkers/network ./rust/checkers/network
 COPY rust/checkers/checkers_godot ./rust/checkers/checkers_godot
 COPY rust/chat_firebase ./rust/chat_firebase
 COPY rust/webrtc_firebase ./rust/webrtc_firebase
+COPY rust/secure_password_store/core ./rust/secure_password_store/core
 COPY godot/checkers ./godot/checkers
 
 # Build the host (x86_64 Linux) extension first: the editor running in

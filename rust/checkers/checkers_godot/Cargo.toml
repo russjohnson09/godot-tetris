@@ -25,3 +25,19 @@ crate-type = ["cdylib"]
 godot = "0.2"
 checkers_core = { path = "../core" }
 checkers_network = { path = "../network" }
+# OS secure store for the Firebase refresh token (see
+# SESSION_SERVICE in src/lib.rs): Windows Credential Manager,
+# Android Keystore-encrypted SharedPreferences, Linux keyutils —
+# the same crate godot_secure_password_store builds on. Only the
+# refresh token + email are stored, never the password or the
+# short-lived ID token.
+secure_password_store_core = { path = "../../secure_password_store/core" }
+
+# Android only: initialize ndk-context from inside the extension
+# (Option A, src/android_context_init.rs) so the secure store's
+# Android backend works in a stock Godot export. Same versions
+# android-native-keyring-store 2.x (via secure_password_store_core)
+# already pulls in, so no new crates enter the tree.
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"

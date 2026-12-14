@@ -8,8 +8,8 @@ extends CanvasLayer
 ## every control, label and layout constant lives in the .tscn,
 ## so the login / game-selection UI can be restyled without
 ## touching this script. This script only wires the controls to
-## the Rust core's funcs (start_auth/start_host/start_join/
-## refresh_hosted_games + status getters) and polls their status
+## the Rust core's funcs (start_auth/sign_out/start_host/
+## start_join/refresh_hosted_games + status getters) and polls their status
 ## each frame while open, like godot_openrouter_chat polls its
 ## chat core.
 ##
@@ -44,6 +44,7 @@ var last_games_version: int = -1
 var was_signing_in: bool = false
 
 @onready var signed_in_label: Label = $Root/Panel/Margin/VBox/SignedInLabel
+@onready var sign_out_button: Button = $Root/Panel/Margin/VBox/SignOutButton
 @onready var name_edit: LineEdit = $Root/Panel/Margin/VBox/Scroll/FormVBox/NameEdit
 @onready var game_name_edit: LineEdit = $Root/Panel/Margin/VBox/Scroll/FormVBox/GameNameRow/GameNameEdit
 @onready var session_edit: LineEdit = $Root/Panel/Margin/VBox/Scroll/FormVBox/SessionEdit
@@ -79,6 +80,7 @@ func _ready() -> void:
 	auth_submit_button.pressed.connect(_on_auth_submit_pressed)
 	host_button.pressed.connect(_on_host_pressed)
 	join_button.pressed.connect(_on_join_pressed)
+	sign_out_button.pressed.connect(_on_sign_out_pressed)
 	# Tapping a field that is below the scroll fold (or would
 	# hide behind the on-screen keyboard) scrolls it to the top
 	# of the scroll area so it can actually be filled in.
@@ -102,6 +104,12 @@ func show_popup() -> void:
 		return
 	visible = true
 	core.set_popup_open(true)
+	# A restored/saved sign-in knows the address already; pre-fill
+	# it so re-signing-in after a terminal expiry (or just
+	# checking which account is saved) needs no typing on mobile.
+	var known_email := String(core.get_signed_in_email())
+	if email_edit.text.is_empty() and not known_email.is_empty():
+		email_edit.text = known_email
 	core.refresh_hosted_games()
 	last_games_version = -1
 	# Park the form at the top (name field first).
@@ -190,6 +198,10 @@ func _refresh_auth_state() -> void:
 	join_button.disabled = signing_in
 	var email := String(core.get_signed_in_email())
 	signed_in_label.text = ("Signed in as %s" % email) if not email.is_empty() else ""
+	# Signing out forgets the saved session on this device (the
+	# core deletes the stored refresh token); only offer it while
+	# actually signed in, never mid-request.
+	sign_out_button.visible = not email.is_empty() and not signing_in
 	var status := String(core.get_popup_status())
 	status_label.text = status if not status.is_empty() else "Login is optional: hosting/joining without signing in still works wherever the Firestore rules allow it."
 
@@ -255,6 +267,12 @@ func _on_auth_mode_selected(_index: int) -> void:
 
 func _on_auth_submit_pressed() -> void:
 	core.start_auth(email_edit.text, password_edit.text, confirm_edit.text, _is_sign_up())
+
+
+func _on_sign_out_pressed() -> void:
+	core.sign_out()
+	password_edit.text = ""
+	confirm_edit.text = ""
 
 
 func _on_host_pressed() -> void:

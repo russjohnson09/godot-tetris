@@ -85,6 +85,14 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 18
 autowrap_mode = 2
 
+[node name="SignOutButton" type="Button" parent="Root/Panel/Margin/VBox" unique_name_in_owner=true]
+visible = false
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+tooltip_text = "Sign out on this device and remove the saved sign-in"
+theme_override_font_sizes/font_size = 19
+text = "Sign out (forget this device's sign-in)"
+
 [node name="Scroll" type="ScrollContainer" parent="Root/Panel/Margin/VBox" unique_name_in_owner=true]
 layout_mode = 2
 size_flags_horizontal = 3

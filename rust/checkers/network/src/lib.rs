@@ -92,6 +92,46 @@ pub fn sign_up_with_email_blocking(
     client.sign_up_with_email(email, password)
 }
 
+/// Exchange a stored Firebase refresh token for a fresh ID token
+/// (blocking; call on a background thread, like the sign-in
+/// helpers). This is how a saved sign-in survives an app restart
+/// and an expired ID token: the refresh token is long-lived, and
+/// the returned session carries a fresh `id_token`, its expiry,
+/// and the (possibly rotated) `refresh_token` the caller must
+/// store in place of the old one. The Secure Token response has
+/// no email field, so callers that need the address keep the one
+/// they already know. See
+/// `docs/CHECKERS_FIREBASE_STAY_LOGGED_IN.MD`.
+pub fn refresh_with_token_blocking(refresh_token: &str) -> Result<chat_firebase::AuthSession> {
+    let mut client =
+        chat_firebase::FirestoreClient::new(chat_firebase::FirebaseConfig::from_env())?;
+    client.refresh_session(refresh_token)
+}
+
+/// Whether a token-refresh failure is *terminal* for the stored
+/// refresh token — Firebase will never mint tokens from it again,
+/// so the saved copy must be deleted and the user asked to sign
+/// in again. These are the Secure Token error codes documented
+/// for the refresh exchange (`TOKEN_EXPIRED`,
+/// `INVALID_REFRESH_TOKEN` — also what a password-reset-revoked
+/// token surfaces as — `USER_DISABLED`, `USER_NOT_FOUND`,
+/// `PROJECT_NUMBER_MISMATCH`). Anything else (network errors,
+/// 5xx, timeouts) is treated as transient by callers: the stored
+/// token is kept and the refresh retried later. The check is a
+/// substring match on the error text because
+/// `chat_firebase::google_error_message` renders failures as
+/// `"<CODE>: <message>"`.
+pub fn refresh_token_error_is_terminal(error: &str) -> bool {
+    const TERMINAL_CODES: &[&str] = &[
+        "TOKEN_EXPIRED",
+        "INVALID_REFRESH_TOKEN",
+        "USER_DISABLED",
+        "USER_NOT_FOUND",
+        "PROJECT_NUMBER_MISMATCH",
+    ];
+    TERMINAL_CODES.iter().any(|code| error.contains(code))
+}
+
 /// How many of the newest signalling documents the hosted-game
 /// list looks at before filtering client-side (see
 /// `webrtc_firebase::build_list_sessions_query_body` for why the
@@ -970,6 +1010,30 @@ mod tests {
         assert_eq!(parse_rematch("move 2 5 3 4"), None);
         assert_eq!(parse_rematch("__connected__:Bob"), None);
         assert_eq!(parse_rematch(""), None);
+    }
+
+    #[test]
+    fn terminal_refresh_error_codes_are_recognised() {
+        // google_error_message renders failures as "<CODE>: <msg>".
+        for code in [
+            "TOKEN_EXPIRED",
+            "INVALID_REFRESH_TOKEN",
+            "USER_DISABLED",
+            "USER_NOT_FOUND",
+            "PROJECT_NUMBER_MISMATCH",
+        ] {
+            let error = format!("{code}: the credential is no longer valid");
+            assert!(refresh_token_error_is_terminal(&error), "{error}");
+        }
+        // Transient failures must NOT be classified terminal: the
+        // stored refresh token stays valid and is retried later.
+        for error in [
+            "sending token refresh request: error sending request",
+            "token refresh failed (500 Internal Server Error): backendError",
+            "token refresh failed (429 Too Many Requests): RESOURCE_EXHAUSTED",
+        ] {
+            assert!(!refresh_token_error_is_terminal(error), "{error}");
+        }
     }
 
     #[test]
