@@ -7,6 +7,13 @@
 # PNG shows and what to look for when reviewing a regenerated
 # set.
 #
+# The screenshots/ tree is git-ignored (see ../.gitignore): the
+# PNGs are not committed. On demand in CI they are produced by
+# example_workflows/capture-godot-checkers-mobile-screenshots.yml
+# (copy it into .github/workflows/, then run it manually), which
+# uploads them as the `godot-checkers-mobile-screenshots`
+# workflow artifact and posts the artifact link to Slack.
+#
 # How it works:
 #   1. Builds the CheckersCore extension (without it the game
 #      scenes have no core to bind to and nothing is drawn).

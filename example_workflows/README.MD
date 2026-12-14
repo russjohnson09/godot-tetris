@@ -8,6 +8,7 @@ nothing until copied into `.github/workflows/`.
 | `example-opencode.yml` | Runs OpenCode as a GitHub bot on manual dispatch |
 | `build-godot-openrouter-chat-android.yml` | Builds the `godot_openrouter_chat` GDExtension for Android arm64, builds the Godot APK, and uploads both the library and the APK as artifacts |
 | `build-godot-checkers-android.yml` | Builds the debug Android APK for `godot/checkers` in Docker (`godot/checkers/Dockerfile`) and uploads `Checkers.apk` as an artifact |
+| `capture-godot-checkers-mobile-screenshots.yml` | On demand (`workflow_dispatch` only), captures the `godot/checkers` mobile-size screenshots with `godot/checkers/tools/capture-mobile-screenshots.sh`, uploads them as the `godot-checkers-mobile-screenshots` artifact, and posts the artifact link to Slack (the PNGs are not committed; `godot/checkers/screenshots/` is git-ignored) |
 | `opencode-implement-checkers-apk.yml` | Runs the OpenCode implement workflow (`.github/workflows/opencode-implement.yml` verbatim) and, on success, builds the `godot/checkers` APK in Docker from the just-implemented tree, uploads it as an artifact, and posts it (zipped) to Slack |
 
 ## `build-godot-openrouter-chat-android.yml`
@@ -164,6 +165,66 @@ builds the debug version.
 - **Throwaway signing key.** As in the Dockerfile, the APK is signed
   with a debug keystore generated inside the image; supply a real
   release keystore before distributing a release APK.
+
+## `capture-godot-checkers-mobile-screenshots.yml`
+
+Captures the `godot/checkers` mobile screenshots on demand and
+publishes them as a workflow artifact instead of committing the
+PNGs (the `screenshots/` directory under `godot/checkers/` is
+git-ignored). It is `workflow_dispatch` only and takes **no
+inputs** — every run captures the script's default pair
+(1080x2400 portrait, 2400x1080 landscape).
+
+### Usage
+
+1. Copy the file, keeping the name, into the live workflows
+   directory:
+
+   ```bash
+   cp example_workflows/capture-godot-checkers-mobile-screenshots.yml .github/workflows/
+   ```
+
+2. Run it manually — Actions tab → “Capture godot/checkers
+   mobile screenshots example” → **Run workflow**, or:
+
+   ```bash
+   gh workflow run capture-godot-checkers-mobile-screenshots.yml
+   ```
+
+3. Download the `godot-checkers-mobile-screenshots` artifact
+   from the run and unzip it; inside are `mobile-1080x2400/` and
+   `mobile-2400x1080/` with the portrait/landscape PNGs. A link
+   to that artifact is also posted to the implement workflow's
+   Slack channel (`G4NKS3G3D`).
+
+### Notes and limitations
+
+- **Runs the local capture script verbatim.**
+  `godot/checkers/tools/capture-mobile-screenshots.sh` builds
+  the `checkers_godot` extension, imports the project under
+  Xvfb, drives `tools/capture_mobile_screenshots.tscn` at each
+  size, and verifies every PNG's dimensions — the workflow only
+  supplies what the script needs on a bare runner (Rust, the
+  official non-mono Godot 4.7.2 editor — the same version the
+  Dockerfile and the other Checkers workflows pin, but no export
+  templates, since nothing is exported — Xvfb/`file`, the C
+  toolchain, and the X11/Wayland/GL runtime libraries Godot
+  dlopens under Xvfb, mirroring `godot/checkers/Dockerfile`).
+  See “Mobile screenshots” in `godot/checkers/README.md` for the
+  shot list and review checklist.
+- **Slack link.** The “Post artifact link to Slack” step runs
+  `./scripts/send-slack-message` with the same
+  `SLACK_CHANNEL_ID` (`G4NKS3G3D`) as the implement workflow and
+  the `SLACK_BOT_TOKEN` repository secret, posting the upload
+  step's `artifact-url` output — with the workflow run URL as a
+  fallback if that output is ever empty (the artifact is
+  downloadable from the run page either way). Without the secret
+  the step fails, after the artifact upload has already
+  succeeded.
+- **Nothing is committed.** The capture writes into
+  `godot/checkers/screenshots/mobile-<size>/`, which is ignored
+  by git, so runs never dirty the tree; the previously committed
+  PNGs were deleted when this workflow was added.
 
 ## `opencode-implement-checkers-apk.yml`
 
