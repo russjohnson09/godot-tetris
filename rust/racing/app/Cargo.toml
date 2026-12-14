@@ -1,0 +1,14 @@
+[package]
+name = "racing_app"
+version = "0.1.0"
+edition = "2021"
+default-run = "racing"
+description = "Top-down 2D racing game (ggez) with CC0 car sounds"
+
+[dependencies]
+ggez = "0.10.0"
+racing_core = { path = "../core" }
+
+[[bin]]
+name = "racing"
+path = "src/main.rs"
