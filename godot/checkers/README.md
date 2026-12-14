@@ -185,7 +185,27 @@ the placeholder node.
   first; joiners play Black and see the board from Black's side.
   Logging in is optional — hosting/joining unauthenticated still
   works wherever the Firestore rules allow it, exactly as in the
-  ggez app.
+  ggez app. A successful sign-in/sign-up is **saved on the
+  device**: only the long-lived Firebase refresh token and the
+  email are kept (in the OS secure store via
+  `secure_password_store_core` — Windows Credential Manager,
+  Android Keystore-encrypted SharedPreferences, Linux keyutils;
+  never the password or the ~1-hour ID token). On the next
+  launch the saved refresh token is exchanged for a fresh ID
+  token automatically, refreshed tokens are re-saved when
+  Firebase rotates them, and the ID token is renewed in the
+  background once it is within 15 minutes of expiring (host /
+  join / refresh-list wait for that renewal instead of using a
+  stale token). A refresh token Firebase rejects for good
+  (revoked/expired) is deleted and asks for a fresh sign-in;
+  transient network failures keep it and retry with a pause.
+  **Sign out (forget this device's sign-in)** in the popup drops
+  the in-memory session and deletes the saved token. On Android
+  the extension initializes `ndk-context` itself (Option A of
+  `rust/secure_password_store/ANDROID_SETUP.MD`, see
+  `checkers_godot/src/android_context_init.rs`) so the store
+  works in a stock Godot export; if the store is unavailable on
+  a platform the game simply starts signed-out each launch.
 
 ## Android APK (Docker)
 
@@ -198,7 +218,8 @@ adapted from the existing `godot_secure_password_store/Dockerfile`
 export templates, Android SDK/NDK, `cargo-ndk`, Xvfb import/export),
 scoped to this project: it cross-compiles `checkers_godot` (and its
 `checkers_core` / `checkers_network` / `chat_firebase` /
-`webrtc_firebase` path dependencies) with `cargo ndk`, imports the
+`webrtc_firebase` / `secure_password_store_core` path dependencies)
+with `cargo ndk`, imports the
 project under Xvfb, and exports with the `Android` preset in
 `export_presets.cfg`.
 
