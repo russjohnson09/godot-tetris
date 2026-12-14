@@ -24,6 +24,10 @@ A simple top-down 2D racing game built with ggez (0.10) and `rust/racing/core`.
 
 ## Controls
 
+These keys are also shown on screen in a panel in the top-left corner
+(`draw_controls_help` in `app/src/main.rs`), so they can be discovered
+in-game without opening this file:
+
 | Key | Action |
 |-----|--------|
 | W / ↑ | Accelerate |

@@ -2,8 +2,8 @@ mod audio;
 
 use audio::CarAudio;
 use ggez::event::{self, EventHandler};
-use ggez::graphics::{self, Color, DrawMode, DrawParam, Mesh};
 use ggez::glam::Vec2;
+use ggez::graphics::{self, Color, DrawMode, DrawParam, Mesh, Text};
 use ggez::input::keyboard::{Key, KeyInput};
 use ggez::winit::keyboard::NamedKey;
 use ggez::{Context, ContextBuilder, GameResult};
@@ -64,19 +64,17 @@ impl EventHandler for RacingApp {
             Color::from_rgb(220, 40, 40),
             Color::from_rgb(130, 20, 20),
         );
+        draw_controls_help(ctx, &mut canvas);
 
         canvas.finish(ctx)?;
         Ok(())
     }
 
-    fn key_down_event(
-        &mut self,
-        _ctx: &mut Context,
-        input: KeyInput,
-        repeat: bool,
-    ) -> GameResult {
+    fn key_down_event(&mut self, ctx: &mut Context, input: KeyInput, repeat: bool) -> GameResult {
         match input.event.logical_key {
-            Key::Named(NamedKey::Escape) => return Ok(()), // quit
+            // Actually quit: returning Ok(()) alone left the window open,
+            // which made the documented/on-screen Esc control a no-op.
+            Key::Named(NamedKey::Escape) => ctx.request_quit(),
             Key::Named(NamedKey::Space) => {
                 if !repeat {
                     if let Some(audio) = &self.audio {
@@ -215,6 +213,66 @@ fn draw_car(
     );
 }
 
+/// On-screen controls, mirroring `key_down_event`/`key_up_event` below
+/// (and the table in `rust/racing/README.MD`).
+const CONTROL_LINES: [&str; 8] = [
+    "W / Up     Accelerate",
+    "S / Down   Brake / reverse",
+    "A / Left   Steer left",
+    "D / Right  Steer right",
+    "C          Rev engine",
+    "Space      Horn",
+    "R          Restart race",
+    "Esc        Quit",
+];
+
+/// Semi-transparent panel in the top-left grass area listing every key,
+/// so the controls are discoverable without reading the README.
+fn draw_controls_help(ctx: &mut Context, canvas: &mut graphics::Canvas) {
+    let (w, h) = controls_panel_size();
+    draw_rect(
+        ctx,
+        canvas,
+        Vec2::new(8.0 + w / 2.0, 8.0 + h / 2.0),
+        0.0,
+        w,
+        h,
+        Color::from_rgba(0, 0, 0, 165),
+    );
+    draw_text_line(canvas, "Controls", 16.0, 12.0, 20.0, Color::YELLOW);
+    for (i, line) in CONTROL_LINES.iter().enumerate() {
+        draw_text_line(
+            canvas,
+            line,
+            16.0,
+            38.0 + i as f32 * 18.0,
+            16.0,
+            Color::WHITE,
+        );
+    }
+}
+
+fn controls_panel_size() -> (f32, f32) {
+    // Title row + one row per control line, with padding.
+    (232.0, 38.0 + CONTROL_LINES.len() as f32 * 18.0 + 8.0)
+}
+
+fn draw_text_line(
+    canvas: &mut graphics::Canvas,
+    text: &str,
+    x: f32,
+    y: f32,
+    scale: f32,
+    color: Color,
+) {
+    let mut label = Text::new(text.to_string());
+    label.set_scale(scale);
+    canvas.draw(
+        &label,
+        DrawParam::default().dest(Vec2::new(x, y)).color(color),
+    );
+}
+
 fn draw_circle(
     ctx: &mut Context,
     canvas: &mut graphics::Canvas,
@@ -252,10 +310,7 @@ fn draw_rect(
         color,
     )
     .expect("rect mesh");
-    canvas.draw(
-        &mesh,
-        DrawParam::default().dest(dest).rotation(rot),
-    );
+    canvas.draw(&mesh, DrawParam::default().dest(dest).rotation(rot));
 }
 
 pub fn main() -> GameResult {
