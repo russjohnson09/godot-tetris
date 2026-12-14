@@ -217,6 +217,7 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
 max_length = 64
 placeholder_text = "you@example.com"
+virtual_keyboard_type = 5
 
 [node name="PasswordLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
 layout_mode = 2
@@ -231,6 +232,7 @@ theme_override_font_sizes/font_size = 20
 max_length = 128
 placeholder_text = "••••••••"
 secret = true
+virtual_keyboard_type = 6
 
 [node name="ConfirmLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
 layout_mode = 2
@@ -245,6 +247,15 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
 max_length = 128
 secret = true
+virtual_keyboard_type = 6
+
+[node name="ShowPasswordCheck" type="CheckBox" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Show the password as you type (turns masking off until you untick it)"
+theme_override_font_sizes/font_size = 19
+text = "Show password"
 
 [node name="AuthSubmitButton" type="Button" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
 custom_minimum_size = Vector2(0, 52)
