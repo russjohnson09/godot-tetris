@@ -1,3 +1,6 @@
+mod audio;
+
+use audio::CarAudio;
 use ggez::event::{self, EventHandler};
 use ggez::graphics::{self, Color, DrawMode, DrawParam, Mesh};
 use ggez::glam::Vec2;
@@ -9,6 +12,7 @@ use racing_core::{Input, Race};
 struct RacingApp {
     race: Race,
     input: Input,
+    audio: Option<CarAudio>,
 }
 
 impl RacingApp {
@@ -16,7 +20,18 @@ impl RacingApp {
         Ok(RacingApp {
             race: Race::new(),
             input: Input::default(),
+            // Silent when no audio device is available (see audio.rs).
+            audio: CarAudio::new(),
         })
+    }
+
+    fn update_audio(&mut self) {
+        let speed = self.race.player.speed;
+        let braking = self.input.brake > 0.0;
+        if let Some(audio) = &mut self.audio {
+            audio.update_engine(speed);
+            audio.skid(speed, braking);
+        }
     }
 }
 
@@ -24,6 +39,7 @@ impl EventHandler for RacingApp {
     fn update(&mut self, _ctx: &mut Context) -> GameResult {
         // Simulate at 60 fps
         self.race.step(self.input, 1.0 / 60.0);
+        self.update_audio();
         Ok(())
     }
 
@@ -72,16 +88,52 @@ impl EventHandler for RacingApp {
         &mut self,
         _ctx: &mut Context,
         input: KeyInput,
-        _repeat: bool,
+        repeat: bool,
     ) -> GameResult {
         match input.event.logical_key {
             Key::Named(NamedKey::Escape) => return Ok(()), // quit
+            Key::Named(NamedKey::Space) => {
+                if !repeat {
+                    if let Some(audio) = &self.audio {
+                        audio.horn();
+                    }
+                }
+            }
+            Key::Named(NamedKey::ArrowUp) => self.input.throttle = 1.0,
+            Key::Named(NamedKey::ArrowDown) => self.input.brake = 1.0,
+            Key::Named(NamedKey::ArrowLeft) => self.input.steer = -1.0,
+            Key::Named(NamedKey::ArrowRight) => self.input.steer = 1.0,
             Key::Character(c) => match c.as_str() {
                 "w" | "W" => self.input.throttle = 1.0,
                 "s" | "S" => self.input.brake = 1.0,
                 "a" | "A" => self.input.steer = -1.0,
                 "d" | "D" => self.input.steer = 1.0,
+                "c" | "C" => {
+                    if !repeat {
+                        if let Some(audio) = &self.audio {
+                            audio.rev();
+                        }
+                    }
+                }
                 "r" | "R" => self.race.reset(),
+                _ => {}
+            },
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn key_up_event(&mut self, _ctx: &mut Context, input: KeyInput) -> GameResult {
+        match input.event.logical_key {
+            Key::Named(NamedKey::ArrowUp) => self.input.throttle = 0.0,
+            Key::Named(NamedKey::ArrowDown) => self.input.brake = 0.0,
+            Key::Named(NamedKey::ArrowLeft) if self.input.steer < 0.0 => self.input.steer = 0.0,
+            Key::Named(NamedKey::ArrowRight) if self.input.steer > 0.0 => self.input.steer = 0.0,
+            Key::Character(c) => match c.as_str() {
+                "w" | "W" => self.input.throttle = 0.0,
+                "s" | "S" => self.input.brake = 0.0,
+                "a" | "A" if self.input.steer < 0.0 => self.input.steer = 0.0,
+                "d" | "D" if self.input.steer > 0.0 => self.input.steer = 0.0,
                 _ => {}
             },
             _ => {}

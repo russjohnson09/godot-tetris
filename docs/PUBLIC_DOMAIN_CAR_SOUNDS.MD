@@ -107,6 +107,53 @@ trim loop points so the engine loop seams cleanly, normalise
 loudness across one-shots, and convert to the game's playback
 format (WAV/OGG via rodio both fine).
 
+## Pitch-shifting the idle loop with speed (implemented)
+
+`car_idle_ext_loop.wav` (369054) was recorded at engine **idle**, so
+its natural playback rate is the idle sound. For a game engine
+sound, resample playback faster as the car speeds up: rodio's
+`Player::set_speed` raises pitch *and* tempo together, which is
+exactly how a real engine behaves (higher RPM = higher pitch, and
+the loop cycles faster). No offline pitch-shift processing is
+needed — and a tempo-preserving pitch shifter would be wrong here,
+since it would keep the idle "putt-putt" rhythm at high pitch.
+
+`rust/racing/app/src/audio.rs` implements this with a linear map
+from the player car's speed (racing_core: top speed 300 px/s,
+max reverse −80 px/s):
+
+```text
+rate(speed) = clamp(1.0 + 1.5 * (speed / 300), 0.75, 2.50)
+```
+
+| Car speed | Playback rate | Hear |
+|-----------|---------------|------|
+| 0 px/s (standstill) | 1.00× | recorded idle, unchanged |
+| 60 px/s (pulling away) | 1.30× | gentle rise |
+| 150 px/s (half speed) | 1.75× | clearly working harder |
+| 300 px/s (top speed) | 2.50× | full-throttle scream |
+| −80 px/s (max reverse) | 0.75× | dragged down (clamped) |
+
+The rodio mechanics (0.23, the version used across this repo;
+<https://docs.rs/rodio/0.23.0/rodio/struct.Player.html>):
+
+```rust
+let sink = DeviceSinkBuilder::open_default_sink()?;
+let engine = Player::connect_new(sink.mixer());
+engine.append(decoder(bytes)?.repeat_infinite()); // loop the idle clip
+engine.set_speed(engine_rate_for_speed(car_speed)); // pitch up with speed
+```
+
+Update `set_speed` every frame from the car speed (or whenever it
+changes); call it on the same `Player` that owns the looped source.
+This is what `CarAudio::update_engine` does, and
+`engine_rate_for_speed` is unit-tested against the table above.
+Rates above ~2.5× get cartoonish on this recording (formants are
+shifted with the pitch), so cap the map there; for a richer sound,
+crossfade to a second, higher-RPM recording instead of pushing one
+loop further. The other clips (`rev`, `skid`, `horn`) are one-shots
+played at rate 1.0 — no pitch mapping.
+
 ## References
 
 - Freesound CC0-filtered car-engine search:

@@ -3056,6 +3056,7 @@ version = "0.1.0"
 dependencies = [
  "ggez",
  "racing_core",
+ "rodio 0.23.0",
 ]
 
 [[package]]

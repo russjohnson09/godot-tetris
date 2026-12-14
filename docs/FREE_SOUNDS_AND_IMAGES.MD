@@ -4,8 +4,11 @@ Links-only catalogue of free-to-use (public domain, CC0, CC-BY,
 CC-BY-SA, and site free licences) **images and sounds**, ordered by
 usefulness for the games and experiments already in this repo.
 
-- **Nothing was downloaded for this document.** No asset files were
-  added to the repo; every entry is a link to follow later.
+- **Links-only, with one adopted exception.** This catalogue was
+  written without downloading anything; since then exactly one
+  entry has been adopted into a project — the Freesound 369054
+  engine loop bundled in `rust/racing` (§2.1). Everything else
+  remains a link to follow later.
 - Licences are per-file / per-pack even inside one site — always
   re-check the licence on the asset's own page before using it, and
   record what you adopt (see [Adoption checklist](#5-adoption-checklist)).
@@ -191,6 +194,7 @@ main upgrade path — no app *needs* it to function.
 | Disc/stone placement | othello, mancala | Kenney Impact Sounds; Freesound search *pebble drop*, *tile click* |
 | Win / lose / draw jingles | all apps | Freesound search *win jingle* (CC0 filter); short public-domain classical excerpts from Musopen |
 | Ambient/menu music loops | all apps (optional) | Musopen (PD recordings), Incompetech (CC-BY), Free Music Archive (CC filter) |
+| Engine loop, pitch-shifted with speed | `rust/racing` (**adopted** — Freesound 369054, §2.1) | Freesound CC0 car-engine search (see `docs/PUBLIC_DOMAIN_CAR_SOUNDS.MD`) |
 
 Sources:
 
@@ -220,6 +224,39 @@ Sources:
   https://commons.wikimedia.org/wiki/Category:Audio
 - **Pixabay sound effects** (Pixabay Content License — see §3):
   https://pixabay.com/sound-effects/
+
+### 2.1 Adopted soundbank entry — Freesound 369054 (engine loop)
+
+The one catalogue entry adopted into a project so far, recorded per
+the §5 checklist:
+
+| Field | Record |
+|-------|--------|
+| Bundled file | `rust/racing/app/assets/sounds/engine_loop.mp3` (Freesound preview transcode — original-resolution downloads need a free Freesound account) |
+| Author | AndrewAlexander |
+| Source URL | https://freesound.org/people/AndrewAlexander/sounds/369054/ |
+| Licence | **CC0 1.0** — <http://creativecommons.org/publicdomain/zero/1.0/> (no attribution required; recorded anyway) |
+| Date verified / adopted | 2026-12-14 (licence badge re-checked on the sound page) |
+
+Sound details from the page: `car_idle_ext_loop.wav` — “Honda CRV,
+idle engine noise from exterior. Can be looped. Recorded with a
+Zoom H2n.” WAV, 4.344 s, 44.1 kHz, 16-bit, stereo, 753.8 KB; from
+the pack “Car sounds (driving, stopping, reversing, etc)”.
+
+**Attribution text** (voluntary under CC0, for credits screens):
+`car_idle_ext_loop.wav by AndrewAlexander — Freesound 369054, CC0.`
+
+**Pitch-shifting for increasing speed:** the loop is recorded at
+idle, so playback rate 1.0× is idle. `rust/racing` resamples it with
+rodio's `Player::set_speed` on a linear speed map — 0 px/s → 1.00×,
+60 → 1.30×, 150 (half top speed) → 1.75×, 300 (top speed) → 2.50×,
+reverse clamped at 0.75× — implemented and unit-tested in
+`rust/racing/app/src/audio.rs` (`engine_rate_for_speed`). Worked
+examples, the mapping formula, and caveats (cap ≈2.5× on this
+recording) are in `docs/PUBLIC_DOMAIN_CAR_SOUNDS.MD`
+(“Pitch-shifting the idle loop with speed”). The same file's
+provenance table lives next to the clip in
+`rust/racing/app/assets/sounds/SOURCES.MD`.
 
 ## 3. General repositories (quick reference)
 
