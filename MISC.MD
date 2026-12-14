@@ -3,7 +3,7 @@
 | Engine idle loop (base loop, pitch-shift with speed) | [car_idle_ext_loop.wav](https://freesound.org/people/AndrewAlexander/sounds/369054/) | AndrewAlexander | CC0 |
 
 
-
+- [ ] https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=AIzaSyCaRDiJya07vV-RVM_u_N_4q2wToAApJcM firebase -> firestore chat app to get started. Then use it for chess and others.
 
 - [ ] by default voicebank_create should place the new voicebank in the current directory ./new_voicebank
 
