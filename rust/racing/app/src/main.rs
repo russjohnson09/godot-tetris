@@ -7,7 +7,7 @@ use ggez::graphics::{self, Color, DrawMode, DrawParam, Mesh, Text};
 use ggez::input::keyboard::{Key, KeyInput};
 use ggez::winit::keyboard::NamedKey;
 use ggez::{Context, ContextBuilder, GameResult};
-use racing_core::{Input, Race, Track, TOTAL_LAPS};
+use racing_core::{Input, Race, RaceState, Track, TOTAL_LAPS};
 use std::f64::consts::TAU;
 
 struct RacingApp {
@@ -66,6 +66,7 @@ impl EventHandler for RacingApp {
         );
         draw_controls_help(ctx, &mut canvas);
         draw_hud(ctx, &mut canvas, &self.race);
+        draw_finish_banner(ctx, &mut canvas, self.race.state);
 
         canvas.finish(ctx)?;
         Ok(())
@@ -76,6 +77,14 @@ impl EventHandler for RacingApp {
             // Actually quit: returning Ok(()) alone left the window open,
             // which made the documented/on-screen Esc control a no-op.
             Key::Named(NamedKey::Escape) => ctx.request_quit(),
+            Key::Named(NamedKey::Enter) => {
+                // Retry affordance: Enter restarts a finished race
+                // (R restarts at any time — see the finish banner and
+                // the on-screen controls list).
+                if !repeat && self.race.state != RaceState::Racing {
+                    self.race.reset();
+                }
+            }
             Key::Named(NamedKey::Space) => {
                 if !repeat {
                     if let Some(audio) = &self.audio {
@@ -216,7 +225,7 @@ fn draw_car(
 
 /// On-screen controls, mirroring `key_down_event`/`key_up_event` below
 /// (and the table in `rust/racing/README.MD`).
-const CONTROL_LINES: [&str; 8] = [
+const CONTROL_LINES: [&str; 9] = [
     "W / Up     Accelerate",
     "S / Down   Brake / reverse",
     "A / Left   Steer left",
@@ -224,6 +233,7 @@ const CONTROL_LINES: [&str; 8] = [
     "C          Rev engine",
     "Space      Horn",
     "R          Restart race",
+    "Enter      Try again (finished)",
     "Esc        Quit",
 ];
 
@@ -297,6 +307,74 @@ fn draw_hud(ctx: &mut Context, canvas: &mut graphics::Canvas, race: &Race) {
             Color::WHITE,
         );
     }
+}
+
+/// Headline + prompt for the post-race banner, or `None` while
+/// racing. The prompt advertises the retry keys (R anytime, Enter
+/// once finished). Pure so the state mapping is unit-testable.
+fn finish_banner(state: RaceState) -> Option<(&'static str, &'static str)> {
+    match state {
+        RaceState::Racing => None,
+        RaceState::Finished { .. } => Some(("Race finished!", "Press R or Enter to try again")),
+    }
+}
+
+/// Centred post-race banner (once finished): headline plus the
+/// try-again prompt, over a dark panel in the middle of the window.
+fn draw_finish_banner(ctx: &mut Context, canvas: &mut graphics::Canvas, state: RaceState) {
+    let Some((headline, prompt)) = finish_banner(state) else {
+        return;
+    };
+    let (win_w, win_h) = ctx.gfx.drawable_size();
+    let center = Vec2::new(win_w / 2.0, win_h / 2.0);
+    draw_rect(
+        ctx,
+        canvas,
+        center,
+        0.0,
+        470.0,
+        130.0,
+        Color::from_rgba(0, 0, 0, 205),
+    );
+    draw_text_centered(
+        ctx,
+        canvas,
+        headline,
+        center + Vec2::new(0.0, -24.0),
+        40.0,
+        Color::YELLOW,
+    );
+    draw_text_centered(
+        ctx,
+        canvas,
+        prompt,
+        center + Vec2::new(0.0, 30.0),
+        22.0,
+        Color::WHITE,
+    );
+}
+
+/// Draws `text` centred on `center` (measured, so no guessing widths).
+fn draw_text_centered(
+    ctx: &mut Context,
+    canvas: &mut graphics::Canvas,
+    text: &str,
+    center: Vec2,
+    scale: f32,
+    color: Color,
+) {
+    let mut label = Text::new(text.to_string());
+    label.set_scale(scale);
+    let (tw, th) = label
+        .measure(&ctx.gfx)
+        .map(|size| (size.x, size.y))
+        .unwrap_or((0.0, 0.0));
+    canvas.draw(
+        &label,
+        DrawParam::default()
+            .dest(center - Vec2::new(tw / 2.0, th / 2.0))
+            .color(color),
+    );
 }
 
 fn controls_panel_size() -> (f32, f32) {
@@ -407,5 +485,22 @@ mod tests {
         assert_eq!(ordinal(1), "1st");
         assert_eq!(ordinal(2), "2nd");
         assert_eq!(ordinal(3), "?");
+    }
+
+    #[test]
+    fn finish_banner_only_shows_once_finished() {
+        use racing_core::Winner;
+        assert_eq!(finish_banner(RaceState::Racing), None);
+        let expected = Some(("Race finished!", "Press R or Enter to try again"));
+        assert_eq!(
+            finish_banner(RaceState::Finished {
+                winner: Winner::Player
+            }),
+            expected
+        );
+        assert_eq!(
+            finish_banner(RaceState::Finished { winner: Winner::Ai }),
+            expected
+        );
     }
 }

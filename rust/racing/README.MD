@@ -37,6 +37,7 @@ in-game without opening this file:
 | C | Rev engine |
 | Space | Horn |
 | R | Restart race |
+| Enter | Try again (once finished) |
 | Esc | Quit |
 
 ## Running
