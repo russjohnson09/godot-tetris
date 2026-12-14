@@ -17,7 +17,7 @@ var core: Node = null
 
 func _ready() -> void:
 	play_again_button.pressed.connect(_on_play_again_pressed)
-	menu_button.pressed.connect(_on_menu_pressed)
+	menu_button.pressed.connect(request_menu)
 
 
 func bind_core(new_core: Node) -> void:
@@ -50,7 +50,13 @@ func _on_play_again_pressed() -> void:
 		core.start_local_game()
 
 
-func _on_menu_pressed() -> void:
+## Return to the menu (local games) or quit (networked games
+## strand their peer if left behind, matching Esc/Q in-game).
+## Called by the Menu button and by main.gd for the Android
+## back button / ui_cancel action.
+func request_menu() -> void:
+	if core == null:
+		return
 	if bool(core.is_network_game()):
 		core.quit_game()
 	else:
@@ -69,4 +75,4 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_R, KEY_SPACE:
 			_on_play_again_pressed()
 		KEY_M, KEY_ESCAPE:
-			_on_menu_pressed()
+			request_menu()

@@ -1,9 +1,9 @@
 extends CanvasLayer
 ## Online play popup (scenes/online_popup.tscn): display name,
 ## host game name, session code entry, the hosted-games list
-## (newest first, click to select / double-click to join), and
-## the optional Firebase email/password sign-in/sign-up form --
-## the Godot equivalent of the ggez app's egui popup
+## (newest first, tap/click to select / double-click to join),
+## and the optional Firebase email/password sign-in/sign-up
+## form -- the Godot equivalent of the ggez app's egui popup
 ## (rust/checkers/app/src/online_popup.rs), but as a real scene:
 ## every control, label and layout constant lives in the .tscn,
 ## so the login / game-selection UI can be restyled without
@@ -13,40 +13,59 @@ extends CanvasLayer
 ## each frame while open, like godot_openrouter_chat polls its
 ## chat core.
 ##
+## Mobile layout (reworked from the old fixed-size, centered
+## 460px panel that overflowed/clipped on phone screens): the
+## panel now fills the window (minus a 12px margin) on any
+## screen, the form itself lives in a vertical ScrollContainer
+## so every field is reachable by scrolling, and the header
+## (title + always-visible Close), the status line and the
+## Host/Join buttons stay pinned outside the scroll area.
+## Text fields/buttons have >=48px minimum heights, larger
+## fonts, and Host/Join are stacked full-width instead of
+## squeezed side by side, so nothing truncates on narrow
+## screens. Focusing a text field scrolls it fully into view
+## (keeping it clear of the on-screen keyboard), and on
+## touchscreens the popup no longer grabs keyboard focus
+## (popping the keyboard up) just for being opened.
+## Controls below are wired by their paths from this scene's
+## root (restyling values in the .tscn cannot break them).
+##
 ## Opening is driven by the core's open_online_popup signal
 ## (start menu's Online button / O key); it hides on
 ## network_game_started, the Close button, or Esc. While open it
 ## tells the core via set_popup_open so board input stays out of
-## the way (its full-screen CenterContainer also consumes
-## clicks). Field length caps and rules mirror the ggez popup;
-## the authoritative validation lives in the Rust core.
+## the way (its dim backdrop also consumes clicks). Field
+## length caps and rules mirror the ggez popup; the
+## authoritative validation lives in the Rust core.
 
 var core: Node = null
 
 var last_games_version: int = -1
 var was_signing_in: bool = false
 
-@onready var signed_in_label: Label = $Center/Panel/Margin/VBox/SignedInLabel
-@onready var name_edit: LineEdit = $Center/Panel/Margin/VBox/NameEdit
-@onready var game_name_edit: LineEdit = $Center/Panel/Margin/VBox/GameNameRow/GameNameEdit
-@onready var session_edit: LineEdit = $Center/Panel/Margin/VBox/SessionEdit
-@onready var refresh_button: Button = $Center/Panel/Margin/VBox/ListHeader/RefreshButton
-@onready var list_status_label: Label = $Center/Panel/Margin/VBox/ListHeader/ListStatusLabel
-@onready var games_list: ItemList = $Center/Panel/Margin/VBox/Scroll/GamesList
-@onready var auth_mode_option: OptionButton = $Center/Panel/Margin/VBox/AuthModeOption
-@onready var email_edit: LineEdit = $Center/Panel/Margin/VBox/EmailEdit
-@onready var password_edit: LineEdit = $Center/Panel/Margin/VBox/PasswordEdit
-@onready var confirm_label: Label = $Center/Panel/Margin/VBox/ConfirmLabel
-@onready var confirm_edit: LineEdit = $Center/Panel/Margin/VBox/ConfirmEdit
-@onready var auth_submit_button: Button = $Center/Panel/Margin/VBox/AuthRow/AuthSubmitButton
-@onready var host_button: Button = $Center/Panel/Margin/VBox/HostJoinRow/HostButton
-@onready var join_button: Button = $Center/Panel/Margin/VBox/HostJoinRow/JoinButton
-@onready var status_label: Label = $Center/Panel/Margin/VBox/StatusLabel
+@onready var signed_in_label: Label = $Root/Panel/Margin/VBox/SignedInLabel
+@onready var name_edit: LineEdit = $Root/Panel/Margin/VBox/Scroll/FormVBox/NameEdit
+@onready var game_name_edit: LineEdit = $Root/Panel/Margin/VBox/Scroll/FormVBox/GameNameRow/GameNameEdit
+@onready var session_edit: LineEdit = $Root/Panel/Margin/VBox/Scroll/FormVBox/SessionEdit
+@onready var refresh_button: Button = $Root/Panel/Margin/VBox/Scroll/FormVBox/ListHeader/RefreshButton
+@onready var list_status_label: Label = $Root/Panel/Margin/VBox/Scroll/FormVBox/ListHeader/ListStatusLabel
+@onready var games_list: ItemList = $Root/Panel/Margin/VBox/Scroll/FormVBox/GamesList
+@onready var auth_mode_option: OptionButton = $Root/Panel/Margin/VBox/Scroll/FormVBox/AuthModeOption
+@onready var email_edit: LineEdit = $Root/Panel/Margin/VBox/Scroll/FormVBox/EmailEdit
+@onready var password_edit: LineEdit = $Root/Panel/Margin/VBox/Scroll/FormVBox/PasswordEdit
+@onready var confirm_label: Label = $Root/Panel/Margin/VBox/Scroll/FormVBox/ConfirmLabel
+@onready var confirm_edit: LineEdit = $Root/Panel/Margin/VBox/Scroll/FormVBox/ConfirmEdit
+@onready var auth_submit_button: Button = $Root/Panel/Margin/VBox/Scroll/FormVBox/AuthSubmitButton
+@onready var host_button: Button = $Root/Panel/Margin/VBox/HostButton
+@onready var join_button: Button = $Root/Panel/Margin/VBox/JoinButton
+@onready var status_label: Label = $Root/Panel/Margin/VBox/StatusLabel
+@onready var close_button: Button = $Root/Panel/Margin/VBox/HeaderRow/CloseButton
+@onready var scroll: ScrollContainer = $Root/Panel/Margin/VBox/Scroll
 
 
 func _ready() -> void:
-	$Center/Panel/Margin/VBox/GameNameRow/RandomButton.pressed.connect(_on_random_pressed)
-	$Center/Panel/Margin/VBox/AuthRow/CloseButton.pressed.connect(hide_popup)
+	$Root/Panel/Margin/VBox/Scroll/FormVBox/GameNameRow/RandomButton.pressed.connect(_on_random_pressed)
+	close_button.pressed.connect(hide_popup)
 	refresh_button.pressed.connect(_on_refresh_pressed)
 	games_list.item_selected.connect(_on_game_selected)
 	games_list.item_activated.connect(_on_game_double_clicked)
@@ -60,6 +79,11 @@ func _ready() -> void:
 	auth_submit_button.pressed.connect(_on_auth_submit_pressed)
 	host_button.pressed.connect(_on_host_pressed)
 	join_button.pressed.connect(_on_join_pressed)
+	# Tapping a field that is below the scroll fold (or would
+	# hide behind the on-screen keyboard) scrolls it to the top
+	# of the scroll area so it can actually be filled in.
+	for edit in [name_edit, game_name_edit, session_edit, email_edit, password_edit, confirm_edit]:
+		edit.focus_entered.connect(_scroll_to_focused.bind(edit))
 	_set_sign_up_visible(false)
 	visible = false
 
@@ -80,7 +104,52 @@ func show_popup() -> void:
 	core.set_popup_open(true)
 	core.refresh_hosted_games()
 	last_games_version = -1
-	name_edit.grab_focus()
+	# Park the form at the top (name field first).
+	scroll.scroll_vertical = 0
+	# On touchscreens grabbing focus pops the on-screen keyboard
+	# up immediately, covering the form before the user has even
+	# chosen what to fill in; let them tap a field first instead.
+	if not DisplayServer.is_touchscreen_available():
+		_focus_name_when_settled()
+
+
+## Grabbing focus in the same frame the popup becomes visible
+## (before layout has settled) makes ScrollContainer's own
+## follow-focus mis-scroll the form, so wait a couple of frames
+## and restart from the top before focusing the name field.
+func _focus_name_when_settled() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if visible and core != null:
+		scroll.scroll_vertical = 0
+		name_edit.grab_focus()
+
+
+## Scroll so `edit` is fully inside the scroll viewport (the
+## minimum amount, so fields the user tapped where they were
+## do not jump around): its position within the scrolling
+## content is its distance below the scroll area's top plus
+## the current scroll offset.
+func _scroll_to_focused(edit: LineEdit) -> void:
+	# Deferred so a just-shown confirm field / resized layout is
+	# settled before measuring.
+	call_deferred("_apply_scroll_to_focused", edit)
+
+
+func _apply_scroll_to_focused(edit: LineEdit) -> void:
+	if not visible or not is_instance_valid(edit) or not edit.visible:
+		return
+	var content_top := int(edit.global_position.y - scroll.global_position.y) + scroll.scroll_vertical
+	var content_bottom := content_top + int(edit.size.y)
+	var view_top := scroll.scroll_vertical
+	var view_bottom := view_top + int(scroll.size.y)
+	var target := view_top
+	if content_top < view_top:
+		target = content_top - 8
+	elif content_bottom > view_bottom:
+		target = content_bottom - int(scroll.size.y) + 8
+	var max_scroll := int(scroll.get_v_scroll_bar().max_value)
+	scroll.scroll_vertical = clampi(target, 0, max_scroll)
 
 
 func hide_popup() -> void:
@@ -180,6 +249,8 @@ func _on_auth_mode_selected(_index: int) -> void:
 	confirm_edit.text = ""
 	_set_sign_up_visible(_is_sign_up())
 	auth_submit_button.text = "Sign up" if _is_sign_up() else "Sign in"
+	# The confirm field just appeared below the fold; when the
+	# user taps into it, _scroll_to_focused brings it into view.
 
 
 func _on_auth_submit_pressed() -> void:

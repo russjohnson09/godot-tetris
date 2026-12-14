@@ -1,170 +1,266 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scenes/online_popup.gd" id="1_popup"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.156863, 0.156863, 0.156863, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.941176, 0.862745, 0.705882, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 0.0
+content_margin_top = 0.0
+content_margin_right = 0.0
+content_margin_bottom = 0.0
 
 [node name="OnlinePopup" type="CanvasLayer"]
 layer = 2
 script = ExtResource("1_popup")
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Dim" type="ColorRect" parent="."]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+color = Color(0, 0, 0, 0.54902)
 
-[node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(460, 0)
-layout_mode = 2
+[node name="Root" type="MarginContainer" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
 
-[node name="Margin" type="MarginContainer" parent="Center/Panel"]
-layout_mode = 2
-theme_override_constants/margin_left = 16
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 14
-
-[node name="VBox" type="VBoxContainer" parent="Center/Panel/Margin"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="TitleLabel" type="Label" parent="Center/Panel/Margin/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Online play"
-
-[node name="SignedInLabel" type="Label" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
-layout_mode = 2
-autowrap_mode = 2
-
-[node name="NameLabel" type="Label" parent="Center/Panel/Margin/VBox"]
-layout_mode = 2
-text = "Your name (shown to your opponent):"
-autowrap_mode = 2
-
-[node name="NameEdit" type="LineEdit" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
-layout_mode = 2
-size_flags_horizontal = 3
-max_length = 24
-placeholder_text = "Alice (blank = Red / Black)"
-
-[node name="GameNameLabel" type="Label" parent="Center/Panel/Margin/VBox"]
-layout_mode = 2
-text = "Game name (shown in the open-games list when you host):"
-autowrap_mode = 2
-
-[node name="GameNameRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
-layout_mode = 2
-
-[node name="GameNameEdit" type="LineEdit" parent="Center/Panel/Margin/VBox/GameNameRow" unique_name_in_owner=true]
-layout_mode = 2
-size_flags_horizontal = 3
-max_length = 32
-placeholder_text = "Brave Harbor"
-
-[node name="RandomButton" type="Button" parent="Center/Panel/Margin/VBox/GameNameRow" unique_name_in_owner=true]
-layout_mode = 2
-text = "Random"
-
-[node name="SessionLabel" type="Label" parent="Center/Panel/Margin/VBox"]
-layout_mode = 2
-text = "Session to join (the host's code):"
-autowrap_mode = 2
-
-[node name="SessionEdit" type="LineEdit" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
-layout_mode = 2
-size_flags_horizontal = 3
-max_length = 48
-placeholder_text = "checkers_XXXXXX"
-
-[node name="GamesLabel" type="Label" parent="Center/Panel/Margin/VBox"]
-layout_mode = 2
-text = "Open checkers games (newest first) — pick one, or type a code above:"
-autowrap_mode = 2
-
-[node name="ListHeader" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
-layout_mode = 2
-
-[node name="RefreshButton" type="Button" parent="Center/Panel/Margin/VBox/ListHeader" unique_name_in_owner=true]
-layout_mode = 2
-text = "Refresh list"
-
-[node name="ListStatusLabel" type="Label" parent="Center/Panel/Margin/VBox/ListHeader" unique_name_in_owner=true]
-layout_mode = 2
-autowrap_mode = 2
-
-[node name="Scroll" type="ScrollContainer" parent="Center/Panel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 110)
-layout_mode = 2
-
-[node name="GamesList" type="ItemList" parent="Center/Panel/Margin/VBox/Scroll" unique_name_in_owner=true]
+[node name="Panel" type="PanelContainer" parent="Root"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 
-[node name="AuthLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+[node name="Margin" type="MarginContainer" parent="Root/Panel"]
 layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="Root/Panel/Margin"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+
+[node name="HeaderRow" type="HBoxContainer" parent="Root/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="Root/Panel/Margin/VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 1
+theme_override_font_sizes/font_size = 26
+text = "Online play"
+
+[node name="CloseButton" type="Button" parent="Root/Panel/Margin/VBox/HeaderRow" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+tooltip_text = "Close online play (Esc / back)"
+theme_override_font_sizes/font_size = 20
+text = "Close"
+
+[node name="SignedInLabel" type="Label" parent="Root/Panel/Margin/VBox" unique_name_in_owner=true]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Root/Panel/Margin/VBox" unique_name_in_owner=true]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="FormVBox" type="VBoxContainer" parent="Root/Panel/Margin/VBox/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="NameLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Your name (shown to your opponent):"
+autowrap_mode = 2
+
+[node name="NameEdit" type="LineEdit" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+max_length = 24
+placeholder_text = "Alice (blank = Red / Black)"
+
+[node name="GameNameLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Game name (shown in the open-games list when you host):"
+autowrap_mode = 2
+
+[node name="GameNameRow" type="HBoxContainer" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="GameNameEdit" type="LineEdit" parent="Root/Panel/Margin/VBox/Scroll/FormVBox/GameNameRow" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+max_length = 32
+placeholder_text = "Brave Harbor"
+
+[node name="RandomButton" type="Button" parent="Root/Panel/Margin/VBox/Scroll/FormVBox/GameNameRow" unique_name_in_owner=true]
+custom_minimum_size = Vector2(96, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Random"
+
+[node name="SessionLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Session to join (the host's code):"
+autowrap_mode = 2
+
+[node name="SessionEdit" type="LineEdit" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
+max_length = 48
+placeholder_text = "checkers_XXXXXX"
+
+[node name="GamesLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Open checkers games (newest first) — tap one to fill the session code, or type a code above:"
+autowrap_mode = 2
+
+[node name="ListHeader" type="HBoxContainer" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RefreshButton" type="Button" parent="Root/Panel/Margin/VBox/Scroll/FormVBox/ListHeader" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Refresh list"
+
+[node name="ListStatusLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox/ListHeader" unique_name_in_owner=true]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 2
+
+[node name="GamesList" type="ItemList" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 144)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 18
+
+[node name="ListHintLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Tip: tapping a game fills in its session code above — then tap Join below. On desktop, double-clicking a game joins it directly."
+autowrap_mode = 2
+
+[node name="AuthSeparator" type="HSeparator" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
+layout_mode = 2
+
+[node name="AuthLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
 text = "Firebase account — optional; its ID token authorizes signalling:"
 autowrap_mode = 2
 
-[node name="AuthModeOption" type="OptionButton" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
+[node name="AuthModeOption" type="OptionButton" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
+theme_override_font_sizes/font_size = 19
 
-[node name="EmailLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+[node name="EmailLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 19
 text = "Email:"
 
-[node name="EmailEdit" type="LineEdit" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
+[node name="EmailEdit" type="LineEdit" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
 max_length = 64
 placeholder_text = "you@example.com"
 
-[node name="PasswordLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+[node name="PasswordLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
 layout_mode = 2
+theme_override_font_sizes/font_size = 19
 text = "Password:"
 
-[node name="PasswordEdit" type="LineEdit" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
+[node name="PasswordEdit" type="LineEdit" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
 max_length = 128
 placeholder_text = "••••••••"
 secret = true
 
-[node name="ConfirmLabel" type="Label" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
+[node name="ConfirmLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
 layout_mode = 2
+theme_override_font_sizes/font_size = 19
 text = "Confirm password:"
 
-[node name="ConfirmEdit" type="LineEdit" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
+[node name="ConfirmEdit" type="LineEdit" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 48)
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
 max_length = 128
 secret = true
 
-[node name="AuthRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
+[node name="AuthSubmitButton" type="Button" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-
-[node name="AuthSubmitButton" type="Button" parent="Center/Panel/Margin/VBox/AuthRow" unique_name_in_owner=true]
-layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
 text = "Sign in"
 
-[node name="CloseButton" type="Button" parent="Center/Panel/Margin/VBox/AuthRow" unique_name_in_owner=true]
+[node name="StatusLabel" type="Label" parent="Root/Panel/Margin/VBox" unique_name_in_owner=true]
 layout_mode = 2
-text = "Close"
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 2
 
-[node name="HostJoinRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
+[node name="HostButton" type="Button" parent="Root/Panel/Margin/VBox" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
-
-[node name="HostButton" type="Button" parent="Center/Panel/Margin/VBox/HostJoinRow" unique_name_in_owner=true]
-layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 21
 text = "Host game — you are Red"
 
-[node name="JoinButton" type="Button" parent="Center/Panel/Margin/VBox/HostJoinRow" unique_name_in_owner=true]
+[node name="JoinButton" type="Button" parent="Root/Panel/Margin/VBox" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 21
 text = "Join game — you are Black"
-
-[node name="StatusLabel" type="Label" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
-layout_mode = 2
-autowrap_mode = 2
