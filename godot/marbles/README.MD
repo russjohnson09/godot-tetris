@@ -22,7 +22,13 @@ marble-on-marble collisions.
   ping off pins, walls and the pile instead of coming to rest).
 - **Pin density** matches the Rust port's settings (32800/28000/16400 px²
   per pin for few/many/lots — roughly 24/28/48 pins at 1024×768). Denser
-  layouts wedged marbles between big pins high above the floor.
+  layouts wedged marbles between big pins high above the floor. Positions
+  are randomized: each pin is jittered by up to ±25% of the grid spacing
+  (plus a small per-row vertical shift) instead of sitting on a near-perfect
+  lattice with ±4px jitter, and candidates are resampled to keep at least a
+  marble-width of edge-to-edge clearance from neighbouring pins so marbles
+  cannot wedge between two pins that jittered together. Rebuilding pins
+  (resize, or `1`–`6`) produces a fresh layout.
 - **Magical stacking**: when a marble stays below 100 px/s for a full 1s
   (i.e. it has effectively stopped moving, rather than merely slowing
   briefly), it freezes onto the same lattice as the Rust port — bottom row at

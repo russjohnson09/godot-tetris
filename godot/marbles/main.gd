@@ -54,6 +54,15 @@ const PIN_RADII := [8.0, 16.0, 24.0]
 ## 1024x768). The old 9000/4500/2500 values placed ~5-8x too many
 ## pins, often wedging marbles between pins high above the floor.
 const PIN_AREAS := [0.0, 32800.0, 28000.0, 16400.0]
+## Per-pin random offset as a fraction of the grid spacing. The old
+## fixed ±4px/±3px jitter on 128-181px spacing left an almost perfect
+## lattice; 0.25 gives roughly ±32-45px per pin (plus a smaller
+## per-row offset), so layouts no longer look like a regular grid.
+const PIN_JITTER_FRACTION := 0.25
+## Edge-to-edge clearance kept between randomized pins: at least one
+## marble width plus a margin, so a marble can always pass between
+## pins instead of wedging between two that jittered together.
+const PIN_CLEARANCE := CELL + 4.0
 ## Max distance (px) a stopped marble may snap to a lattice slot.
 const SNAP_RADIUS := 24.0
 
@@ -193,13 +202,17 @@ func _rebuild_pins() -> void:
 	var mat := PhysicsMaterial.new()
 	mat.friction = 0.3
 	mat.bounce = PIN_BOUNCE
+	var jitter := spacing * PIN_JITTER_FRACTION
 	var row := 0
 	var y := 70.0
 	while y < size.y - 40.0:
 		var offset := spacing * 0.5 if row % 2 == 1 else 0.0
+		# Each row also gets its own small random vertical shift, on top
+		# of the per-pin jitter in _random_pin_position.
+		var row_y := y + randf_range(-jitter * 0.5, jitter * 0.5)
 		var x := spacing * 0.5 + offset
 		while x < size.x - 8.0:
-			var pos := Vector2(x + randf_range(-4.0, 4.0), y + randf_range(-3.0, 3.0))
+			var pos := _random_pin_position(Vector2(x, row_y), jitter, size)
 			var pin := StaticBody2D.new()
 			pin.physics_material_override = mat
 			var cs := CollisionShape2D.new()
@@ -213,6 +226,32 @@ func _rebuild_pins() -> void:
 			x += spacing
 		y += spacing
 		row += 1
+
+
+## A pin position near `base`, jittered by up to ±jitter on each axis
+## and clamped inside the window. Retries a few times when the result
+## would sit too close to an already-placed pin (see _pin_spacing_ok);
+## after the last attempt the last candidate is used as-is.
+func _random_pin_position(base: Vector2, jitter: float, size: Vector2) -> Vector2:
+	var pos := base
+	for attempt in 8:
+		pos = Vector2(
+			clampf(base.x + randf_range(-jitter, jitter), pin_radius + 2.0, maxf(pin_radius + 3.0, size.x - pin_radius - 2.0)),
+			clampf(base.y + randf_range(-jitter, jitter), pin_radius + 2.0, maxf(pin_radius + 3.0, size.y - pin_radius - 2.0))
+		)
+		if _pin_spacing_ok(pos):
+			break
+	return pos
+
+
+## Whether `pos` keeps at least PIN_CLEARANCE of edge-to-edge gap from
+## every pin already placed in this rebuild (pin_positions).
+func _pin_spacing_ok(pos: Vector2) -> bool:
+	var min_dist := pin_radius * 2.0 + PIN_CLEARANCE
+	for other in pin_positions:
+		if pos.distance_squared_to(other) < min_dist * min_dist:
+			return false
+	return true
 
 
 func _on_size_changed() -> void:
