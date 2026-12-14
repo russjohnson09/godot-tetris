@@ -22,6 +22,13 @@ CSS recreation and the original module analysis in its
   the bottom row sits at x = 16n positions, each row above offset by
   half a marble and 14px up, nestled in the hollow between two below.
   A marble that stops on a pin (away from the pile) stays put.
+- **Fixed-step physics**: the simulation advances in fixed 1/240s steps
+  regardless of frame rate (frame time is accumulated and whole steps
+  are run; the remainder carries over). Running a frame's leftover time
+  as a smaller partial step made a marble at rest on the floor lift off
+  for one substep every frame, resetting its stop timer — it sat frozen
+  until the 30s give-up and no next marble was released ("marbles are
+  stopping after just one").
 - **Sensitive marbles**: one in nine is a smiley face. When it takes a
   hard knock it turns into the open-mouthed "shocked" face briefly
   (the module's `OH_SOUND` moment).

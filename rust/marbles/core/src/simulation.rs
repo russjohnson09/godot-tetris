@@ -113,6 +113,10 @@ pub struct MarblesSim {
     pub falling: Option<Marble>,
     /// Delay before next marble release.
     wait_timer: f32,
+    /// Leftover simulation time not yet stepped: physics only ever advances
+    /// in whole `STEP` increments, and the remainder of a frame's `dt` is
+    /// carried over here instead of being run as a partial step.
+    step_accumulator: f32,
     /// Elapsed time since last reset.
     clock: f32,
     /// RNG state (simple xorshift for determinism in tests).
@@ -131,6 +135,7 @@ impl MarblesSim {
             slots: HashSet::new(),
             falling: None,
             wait_timer: 0.0,
+            step_accumulator: 0.0,
             clock: 0.0,
             rng_state: 0x853c_49e6_748f_ea9b, // Fixed seed for reproducibility
         };
@@ -202,6 +207,7 @@ impl MarblesSim {
         self.slots.clear();
         self.falling = None;
         self.wait_timer = 0.0;
+        self.step_accumulator = 0.0;
         self.clock = 0.0;
         self.scatter_pins();
     }
@@ -240,11 +246,28 @@ impl MarblesSim {
             return;
         }
 
-        // Substep physics for stability
-        let mut remaining = dt;
-        while remaining > 1e-6 {
-            let sub = STEP.min(remaining);
-            remaining -= sub;
+        // Substep physics for stability, in fixed STEP increments only.
+        //
+        // The frame dt is accumulated and whole STEPs are run from it; any
+        // remainder (< STEP) is carried over to the next frame. Running the
+        // remainder as one smaller partial step (the previous code) caused
+        // the reported stall: when a marble is at rest on the floor, its
+        // tiny bounce velocity is only overcome by a full step's gravity
+        // (900 * STEP ~= 3.75 px/s). A small partial step adds less gravity
+        // than that, so the marble lifted off the floor for that substep,
+        // `resting` was false, and `slow_time` was reset to zero -- on
+        // every frame whose dt was not a whole multiple of STEP, i.e.
+        // almost every real frame. A marble that had stopped dead could
+        // therefore never accumulate STOP_TIME and sat frozen (speed
+        // < 1 px/s) until GIVE_UP_TIME, with no next marble released:
+        // "marbles are stopping after just one". At exactly 60 or 30 fps
+        // dt is a whole multiple of STEP, which is why it appeared to work
+        // there. Fixed steps also make trajectories independent of the
+        // display's frame rate and jitter.
+        self.step_accumulator += dt;
+        while self.step_accumulator >= STEP {
+            self.step_accumulator -= STEP;
+            let sub = STEP;
 
             let mut marble = self.falling.take().unwrap();
             let resting = self.move_marble(&mut marble, sub);
@@ -270,6 +293,9 @@ impl MarblesSim {
             }
 
             if marble.slow_time >= STOP_TIME || marble.age > GIVE_UP_TIME {
+                // Discard leftover accumulated time, as the original
+                // code discarded the rest of the frame on settling.
+                self.step_accumulator = 0.0;
                 self.settle_marble(marble);
                 return;
             }
@@ -482,6 +508,71 @@ mod tests {
         }
         // Should have at least released a marble (falling or settled)
         assert!(sim.falling.is_some() || sim.pile_count() > 0);
+    }
+
+    /// Regression test for "marbles are stopping after just one".
+    ///
+    /// A marble at rest on the floor must settle promptly even when the
+    /// frame dt is not a whole multiple of the 1/240 physics STEP. With
+    /// the old code (STEP chunks plus one partial chunk per frame), a
+    /// constant dt of 0.0173s left a marble frozen on the floor forever:
+    /// the 0.00063s partial step each frame lifted it off the floor for
+    /// one substep and reset `slow_time`, so it only "settled" via the
+    /// 30s give-up. At exactly 60fps (a whole multiple of STEP) it settled
+    /// in 0.15s, which masked the bug in earlier tests.
+    #[test]
+    fn marble_at_rest_on_floor_settles_with_non_step_dt() {
+        let config = SimConfig {
+            pin_count: PinCount::None,
+            ..Default::default()
+        };
+        let mut sim = MarblesSim::with_seed(config, 800.0, 600.0, 42);
+        sim.falling = Some(Marble::new(0, (400.0, 600.0 - RADIUS), (0.0, -1.0)));
+
+        let mut t = 0.0f32;
+        while sim.pile_count() == 0 && t < 5.0 {
+            sim.update(0.0173);
+            t += 0.0173;
+        }
+        assert_eq!(
+            sim.pile_count(),
+            1,
+            "marble at rest on the floor never settled under dt=0.0173s"
+        );
+        assert!(t < 2.0, "settling took {t:.2}s, expected ~0.15s");
+    }
+
+    /// The pile must keep growing (a new marble released after each one
+    /// settles) under realistic jittered frame times, not just at a
+    /// perfectly steady 60fps.
+    #[test]
+    fn pile_grows_under_jittered_frame_times() {
+        let mut sim = MarblesSim::new(SimConfig::default(), 1024.0, 768.0);
+        // Deterministic pseudo-jitter in [0.014, 0.024]s, like real
+        // display frame times (cf. ggez delta in the app).
+        let mut state = 0x1234_5678u64;
+        let mut t = 0.0f32;
+        let mut first_settle = None;
+        while t < 90.0 {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            let dt = 0.014 + ((state >> 33) % 1000) as f32 / 1000.0 * 0.010;
+            sim.update(dt);
+            t += dt;
+            if first_settle.is_none() && sim.pile_count() > 0 {
+                first_settle = Some(t);
+            }
+        }
+        assert!(
+            first_settle.map_or(false, |t| t < 30.0),
+            "first marble took too long to settle under jittered dt: {first_settle:?}"
+        );
+        assert!(
+            sim.pile_count() >= 8,
+            "pile should keep growing under jittered dt, got {} in {t:.0}s",
+            sim.pile_count()
+        );
     }
 
     #[test]
