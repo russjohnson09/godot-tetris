@@ -181,7 +181,15 @@ the placeholder node.
   (drag/swipe it) while Close, the status line and Host/Join
   stay pinned on screen, so every field is reachable on small
   or landscape phone screens; tapping a field scrolls it into
-  view above the on-screen keyboard. Hosts play Red and move
+  view above the on-screen keyboard. The password and confirm
+  fields are proper password fields on mobile: masked
+  (`secret`), using the password virtual-keyboard type so the
+  on-screen keyboard does not autocorrect/autocapitalize them
+  or offer suggestions, and a **Show password** toggle
+  temporarily unmasks them for checking what was typed
+  (re-masked whenever the popup opens or the password is
+  cleared); the email field likewise uses the email keyboard.
+  Hosts play Red and move
   first; joiners play Black and see the board from Black's side.
   Logging in is optional — hosting/joining unauthenticated still
   works wherever the Firestore rules allow it, exactly as in the
@@ -370,6 +378,9 @@ rendering-relevant changed — look at the diff.
   the form scrolls and the sign-in fields and the sign-up
   confirm field are actually reachable; fields/buttons stay
   full-width and nothing is squeezed or cut off at the edges.
+  The password placeholder renders as dots and the **Show
+  password** checkbox sits right below the password fields in
+  the `04`/`05` shots.
 
 ### Current baseline observations
 

@@ -23,7 +23,13 @@ extends CanvasLayer
 ## Text fields/buttons have >=48px minimum heights, larger
 ## fonts, and Host/Join are stacked full-width instead of
 ## squeezed side by side, so nothing truncates on narrow
-## screens. Focusing a text field scrolls it fully into view
+## screens. The password fields are proper password fields on
+## mobile: `secret` masking *and* the password virtual-keyboard
+## type (so the on-screen keyboard does not autocorrect /
+## autocapitalize a password or offer suggestions for it), set
+## in the scene and re-asserted in `_configure_auth_fields()`,
+## plus a Show-password toggle for checking what was typed.
+## Focusing a text field scrolls it fully into view
 ## (keeping it clear of the on-screen keyboard), and on
 ## touchscreens the popup no longer grabs keyboard focus
 ## (popping the keyboard up) just for being opened.
@@ -56,6 +62,7 @@ var was_signing_in: bool = false
 @onready var password_edit: LineEdit = $Root/Panel/Margin/VBox/Scroll/FormVBox/PasswordEdit
 @onready var confirm_label: Label = $Root/Panel/Margin/VBox/Scroll/FormVBox/ConfirmLabel
 @onready var confirm_edit: LineEdit = $Root/Panel/Margin/VBox/Scroll/FormVBox/ConfirmEdit
+@onready var show_password_check: CheckBox = $Root/Panel/Margin/VBox/Scroll/FormVBox/ShowPasswordCheck
 @onready var auth_submit_button: Button = $Root/Panel/Margin/VBox/Scroll/FormVBox/AuthSubmitButton
 @onready var host_button: Button = $Root/Panel/Margin/VBox/HostButton
 @onready var join_button: Button = $Root/Panel/Margin/VBox/JoinButton
@@ -65,6 +72,7 @@ var was_signing_in: bool = false
 
 
 func _ready() -> void:
+	_configure_auth_fields()
 	$Root/Panel/Margin/VBox/Scroll/FormVBox/GameNameRow/RandomButton.pressed.connect(_on_random_pressed)
 	close_button.pressed.connect(hide_popup)
 	refresh_button.pressed.connect(_on_refresh_pressed)
@@ -78,6 +86,7 @@ func _ready() -> void:
 	confirm_edit.text_submitted.connect(func(_text: String) -> void: _on_auth_submit_pressed())
 	session_edit.text_submitted.connect(func(_text: String) -> void: _on_join_pressed())
 	auth_submit_button.pressed.connect(_on_auth_submit_pressed)
+	show_password_check.toggled.connect(_on_show_password_toggled)
 	host_button.pressed.connect(_on_host_pressed)
 	join_button.pressed.connect(_on_join_pressed)
 	sign_out_button.pressed.connect(_on_sign_out_pressed)
@@ -88,6 +97,39 @@ func _ready() -> void:
 		edit.focus_entered.connect(_scroll_to_focused.bind(edit))
 	_set_sign_up_visible(false)
 	visible = false
+
+
+## Make the auth fields proper typed fields (also set in the
+## .tscn; re-asserted here so the masking/keyboard behaviour
+## does not silently depend on scene data alone): `secret`
+## masks the password glyphs, and KEYBOARD_TYPE_PASSWORD stops
+## the mobile on-screen keyboard from autocorrecting,
+## autocapitalizing or suggesting a password (with the default
+## keyboard type it stays a plain-text field as far as the IME
+## is concerned). The email field gets the email keyboard for
+## the same mobile-usability reasons.
+func _configure_auth_fields() -> void:
+	email_edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_EMAIL_ADDRESS
+	for edit in [password_edit, confirm_edit]:
+		edit.secret = true
+		edit.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
+
+
+## Show/hide the typed password in both password fields (the
+## virtual keyboard stays the password type either way; this
+## only turns the engine's glyph masking off while ticked).
+func _on_show_password_toggled(pressed: bool) -> void:
+	password_edit.secret = not pressed
+	confirm_edit.secret = not pressed
+
+
+## Back to masked passwords, checkbox unticked — used whenever
+## the password text is cleared (sign-out, successful sign-in)
+## and on opening, so a password is never left showing.
+func _hide_passwords() -> void:
+	show_password_check.set_pressed_no_signal(false)
+	password_edit.secret = true
+	confirm_edit.secret = true
 
 
 func bind_core(new_core: Node) -> void:
@@ -104,6 +146,7 @@ func show_popup() -> void:
 		return
 	visible = true
 	core.set_popup_open(true)
+	_hide_passwords()
 	# A restored/saved sign-in knows the address already; pre-fill
 	# it so re-signing-in after a terminal expiry (or just
 	# checking which account is saved) needs no typing on mobile.
@@ -188,6 +231,7 @@ func _refresh_auth_state() -> void:
 	if was_signing_in and not signing_in and not String(core.get_signed_in_email()).is_empty():
 		password_edit.text = ""
 		confirm_edit.text = ""
+		_hide_passwords()
 	was_signing_in = signing_in
 	auth_submit_button.disabled = signing_in
 	if signing_in:
@@ -273,6 +317,7 @@ func _on_sign_out_pressed() -> void:
 	core.sign_out()
 	password_edit.text = ""
 	confirm_edit.text = ""
+	_hide_passwords()
 
 
 func _on_host_pressed() -> void:
