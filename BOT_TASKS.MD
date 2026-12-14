@@ -65,6 +65,6 @@
 - [x] straycat_wrapper should have steps to compile the straycat executable. It should work on ubuntu and windows.
 - [x] add hello.md
 - [x] add hello2.md
-- [ ] checkers: cargo run --manifest-path rust/Cargo.toml -p checkers_app should show options to host / join on the main page
+- [x] checkers: cargo run --manifest-path rust/Cargo.toml -p checkers_app should show options to host / join on the main page
 - [ ] checkers: when playing in multiplayer mode as black. orient the board with black at the bottom
 - [ ] checkers: add an option to login with email / password to establish a connection with firebase
