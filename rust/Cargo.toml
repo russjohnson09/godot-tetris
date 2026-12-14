@@ -27,6 +27,8 @@
 [workspace]
 resolver = "2"
 members = [
+    "canasta/app",
+    "canasta/core",
     "checkers/core",
     "checkers/app",
     "chess/core",

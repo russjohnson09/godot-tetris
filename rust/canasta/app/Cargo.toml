@@ -1,0 +1,15 @@
+[package]
+name = "canasta_app"
+version = "0.1.0"
+edition = "2024"
+default-run = "canasta"
+description = "Canasta ggez front-end (You + AI partner vs two AI opponents)"
+
+[dependencies]
+ggez = "0.10.0"
+canasta_core = { path = "../core" }
+resvg = "0.41.0"
+
+[[bin]]
+name = "canasta"
+path = "src/main.rs"

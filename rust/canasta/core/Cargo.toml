@@ -1,0 +1,7 @@
+[package]
+name = "canasta_core"
+version = "0.1.0"
+edition = "2024"
+description = "Canasta card game rules, scoring and AI (display-independent core)"
+
+[dependencies]
