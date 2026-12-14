@@ -56,6 +56,14 @@ the run log without opening OpenRouter.
   the tag separates flows that share all three by giving each flow
   its own attributed app.
 
+## Actual cost at the end of a run
+
+The tag above separates flows in OpenRouter's own UI. For the
+per-run dollar figure in Slack, `run_opencode_safely` also snapshots
+the key's all-time `usage` counter (`GET /api/v1/key`) before and
+after the run and posts the delta as the run's actual cost on every
+terminal exit path. See `docs/OPENROUTER_SESSION_COST.MD`.
+
 ## Adding a new tagged flow
 
 1. Give it its own config file under `opencode-configs/` with a

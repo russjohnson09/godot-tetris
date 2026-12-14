@@ -35,6 +35,7 @@ cargo test --manifest-path rust/script-tools/Cargo.toml
 | `send-slack-message [MESSAGE]` | `scripts/send-slack-message` (message from args or stdin) |
 | `send-slack-file [--comment TEXT] [--title TEXT] [--thread-ts TS] FILE...` | `scripts/send-slack-file` |
 | `openrouter-remaining` | quota fetch in `check_openrouter_quota` (`opencode-common.sh` keeps the slack messages) |
+| `openrouter-key-usage` | current key counters (`remaining`/`usage`/`byok_usage`); `run-opencode-safely` snapshots these around a run and reports the delta as its actual cost — see `docs/OPENROUTER_SESSION_COST.MD` |
 | `print-hours-til-midnight` | `print_hours_til_midnight` in `opencode-common.sh` |
 | `run-opencode-safely CONFIG PROMPT ACTION` | `run_opencode_safely` in `opencode-common.sh` |
 | `setup-git-config` | `setup_git_config` in `opencode-common.sh` |
@@ -45,7 +46,8 @@ cargo test --manifest-path rust/script-tools/Cargo.toml
 * `SLACK_BOT_TOKEN`, `SLACK_CHANNEL_ID` — required for slack commands.
 * `SLACK_THREAD_FILE` — override the thread-state file path
   (default `${RUNNER_TEMP:-${TMPDIR:-/tmp}}/opencode-slack-<run>-<channel>.thread`).
-* `OPENROUTER_API_KEY` — required by `check-openrouter-quota`.
+* `OPENROUTER_API_KEY` — required by `openrouter-remaining` /
+  `openrouter-key-usage` (and used best-effort by `run-opencode-safely`).
 * `MODEL` — model selection for quota fallback.
 * `OPENCODE_BIN` — override the opencode command (default `npx opencode`);
   used by tests to point at a stub.
@@ -54,6 +56,11 @@ cargo test --manifest-path rust/script-tools/Cargo.toml
   the opencode child process, and echoed in the Slack start message.
   See `docs/OPENROUTER_BILLING_TAG.MD`.
 * `OPENCODE_RETRY_SLEEP_SECS` — override the retry backoff start (seconds).
+* `OPENROUTER_COST_SETTLE_ATTEMPTS`, `OPENROUTER_COST_SETTLE_SECS` —
+  post-run cost polling: at most this many `GET /api/v1/key`
+  snapshots (default 3), this many seconds apart (default 5, clamped
+  to 0–60), until the usage counters stop moving. Set attempts to 1
+  to disable. See `docs/OPENROUTER_SESSION_COST.MD`.
 
 ## Tests
 
@@ -62,7 +69,9 @@ cargo test --manifest-path rust/script-tools/Cargo.toml
 - `time` — hours/minutes until UTC midnight for fixed timestamps.
 - `file` — supported extensions and file validation.
 - `slack` — JSON payload building, `ok`/`error`/`ts` extraction.
-- `openrouter` — remaining-quota parsing and status messages.
-- `opencode` — retry/backoff decision policy, command resolution, and
-  OpenRouter billing-tag derivation/sanitization.
+- `openrouter` — remaining-quota and key-usage (`usage`/`byok_usage`)
+  parsing, and before/after session-cost deltas.
+- `opencode` — retry/backoff decision policy, command resolution,
+  OpenRouter billing-tag derivation/sanitization, end-of-run
+  quota/cost Slack messages, and cost-settle polling settings.
 - `git_helpers` — branch override handling.

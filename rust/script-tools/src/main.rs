@@ -5,6 +5,7 @@
 //! * `send-slack-message [MESSAGE]`  — `scripts/send-slack-message`
 //! * `send-slack-file [OPTIONS] FILE...` — `scripts/send-slack-file`
 //! * `openrouter-remaining` — remaining free requests (quota helper)
+//! * `openrouter-key-usage` — current key usage counters (cost helper)
 //! * `print-hours-til-midnight` — time helper from `opencode-common.sh`
 //! * `run-opencode-safely CONFIG PROMPT ACTION` — `run_opencode_safely`
 //!
@@ -30,6 +31,7 @@ fn usage() -> ! {
            send-slack-message [MESSAGE]\n\
            send-slack-file [--comment TEXT] [--title TEXT] [--thread-ts TS] FILE...\n\
            openrouter-remaining\n\
+           openrouter-key-usage\n\
            print-hours-til-midnight\n\
            run-opencode-safely CONFIG PROMPT ACTION\n\
            setup-git-config\n\
@@ -161,6 +163,27 @@ fn cmd_openrouter_remaining() -> Result<(), String> {
     Ok(())
 }
 
+fn cmd_openrouter_key_usage() -> Result<(), String> {
+    let api_key = require_env("OPENROUTER_API_KEY")?;
+    let snap = openrouter::fetch_key_snapshot(&api_key)?;
+    // One `key=value` per line; `run_opencode_safely` snapshots the
+    // same counters around a run and reports their delta as the
+    // run's actual cost (see docs/OPENROUTER_SESSION_COST.MD).
+    println!(
+        "remaining={}",
+        snap.remaining.map(|v| v.to_string()).unwrap_or_else(|| "unknown".to_string())
+    );
+    println!(
+        "usage={}",
+        snap.usage.map(|v| format!("{:.6}", v)).unwrap_or_else(|| "unknown".to_string())
+    );
+    println!(
+        "byok_usage={}",
+        snap.byok_usage.map(|v| format!("{:.6}", v)).unwrap_or_else(|| "unknown".to_string())
+    );
+    Ok(())
+}
+
 fn cmd_print_hours_til_midnight() -> Result<(), String> {
     let (hours, minutes) = time::current_hours_til_midnight();
     opencode::notify(&format!("Hours until reset {}", hours));
@@ -220,6 +243,7 @@ fn main() -> ExitCode {
         println!("  send-slack-message [MESSAGE]");
         println!("  send-slack-file [--comment TEXT] [--title TEXT] [--thread-ts TS] FILE...");
         println!("  openrouter-remaining");
+        println!("  openrouter-key-usage");
         println!("  print-hours-til-midnight");
         println!("  run-opencode-safely CONFIG PROMPT ACTION");
         println!("  setup-git-config");
@@ -232,6 +256,7 @@ fn main() -> ExitCode {
         "send-slack-message" => cmd_send_slack_message(rest).map(|_| 0),
         "send-slack-file" => cmd_send_slack_file(rest).map(|_| 0),
         "openrouter-remaining" => cmd_openrouter_remaining().map(|_| 0),
+        "openrouter-key-usage" => cmd_openrouter_key_usage().map(|_| 0),
         "print-hours-til-midnight" => cmd_print_hours_til_midnight().map(|_| 0),
         "run-opencode-safely" => cmd_run_opencode_safely(rest),
         "setup-git-config" => cmd_setup_git_config().map(|_| 0),

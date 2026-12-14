@@ -126,6 +126,15 @@ echo "Requests left: $remaining"
 4. **Apply cost controls** (`max_price`, `:floor`, `:nitro`) in your request payload to keep spend predictable.
 5. **Summarize** total cost per tag in your monthly reporting – OpenRouter’s Activity page already provides per‑tag analytics.
 
+## Actual cost after the fact
+
+This document forecasts what a non-free run *would* cost from token
+counts × catalog prices. For a run that has already happened, the
+actual billed amount is now pulled automatically at the end of the
+run (all-time key `usage` delta from `GET /api/v1/key`, posted to
+Slack) — see `docs/OPENROUTER_SESSION_COST.MD`. Use the estimate
+before switching models, the actuals after.
+
 ## References
 
 - Model pricing fields: https://openrouter.ai/docs/client-sdks/typescript/sdks/models/README.md
