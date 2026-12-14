@@ -2,3 +2,8 @@
 .godot/
 android/
 build/
+
+# Mobile screenshot PNGs under screenshots/ are documentation
+# captures (tools/capture-mobile-screenshots.sh), not game
+# assets: don't track the editor import sidecars for them.
+screenshots/**/*.import
