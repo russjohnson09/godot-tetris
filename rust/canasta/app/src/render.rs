@@ -26,6 +26,10 @@ pub struct View<'a> {
     pub hover: Option<Hit>,
     /// Transient message (last action error / guidance override).
     pub status: &'a str,
+    /// Gameplay frozen (AI pacing and human actions suspended).
+    pub paused: bool,
+    /// Seat 0 is AI-controlled too (all four seats are AI).
+    pub autoplay: bool,
 }
 
 fn felt() -> Color {
@@ -59,14 +63,14 @@ pub fn draw_game(
     view: &View,
 ) -> GameResult {
     fill_rect(ctx, canvas, Rect::new(0.0, 0.0, layout::WINDOW_WIDTH, layout::WINDOW_HEIGHT), felt())?;
-    draw_header(canvas, game);
+    draw_header(ctx, canvas, game);
     draw_partner(ctx, canvas, game)?;
     draw_meld_strip(ctx, canvas, game, 0, layout::US_MELDS_Y, "US")?;
     draw_meld_strip(ctx, canvas, game, 1, layout::THEM_MELDS_Y, "THEM")?;
     draw_opponents(ctx, canvas, game)?;
     draw_piles(ctx, canvas, game, view)?;
     draw_your_hand(ctx, canvas, game, view)?;
-    draw_hint(canvas, game, view);
+    draw_hint(ctx, canvas, game, view);
     draw_buttons(ctx, canvas, game, view)?;
     if matches!(game.phase, Phase::HandOver | Phase::MatchOver) {
         draw_overlay(ctx, canvas, game)?;
@@ -74,7 +78,7 @@ pub fn draw_game(
     Ok(())
 }
 
-fn draw_header(canvas: &mut Canvas, game: &CanastaGame) {
+fn draw_header(ctx: &mut Context, canvas: &mut Canvas, game: &CanastaGame) {
     let header = format!(
         "CANASTA   Us (You+Partner): {}    Them: {}    Hand {}    Stock {}",
         game.scores[0],
@@ -84,9 +88,11 @@ fn draw_header(canvas: &mut Canvas, game: &CanastaGame) {
     );
     draw_text(canvas, &header, layout::SCORES_POS, 22.0, Color::WHITE);
     if let Some(line) = game.recent_log(1).first() {
+        // Keep the ticker clear of the centred partner label.
+        let line = truncate_to_width(ctx, line, 18.0, 600.0);
         draw_text(
             canvas,
-            line,
+            &line,
             layout::TICKER_POS,
             18.0,
             Color::from_rgb(195, 220, 195),
@@ -128,7 +134,7 @@ fn draw_opponents(ctx: &mut Context, canvas: &mut Canvas, game: &CanastaGame) ->
         );
         let shown = count.min(28);
         let step = if shown > 1 {
-            (240.0 / (shown - 1) as f32).min(16.0)
+            (200.0 / (shown - 1) as f32).min(16.0)
         } else {
             16.0
         };
@@ -171,7 +177,9 @@ fn draw_meld_strip(
         if meld.is_clean() {
             text.push('*');
         }
-        draw_centered_text(ctx, canvas, center_of(rect), &text, 17.0, Color::WHITE);
+        // Shrink to fit: with many melds the chips narrow and full-size
+        // text used to spill into the neighbouring chips.
+        draw_centered_text_fit(ctx, canvas, center_of(rect), &text, rect.w - 8.0, 17.0, Color::WHITE);
     }
     draw_red_three_pips(ctx, canvas, game.red_threes_down[team], y);
     Ok(())
@@ -181,7 +189,8 @@ fn draw_red_three_pips(ctx: &mut Context, canvas: &mut Canvas, down: u8, strip_y
     let (cx, cy) = layout::red_three_pips_center(strip_y);
     draw_text(canvas, "R3", (layout::MELDS_END_X + 6.0, strip_y + 7.0), 16.0, Color::WHITE);
     for i in 0..4u8 {
-        let px = cx - 30.0 + i as f32 * 20.0;
+        // Pips start clear of the "R3" label (which ends ~END+32).
+        let px = cx - 27.0 + i as f32 * 18.0;
         let filled = Color::from_rgb(220, 40, 50);
         let empty = Color::from_rgba(255, 255, 255, 70);
         let color = if i < down { filled } else { empty };
@@ -189,7 +198,7 @@ fn draw_red_three_pips(ctx: &mut Context, canvas: &mut Canvas, down: u8, strip_y
             ctx,
             DrawMode::fill(),
             Vec2::new(px, cy),
-            7.0,
+            6.5,
             0.1,
             color,
         ) {
@@ -290,15 +299,18 @@ fn draw_your_hand(
     Ok(())
 }
 
-fn draw_hint(canvas: &mut Canvas, game: &CanastaGame, view: &View) {
+fn draw_hint(ctx: &mut Context, canvas: &mut Canvas, game: &CanastaGame, view: &View) {
+    let human_playing = game.current_player == 0 && !view.autoplay;
     let hint = if !view.status.is_empty() {
         view.status.to_string()
+    } else if view.paused {
+        "Paused — press Space or click Resume to continue.".to_string()
     } else {
         match game.phase {
-            Phase::Draw if game.current_player == 0 => {
+            Phase::Draw if human_playing => {
                 "Your draw — click the stock (2) or the discard pile.".to_string()
             }
-            Phase::Meld if game.current_player == 0 => {
+            Phase::Meld if human_playing => {
                 "Select cards, then Meld — or select one card, then Discard."
                     .to_string()
             }
@@ -310,6 +322,9 @@ fn draw_hint(canvas: &mut Canvas, game: &CanastaGame, view: &View) {
         }
     };
     if !hint.is_empty() {
+        // Long error/status text used to run across the whole row;
+        // cap it at the window width.
+        let hint = truncate_to_width(ctx, &hint, 19.0, 990.0);
         draw_text(
             canvas,
             &hint,
@@ -320,21 +335,21 @@ fn draw_hint(canvas: &mut Canvas, game: &CanastaGame, view: &View) {
     }
     draw_text(
         canvas,
-        "Keys: D draw · P pile · M meld · X discard · N new match · Esc quit",
+        "Keys: D draw · P pile · M meld · X discard · Space pause · A all-AI · N new match · Esc quit",
         layout::HELP_POS,
-        15.0,
+        14.0,
         Color::from_rgba(255, 255, 255, 130),
     );
 }
 
-fn button_enabled(game: &CanastaGame, button: Button) -> bool {
-    let human_turn = game.current_player == 0;
+fn button_enabled(game: &CanastaGame, button: Button, view: &View) -> bool {
+    let human_turn = game.current_player == 0 && !view.paused && !view.autoplay;
     match button {
         Button::DrawStock | Button::TakePile => {
             human_turn && game.phase == Phase::Draw
         }
         Button::Meld | Button::Discard => human_turn && game.phase == Phase::Meld,
-        Button::NewMatch => true,
+        Button::Pause | Button::AutoPlay | Button::NewMatch => true,
     }
 }
 
@@ -346,7 +361,7 @@ fn draw_buttons(
 ) -> GameResult {
     for button in layout::ALL_BUTTONS {
         let rect = layout::button_rect(button);
-        let enabled = button_enabled(game, button);
+        let enabled = button_enabled(game, button, view);
         let hovered = view.hover == Some(Hit::Button(button));
         let fill = if !enabled {
             Color::from_rgb(52, 66, 58)
@@ -363,11 +378,15 @@ fn draw_buttons(
             if hovered && enabled { 3.0 } else { 2.0 },
             if enabled { Color::WHITE } else { Color::from_rgba(255, 255, 255, 70) },
         )?;
-        draw_centered_text(
+        draw_centered_text_fit(
             ctx,
             canvas,
             center_of(rect),
-            layout::button_label(button),
+            layout::button_label(
+                button,
+                layout::button_active(button, view.paused, view.autoplay),
+            ),
+            rect.w - 12.0,
             20.0,
             if enabled {
                 Color::WHITE
@@ -649,4 +668,46 @@ fn draw_centered_text(
             .dest(Vec2::new(center.0 - dims.w / 2.0, center.1 - dims.h / 2.0))
             .color(color),
     );
+}
+
+/// Like [`draw_centered_text`] but shrinks the font (down to 9px) so
+/// the text never exceeds `max_width` — used for meld chips and
+/// buttons, where fixed-size text used to overlap neighbours.
+fn draw_centered_text_fit(
+    ctx: &mut Context,
+    canvas: &mut Canvas,
+    center: (f32, f32),
+    text: &str,
+    max_width: f32,
+    base_scale: f32,
+    color: Color,
+) {
+    let mut label = Text::new(text.to_string());
+    label.set_scale(base_scale);
+    let dims = label.dimensions(ctx);
+    let scale = if dims.w > max_width && dims.w > 0.0 {
+        (base_scale * max_width / dims.w).clamp(9.0, base_scale)
+    } else {
+        base_scale
+    };
+    draw_centered_text(ctx, canvas, center, text, scale, color);
+}
+
+/// Truncates `text` (with an ellipsis) until it renders no wider
+/// than `max_width` at `scale`. For the ticker and hint lines,
+/// whose long strings used to collide with neighbouring labels.
+fn truncate_to_width(ctx: &mut Context, text: &str, scale: f32, max_width: f32) -> String {
+    let width_of = |s: &str| {
+        let mut label = Text::new(s.to_string());
+        label.set_scale(scale);
+        label.dimensions(ctx).w
+    };
+    if width_of(text) <= max_width {
+        return text.to_string();
+    }
+    let mut out = text.to_string();
+    while width_of(&out) > max_width && out.chars().count() > 1 {
+        out.pop();
+    }
+    format!("{out}…")
 }

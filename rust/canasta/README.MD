@@ -79,9 +79,14 @@ the on-screen buttons mirror the keys:
 | `P` | Take the discard pile |
 | `M` | Meld the selected cards |
 | `X` | Discard the (single) selected card |
+| `Space` | Pause / resume (also the **Pause** button) |
+| `A` | Toggle all-AI mode: seat 0 is AI-controlled too, so all four players are AI and you can watch (also the **All-AI** button) |
 | `Enter` | Next hand (on the hand-over panel) |
 | `N` | New match |
 | `Esc` / `Q` | Quit |
+
+AI seats play one action every half second so the action is easy to
+follow; pausing freezes both the AI pacing and your own input.
 
 The ticker at the top narrates every play ("Partner melds K:3 —
 canasta!"), and illegal actions explain themselves in the hint line.
@@ -109,9 +114,11 @@ rust/canasta/
 cargo test --manifest-path rust/Cargo.toml -p canasta_core
 ```
 
-21 tests cover deck composition, dealing/red-threes, every meld and
+21 core tests cover deck composition, dealing/red-threes, every meld and
 pile rule, going out, hand scoring, stock exhaustion, and a full
-AI-vs-AI match played headlessly to completion.
+AI-vs-AI match played headlessly to completion. The app adds layout
+tests (button row fits without overlap, Pause/All-AI hit-testing,
+meld chips never overlap, hand cards stay clear of the buttons).
 
 ## Credits
 
