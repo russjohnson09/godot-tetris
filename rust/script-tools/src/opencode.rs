@@ -9,6 +9,7 @@
 //! `npx opencode`) so tests can point it at a stub script.
 
 use crate::git_helpers;
+use crate::hypothetical;
 use crate::openrouter::{self, KeySnapshot};
 use crate::slack;
 use std::process::{Command, Stdio};
@@ -41,6 +42,30 @@ pub fn opencode_stats_output() -> Result<String, String> {
     let mut args = base.clone();
     args.push("stats".to_string());
     args.push("--full".to_string());
+    let output = Command::new(&prog)
+        .args(&args)
+        .output()
+        .map_err(|e| format!("failed to run opencode stats: {}", e))?;
+    if !output.status.success() {
+        return Err(format!("opencode stats failed: {}", output.status));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+/// Run `opencode stats --all --json --models` and return its raw
+/// output. `--all` makes the totals cumulative (monotonic), so a
+/// before/after diff around a run isolates that run's token use;
+/// the JSON form carries exact per-model integers (unlike the
+/// humanized text output).
+pub fn opencode_stats_json_output() -> Result<String, String> {
+    let (prog, base) = opencode_command();
+    let mut args = base.clone();
+    args.extend([
+        "stats".to_string(),
+        "--all".to_string(),
+        "--json".to_string(),
+        "--models".to_string(),
+    ]);
     let output = Command::new(&prog)
         .args(&args)
         .output()
@@ -95,7 +120,8 @@ pub const COST_SETTLE_SECS_ENV: &str = "OPENROUTER_COST_SETTLE_SECS";
 /// long; unparsable/empty values fall back to the defaults.
 pub fn parse_settle_config(attempts: Option<&str>, secs: Option<&str>) -> (usize, u64) {
     let parse = |raw: Option<&str>, default: u64| {
-        raw.and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(default)
+        raw.and_then(|v| v.trim().parse::<u64>().ok())
+            .unwrap_or(default)
     };
     let attempts = parse(attempts, 3).clamp(1, 6) as usize;
     let secs = parse(secs, 5).min(60);
@@ -233,6 +259,63 @@ pub fn notify_run_summary(before: &Option<KeySnapshot>, after: &Option<KeySnapsh
     if let Some(msg) = format_cost_message(before.as_ref(), after.as_ref()) {
         notify(&msg);
     }
+}
+
+/// Post the hypothetical ("what if free models were not used")
+/// OpenRouter cost for this run: diff the before/after
+/// `opencode stats --json` per-model token use and price it at
+/// live catalog rates paid. Best-effort like the other end-of-run
+/// reports — a failure degrades to an `unknown` line (when token
+/// use was pulled but pricing could not be) or silence (when
+/// stats themselves are unavailable), never aborts the run.
+/// See `docs/OPENROUTER_HYPOTHETICAL_COST.MD`.
+pub fn notify_hypothetical_cost(stats_before: &Option<String>) {
+    let after_text = match opencode_stats_json_output() {
+        Ok(s) => s,
+        Err(_) => return,
+    };
+    let Some(after_usage) = hypothetical::parse_stats_json(&after_text) else {
+        return;
+    };
+    let before_usage = match stats_before {
+        Some(text) => hypothetical::parse_stats_json(text),
+        None => None,
+    };
+    let Some(before_usage) = before_usage else {
+        notify(&hypothetical::format_unknown_line(
+            "model use before the run unavailable",
+        ));
+        return;
+    };
+    let usages = hypothetical::diff_model_usage(&before_usage, &after_usage);
+    if usages.is_empty() {
+        notify(&hypothetical::format_unknown_line(
+            "no model use recorded for this run",
+        ));
+        return;
+    }
+    let reference = hypothetical::reference_model();
+    match hypothetical::fetch_pricing_catalog() {
+        Ok(catalog) => {
+            let report = hypothetical::estimate_cost(&usages, &catalog, &reference);
+            notify(&hypothetical::format_slack_line(&report));
+        }
+        Err(_) => {
+            notify(&hypothetical::format_unknown_line(
+                "could not fetch OpenRouter pricing catalog",
+            ));
+        }
+    }
+}
+
+/// Post the human-readable `opencode stats` dump followed by the
+/// hypothetical-cost line (replaces the stats block that used to
+/// be duplicated on every terminal exit path).
+pub fn notify_stats_and_hypothetical(stats_before: &Option<String>) {
+    if let Ok(stats) = opencode_stats_output() {
+        notify(&format!("opencode stats:\n{}", stats));
+    }
+    notify_hypothetical_cost(stats_before);
 }
 
 /// Environment variable carrying the unique OpenRouter billing tag
@@ -395,13 +478,17 @@ pub fn run_opencode_once(cfg: &RunConfig) -> i32 {
 /// it finishes, and reports before/after/used free requests plus the
 /// run's actual cost (all-time `usage` delta) to Slack on every
 /// terminal exit path (best-effort: a failed quota/cost check never
-/// aborts the run).  See `docs/OPENROUTER_SESSION_COST.MD`.
+/// aborts the run).  It likewise snapshots `opencode stats --json`
+/// before the run and reports the run's hypothetical cost at paid
+/// catalog pricing.  See `docs/OPENROUTER_SESSION_COST.MD` and
+/// `docs/OPENROUTER_HYPOTHETICAL_COST.MD`.
 pub fn run_opencode_safely(cfg: &RunConfig) -> i32 {
     if !git_helpers::is_worktree_clean() {
         eprintln!("Working tree isn't clean; refusing to start.");
         return 1;
     }
     let before = fetch_snapshot();
+    let stats_before = opencode_stats_json_output().ok();
     let start_head = git_helpers::current_head().unwrap_or_default();
     let start = Instant::now();
     let mut attempt: u32 = 1;
@@ -432,32 +519,28 @@ pub fn run_opencode_safely(cfg: &RunConfig) -> i32 {
             notify(&format!("{} finished", cfg.action_name));
             notify("killing hearbeat before returning success");
             notify_run_summary(&before, &fetch_settled_snapshot());
-            if let Ok(stats) = opencode_stats_output() {
-                notify(&format!("opencode stats:\n{}", stats));
-            }
+            notify_stats_and_hypothetical(&stats_before);
             return 0;
         }
         notify(&format!("{} failed", cfg.action_name));
         drop(heartbeat);
 
-        let head_changed = git_helpers::current_head().map(|h| h != start_head).unwrap_or(false);
+        let head_changed = git_helpers::current_head()
+            .map(|h| h != start_head)
+            .unwrap_or(false);
         let dirty = !git_helpers::is_worktree_clean();
 
         match decide_after_failure(attempt, cfg.max_attempts, sleep_secs, head_changed, dirty) {
             PostFailure::ChangedFiles => {
                 notify("OpenCode failed after changing files or commits; stopping for inspection.");
                 notify_run_summary(&before, &fetch_settled_snapshot());
-                if let Ok(stats) = opencode_stats_output() {
-                    notify(&format!("opencode stats:\n{}", stats));
-                }
+                notify_stats_and_hypothetical(&stats_before);
                 return status;
             }
             PostFailure::GiveUp => {
                 notify(&format!("OpenCode failed after {} attempts.", attempt));
                 notify_run_summary(&before, &fetch_settled_snapshot());
-                if let Ok(stats) = opencode_stats_output() {
-                    notify(&format!("opencode stats:\n{}", stats));
-                }
+                notify_stats_and_hypothetical(&stats_before);
                 return status;
             }
             PostFailure::Retry(wait) => {
@@ -568,7 +651,11 @@ mod tests {
     }
 
     fn snap(remaining: Option<i32>, usage: Option<f64>, byok: Option<f64>) -> KeySnapshot {
-        KeySnapshot { remaining, usage, byok_usage: byok }
+        KeySnapshot {
+            remaining,
+            usage,
+            byok_usage: byok,
+        }
     }
 
     #[test]
@@ -665,7 +752,10 @@ mod tests {
     fn sanitize_app_tag_slugifies() {
         assert_eq!(sanitize_app_tag("Implement Now!"), "implement-now");
         assert_eq!(sanitize_app_tag("--Already--Slugged--"), "already--slugged");
-        assert_eq!(sanitize_app_tag("godot-tetris-opencode-implement"), "godot-tetris-opencode-implement");
+        assert_eq!(
+            sanitize_app_tag("godot-tetris-opencode-implement"),
+            "godot-tetris-opencode-implement"
+        );
         assert_eq!(sanitize_app_tag(""), "");
         assert_eq!(sanitize_app_tag("!!!"), "");
     }

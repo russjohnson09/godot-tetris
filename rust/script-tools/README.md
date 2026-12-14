@@ -36,6 +36,7 @@ cargo test --manifest-path rust/script-tools/Cargo.toml
 | `send-slack-file [--comment TEXT] [--title TEXT] [--thread-ts TS] FILE...` | `scripts/send-slack-file` |
 | `openrouter-remaining` | quota fetch in `check_openrouter_quota` (`opencode-common.sh` keeps the slack messages) |
 | `openrouter-key-usage` | current key counters (`remaining`/`usage`/`byok_usage`); `run-opencode-safely` snapshots these around a run and reports the delta as its actual cost — see `docs/OPENROUTER_SESSION_COST.MD` |
+| `openrouter-hypothetical-cost [BEFORE_JSON AFTER_JSON]` | what recorded model use would cost out of pocket if free models were not used (stats token use × live OpenRouter catalog pricing, `:free` → paid twin / reference model); `run-opencode-safely` snapshots `opencode stats --all --json` around a run and reports the delta — see `docs/OPENROUTER_HYPOTHETICAL_COST.MD` |
 | `print-hours-til-midnight` | `print_hours_til_midnight` in `opencode-common.sh` |
 | `run-opencode-safely CONFIG PROMPT ACTION` | `run_opencode_safely` in `opencode-common.sh` |
 | `setup-git-config` | `setup_git_config` in `opencode-common.sh` |
@@ -56,6 +57,10 @@ cargo test --manifest-path rust/script-tools/Cargo.toml
   the opencode child process, and echoed in the Slack start message.
   See `docs/OPENROUTER_BILLING_TAG.MD`.
 * `OPENCODE_RETRY_SLEEP_SECS` — override the retry backoff start (seconds).
+* `OPENROUTER_HYPOTHETICAL_MODEL` — paid reference model priced for
+  `openrouter/free` and other models with no paid twin in the
+  hypothetical-cost report (default `deepseek/deepseek-chat-v3.1`).
+  See `docs/OPENROUTER_HYPOTHETICAL_COST.MD`.
 * `OPENROUTER_COST_SETTLE_ATTEMPTS`, `OPENROUTER_COST_SETTLE_SECS` —
   post-run cost polling: at most this many `GET /api/v1/key`
   snapshots (default 3), this many seconds apart (default 5, clamped
@@ -71,6 +76,9 @@ cargo test --manifest-path rust/script-tools/Cargo.toml
 - `slack` — JSON payload building, `ok`/`error`/`ts` extraction.
 - `openrouter` — remaining-quota and key-usage (`usage`/`byok_usage`)
   parsing, and before/after session-cost deltas.
+- `hypothetical` — `opencode stats --json` per-model token parsing,
+  before/after diffs, OpenRouter catalog pricing parsing, paid-twin/
+  reference-model resolution, and hypothetical cost arithmetic.
 - `opencode` — retry/backoff decision policy, command resolution,
   OpenRouter billing-tag derivation/sanitization, end-of-run
   quota/cost Slack messages, and cost-settle polling settings.

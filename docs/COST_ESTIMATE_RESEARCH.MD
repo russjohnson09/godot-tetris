@@ -132,8 +132,15 @@ This document forecasts what a non-free run *would* cost from token
 counts × catalog prices. For a run that has already happened, the
 actual billed amount is now pulled automatically at the end of the
 run (all-time key `usage` delta from `GET /api/v1/key`, posted to
-Slack) — see `docs/OPENROUTER_SESSION_COST.MD`. Use the estimate
-before switching models, the actuals after.
+Slack) — see `docs/OPENROUTER_SESSION_COST.MD`. The token×price
+estimate is likewise now computed automatically on the finished
+run's own stats diff (with `:free` models resolved to their paid
+twins, and a reference model for `openrouter/free`) and posted
+next to the actuals — see `docs/OPENROUTER_HYPOTHETICAL_COST.MD`.
+Note the example rates above are mislabelled "per 1,000 tokens":
+in the live catalog `pricing.prompt`/`pricing.completion` are USD
+**per token** (e.g. `0.00000025` = $0.25 per million). Use the
+estimate before switching models, the actuals after.
 
 ## References
 

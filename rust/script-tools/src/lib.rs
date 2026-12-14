@@ -8,7 +8,8 @@
 
 pub mod file;
 pub mod git_helpers;
-pub mod openrouter;
+pub mod hypothetical;
 pub mod opencode;
+pub mod openrouter;
 pub mod slack;
 pub mod time;

@@ -12,7 +12,10 @@ OpenRouter actual cost this run: $0.125000 credit + $0.250000 BYOK = $0.375000 t
 
 Amounts are USD to 6 decimal places. A run on a `:free` model
 correctly reports `$0.000000` billed — the quota line above it is the
-one that shows how many free requests it consumed.
+one that shows how many free requests it consumed, and the
+hypothetical-cost line below it
+(`docs/OPENROUTER_HYPOTHETICAL_COST.MD`) shows what the run's token
+use would have cost at paid rates.
 
 ## How it works
 
@@ -107,7 +110,10 @@ the runner does.
   (`docs/COST_ESTIMATE_RESEARCH.MD`) is a forecast for models you
   are *not* running. For a run that already happened, the key
   counter delta is the actual billed amount, discounts and
-  provider routing included.
+  provider routing included. (That same token×price estimate,
+  run on the finished run's own stats diff against paid
+  counterparts, is what the hypothetical-cost line reports —
+  see `docs/OPENROUTER_HYPOTHETICAL_COST.MD`.)
 
 ## Assumptions and limitations
 

@@ -37,6 +37,15 @@ openrouter_key_usage() {
     run_script_tools openrouter-key-usage
 }
 
+# Print the hypothetical cost of recorded model use if free models
+# were not used (stats token use x live OpenRouter catalog pricing).
+# run_opencode_safely snapshots stats around a run and reports the
+# delta automatically; see docs/OPENROUTER_HYPOTHETICAL_COST.MD.
+# Usage: openrouter_hypothetical_cost [BEFORE_JSON AFTER_JSON]
+openrouter_hypothetical_cost() {
+    run_script_tools openrouter-hypothetical-cost "$@"
+}
+
 check_openrouter_quota() {
     local remaining
     remaining=$(run_script_tools openrouter-remaining)
