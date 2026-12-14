@@ -70,4 +70,4 @@
 - [x] checkers: add an option to login with email / password to establish a connection with firebase
 - [x] pull in the actual cost of a session run at the end of an opencode implement run from openrouter.
 - [x] checkers - Use an egui popup for the login / hosting / join session. Also include the ability to sign up and not just login.
-- [ ] At the end of the implement process. Pull in the model use from openrouter and calculate the out of pocket cost if free models were not used.
+- [x] At the end of the implement process. Pull in the model use from openrouter and calculate the out of pocket cost if free models were not used.
