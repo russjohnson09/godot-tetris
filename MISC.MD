@@ -4,6 +4,8 @@
 
 
 
+- [ ] docs/GODOT_CHECKERS_ANDROID_BUILD_TIME.MD I don't think anything needs to come out of this for now. I think the Dockerfile makes sense as the builder because I can use it locally as well with just docker as a dependency.
+
 
 starting new opencode implement action
 [10:59 AM]Openrouter free model exhausted
