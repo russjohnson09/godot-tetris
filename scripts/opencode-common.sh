@@ -35,9 +35,7 @@ check_openrouter_quota() {
     if (( remaining > 0 )); then
         send_slack_message "Open router has $remaining requests left today"
     else
-        send_slack_message "Openrouter free model exhausted"
-        MODEL=$SECONDARY_MODEL
-        send_slack_message "Using $MODEL instead"
+        send_slack_message "Openrouter free model exhausted, fallback should be in place for this"
     fi
 }
 

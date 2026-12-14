@@ -63,6 +63,8 @@
 - [x] Using rust/webrtc_firebase as an example for establishing a webrtc connection. Add the functionality to host or join a rust/checkers game. For hosting you need to create a unique name. For the session name prefix with checkers_ to differentiate it with other potential board games. Once a webrtc connection is established all move communications should go through this connection.
 - [x] Research whether or not a webrtc p2p connection would be good enough for a godot multiplayer platformer 2 - 4 players. Put findings under docs/. What alternatives are there?
 - [x] straycat_wrapper should have steps to compile the straycat executable. It should work on ubuntu and windows.
+- [ ] add hello.md
+- [ ] add hello2.md
 - [ ] checkers: cargo run --manifest-path rust/Cargo.toml -p checkers_app should show options to host / join on the main page
 - [ ] checkers: when playing in multiplayer mode as black. orient the board with black at the bottom
 - [ ] checkers: add an option to login with email / password to establish a connection with firebase

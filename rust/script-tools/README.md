@@ -46,7 +46,7 @@ cargo test --manifest-path rust/script-tools/Cargo.toml
 * `SLACK_THREAD_FILE` — override the thread-state file path
   (default `${RUNNER_TEMP:-${TMPDIR:-/tmp}}/opencode-slack-<run>-<channel>.thread`).
 * `OPENROUTER_API_KEY` — required by `check-openrouter-quota`.
-* `MODEL`, `SECONDARY_MODEL` — model selection for quota fallback.
+* `MODEL` — model selection for quota fallback.
 * `OPENCODE_BIN` — override the opencode command (default `npx opencode`);
   used by tests to point at a stub.
 * `OPENCODE_OPENROUTER_TAG` — unique OpenRouter billing tag for the run;

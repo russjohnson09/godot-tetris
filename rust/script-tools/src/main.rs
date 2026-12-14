@@ -157,9 +157,6 @@ fn cmd_send_slack_file(args: &[String]) -> Result<(), String> {
 fn cmd_openrouter_remaining() -> Result<(), String> {
     let api_key = require_env("OPENROUTER_API_KEY")?;
     let remaining = openrouter::check_quota(&api_key)?;
-    // Only the number on stdout: the bash wrapper captures this to
-    // decide between MODEL and SECONDARY_MODEL and sends the slack
-    // notifications itself (same messages as the original script).
     println!("{}", remaining);
     Ok(())
 }
