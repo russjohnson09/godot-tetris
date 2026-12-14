@@ -193,6 +193,13 @@ pub struct CheckersCore {
     red_type: PlayerType,
     black_type: PlayerType,
     selected: Option<(usize, usize)>,
+    /// The most recent hop actually applied (local click, AI hop
+    /// or a move received from the peer), as `(from, to)` logical
+    /// squares — the board scene highlights these two squares so
+    /// the last move stays visible. Cleared when a game starts,
+    /// (re)starts for a rematch, or is undone; each hop of a
+    /// multi-jump replaces it, so it always names the latest hop.
+    last_move: Option<((usize, usize), (usize, usize))>,
     message: Option<String>,
     message_timer: f32,
     ai_hops: VecDeque<((usize, usize), (usize, usize))>,
@@ -232,6 +239,7 @@ impl INode for CheckersCore {
             red_type: PlayerType::Human,
             black_type: PlayerType::Human,
             selected: None,
+            last_move: None,
             message: None,
             message_timer: 0.0,
             ai_hops: VecDeque::new(),
@@ -455,6 +463,7 @@ impl CheckersCore {
     fn start_game(&mut self) {
         self.game = CheckersGame::new();
         self.selected = None;
+        self.last_move = None;
         self.message_timer = 0.0;
         self.ai_hops.clear();
         self.ai_timer = 0.0;
@@ -544,6 +553,7 @@ impl CheckersCore {
     /// (the sound player's cue), `game_over` on a finish, and a
     /// final `board_changed` so every visual scene refreshes.
     fn report_step(&mut self, mover: Color, outcome: StepOutcome) {
+        self.last_move = Some((outcome.from, outcome.to));
         self.set_message(outcome_message(mover, outcome));
         self.message_timer = if self.message.is_some() {
             MESSAGE_DURATION
@@ -627,6 +637,11 @@ impl CheckersCore {
             return false;
         }
         self.selected = None;
+        // Undo rewinds the position, so the undone hop is no
+        // longer "the last move made" — clear the highlight
+        // rather than pointing at a square pair that was taken
+        // back.
+        self.last_move = None;
         self.message_timer = 0.0;
         self.set_message(None);
         self.ai_hops.clear();
@@ -1061,6 +1076,37 @@ impl CheckersCore {
     #[func]
     fn get_selected_rank(&self) -> i32 {
         self.selected.map_or(-1, |(_, r)| r as i32)
+    }
+
+    /// Whether any hop has been applied in the current game (the
+    /// board scene only highlights the last move when it has).
+    #[func]
+    fn has_last_move(&self) -> bool {
+        self.last_move.is_some()
+    }
+
+    /// Last move's source file (logical), or -1 when none.
+    #[func]
+    fn get_last_move_from_file(&self) -> i32 {
+        self.last_move.map_or(-1, |((f, _), _)| f as i32)
+    }
+
+    /// Last move's source rank (logical), or -1 when none.
+    #[func]
+    fn get_last_move_from_rank(&self) -> i32 {
+        self.last_move.map_or(-1, |((_, r), _)| r as i32)
+    }
+
+    /// Last move's destination file (logical), or -1 when none.
+    #[func]
+    fn get_last_move_to_file(&self) -> i32 {
+        self.last_move.map_or(-1, |(_, (f, _))| f as i32)
+    }
+
+    /// Last move's destination rank (logical), or -1 when none.
+    #[func]
+    fn get_last_move_to_rank(&self) -> i32 {
+        self.last_move.map_or(-1, |(_, (_, r))| r as i32)
     }
 
     /// Number of legal destinations for the selected piece.
