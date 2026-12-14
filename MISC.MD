@@ -1,4 +1,8 @@
 
+
+
+- [ ] https://github.com/going-digital/talkie#introduction I want to be able to use this for speech synthesis
+
 - [ ] Some car game 2d with car noises free to use public domain.
 - [ ] Research car sounds that are under the public domain.
 
