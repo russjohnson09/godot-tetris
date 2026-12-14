@@ -1,34 +1,29 @@
 
 
-- [ ] Add a script that can detect what sounds are available against a uatau voicebank (a, i, u, e, o, etc.)
 
-- [ ] https://github.com/going-digital/talkie#introduction I want to be able to use this for speech synthesis
 
-- [ ] Some car game 2d with car noises free to use public domain.
-- [ ] Research car sounds that are under the public domain.
+- [ ] by default voicebank_create should place the new voicebank in the current directory ./new_voicebank
 
-- [ ] by default voicebank_create places the new voicebank in the current directory ./new_voicebank
-- [ ] .github\workflows\opencode-implement.yml uses a backup model whenever the openrouter/free has been used up. openrouter already allows for a backup to a BYOK model. Document and include links to documentation on how to set this up. Don't make changes to the .github directory but you can make changes in other places. Include documentation under docs for anything reviewed and changes made.
 
 - [ ] voicebank_creator Show examples of each sound used in a sentence and the IPA symbol for this sound. https://en.wikipedia.org/wiki/International_Phonetic_Alphabet
 - [ ] voicebank_creater incorporate the straycat_wrapper to allow playback of the most recent recitation in C4
 
-- [ ] create a rust library with a gui that can be used to create a custom voicebank following the instructions in docs\ENGLISH_VOICEBANKS_AND_CREATION.MD. The recitation list should be based on VCCV / Arpasing. The library should be able to select a microphone and output recitations to individual wav files for use and create a oto.ini out file pointing to these files. Basically everything required to make a full english voicebank to be used along with rust\straycat_wrapper
 
-
-- [ ] add a gui for rust\sqlite_chat. It should allow for inputing a username, selecting a chat room, and viewing all messages from yourself and other users that are in that chat room. Chat rooms are entered or created if they don't exist. No security around entering or leaving chatrooms or changing your username.
+- [ ] Add a script that can detect what sounds are available against a uatau voicebank (a, i, u, e, o, etc.)
 
 
 
 - [ ] implement simple chat using firebase https://firebase.google.com/docs/emulator-suite
 
 
-- [ ] straycat_wrapper. Avoid the straycat-rs.exe download dependency by building it ourselves.
+<!-- - [ ] straycat_wrapper. Avoid the straycat-rs.exe download dependency by building it ourselves. -->
 
 
 
 
-- [ ] I want to get a more accurate breakdown of potential costs if I were not using the openrouter/free route. The requests made should be pulled by the unique tag. The non-free versions of the same models should have their pricing pulled down, and the input token, output token, and requests made should be used to provide an estimated out of pocket cost.
+
+
+
 - [ ] docs\FREE_MAPS_ROADS_COLLISION_NAVIGATION.MD https://www.openstreetmap.org/copyright. If I depend on this map data to have accurate one to one road maps I have to keep the original license. This is just for my own personal use though so I think I just reference the fact that this is where the data came from and I'm fine. This monorepo contains a lot of other work that I do perhaps want to put on the play store but it doesn't really touch this data.
 
 - [ ] Create a script that updates the Cargo.lock files.
@@ -53,10 +48,8 @@ Process unchecked tasks in order from BOT_TASKS.MD. For each task, inspect only 
 
 So It seems like I have had maybe a couple cases where git commit is not ran with the implement above. Maybe it is a little too vague and I should call out `git commit -m "<CONCISE_MESSAGE"` in the instructions?
 
+                                                                                              
 
-- [ ] cargo run --manifest-path rust/golf_kids/Cargo.toml --bin golf_kids_gui is failing on windows error: could not compile `wgpu-hal` (lib) due to 10 previous errors                                                                                                   
-
-- [ ] rust\gba_rust\.cargo\config.toml I don't really understand all the steps being taken here. Give a more in depth breakdown of what is being done to get from the rust code to a fully functional gba_pong.gba binary. Include links to documentation and put findings under HOW_IT_WORKS.MD
 
 
 
