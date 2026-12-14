@@ -457,3 +457,9 @@ about.
   a cappella origin, Brandenburg/MP3 test-track story and quotes.
 - [Library of Congress, “Tom’s Diner” and the Birth of the MP3 —
   Suzanne Vega interview (PDF)](https://www.loc.gov/static/programs/national-recording-preservation-plan/tools-and-resources/documents/Interview_Susan-Vega.pdf)
+
+
+
+
+https://github.com/going-digital/talkie
+https://github.com/going-digital/talkie#introduction

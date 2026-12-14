@@ -58,9 +58,9 @@ Background: <https://en.wikipedia.org/wiki/Chinese_checkers>
 Execute all cargo commands from the repository root:
 
 ```bash
-cargo build --manifest-path rust/chinese_checkers/Cargo.toml            # whole workspace (core + app)
-cargo run --manifest-path rust/chinese_checkers/Cargo.toml -p chinese_checkers_app
-cargo test --manifest-path rust/chinese_checkers/Cargo.toml -p chinese_checkers_core
+cargo build --manifest-path rust/Cargo.toml            # whole workspace (core + app)
+cargo run --manifest-path rust/Cargo.toml -p chinese_checkers_app
+cargo test --manifest-path rust/Cargo.toml -p chinese_checkers_core
 ```
 
 No assets or fonts are required: the star is drawn with ggez

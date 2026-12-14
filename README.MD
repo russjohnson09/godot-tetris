@@ -20,8 +20,8 @@ Run cargo from the **repository root** with `--manifest-path`
 pointing at the workspace you want, e.g.:
 
 ```bash
-cargo run --manifest-path rust/golf/Cargo.toml -p golf_app
-cargo test --manifest-path rust/tripeaks/Cargo.toml -p tripeaks_core
+cargo run --manifest-path rust/Cargo.toml -p golf_app
+cargo test --manifest-path rust/Cargo.toml -p tripeaks_core
 ```
 
 Each project below links to its own README for rules, controls, and
@@ -30,7 +30,7 @@ the repo.
 
 ## Games written with ggez
 
-Eleven games have ggez front-ends (plus Godot ports for Tetris and
+Thirteen games have ggez front-ends (plus Godot ports for Tetris and
 Othello). The four solitaire games share the card SVG art in
 `rust/klondike/assets/cards/`. Regenerate these screenshots with
 `build-scripts/capture-ggez-screenshots.sh` (see
@@ -60,7 +60,7 @@ Rules: [docs/KLONDIKE_SOLITAIRE_RULES.MD](docs/KLONDIKE_SOLITAIRE_RULES.MD).
 Details: [rust/klondike/README.MD](rust/klondike/README.MD).
 
 ```bash
-cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_app
+cargo run --manifest-path rust/Cargo.toml -p klondike_app
 ```
 
 ### Mancala
@@ -72,7 +72,7 @@ effects, and a greedy AI opponent. Details:
 [rust/mancala/README.MD](rust/mancala/README.MD).
 
 ```bash
-cargo run --manifest-path rust/mancala/Cargo.toml -p mancala_app
+cargo run --manifest-path rust/Cargo.toml -p mancala_app
 ```
 
 ### Checkers
@@ -83,7 +83,7 @@ English draughts: mandatory captures, multi-jumps, crowning, undo,
 and a one-ply AI. Details: [rust/checkers/README.MD](rust/checkers/README.MD).
 
 ```bash
-cargo run --manifest-path rust/checkers/Cargo.toml -p checkers_app
+cargo run --manifest-path rust/Cargo.toml -p checkers_app
 ```
 
 ### Pyramid Solitaire
@@ -95,7 +95,7 @@ to clear the 28-card pyramid. Details:
 [rust/pyramid/README.MD](rust/pyramid/README.MD).
 
 ```bash
-cargo run --manifest-path rust/pyramid/Cargo.toml -p pyramid_app
+cargo run --manifest-path rust/Cargo.toml -p pyramid_app
 ```
 
 ### Golf Solitaire
@@ -107,7 +107,20 @@ is one rank away (Ace/King wrap). Score is the cards left — lower is
 better, and 0 holes out. Details: [rust/golf/README.MD](rust/golf/README.MD).
 
 ```bash
-cargo run --manifest-path rust/golf/Cargo.toml -p golf_app
+cargo run --manifest-path rust/Cargo.toml -p golf_app
+```
+
+### Golf — Kid-Friendly (spoken instructions)
+
+A terminal and GUI version of Golf with the face cards removed
+(Ace–Ten only, 40-card deck, Ace wraps on Ten, one forgiving redeal)
+whose instructions are spoken aloud through the preferred TTS library
+(`rust/tts_wrapper/`) and printed on screen. Details:
+[rust/golf_kids/README.MD](rust/golf_kids/README.MD).
+
+```bash
+cargo run --manifest-path rust/golf_kids/Cargo.toml                    # terminal
+cargo run --manifest-path rust/golf_kids/Cargo.toml --bin golf_kids_gui # GUI
 ```
 
 ### TriPeaks Solitaire
@@ -119,7 +132,7 @@ uncovered card one rank from the waste to dig toward the peaks.
 Details: [rust/tripeaks/README.MD](rust/tripeaks/README.MD).
 
 ```bash
-cargo run --manifest-path rust/tripeaks/Cargo.toml -p tripeaks_app
+cargo run --manifest-path rust/Cargo.toml -p tripeaks_app
 ```
 
 ### Othello
@@ -146,7 +159,7 @@ screenshot is produced by `build-scripts/capture-ggez-screenshots.sh`
 [rust/scrabble/README.MD](rust/scrabble/README.MD).
 
 ```bash
-cargo run --manifest-path rust/scrabble/Cargo.toml -p scrabble_app
+cargo run --manifest-path rust/Cargo.toml -p scrabble_app
 ```
 
 ### Chess
@@ -159,7 +172,7 @@ AI. Its screenshot is produced by
 [rust/chess/README.MD](rust/chess/README.MD).
 
 ```bash
-cargo run --manifest-path rust/chess/Cargo.toml -p chess_app
+cargo run --manifest-path rust/Cargo.toml -p chess_app
 ```
 
 ### Chinese Checkers
@@ -171,7 +184,29 @@ is produced by `build-scripts/capture-ggez-screenshots.sh`.
 Details: [rust/chinese_checkers/README.MD](rust/chinese_checkers/README.MD).
 
 ```bash
-cargo run --manifest-path rust/chinese_checkers/Cargo.toml -p chinese_checkers_app
+cargo run --manifest-path rust/Cargo.toml -p chinese_checkers_app
+```
+
+### Peggle
+
+A simple physics-based puzzle game: aim and shoot balls that bounce
+off coloured pegs, clearing all orange pegs to advance. Blue pegs
+score points, green pegs grant extra balls, purple pegs are worth
+5×. Details: [rust/peggle/README.MD](rust/peggle/README.MD).
+
+```bash
+cargo run --manifest-path rust/Cargo.toml -p peggle_app
+```
+
+### Marbles (After Dark screensaver)
+
+A Rust recreation of the classic 1992 After Dark Marbles screensaver:
+colourful marbles drop through a field of pins and magically stack
+on a lattice at the bottom. The sensitive smiley marble turns shocked
+when knocked. Details: [rust/marbles/README.MD](rust/marbles/README.MD).
+
+```bash
+cargo run --manifest-path rust/Cargo.toml -p marbles_app
 ```
 
 ## Godot projects & Rust GDExtensions
@@ -203,8 +238,14 @@ its README (or entry point) for usage.
 | `rust/mancala/`, `rust/checkers/`, `rust/chess/`, `rust/chinese_checkers/`, `rust/scrabble/`, `rust/pyramid/`, `rust/golf/`, `rust/tripeaks/` | Board/card games with display-independent cores and ggez apps (see screenshots above) | each game's README linked above |
 | `rust/secure_password_store/` | OS-native credential storage for Godot (Windows Credential Manager, Android Keystore, Linux keyutils), initializing `ndk-context` from inside the extension on Android | [rust/secure_password_store/README.MD](rust/secure_password_store/README.MD), [Android setup](rust/secure_password_store/ANDROID_SETUP.MD) |
 | `rust/soundboard/` | Synthesizes melodies in memory as WAV and plays them back (seven built-in tunes); also a Godot extension | [rust/soundboard/README.MD](rust/soundboard/README.MD) |
+| `rust/chat_firebase/` | Chat backed by Cloud Firestore over its REST API (rooms + messages subcollections) with Firebase Auth email/password and anonymous sign-in; CLI client and library mirroring `sqlite_chat`, plus an egui GUI (`chat_firebase_gui`) showing the ID-token expiration time/countdown and auto-rotating the token 15 minutes before expiry | [rust/chat_firebase/README.MD](rust/chat_firebase/README.MD), [gui](rust/chat_firebase/gui/README.MD) |
+| `rust/p2p_chat/` | Serverless peer-to-peer chat: mDNS discovery on a shared Wi-Fi LAN plus direct TCP dialing by an out-of-band-shared address across the internet (public IPv4 + port-forward or global IPv6) — no signalling/STUN/relay/bootstrap servers. Includes an egui GUI (`p2p_chat_gui`) with Listen/Discover/Dial and a chat transcript | [rust/p2p_chat/README.MD](rust/p2p_chat/README.MD), [gui](rust/p2p_chat/gui/README.MD) |
+| `rust/webrtc_firebase/` | WebRTC peer-to-peer data-channel chat between two clients (pure-Rust webrtc-rs), using Cloud Firestore — the same Firebase project/config as `chat_firebase` — purely as the SDP signalling/handshake database (non-trickle offer/answer documents, polled); chat traffic itself never touches Firestore | [rust/webrtc_firebase/README.MD](rust/webrtc_firebase/README.MD) |
 | `rust/openrouter_chat/` | OpenRouter AI chat: CLI client, ggez GUI, Godot extension, plus the reusable `ggegui` (egui-on-ggez) crate | [rust/openrouter_chat/README.md](rust/openrouter_chat/README.md) |
 | `rust/microphone/` | Input-device enumeration, capture, level/speech detection, and speaker playback; terminal UI, egui GUI, and `a4_virtual_mic` (a virtual mic fed by a tone or a real mic) | [rust/microphone/README.MD](rust/microphone/README.MD), [gui](rust/microphone/gui/README.MD), [virtual mic](rust/microphone/a4_virtual_mic/README.MD) |
+| `rust/tts_wrapper/` | **Preferred text-to-speech library**: a thin wrapper around the [`tts`](https://crates.io/crates/tts) crate, speaking through each OS's own voices (SAPI/WinRT, AVFoundation/AppKit, Speech Dispatcher, Android JNI). One `Speaker` trait with OS-voice, silent/recording, and best-effort-fallback implementations, so games and demos speak their instructions wherever a speech service exists and degrade quietly headless. Includes an egui GUI (`tts_wrapper_gui`) with voice selection and a speak button | [rust/tts_wrapper/README.MD](rust/tts_wrapper/README.MD), [gui](rust/tts_wrapper/gui/README.MD) |
+| `rust/speech_synthesis/` | Offline speech synthesis to WAV/PCM with a pure-Rust eSpeak NG port and embedded English data (no OS speech service needed); complementary to `tts_wrapper` when rendered audio files, not live OS voices, are required | [rust/speech_synthesis/README.MD](rust/speech_synthesis/README.MD) |
+| `rust/straycat_wrapper/` | Example wrapper around [straycat-rs](https://github.com/UtaUtaUtau/straycat-rs), the Rust WORLD-based UTAU singing resampler: parses a note sheet + voicebank `oto.ini`, runs straycat-rs once per note, stitches the renders into one WAV. Built-in test song is "Mary Had a Little Lamb" in CV syllables; the voicebank and resampler binary are user-supplied (not bundled) | [rust/straycat_wrapper/README.MD](rust/straycat_wrapper/README.MD) |
 | `rust/loss/` | A minimalist interpretation of Tim Buckley's *Loss*: ASCII art in the terminal and an egui window titled "Loss" (`rust/loss/gui/`) | `rust/loss/src/`, `rust/loss/gui/src/main.rs` |
 | `rust/crt_warp_shader/` | Godot extension providing the warp-everything `CrtWarpRect` node | [rust/crt_warp_shader/README.MD](rust/crt_warp_shader/README.MD) |
 | `rust/tv_static_shader/` | Godot extension providing the `TvStaticRect` static-noise node, plus a standalone `.gdshader` route | [rust/tv_static_shader/README.MD](rust/tv_static_shader/README.MD) |
@@ -213,6 +254,7 @@ its README (or entry point) for usage.
 | `rust/script-tools/` | Rust replacements for the bulk logic of `scripts/*`; the bash scripts stay as thin wrappers | [rust/script-tools/README.md](rust/script-tools/README.md) |
 | `rust/tetromino_sheet/` | Tetromino sprite PNGs and the sheet they were cut from | `rust/tetromino_sheet/` |
 | `misc/fibonacci_lib/` | Tiny dependency-free Fibonacci library with tests | [misc/fibonacci_lib/README.md](misc/fibonacci_lib/README.md) |
+| `rust/gba_rust/` | Bare-metal Game Boy Advance Pong in Rust (runs in mGBA); research into Rust→GB/GBC/GBA toolchains | [rust/gba_rust/README.MD](rust/gba_rust/README.MD) |
 
 ## Tooling, docs & automation
 

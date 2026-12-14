@@ -61,9 +61,9 @@ and skipping the opponent's store.
 Execute all cargo commands from the repository root:
 
 ```bash
-cargo build --manifest-path rust/mancala/Cargo.toml            # whole workspace (core + app)
-cargo run --manifest-path rust/mancala/Cargo.toml -p mancala_app
-cargo test --manifest-path rust/mancala/Cargo.toml -p mancala_core
+cargo build --manifest-path rust/Cargo.toml            # whole workspace (core + app)
+cargo run --manifest-path rust/Cargo.toml -p mancala_app
+cargo test --manifest-path rust/Cargo.toml -p mancala_core
 ```
 
 No assets or fonts are required: the board is drawn with ggez meshes
@@ -80,7 +80,7 @@ Headless smoke test on a machine without a display/audio device
 ```bash
 ALSA_CONFIG_PATH=<asoundrc-with-null-pcm> \
 VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json \
-xvfb-run -a cargo run --manifest-path rust/mancala/Cargo.toml -p mancala_app
+xvfb-run -a cargo run --manifest-path rust/Cargo.toml -p mancala_app
 ```
 
 ## How to play

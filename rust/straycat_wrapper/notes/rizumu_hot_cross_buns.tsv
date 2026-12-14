@@ -1,0 +1,32 @@
+# Hot Cross Buns — C major (traditional/public-domain nursery song)
+# Tab-delimited note sheet: note <TAB> beats <TAB> lyric
+# Lines starting with '#' and blank lines are ignored.
+#
+# Target: rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV
+# (the bank root: subfolder oto.ini files are merged — see
+# rizumu_twinkle_twinkle.tsv — so lyrics are consonant+vowel
+# syllables). Word map:
+#   hot -> h@; cross -> kr (CCV cluster sample; its vowel is the
+#   recorded e rather than cross's ɔ — kept for the kr- onset);
+#   buns -> b0; one -> w0 (same /wʌn/ as "won"); a -> a;
+#   pen -> pe; -ny -> ni; two -> tu.
+# Render with the bank root as --voicebank (see README "Songs for
+# the bundled Rizumu Teion bank").
+note	beats	lyric
+E4	1	h@
+D4	1	kr
+C4	2	b0
+E4	1	h@
+D4	1	kr
+C4	2	b0
+C4	1	w0
+C4	1	a
+C4	1	pe
+C4	1	ni
+D4	1	tu
+D4	1	a
+D4	1	pe
+D4	1	ni
+E4	1	h@
+D4	1	kr
+C4	2	b0

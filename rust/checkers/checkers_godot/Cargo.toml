@@ -1,0 +1,27 @@
+[package]
+name = "checkers_godot"
+version = "0.1.0"
+edition = "2024"
+description = "Godot 4 GDExtension logic node (CheckersCore) driving checkers_core for godot/checkers (all presentation lives in that project's Godot scenes), with WebRTC/Firebase online play from checkers_network."
+
+# Standalone workspace, like rust/chat_firebase and
+# rust/example_godot_extension: rust/Cargo.toml (the shared ggez
+# workspace) lists this directory in its `exclude` so the `godot`
+# cdylib does not enter the ggez apps' builds. This crate still
+# path-depends on the shared-workspace checkers_core /
+# checkers_network crates, exactly as the ggez app depends on the
+# standalone chat_firebase / webrtc_firebase crates.
+[workspace]
+members = ["."]
+resolver = "2"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Same version ("0.2") as every other GDExtension in this repository
+# (rust/example_godot_extension, rust/othello/othello_godot, ...), so
+# cargo shares one downloaded/built copy across all of them.
+godot = "0.2"
+checkers_core = { path = "../core" }
+checkers_network = { path = "../network" }

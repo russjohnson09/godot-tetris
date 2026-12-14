@@ -484,6 +484,22 @@ impl EventHandler for ChessApp {
     }
 }
 
+/// Window/taskbar icon: a chess set photograph from Wikimedia Commons
+/// (CC BY-SA 3.0 by Alan Light — see `assets/ATTRIBUTION.MD`). The
+/// JPEG is embedded at compile time so the executable carries its
+/// icon with no external files.
+const ICON_JPEG: &[u8] = include_bytes!("../assets/chess_set.jpg");
+
+/// Decodes the embedded icon JPEG into the RGBA form winit expects
+/// for the window (taskbar / Alt-Tab) icon. Returns `None` if the
+/// image cannot be decoded — the game then simply runs without a
+/// custom icon instead of failing to start.
+fn window_icon() -> Option<ggez::winit::window::Icon> {
+    let img = image::load_from_memory(ICON_JPEG).ok()?.into_rgba8();
+    let (width, height) = img.dimensions();
+    ggez::winit::window::Icon::from_rgba(img.into_raw(), width, height).ok()
+}
+
 pub fn main() -> GameResult {
     let cb = ContextBuilder::new("chess", "ggez")
         .window_setup(ggez::conf::WindowSetup::default().title("Chess"))
@@ -492,6 +508,21 @@ pub fn main() -> GameResult {
                 .dimensions(layout::WINDOW_WIDTH, layout::WINDOW_HEIGHT),
         );
     let (ctx, event_loop) = cb.build()?;
+    if let Some(icon) = window_icon() {
+        ctx.gfx.window().set_window_icon(Some(icon));
+    }
     let app = ChessApp::new(&ctx);
     event::run(ctx, event_loop, app)
+}
+
+#[cfg(test)]
+mod icon_tests {
+    use super::*;
+
+    #[test]
+    fn embedded_icon_decodes_to_a_usable_window_icon() {
+        // Headless-safe: decoding JPEG bytes needs no GPU or display.
+        let icon = window_icon().expect("embedded chess_set.jpg must decode");
+        let _ = icon;
+    }
 }

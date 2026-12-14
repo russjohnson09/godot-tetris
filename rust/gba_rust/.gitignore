@@ -1,0 +1,4 @@
+/target
+/*.gba
+/*.sav
+/tools/mgba-capture

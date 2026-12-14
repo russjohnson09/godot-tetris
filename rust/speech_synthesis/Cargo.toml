@@ -1,0 +1,33 @@
+[package]
+name = "speech_synthesis"
+version = "0.1.0"
+edition = "2021"
+description = "A small sharable Rust library that turns text into speech: offline synthesis (pure-Rust eSpeak NG port with embedded English data, 22 050 Hz PCM/WAV) plus playback through the default audio output device (via rodio). See README.MD for the library research behind the choice."
+
+[lib]
+name = "speech_synthesis"
+# cdylib: produces a shared library (.so/.dll/.dylib) other tools can load.
+# rlib: lets other Rust crates in this repo depend on it as a normal library,
+# the same way soundboard / tetris_core / openrouter_chat_core are shared.
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "speech_synthesis"
+path = "src/main.rs"
+
+[workspace]
+members = ["."]
+default-members = ["."]
+resolver = "2"
+
+[dependencies]
+# Speech synthesis engine: a pure-Rust port of eSpeak NG (see README.MD,
+# "Library research", for why it was picked over the OS-service, system-
+# library and neural options). Pure Rust means no native or OS-specific
+# dependencies at build or run time. The `bundled-data-en` feature embeds
+# the English phoneme tables + dictionary in the binary so synthesis works
+# fully offline with no system packages; enable more `bundled-data-<lang>`
+# features for additional languages.
+espeak-ng = { version = "0.3.0", default-features = false, features = ["bundled-data-en"] }
+# Same audio backend and version as rust/soundboard.
+rodio = "0.23.0"

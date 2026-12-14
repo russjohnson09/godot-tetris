@@ -29,15 +29,30 @@ setup_git_config() {
     run_script_tools setup-git-config >/dev/null
 }
 
+# Print the key's current usage counters (remaining free requests,
+# all-time credit usage and BYOK usage, in USD).  run_opencode_safely
+# snapshots the same counters either side of a run and reports the
+# delta as the run's actual cost; see docs/OPENROUTER_SESSION_COST.MD.
+openrouter_key_usage() {
+    run_script_tools openrouter-key-usage
+}
+
+# Print the hypothetical cost of recorded model use if free models
+# were not used (stats token use x live OpenRouter catalog pricing).
+# run_opencode_safely snapshots stats around a run and reports the
+# delta automatically; see docs/OPENROUTER_HYPOTHETICAL_COST.MD.
+# Usage: openrouter_hypothetical_cost [BEFORE_JSON AFTER_JSON]
+openrouter_hypothetical_cost() {
+    run_script_tools openrouter-hypothetical-cost "$@"
+}
+
 check_openrouter_quota() {
     local remaining
     remaining=$(run_script_tools openrouter-remaining)
     if (( remaining > 0 )); then
         send_slack_message "Open router has $remaining requests left today"
     else
-        send_slack_message "Openrouter free model exhausted"
-        MODEL=$SECONDARY_MODEL
-        send_slack_message "Using $MODEL instead"
+        send_slack_message "Openrouter free model exhausted, fallback should be in place for this"
     fi
 }
 

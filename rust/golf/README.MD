@@ -58,14 +58,14 @@ when an SVG cannot be loaded.
 Execute cargo commands from the repository root:
 
 ```bash
-cargo test --manifest-path rust/golf/Cargo.toml -p golf_core
-cargo test --manifest-path rust/golf/Cargo.toml -p golf_app
+cargo test --manifest-path rust/Cargo.toml -p golf_core
+cargo test --manifest-path rust/Cargo.toml -p golf_app
 ```
 
 ## Run the GUI
 
 ```bash
-cargo run --manifest-path rust/golf/Cargo.toml -p golf_app
+cargo run --manifest-path rust/Cargo.toml -p golf_app
 ```
 
 Click a tableau pile whose top card is one rank from the waste top
@@ -75,6 +75,14 @@ when the stock is empty and redeals remain). Keys: `Space`/`D` draw,
 `U` undo, `N` new game, `Esc`/`Q` quit. Setting
 `GGEZ_SCREENSHOT=/path/to/out.png` renders one frame off-screen, saves
 it as a PNG, and quits, like the other ggez games in this repo.
+
+## Kid-friendly variant
+
+`GolfConfig::kid_friendly()` deals a 40-card deck with no face cards
+(Ace–Ten; `max_rank: 10`), wraps Ace↔Ten, and allows one waste
+redeal. Its terminal front-end with instructions spoken through the
+`tts_wrapper` library lives in
+[`rust/golf_kids/`](../golf_kids/README.MD).
 
 ## Core API sketch
 

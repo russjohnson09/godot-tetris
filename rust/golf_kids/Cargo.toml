@@ -1,0 +1,31 @@
+[package]
+name = "golf_kids_app"
+version = "0.1.0"
+edition = "2021"
+description = "Kid-friendly Golf Solitaire: the golf_core game with the face cards removed (Ace-Ten only, 40-card deck, Ace wraps on Ten) played in the terminal or GUI, with every instruction spoken aloud through the tts_wrapper library (the repo's preferred text-to-speech library, wrapping the `tts` crate) and printed on screen as a fallback. See README.MD."
+
+[[bin]]
+name = "golf_kids"
+path = "src/main.rs"
+
+[[bin]]
+name = "golf_kids_gui"
+path = "gui/src/main.rs"
+
+[workspace]
+members = ["."]
+default-members = ["."]
+resolver = "2"
+
+[dependencies]
+# Game rules/state, shared with the ggez Golf game. The kid-friendly
+# variant is selected with GolfConfig::kid_friendly() (no face cards).
+golf_core = { path = "../golf/core" }
+# Spoken instructions: the repo's preferred text-to-speech library
+# (wrapper around https://crates.io/crates/tts). best_effort_speaker()
+# uses the OS voices when a speech service is available and silently
+# falls back (instructions are still printed) when it is not.
+tts_wrapper = { path = "../tts_wrapper" }
+# GUI support (golf_kids_gui binary only).
+ggez = "0.10.0"
+resvg = "0.41.0"

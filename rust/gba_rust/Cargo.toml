@@ -1,0 +1,26 @@
+[package]
+name = "gba_pong"
+version = "0.1.0"
+edition = "2021"
+description = "A tiny Pong ROM for the Game Boy Advance, written in Rust with the `gba` crate"
+license = "MIT OR Apache-2.0"
+
+# The GBA has no operating system, so this is a `no_std` binary for the
+# Cortex/ARM7 `thumbv4t-none-eabi` target (see `.cargo/config.toml` and
+# `rust-toolchain.toml`). `core` is rebuilt from source with `build-std`,
+# which is why a nightly toolchain with the `rust-src` component is needed.
+
+[dependencies]
+gba = "0.15.0"
+
+[profile.dev]
+opt-level = 3
+incremental = false
+
+[profile.dev.package."*"]
+debug-assertions = false
+
+[profile.release]
+codegen-units = 1
+incremental = false
+debug = true

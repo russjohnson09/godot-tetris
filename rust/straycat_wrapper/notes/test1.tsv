@@ -1,0 +1,16 @@
+# Mary Had a Little Lamb — C major (public-domain nursery rhyme)
+# Tab-delimited note sheet: note <TAB> beats <TAB> lyric
+# Lines starting with '#' and blank lines are ignored.
+#
+# Unlike rust/soundboard's sheets (where the lyric column is documentation
+# only), the lyric here is functional: it is the voicebank alias (a CV
+# syllable, matched exactly against oto.ini) that straycat-rs pitch-shifts
+# for each note. The English words are approximated with romaji CV
+# syllables, so any CV voicebank can sing it approximately:
+#   Mary -> ma ri, had -> ha, little -> ri to, lamb -> ra mu,
+#   its -> i, fleece -> fu, was -> wa, white -> ho, as -> a, snow -> su no
+# Where the canonical melody holds "lamb"/"snow" for two beats on one
+# note, the hold is written as two one-beat notes so the two syllables
+# (ra-mu, su-no) each get one; total timing is unchanged.
+note	beats	lyric
+E4	1	aa

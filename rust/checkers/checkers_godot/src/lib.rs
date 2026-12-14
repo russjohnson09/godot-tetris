@@ -1,0 +1,1145 @@
+//! `CheckersCore` Godot node: the headless logic/network half of
+//! the Godot checkers front-end (English draughts).
+//!
+//! Presentation used to live here too (the node drew the menu,
+//! board and pieces itself and synthesized knock sounds in
+//! `sound.rs`). It now lives in `godot/checkers` as separate,
+//! inspector-configurable scenes -- `scenes/board.tscn` +
+//! `scenes/piece.tscn` (board squares and one scene per checker
+//! piece), `scenes/start_menu.tscn`, `scenes/hud.tscn`,
+//! `scenes/game_over.tscn`, `scenes/online_popup.tscn` (login /
+//! hosted-games selection) and `scenes/sound_player.tscn` -- so
+//! restyling a piece never touches Rust. `sound.rs` is gone:
+//! this node only *emits events* (`step_applied`, `game_over`,
+//! ...); the Godot sound player reacts to them.
+//!
+//! What stays in Rust is everything presentation-independent:
+//! the `checkers_core` rules, paced greedy-AI playback, and the
+//! `checkers_network` WebRTC/Firebase threads (sign-in/sign-up,
+//! hosted-games list, host/join). GDScript drives it through the
+//! `#[func]`s below (board queries, `click_square`, auth/host/
+//! join) and reacts to the `#[signal]`s (`state_changed`,
+//! `board_changed`, `step_applied`, `message_changed`,
+//! `net_status_changed`, `auth_changed`, `games_list_changed`,
+//! `game_over`, plus the original `open_online_popup` /
+//! `network_game_started`). Coordinates exchanged with GDScript
+//! are always logical `(file, rank)` squares (see
+//! `checkers_core`); display flipping for a networked Black
+//! player is a board-scene concern (`is_board_flipped`).
+
+use std::collections::VecDeque;
+
+use godot::classes::{INode, Node};
+use godot::prelude::*;
+
+use checkers_core::{CheckersGame, Color, Piece, StepOutcome, best_turn};
+use checkers_network::{HostedGame, Network};
+
+struct CheckersGodotExtension;
+
+#[gdextension]
+unsafe impl ExtensionLibrary for CheckersGodotExtension {}
+
+/// Pause before each AI hop, so AI turns stay watchable (same as
+/// the ggez app's `AI_HOP_DELAY`).
+const AI_HOP_DELAY: f32 = 0.45;
+/// Seconds a move message ("Red captured!") stays on screen.
+const MESSAGE_DURATION: f32 = 2.5;
+/// Minimum sign-up password length Firebase requires (mirrors the
+/// ggez popup's `MIN_SIGNUP_PASSWORD_CHARS`).
+const MIN_SIGNUP_PASSWORD_CHARS: usize = 6;
+/// Board width/height in squares (`checkers_core::BOARD_SIZE`).
+const BOARD_SIZE: usize = checkers_core::BOARD_SIZE;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum PlayerType {
+    Human,
+    Ai,
+}
+
+impl PlayerType {
+    fn as_str(self) -> &'static str {
+        match self {
+            PlayerType::Human => "human",
+            PlayerType::Ai => "ai",
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum AppState {
+    StartMenu,
+    Playing,
+    GameOverSummary,
+}
+
+impl AppState {
+    fn as_str(self) -> &'static str {
+        match self {
+            AppState::StartMenu => "menu",
+            AppState::Playing => "playing",
+            AppState::GameOverSummary => "game_over",
+        }
+    }
+}
+
+/// Lowercase colour name exchanged with GDScript ("red"/"black").
+fn color_name(color: Color) -> &'static str {
+    match color {
+        Color::Red => "red",
+        Color::Black => "black",
+    }
+}
+
+fn color_from_name(name: &str) -> Color {
+    match name {
+        "black" => Color::Black,
+        _ => Color::Red,
+    }
+}
+
+/// Numeric piece code for GDScript: 0 empty, 1 red man, 2 red
+/// king, 3 black man, 4 black king.
+fn piece_code(piece: Option<Piece>) -> i32 {
+    match piece {
+        None => 0,
+        Some(Piece::Man(Color::Red)) => 1,
+        Some(Piece::King(Color::Red)) => 2,
+        Some(Piece::Man(Color::Black)) => 3,
+        Some(Piece::King(Color::Black)) => 4,
+    }
+}
+
+/// Short feedback line for a hop (mirrors the ggez app).
+fn outcome_message(mover: Color, outcome: StepOutcome) -> Option<String> {
+    if outcome.crowned {
+        Some(format!("{} crowned a king!", mover.name()))
+    } else if outcome.must_jump_again {
+        Some(format!("{} captures — jump again!", mover.name()))
+    } else if outcome.captured.is_some() {
+        Some(format!("{} captured a piece!", mover.name()))
+    } else {
+        None
+    }
+}
+
+fn effective_name(name: &str, fallback: &str) -> String {
+    let trimmed = name.trim();
+    if trimmed.is_empty() {
+        fallback.to_string()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn effective_game_name(game_name: &str) -> String {
+    let trimmed = game_name.trim();
+    if trimmed.is_empty() {
+        checkers_network::generate_game_name()
+    } else {
+        trimmed.to_string()
+    }
+}
+
+/// Validate the online popup's auth form (mirrors the ggez
+/// popup's `validate_auth`); the error text is shown verbatim.
+fn validate_auth(email: &str, password: &str, confirm: &str, sign_up: bool) -> Result<(), String> {
+    if email.trim().is_empty() {
+        return Err("Type your email first.".to_string());
+    }
+    if password.is_empty() {
+        return Err("Type your password first.".to_string());
+    }
+    if sign_up && password.chars().count() < MIN_SIGNUP_PASSWORD_CHARS {
+        return Err(format!(
+            "Sign-up password must be at least {MIN_SIGNUP_PASSWORD_CHARS} characters (Firebase requirement)."
+        ));
+    }
+    if sign_up && password != confirm {
+        return Err("The confirmation password does not match.".to_string());
+    }
+    Ok(())
+}
+
+#[derive(GodotClass)]
+#[class(base = Node)]
+pub struct CheckersCore {
+    base: Base<Node>,
+    game: CheckersGame,
+    app_state: AppState,
+    red_type: PlayerType,
+    black_type: PlayerType,
+    selected: Option<(usize, usize)>,
+    message: Option<String>,
+    message_timer: f32,
+    ai_hops: VecDeque<((usize, usize), (usize, usize))>,
+    ai_timer: f32,
+    net: Option<Network>,
+    net_status: Option<String>,
+    // Online-popup state, driven by GDScript (online_popup.tscn)
+    // through the #[func]s at the bottom of this file.
+    popup_open: bool,
+    id_token: Option<String>,
+    signed_in_email: Option<String>,
+    signing_in: bool,
+    popup_status: Option<String>,
+    pending_auth_signup: bool,
+    auth_rx: Option<std::sync::mpsc::Receiver<Result<(String, String, u64), String>>>,
+    games_rx: Option<std::sync::mpsc::Receiver<Result<Vec<HostedGame>, String>>>,
+    hosted_games: Vec<HostedGame>,
+    games_version: i32,
+    listing_games: bool,
+    list_status: Option<String>,
+}
+
+#[godot_api]
+impl INode for CheckersCore {
+    fn init(base: Base<Node>) -> Self {
+        Self {
+            base,
+            game: CheckersGame::new(),
+            app_state: AppState::StartMenu,
+            red_type: PlayerType::Human,
+            black_type: PlayerType::Human,
+            selected: None,
+            message: None,
+            message_timer: 0.0,
+            ai_hops: VecDeque::new(),
+            ai_timer: 0.0,
+            net: None,
+            net_status: None,
+            popup_open: false,
+            id_token: None,
+            signed_in_email: None,
+            signing_in: false,
+            popup_status: None,
+            pending_auth_signup: false,
+            auth_rx: None,
+            games_rx: None,
+            hosted_games: Vec::new(),
+            games_version: 0,
+            listing_games: false,
+            list_status: None,
+        }
+    }
+
+    fn ready(&mut self) {
+        // No drawing or input handling here any more: the Godot
+        // scenes own both. Process only drives AI pacing, the
+        // message timer and the network/auth/games polling.
+        self.base_mut().set_process(true);
+        godot_print!("CheckersCore ready");
+    }
+
+    fn process(&mut self, delta: f64) {
+        let dt = delta as f32;
+        if self.message_timer > 0.0 {
+            self.message_timer -= dt;
+            if self.message_timer <= 0.0 {
+                self.message_timer = 0.0;
+                self.set_message(None);
+            }
+        }
+        if self.app_state == AppState::Playing && !self.game.is_game_over() {
+            self.update_ai(dt);
+        }
+        self.poll_network();
+        self.poll_auth();
+        self.poll_games();
+    }
+}
+
+impl CheckersCore {
+    /// Emit a signal by name; argument Variants are built by the
+    /// caller with `.to_variant()` (see the example extension).
+    fn emit(&mut self, signal_name: &str, args: &[Variant]) {
+        let name = StringName::from(signal_name);
+        self.base_mut().emit_signal(&name, args);
+    }
+
+    fn emit_state_changed(&mut self) {
+        let state = self.app_state.as_str().to_variant();
+        self.emit("state_changed", &[state]);
+    }
+
+    fn emit_board_changed(&mut self) {
+        self.emit("board_changed", &[]);
+    }
+
+    fn set_message(&mut self, message: Option<String>) {
+        self.message = message;
+        let text = self.message.clone().unwrap_or_default().to_variant();
+        self.emit("message_changed", &[text]);
+    }
+
+    fn set_net_status(&mut self, status: Option<String>) {
+        self.net_status = status;
+        let text = self.net_status.clone().unwrap_or_default().to_variant();
+        self.emit("net_status_changed", &[text]);
+    }
+
+    fn emit_auth_changed(&mut self) {
+        let email = self
+            .signed_in_email
+            .clone()
+            .unwrap_or_default()
+            .to_variant();
+        let signing_in = self.signing_in.to_variant();
+        self.emit("auth_changed", &[email, signing_in]);
+    }
+
+    fn emit_games_list_changed(&mut self) {
+        let listing = self.listing_games.to_variant();
+        self.emit("games_list_changed", &[listing]);
+    }
+
+    fn quit(&mut self) {
+        if let Some(mut tree) = self.base().get_tree() {
+            tree.quit();
+        }
+    }
+
+    fn red_is_ai(&self) -> bool {
+        self.red_type == PlayerType::Ai
+    }
+
+    fn black_is_ai(&self) -> bool {
+        self.black_type == PlayerType::Ai
+    }
+
+    fn board_is_flipped(&self) -> bool {
+        matches!(&self.net, Some(n) if n.local_color == Color::Black)
+    }
+
+    fn is_local_turn(&self) -> bool {
+        match &self.net {
+            None => true,
+            Some(n) => self.game.current_player == n.local_color,
+        }
+    }
+
+    fn ai_to_move(&self) -> bool {
+        self.net.is_none()
+            && self.app_state == AppState::Playing
+            && !self.game.is_game_over()
+            && self.ai_hops.is_empty()
+            && match self.game.current_player {
+                Color::Red => self.red_is_ai(),
+                Color::Black => self.black_is_ai(),
+            }
+    }
+
+    /// Whether a GDScript board click may be applied right now.
+    fn player_can_move(&self) -> bool {
+        self.app_state == AppState::Playing
+            && !self.popup_open
+            && !self.game.is_game_over()
+            && !self.ai_to_move()
+            && self.is_local_turn()
+            && self.ai_hops.is_empty()
+    }
+
+    fn start_game(&mut self) {
+        self.game = CheckersGame::new();
+        self.selected = None;
+        self.message_timer = 0.0;
+        self.ai_hops.clear();
+        self.ai_timer = 0.0;
+        self.app_state = AppState::Playing;
+        self.set_message(None);
+        self.emit_state_changed();
+        self.emit_board_changed();
+    }
+
+    fn go_to_menu(&mut self) {
+        self.selected = None;
+        self.ai_hops.clear();
+        self.ai_timer = 0.0;
+        self.popup_open = false;
+        self.app_state = AppState::StartMenu;
+        self.emit_state_changed();
+        self.emit_board_changed();
+    }
+
+    fn toggle_red(&mut self) {
+        self.red_type = match self.red_type {
+            PlayerType::Human => PlayerType::Ai,
+            PlayerType::Ai => PlayerType::Human,
+        };
+    }
+
+    fn toggle_black(&mut self) {
+        self.black_type = match self.black_type {
+            PlayerType::Human => PlayerType::Ai,
+            PlayerType::Ai => PlayerType::Human,
+        };
+    }
+
+    /// Legal destinations for the selected piece as
+    /// `(square, is_jump)` pairs (empty when nothing is selected).
+    fn destinations(&self) -> Vec<((usize, usize), bool)> {
+        let Some(selected) = self.selected else {
+            return Vec::new();
+        };
+        self.game
+            .legal_steps_from(selected)
+            .into_iter()
+            .map(|(to, captured)| (to, captured.is_some()))
+            .collect()
+    }
+
+    /// One board click on a logical square. Returns `true` when
+    /// the click completed a hop.
+    fn try_click_square(&mut self, square: (usize, usize)) -> bool {
+        if self.game.must_jump_again() {
+            let from = self.selected.unwrap_or(square);
+            let is_dest = self.destinations().iter().any(|(to, _)| *to == square);
+            return is_dest && self.apply_step(from, square);
+        }
+        if let Some(selected) = self.selected
+            && self.destinations().iter().any(|(to, _)| *to == square)
+        {
+            return self.apply_step(selected, square);
+        }
+        self.selected = if self.game.piece_at(square).is_some_and(|p| {
+            p.color() == self.game.current_player && !self.game.legal_steps_from(square).is_empty()
+        }) {
+            Some(square)
+        } else {
+            None
+        };
+        self.emit_board_changed();
+        false
+    }
+
+    fn apply_step(&mut self, from: (usize, usize), to: (usize, usize)) -> bool {
+        let mover = self.game.current_player;
+        let outcome = match self.game.make_step(from, to) {
+            Ok(outcome) => outcome,
+            Err(_) => return false,
+        };
+        self.report_step(mover, outcome);
+        if let Some(n) = &self.net {
+            if mover == n.local_color {
+                let _ = n.tx.send(checkers_network::format_move(from, to));
+            }
+        }
+        true
+    }
+
+    /// Publish one applied hop to GDScript: message, `step_applied`
+    /// (the sound player's cue), `game_over` on a finish, and a
+    /// final `board_changed` so every visual scene refreshes.
+    fn report_step(&mut self, mover: Color, outcome: StepOutcome) {
+        self.set_message(outcome_message(mover, outcome));
+        self.message_timer = if self.message.is_some() {
+            MESSAGE_DURATION
+        } else {
+            0.0
+        };
+        self.selected = if outcome.must_jump_again {
+            Some(outcome.to)
+        } else {
+            None
+        };
+        let captured = outcome.captured.unwrap_or((usize::MAX, usize::MAX));
+        let captured_file = if outcome.captured.is_some() {
+            captured.0 as i32
+        } else {
+            -1
+        };
+        let captured_rank = if outcome.captured.is_some() {
+            captured.1 as i32
+        } else {
+            -1
+        };
+        let crowned = outcome.crowned.to_variant();
+        let mover_name = color_name(mover).to_variant();
+        self.emit(
+            "step_applied",
+            &[
+                (outcome.from.0 as i32).to_variant(),
+                (outcome.from.1 as i32).to_variant(),
+                (outcome.to.0 as i32).to_variant(),
+                (outcome.to.1 as i32).to_variant(),
+                captured_file.to_variant(),
+                captured_rank.to_variant(),
+                crowned,
+                mover_name,
+            ],
+        );
+        if self.game.is_game_over() {
+            self.app_state = AppState::GameOverSummary;
+            let winner = self
+                .game
+                .winner()
+                .map_or_else(String::new, |w| color_name(w).to_string())
+                .to_variant();
+            self.emit("game_over", &[winner]);
+            self.emit_state_changed();
+        }
+        self.emit_board_changed();
+    }
+
+    fn queue_ai_turn(&mut self) {
+        let Some(turn) = best_turn(&self.game, self.game.current_player) else {
+            return;
+        };
+        self.ai_hops = turn.path.windows(2).map(|hop| (hop[0], hop[1])).collect();
+        self.ai_timer = AI_HOP_DELAY;
+    }
+
+    fn update_ai(&mut self, dt: f32) {
+        if self.ai_hops.is_empty() {
+            if self.ai_to_move() {
+                self.ai_timer += dt;
+                if self.ai_timer >= AI_HOP_DELAY {
+                    self.ai_timer = 0.0;
+                    self.queue_ai_turn();
+                }
+            }
+            return;
+        }
+        self.ai_timer += dt;
+        if self.ai_timer >= AI_HOP_DELAY {
+            self.ai_timer = 0.0;
+            if let Some((from, to)) = self.ai_hops.pop_front() {
+                self.apply_step(from, to);
+            }
+        }
+    }
+
+    fn undo(&mut self) -> bool {
+        if self.net.is_some() || !self.game.undo() {
+            return false;
+        }
+        self.selected = None;
+        self.message_timer = 0.0;
+        self.set_message(None);
+        self.ai_hops.clear();
+        self.ai_timer = 0.0;
+        if self.app_state == AppState::GameOverSummary {
+            self.app_state = AppState::Playing;
+            self.emit_state_changed();
+        }
+        self.emit_board_changed();
+        true
+    }
+
+    fn poll_network(&mut self) {
+        let texts: Vec<String> = match &self.net {
+            None => return,
+            Some(n) => {
+                let mut v = Vec::new();
+                loop {
+                    match n.rx.try_recv() {
+                        Ok(text) => v.push(text),
+                        Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                        Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                            v.push("__disconnected__".to_string());
+                            break;
+                        }
+                    }
+                }
+                v
+            }
+        };
+        for text in texts {
+            self.handle_network_text(&text);
+        }
+    }
+
+    fn handle_network_text(&mut self, text: &str) {
+        if let Some(peer) = text.strip_prefix("__connected__:") {
+            self.set_net_status(Some(format!(
+                "Connected to {peer} — {} to move",
+                self.game.current_player.name()
+            )));
+            self.message_timer = MESSAGE_DURATION;
+            self.set_message(Some(format!("Connected to {peer}!")));
+        } else if text == "__disconnected__" {
+            self.set_net_status(Some("Opponent disconnected — [Esc] to quit".to_string()));
+        } else if let Some(err) = text.strip_prefix("__error__:") {
+            self.set_net_status(Some(format!("Connection error: {err}")));
+        } else if let Some((from, to)) = checkers_network::parse_move(text) {
+            let mover = self.game.current_player;
+            match self.game.make_step(from, to) {
+                Ok(outcome) => self.report_step(mover, outcome),
+                Err(_) => {
+                    self.message_timer = MESSAGE_DURATION;
+                    self.set_message(Some(
+                        "Ignored an out-of-sync move from the opponent".to_string(),
+                    ));
+                }
+            }
+        }
+    }
+
+    fn enter_network_game(&mut self, net: Network) {
+        let game = if net.game_name.trim().is_empty() {
+            String::new()
+        } else {
+            format!(" ('{}')", net.game_name.trim())
+        };
+        let status = format!(
+            "Session {}{game} — waiting for opponent… (you are {})",
+            net.session,
+            net.local_color.name()
+        );
+        self.net = Some(net);
+        self.set_net_status(Some(status));
+        self.popup_open = false;
+        self.start_game();
+        self.emit("network_game_started", &[]);
+    }
+
+    fn open_online_popup(&mut self) {
+        self.emit("open_online_popup", &[]);
+    }
+}
+
+impl CheckersCore {
+    fn poll_auth(&mut self) {
+        let Some(rx) = self.auth_rx.take() else {
+            return;
+        };
+        match rx.try_recv() {
+            Ok(Ok((id_token, who, expires_in_secs))) => {
+                let signup = self.pending_auth_signup;
+                self.id_token = Some(id_token);
+                self.signed_in_email = Some(who.clone());
+                self.signing_in = false;
+                self.popup_status = Some(format!(
+                    "{} as {who} — token ready (expires in ~{} min); host or join now",
+                    if signup { "Signed up" } else { "Signed in" },
+                    expires_in_secs / 60
+                ));
+            }
+            Ok(Err(error)) => {
+                let signup = self.pending_auth_signup;
+                self.signing_in = false;
+                self.popup_status = Some(format!(
+                    "{} failed: {error}",
+                    if signup { "Signed up" } else { "Signed in" }
+                ));
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {
+                self.auth_rx = Some(rx);
+                return;
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.signing_in = false;
+                self.popup_status =
+                    Some("Sign-in failed: the sign-in thread ended without a result".to_string());
+            }
+        }
+        self.emit_auth_changed();
+    }
+
+    fn poll_games(&mut self) {
+        let Some(rx) = self.games_rx.take() else {
+            return;
+        };
+        match rx.try_recv() {
+            Ok(Ok(games)) => {
+                let empty = games.is_empty();
+                self.hosted_games = games;
+                self.games_version += 1;
+                self.listing_games = false;
+                self.list_status = if empty {
+                    Some("No open games right now.".to_string())
+                } else {
+                    None
+                };
+            }
+            Ok(Err(error)) => {
+                self.listing_games = false;
+                self.list_status = Some(format!("Could not list games: {error}"));
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {
+                self.games_rx = Some(rx);
+                return;
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.listing_games = false;
+                self.list_status =
+                    Some("Listing failed: the fetch thread ended without a result".to_string());
+            }
+        }
+        self.emit_games_list_changed();
+    }
+}
+
+#[godot_api]
+impl CheckersCore {
+    /// GDScript signal: the start menu's online row / `O` key asked
+    /// for the online popup to open.
+    #[signal]
+    fn open_online_popup();
+
+    /// GDScript signal: a host/join succeeded and the networked
+    /// game has started (hide the popup now).
+    #[signal]
+    fn network_game_started();
+
+    /// GDScript signal: app state changed ("menu" / "playing" /
+    /// "game_over"); emitted on start, menu return, undo out of
+    /// game-over, and when a hop ends the game.
+    #[signal]
+    fn state_changed(state: GString);
+
+    /// GDScript signal: pieces, selection or destinations changed;
+    /// board/HUD scenes rebuild from the query funcs.
+    #[signal]
+    fn board_changed();
+
+    /// GDScript signal: one hop was applied. `captured_*` are -1
+    /// for a quiet step; `mover` is "red"/"black". The sound
+    /// player scene keys its step/capture/crown sounds off this.
+    #[signal]
+    fn step_applied(
+        from_file: i32,
+        from_rank: i32,
+        to_file: i32,
+        to_rank: i32,
+        captured_file: i32,
+        captured_rank: i32,
+        crowned: bool,
+        mover: GString,
+    );
+
+    /// GDScript signal: the game finished; `winner` is
+    /// "red"/"black", or "" for a draw.
+    #[signal]
+    fn game_over(winner: GString);
+
+    /// GDScript signal: the transient feedback message changed
+    /// ("" when it expired or was cleared).
+    #[signal]
+    fn message_changed(text: GString);
+
+    /// GDScript signal: the network status line changed.
+    #[signal]
+    fn net_status_changed(text: GString);
+
+    /// GDScript signal: sign-in finished/failed or started.
+    #[signal]
+    fn auth_changed(signed_in_email: GString, signing_in: bool);
+
+    /// GDScript signal: hosted-games listing started or finished.
+    #[signal]
+    fn games_list_changed(listing: bool);
+
+    /// Tell the node the GDScript popup is open/closed, so board
+    /// clicks stay out of the way while it is.
+    #[func]
+    fn set_popup_open(&mut self, open: bool) {
+        self.popup_open = open;
+    }
+
+    #[func]
+    fn is_popup_open(&self) -> bool {
+        self.popup_open
+    }
+
+    /// Ask for the online popup to open (emits `open_online_popup`).
+    #[func]
+    fn request_open_online_popup(&mut self) {
+        self.open_online_popup();
+    }
+
+    /// Start a local (non-networked) game.
+    #[func]
+    fn start_local_game(&mut self) {
+        self.net = None;
+        self.set_net_status(None);
+        self.start_game();
+    }
+
+    #[func]
+    fn return_to_menu(&mut self) {
+        if self.net.is_none() {
+            self.go_to_menu();
+        }
+    }
+
+    /// Quit the application (networked-game Esc / menu quit).
+    #[func]
+    fn quit_game(&mut self) {
+        self.quit();
+    }
+
+    #[func]
+    fn is_network_game(&self) -> bool {
+        self.net.is_some()
+    }
+
+    #[func]
+    fn get_net_status(&self) -> GString {
+        self.net_status.clone().unwrap_or_default().into()
+    }
+
+    // -- Board queries for the Godot board/HUD scenes -----------
+
+    /// Current app state: "menu", "playing" or "game_over".
+    #[func]
+    fn get_app_state(&self) -> GString {
+        self.app_state.as_str().into()
+    }
+
+    /// Piece on a logical square as a code: 0 empty, 1 red man,
+    /// 2 red king, 3 black man, 4 black king.
+    #[func]
+    fn get_piece_code(&self, file: i32, rank: i32) -> i32 {
+        if !(0..BOARD_SIZE as i32).contains(&file) || !(0..BOARD_SIZE as i32).contains(&rank) {
+            return 0;
+        }
+        piece_code(self.game.piece_at((file as usize, rank as usize)))
+    }
+
+    /// Colour to move: "red" or "black".
+    #[func]
+    fn get_current_color(&self) -> GString {
+        color_name(self.game.current_player).into()
+    }
+
+    /// Local player's colour in a network game ("red"/"black"),
+    /// or "" in a local game.
+    #[func]
+    fn get_local_color(&self) -> GString {
+        match &self.net {
+            Some(n) => color_name(n.local_color).into(),
+            None => "".into(),
+        }
+    }
+
+    /// True when the local player is Black and the board scene
+    /// should draw from Black's side.
+    #[func]
+    fn is_board_flipped(&self) -> bool {
+        self.board_is_flipped()
+    }
+
+    #[func]
+    fn is_game_over(&self) -> bool {
+        self.game.is_game_over()
+    }
+
+    /// Winner once the game is over ("red"/"black"); "" while
+    /// playing or for a draw (tell those apart with `is_game_over`).
+    #[func]
+    fn get_winner(&self) -> GString {
+        self.game
+            .winner()
+            .map_or_else(String::new, |w| color_name(w).to_string())
+            .into()
+    }
+
+    #[func]
+    fn must_jump_again(&self) -> bool {
+        self.game.must_jump_again()
+    }
+
+    #[func]
+    fn get_moves_made(&self) -> i32 {
+        self.game.moves_made as i32
+    }
+
+    /// Pieces of `color` ("red"/"black"; anything else is red) on
+    /// the board.
+    #[func]
+    fn get_piece_count(&self, color: GString) -> i32 {
+        self.game.piece_count(color_from_name(&color.to_string())) as i32
+    }
+
+    /// Selected square's file, or -1 when nothing is selected.
+    #[func]
+    fn get_selected_file(&self) -> i32 {
+        self.selected.map_or(-1, |(f, _)| f as i32)
+    }
+
+    /// Selected square's rank, or -1 when nothing is selected.
+    #[func]
+    fn get_selected_rank(&self) -> i32 {
+        self.selected.map_or(-1, |(_, r)| r as i32)
+    }
+
+    /// Number of legal destinations for the selected piece.
+    #[func]
+    fn get_destination_count(&self) -> i32 {
+        self.destinations().len() as i32
+    }
+
+    /// Destination `index` for the selected piece as a Dictionary
+    /// (`file`, `rank`, `is_jump`); empty when out of range.
+    #[func]
+    fn get_destination(&self, index: i32) -> Dictionary {
+        let mut dict = Dictionary::new();
+        if index >= 0
+            && let Some((square, is_jump)) = self.destinations().get(index as usize)
+        {
+            dict.set("file", square.0 as i32);
+            dict.set("rank", square.1 as i32);
+            dict.set("is_jump", *is_jump);
+        }
+        dict
+    }
+
+    /// Whether a board click may move a piece right now (playing,
+    /// local turn, no AI hop in flight, popup closed).
+    #[func]
+    fn can_player_move(&self) -> bool {
+        self.player_can_move()
+    }
+
+    /// Whether the AI is to move/will move next in a local game.
+    #[func]
+    fn is_ai_to_move(&self) -> bool {
+        self.ai_to_move()
+    }
+
+    /// Apply one board click on a logical square (select a piece
+    /// or complete a hop). Returns `true` when a hop was applied.
+    #[func]
+    fn click_square(&mut self, file: i32, rank: i32) -> bool {
+        if !self.player_can_move()
+            || !(0..BOARD_SIZE as i32).contains(&file)
+            || !(0..BOARD_SIZE as i32).contains(&rank)
+        {
+            return false;
+        }
+        self.try_click_square((file as usize, rank as usize))
+    }
+
+    /// Undo one hop in a local game; `false` when unavailable.
+    #[func]
+    fn undo_move(&mut self) -> bool {
+        self.undo()
+    }
+
+    /// Transient feedback message ("" when none is showing).
+    #[func]
+    fn get_message(&self) -> GString {
+        self.message.clone().unwrap_or_default().into()
+    }
+
+    // -- Start-menu player types --------------------------------
+
+    #[func]
+    fn get_red_type(&self) -> GString {
+        self.red_type.as_str().into()
+    }
+
+    #[func]
+    fn get_black_type(&self) -> GString {
+        self.black_type.as_str().into()
+    }
+
+    #[func]
+    fn toggle_red_player(&mut self) {
+        self.toggle_red();
+    }
+
+    #[func]
+    fn toggle_black_player(&mut self) {
+        self.toggle_black();
+    }
+
+    // -- Online popup: auth, host/join, hosted-games list -------
+    // (UI lives in scenes/online_popup.tscn; these funcs are the
+    // Rust/network half it calls.)
+
+    /// Sign in (or sign up, when `sign_up`) with the popup's
+    /// credentials on a background thread. Validation mirrors the
+    /// ggez popup's `validate_auth`. Returns `false` when the
+    /// form is invalid or a request is already in flight; the
+    /// reason is in [`Self::get_popup_status`].
+    #[func]
+    fn start_auth(
+        &mut self,
+        email: GString,
+        password: GString,
+        confirm: GString,
+        sign_up: bool,
+    ) -> bool {
+        if self.auth_rx.is_some() {
+            return false;
+        }
+        let email_str = email.to_string();
+        let pw_str = password.to_string();
+        let confirm_str = confirm.to_string();
+        if let Err(error) = validate_auth(&email_str, &pw_str, &confirm_str, sign_up) {
+            self.popup_status = Some(error);
+            return false;
+        }
+        let trimmed_email = email_str.trim().to_string();
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.auth_rx = Some(rx);
+        self.pending_auth_signup = sign_up;
+        self.signing_in = true;
+        self.popup_status = Some(format!(
+            "{} as {trimmed_email}…",
+            if sign_up { "Signing up" } else { "Signing in" }
+        ));
+        self.emit_auth_changed();
+        std::thread::spawn(move || {
+            let result = if sign_up {
+                checkers_network::sign_up_with_email_blocking(&trimmed_email, &pw_str)
+            } else {
+                checkers_network::sign_in_with_email_blocking(&trimmed_email, &pw_str)
+            };
+            let mapped = result
+                .map(|s| {
+                    (
+                        s.id_token,
+                        s.email.clone().unwrap_or_else(|| trimmed_email.clone()),
+                        s.expires_in_secs,
+                    )
+                })
+                .map_err(|e| format!("{e:#}"));
+            let _ = tx.send(mapped);
+        });
+        true
+    }
+
+    /// Host a game as Red (30-minute hosted window, the shared
+    /// `checkers_network::DEFAULT_TIMEOUT_SECS`). Blank names fall
+    /// back exactly like the ggez popup. Returns whether the
+    /// handshake thread started; the popup should close on `true`
+    /// (signalled via `network_game_started`).
+    #[func]
+    fn start_host(&mut self, name: GString, game_name: GString) -> bool {
+        if self.signing_in {
+            self.popup_status = Some("Wait for sign-in to finish, then host.".to_string());
+            return false;
+        }
+        let who = effective_name(&name.to_string(), "Red");
+        let published = effective_game_name(&game_name.to_string());
+        match checkers_network::host_with_game_name(
+            &who,
+            Some(&published),
+            &[],
+            checkers_network::DEFAULT_TIMEOUT_SECS,
+            self.id_token.clone(),
+        ) {
+            Ok(net) => {
+                self.enter_network_game(net);
+                true
+            }
+            Err(e) => {
+                self.popup_status = Some(format!("Could not host a game: {e:#}"));
+                false
+            }
+        }
+    }
+
+    /// Join the session in the popup's session field as Black.
+    #[func]
+    fn start_join(&mut self, name: GString, session: GString) -> bool {
+        if self.signing_in {
+            self.popup_status = Some("Wait for sign-in to finish, then join.".to_string());
+            return false;
+        }
+        let session_str = session.to_string();
+        if session_str.trim().is_empty() {
+            self.popup_status = Some("Type the host's session code first, then Join.".to_string());
+            return false;
+        }
+        let who = effective_name(&name.to_string(), "Black");
+        match checkers_network::join(
+            session_str.trim(),
+            &who,
+            &[],
+            checkers_network::DEFAULT_TIMEOUT_SECS,
+            self.id_token.clone(),
+        ) {
+            Ok(net) => {
+                self.enter_network_game(net);
+                true
+            }
+            Err(e) => {
+                self.popup_status = Some(format!("Could not join that session: {e:#}"));
+                false
+            }
+        }
+    }
+
+    /// Refresh the hosted-games list on a background thread (no-op
+    /// while a fetch is already running).
+    #[func]
+    fn refresh_hosted_games(&mut self) {
+        if self.games_rx.is_some() {
+            return;
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.games_rx = Some(rx);
+        self.listing_games = true;
+        self.list_status = None;
+        self.emit_games_list_changed();
+        let id_token = self.id_token.clone();
+        std::thread::spawn(move || {
+            let result =
+                checkers_network::fetch_hosted_games(id_token).map_err(|e| format!("{e:#}"));
+            let _ = tx.send(result);
+        });
+    }
+
+    /// A fresh autogenerated "<Adjective> <Noun>" game name, for
+    /// the popup's Random button / pre-fill.
+    #[func]
+    fn generate_game_name(&self) -> GString {
+        checkers_network::generate_game_name().into()
+    }
+
+    #[func]
+    fn get_popup_status(&self) -> GString {
+        self.popup_status.clone().unwrap_or_default().into()
+    }
+
+    #[func]
+    fn get_list_status(&self) -> GString {
+        self.list_status.clone().unwrap_or_default().into()
+    }
+
+    #[func]
+    fn is_signing_in(&self) -> bool {
+        self.signing_in
+    }
+
+    #[func]
+    fn is_listing_games(&self) -> bool {
+        self.listing_games
+    }
+
+    #[func]
+    fn get_signed_in_email(&self) -> GString {
+        self.signed_in_email.clone().unwrap_or_default().into()
+    }
+
+    /// Bumped every time the hosted-games list is replaced, so
+    /// GDScript knows when to rebuild its list rows.
+    #[func]
+    fn get_hosted_games_version(&self) -> i32 {
+        self.games_version
+    }
+
+    #[func]
+    fn get_hosted_game_count(&self) -> i32 {
+        self.hosted_games.len() as i32
+    }
+
+    /// One hosted game as a Dictionary: `session`, `game_name`
+    /// (display name), `host_name`, `created_at`. Empty when the
+    /// index is out of range.
+    #[func]
+    fn get_hosted_game(&self, index: i32) -> Dictionary {
+        let mut dict = Dictionary::new();
+        if let Some(game) = self.hosted_games.get(index as usize) {
+            dict.set("session", game.session.clone());
+            dict.set("game_name", game.display_name().to_string());
+            dict.set("host_name", game.host_name.clone());
+            dict.set("created_at", game.created_at.clone());
+        }
+        dict
+    }
+}

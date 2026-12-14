@@ -1,0 +1,170 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/online_popup.gd" id="1_popup"]
+
+[node name="OnlinePopup" type="CanvasLayer"]
+layer = 2
+script = ExtResource("1_popup")
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TitleLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Online play"
+
+[node name="SignedInLabel" type="Label" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="NameLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+text = "Your name (shown to your opponent):"
+autowrap_mode = 2
+
+[node name="NameEdit" type="LineEdit" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
+layout_mode = 2
+size_flags_horizontal = 3
+max_length = 24
+placeholder_text = "Alice (blank = Red / Black)"
+
+[node name="GameNameLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+text = "Game name (shown in the open-games list when you host):"
+autowrap_mode = 2
+
+[node name="GameNameRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="GameNameEdit" type="LineEdit" parent="Center/Panel/Margin/VBox/GameNameRow" unique_name_in_owner=true]
+layout_mode = 2
+size_flags_horizontal = 3
+max_length = 32
+placeholder_text = "Brave Harbor"
+
+[node name="RandomButton" type="Button" parent="Center/Panel/Margin/VBox/GameNameRow" unique_name_in_owner=true]
+layout_mode = 2
+text = "Random"
+
+[node name="SessionLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+text = "Session to join (the host's code):"
+autowrap_mode = 2
+
+[node name="SessionEdit" type="LineEdit" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
+layout_mode = 2
+size_flags_horizontal = 3
+max_length = 48
+placeholder_text = "checkers_XXXXXX"
+
+[node name="GamesLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+text = "Open checkers games (newest first) — pick one, or type a code above:"
+autowrap_mode = 2
+
+[node name="ListHeader" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="RefreshButton" type="Button" parent="Center/Panel/Margin/VBox/ListHeader" unique_name_in_owner=true]
+layout_mode = 2
+text = "Refresh list"
+
+[node name="ListStatusLabel" type="Label" parent="Center/Panel/Margin/VBox/ListHeader" unique_name_in_owner=true]
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Center/Panel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 110)
+layout_mode = 2
+
+[node name="GamesList" type="ItemList" parent="Center/Panel/Margin/VBox/Scroll" unique_name_in_owner=true]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="AuthLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+text = "Firebase account — optional; its ID token authorizes signalling:"
+autowrap_mode = 2
+
+[node name="AuthModeOption" type="OptionButton" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
+layout_mode = 2
+
+[node name="EmailLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+text = "Email:"
+
+[node name="EmailEdit" type="LineEdit" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
+layout_mode = 2
+size_flags_horizontal = 3
+max_length = 64
+placeholder_text = "you@example.com"
+
+[node name="PasswordLabel" type="Label" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+text = "Password:"
+
+[node name="PasswordEdit" type="LineEdit" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
+layout_mode = 2
+size_flags_horizontal = 3
+max_length = 128
+placeholder_text = "••••••••"
+secret = true
+
+[node name="ConfirmLabel" type="Label" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
+layout_mode = 2
+text = "Confirm password:"
+
+[node name="ConfirmEdit" type="LineEdit" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+max_length = 128
+secret = true
+
+[node name="AuthRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="AuthSubmitButton" type="Button" parent="Center/Panel/Margin/VBox/AuthRow" unique_name_in_owner=true]
+layout_mode = 2
+text = "Sign in"
+
+[node name="CloseButton" type="Button" parent="Center/Panel/Margin/VBox/AuthRow" unique_name_in_owner=true]
+layout_mode = 2
+text = "Close"
+
+[node name="HostJoinRow" type="HBoxContainer" parent="Center/Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="HostButton" type="Button" parent="Center/Panel/Margin/VBox/HostJoinRow" unique_name_in_owner=true]
+layout_mode = 2
+text = "Host game — you are Red"
+
+[node name="JoinButton" type="Button" parent="Center/Panel/Margin/VBox/HostJoinRow" unique_name_in_owner=true]
+layout_mode = 2
+text = "Join game — you are Black"
+
+[node name="StatusLabel" type="Label" parent="Center/Panel/Margin/VBox" unique_name_in_owner=true]
+layout_mode = 2
+autowrap_mode = 2

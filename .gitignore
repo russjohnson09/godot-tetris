@@ -16,3 +16,7 @@ node_modules
 /android/
 build
 out
+
+*.exe
+*.wav
+*.db

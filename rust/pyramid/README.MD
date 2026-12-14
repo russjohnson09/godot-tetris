@@ -56,14 +56,14 @@ rust/pyramid/
 Execute cargo commands from the repository root:
 
 ```bash
-cargo test --manifest-path rust/pyramid/Cargo.toml -p pyramid_core
-cargo test --manifest-path rust/pyramid/Cargo.toml -p pyramid_app
+cargo test --manifest-path rust/Cargo.toml -p pyramid_core
+cargo test --manifest-path rust/Cargo.toml -p pyramid_app
 ```
 
 ## Run the GUI
 
 ```bash
-cargo run --manifest-path rust/pyramid/Cargo.toml -p pyramid_app
+cargo run --manifest-path rust/Cargo.toml -p pyramid_app
 ```
 
 Click an exposed King to remove it, or click two exposed cards whose

@@ -8,9 +8,17 @@ use crate::card::{Card, Suit};
 
 /// The 52 cards in suit/rank order.
 pub fn new_deck() -> Vec<Card> {
-    let mut deck = Vec::with_capacity(52);
+    new_deck_with_max_rank(13)
+}
+
+/// Cards in suit/rank order with ranks from Ace (1) up to `max_rank`
+/// inclusive. `new_deck_with_max_rank(10)` is the 40-card kid-friendly
+/// deck with the face cards (Jack/Queen/King) removed.
+pub fn new_deck_with_max_rank(max_rank: u8) -> Vec<Card> {
+    let max_rank = max_rank.clamp(1, 13);
+    let mut deck = Vec::with_capacity(4 * max_rank as usize);
     for suit in Suit::ALL {
-        for rank in 1..=13 {
+        for rank in 1..=max_rank {
             deck.push(Card::new(suit, rank));
         }
     }

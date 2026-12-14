@@ -60,6 +60,12 @@ impl Card {
         self.rank == 13
     }
 
+    /// Whether this is a face card (Jack, Queen, or King). The
+    /// kid-friendly Golf variant deals a deck with no face cards.
+    pub fn is_face_card(&self) -> bool {
+        self.rank >= 11
+    }
+
     /// Rank label: `A`, `2`–`10`, `J`, `Q`, or `K`.
     pub fn rank_label(&self) -> String {
         match self.rank {

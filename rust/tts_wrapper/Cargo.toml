@@ -1,0 +1,30 @@
+[package]
+name = "tts_wrapper"
+version = "0.1.0"
+edition = "2021"
+description = "A small wrapper around the `tts` crate (https://crates.io/crates/tts) — the preferred text-to-speech library in this repo for speaking text with the operating system's own voices. Provides a `Speaker` trait with OS-voice (`TtsSpeaker`), silent/recording (`SilentSpeaker`) and best-effort fallback implementations, so callers (games, demos, tests) depend on one small interface instead of each platform backend. See README.MD."
+
+[lib]
+name = "tts_wrapper"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "tts_wrapper"
+path = "src/main.rs"
+
+# Shared workspace: this package (the `tts_wrapper` library + demo
+# binary) and the `tts_wrapper_gui` egui crate under `gui/`, following
+# the layout of rust/microphone and rust/loss. `default-members` keeps
+# plain cargo commands acting on this (root) library package; build the
+# GUI with `-p tts_wrapper_gui`.
+[workspace]
+members = [".", "gui"]
+default-members = ["."]
+resolver = "2"
+
+[dependencies]
+# Upstream engine: the `tts` crate (https://docs.rs/tts/latest/tts/) —
+# high-level text-to-speech over each OS's speech service (SAPI/WinRT on
+# Windows, AppKit/AVFoundation on macOS/iOS, Speech Dispatcher on Linux,
+# JNI on Android). This crate is only a thin, uniform wrapper over it.
+tts = "0.26"

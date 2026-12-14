@@ -1,0 +1,115 @@
+extends Control
+## Start menu (scenes/start_menu.tscn): title, Red/Black
+## Human-AI toggles, the online-play entry, the signed-in line,
+## local-game start, and the rules blurb -- everything the old
+## Rust renderer drew as text rows, now real Godot controls that
+## can be restyled in the scene. Buttons and keys do the same
+## things in both cases: 1/2 toggle a side, O opens the online
+## popup (via the core's open_online_popup signal), Enter starts
+## a local game, Esc/Q quits.
+
+signal start_requested
+signal online_requested
+
+@export var signed_in_color: Color = Color(1.0, 0.784, 0.157)
+@export var signing_in_color: Color = Color(0.941, 0.863, 0.706)
+@export var idle_color: Color = Color(0.941, 0.863, 0.706)
+
+var core: Node = null
+
+@onready var red_button: Button = $Center/VBox/RedButton
+@onready var black_button: Button = $Center/VBox/BlackButton
+@onready var online_button: Button = $Center/VBox/OnlineButton
+@onready var signed_in_label: Label = $Center/VBox/SignedInLabel
+@onready var start_button: Button = $Center/VBox/StartButton
+
+
+func _ready() -> void:
+	red_button.pressed.connect(_on_red_pressed)
+	black_button.pressed.connect(_on_black_pressed)
+	online_button.pressed.connect(_on_online_pressed)
+	start_button.pressed.connect(_on_start_pressed)
+
+
+func bind_core(new_core: Node) -> void:
+	core = new_core
+	core.state_changed.connect(_on_state_changed)
+	core.auth_changed.connect(_on_auth_changed)
+	refresh()
+
+
+func _on_state_changed(_state: String) -> void:
+	refresh()
+
+
+func _on_auth_changed(_email: String, _signing_in: bool) -> void:
+	_refresh_signed_in()
+
+
+func refresh() -> void:
+	if core == null:
+		return
+	_refresh_player_buttons()
+	_refresh_signed_in()
+
+
+func _refresh_player_buttons() -> void:
+	red_button.text = "Red (bottom): %s  [1]" % String(core.get_red_type()).capitalize()
+	black_button.text = "Black (top): %s  [2]" % String(core.get_black_type()).capitalize()
+
+
+func _refresh_signed_in() -> void:
+	if core == null:
+		return
+	if bool(core.is_signing_in()):
+		_set_signed_in_text("Signing in…", signing_in_color)
+	elif not String(core.get_signed_in_email()).is_empty():
+		_set_signed_in_text("Signed in as %s (click Open online play to host/join)" % String(core.get_signed_in_email()), signed_in_color)
+	else:
+		_set_signed_in_text("Not signed in — login is optional for host/join", idle_color)
+
+
+func _set_signed_in_text(text: String, color: Color) -> void:
+	signed_in_label.text = text
+	signed_in_label.add_theme_color_override("font_color", color)
+
+
+func _on_red_pressed() -> void:
+	core.toggle_red_player()
+	refresh()
+
+
+func _on_black_pressed() -> void:
+	core.toggle_black_player()
+	refresh()
+
+
+func _on_online_pressed() -> void:
+	online_requested.emit()
+	core.request_open_online_popup()
+
+
+func _on_start_pressed() -> void:
+	start_requested.emit()
+	core.start_local_game()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if core == null or not visible:
+		return
+	if not (event is InputEventKey):
+		return
+	var key_event := event as InputEventKey
+	if not key_event.pressed or key_event.echo:
+		return
+	match key_event.keycode:
+		KEY_1:
+			_on_red_pressed()
+		KEY_2:
+			_on_black_pressed()
+		KEY_O:
+			_on_online_pressed()
+		KEY_ENTER, KEY_KP_ENTER:
+			_on_start_pressed()
+		KEY_ESCAPE, KEY_Q:
+			get_tree().quit()

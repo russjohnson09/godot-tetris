@@ -1,73 +1,81 @@
-- [x] klondike add missing svgs for the playing cards and make use of these svgs for the cards displayed in the game
-- [x] Create a godot extension that can warp the edges of a rectangle similar to how a crt tv might.
-- [x] Rewrite the readmes with the idea that the cargo run will normally be executed in the root of the repo. Remove the need to cd into the individual directories to follow the instructions.
-- [x] Create a rust library that creates a minimalist interpretation of Tim Buckley's magnum opus Loss. https://en.wikipedia.org/wiki/Loss_(Ctrl%2BAlt%2BDel) It should be available in a terminal as ascii art and also using egui with the window title Loss.
-- [x] Read docs\ANDROID_SECURE_PASSWORD_STORAGE_PLAN.MD and implement plan 1. Initialize from inside the extension 
-- [x] Add a egui interface for the microphone virtual input.
-- [x] klondike. Ensure also that the svgs are aligned with the card types. Add a debug toggle to show / hide the suit and rank of the card as text on the card.
-- [x] klondike the "fun fact" should be displayed on screen before starting the game.
-- [x] The crt_warp_shader should impact any child elements. It should warp the entire view and not just act as a color rectangle background.
-- [x] microphone egui should have a search device by name filter
-- [x] pactl list sources short | grep a4_virtual_mic works for finding the a4_virtual_mic but I'm not seeing it listed in microphone egui
-- [x] The virtual microphone should be able to listen in on a different microphone and use its output
-- [x] klondike remove all existing svgs under rust\klondike\assets\cards\. Update rust\klondike\docs\ASSETS_USED.MD to include all 52 cards and redownload them back into rust\klondike\assets\cards\ with the correct names.
-- [x] Add a bin to klondike that can update the card svgs. It should only download one card every 5 seconds by default and should respect any rate limiting in place with 429 responses.
-- [x] Investigate public domain resources for card games, board games, and other 2d sprites and music. Provide sources. Provide a summary of the different creative commons licenses and which ones can be used for commericial purposes. Document under docs/
-- [x] rust\secure_password_store has an error for ndk-context not initialized but doesn't provide the necessary instructions on how to do this. This directory should include high level instructions on how to do this with godot and include examples under the examples/ directory if necessary.
-- [x] Look for any bugs with the existing klondike implementation. I was able to put an ace on top of a king which shouldn't be possible.
-- [x] godot_secure_password_store fully setup whatever is needed to complete the rust\secure_password_store implementation using "Option A (recommended): initialize from inside the extension". Create a new Dockerfile that can fully create the final apk.
-- [x] Create an example github action that creates the final apk for rust\secure_password_store\ANDROID_SETUP.MD and includes it in the artifacts alongside the shared library and any other files related to the build. Place this under example_workflows/
-- [x] Review and make corrections to  "Build host extension and import project" in example_workflows\build-secure-password-store-android.yml. I'm receiving "error: could not find `Cargo.toml` in `/home/runner/work/godot-tetris/godot-tetris/rust/secure_password_store` or any parent directory"
-- [x] Add a configuration for the rust othello godot extension that tells causes it to quit the program immediately on first game completion.
-- [x] If the othello godot executable is ran with environment variable OTHELLO_EXIT_ON_GAME_COMPLETION=true, then exit immediately on completion using the configuration on the othello godot extension.
-- [x] Add a dockerfile that can run a godot othello with 2 AI players and exit on game completion. It should record the video of the game being played.
-- [x] The godot_secure_password_store has a good hello world script, but I don't want it to immediately exit. Instead display debug details in a label so that this can be easily debugged on an android device as well.
-- [x] Make a generic version of rust\secure_password_store\Dockerfile.android that sets up the required godot, android, and rust dependencies. It can be used to build other godot apps within this repo targeting android devices with some rust extensions. 
-- [x] klondike make the cards draggable instead of just clicking on one location to another.
-- [x] klondike find some alternative deck backs and fronts svgs online prefer public domain and creative commons include deatails in the existing docs/ASSETS_USED.MD
-- [x] implement a new board game Mancala
-- [x] mancala slow down the sowing process. Only sow one per 1/2 second
-- [x] mancala add a sound effect placing seeds.
-- [x] add a hand that moves across the board while sowing seeds
-- [x] implement a new checkers board game
-- [x] add screenshots for any of the games written with ggez.
-- [x] klondike when dragging a card off of the waste pile, the card underneath it should be visible.
-- [x] investigate ways to reduce cost on backgrounded questions and code requests. Most things I want done can be backgrounded. Read through COST_REDUCTION.MD for details. Output your findings to the same file
-- [x] add a hello_world.md
-- [x] add a hello_world2.md
-- [x] add a hello_world3.md
-- [x] add a hello_world4.md
-- [x] add a hello_world5.md
-- [x] add a hello_world6.md
-- [x] klondike games can be unwinnable even with perfect information (knowing the entire draw pile and the order of the tableau) describe situations where this is possible and put them under rust/klondike/docs. Find and link to research already done on this topic.
-- [x] klondike determine if a game is unwinnable at start and display whether it is winnable or not on screen.
-- [x] rust/klondike/docs/KLONDIKE_WINNABILITY.MD is missing links to sources. Verify that the documentation here is accurate and be sure to link to where this information is sourced from.
-- [x] update scripts\opencode-implement.sh to be more like scripts\opencode-review.sh use more shared code if appropriate. 
-- [x] update scripts\opencode-review.sh to use the same scripts\opencode-common.sh used by scripts\opencode-implement.
-- [x] klondike the you win sound is a little bit much. Turn the volume down and improve the melody a bit to not make it sound like a late 80s PC motherboard speaker.
-- [x] Using scripts/send-slack-message as a reference create a new script scripts/send-slack-file which should be able to send a video, image, or zip.
-- [x] klondike ai seems slow if there is any sleep on this set the default to 0 and make it configurable
-- [x] klondike while running in ai mode for too long the window becomes unresponsive
-- [x] klondike make the winnable check and ai moves backgrounded from the main render process. The winnable check should start with "checking..." while it is being determined.
-- [x] document types of solitaire under docs/SOLITAIRE.MD provide links to websites and other resources used.
-- [x] pick one version of solitaire that does not have an implementation and implement it. refer to docs/SOLITAIRE.MD for a list. As part of the implementation make sure to include all relevant rules
-- [x] pick one version of solitaire that does not have an implementation and implement it. refer to docs/SOLITAIRE.MD for a list. As part of the implementation make sure to include all relevant rules
-- [x] pick one version of solitaire that does not have an implementation and implement it. refer to docs/SOLITAIRE.MD for a list. As part of the implementation make sure to include all relevant rules
-- [x] migrate the bulk logic of scripts/* to rust scripts that should do the same thing. be sure to include unit tests around these. The original bash scripts should call these new rust scripts
-- [x] rust\script-tools\src\slack.rs post_message should save the thread_ts in the session after the first call so that any followup calls get posted to the same thread. 
+- [x] Create a new rust project for speech synthesis. Look up existing rust libraries for this purpose and document those. Pick one for use and outline why it was used. Priority should be given to ease of use, fewer os specific dependencies, and size. 
+- [x] Create a new rust project as a wrapper for https://crates.io/crates/tts. Update the README.MD to include this in the list of projects as the preferred text to speech library
+- [x] Create a new rust project for P2P communication on a shared wifi and also across the internet. The solutions given should not have any server dependencies.
+- [x] kid friendly version of golf that removes the face card. Instructions through tts library
+- [x] Use one of the chess sets here https://commons.wikimedia.org/wiki/Category:Chess_sets as an icon image for the executable
+- [x] golf_kids add gui
+- [x] Very simple peggle implementation
+- [x] https://github.com/Vortitron/after-dark rust implementation of the marbles screensaver
+- [x] Create a gui for the tts_wrapper that allows selection of voice and a text box for input and a speak button.
+- [x] find any projects that can use rust as source code to compile functional game boy, Gameboy color, game boy advance games. the compiled game should be runnable on an existing emulator
+- [x] This repository seems to take up an exessive amount of space when building. Is this caused by a lot of duplicate rust dependencies being installed to separate directories? ggez seems like it might be installed multiple times when it doesn't need to be. Can the projects under rust have their dependencies combined under a shared workspace? Investigate these questions but do not implement any code. Place findings under docs. Also research and provide links to cargo documentation on this subject.
+- [x] cargo run --manifest-path rust/golf_kids/Cargo.toml --bin golf_kids_gui is failing on windows error: could not compile `wgpu-hal` (lib) due to 10 previous errors 
+- [x] cargo run --manifest-path rust/tts_wrapper/Cargo.toml -p tts_wrapper_gui is failing for windows
+- [x] Add a gui for the p2p_chat
+- [x] Create a script that can run cargo clean across all projects under rust/ where necessary
+- [x] Following documentation under docs\REDUCE_DUPLICATE_DEPS.MD implement recommendation 1 to combine some of the dependencies.
+- [x] My current solution for targeting android with solitaire and other board games is to expose the rust libraries as a godot extension and then building a godot app that builds an apk. Research alternatives to this and put findings under docs. What is the shortest path between rust to an apk build?
+- [x] I'd like to release free to play and ad free chess game on Google play and steam. I am already using rust as the core game logic and a rust godot extension allowing its use in a godot project. I'm not planning to break any new ground here I just want a well polished chess implementation that is free that people can use as an alternative to free with ad versions. Outline the steps required to get to this point assuming this is my very first app on both steam and Google play. output findings to docs. This will be a local only chess game with an AI opponent but I would like to allow for online play in the future.
+- [x] CHESS_GOOGLE_PLAY_AND_STEAM_RELEASE.MD documents Google plays release guidelines. ignore the steam release. The hardest bar for me to clear is finding testers and having them do work. Is there any beta where I can use anonymous testers so that I don't need to recruit people I personally know? Is there a limited timeline for this testing? Will new features and minor bug fixes require a new round of asking 12 testers? add findings to docs as a new file
+- [x] utau loid or something similar in rust. research and add findings to docs
+- [x] research free to use maps that can have roads converted to have collision. The idea being a top down view of a car that can drive along actual local maps either preloaded or downloaded in the app. Add findings to docs. I'd also like to add navigation done within the app without requiring api calls to some service. it should all be local.
+- [x] create an example wrapper tool around straycat-rs. Pick a song to play for testing purposes.
+- [x] Using rust/straycat_wrapper/masato_genki_retake/oto.ini to check for valid lyrics update rust\straycat_wrapper\notes\mary_had_a_little_lamb.tsv
+- [x] Update the opencode-configs\implement.json and scripts\opencode-implement.sh and related files so that a unique tag is passed in to the opencode requests made to openrouter. This will help in the billing breakdown.
+- [x] create a blank hello.md
+- [x] implement a simple rust chat using a local sqlite file for communication between clients (assuming all clients are local and can share the same file). It should use some ORM that allows for the connection to be changed to supabase https://supabase.com/database. Be sure to include documentation for the features that supabase includes that may be missing for the local sqlite test.
+- [x] Add a gui to straycat_wrapper. It should allow for a voicebank selection. It should set the lyric and then using a keyboard it should play that lyric. This is not a full editor and simply plays the note with the appropriate lyric in realtime for testing purposes
+- [x] straycat_wrapper_gui voice bank and stray cat exe should default using the same commands as bin straycat_wrapper. The selection directory and executable should use the os's folder / file selector to set the appropriate path.
+- [x] https://utaurepository.miraheze.org/wiki/Category:English_Voicebanks Lookup some popular english voicebanks. Try to find ones that are more open license that could be used for a commercial product if at all possible. If not research how to create your own voicebank for this purpose. Put findings under docs/
+- [x] create a rust library with a gui that can be used to create a custom voicebank following the instructions in docs\ENGLISH_VOICEBANKS_AND_CREATION.MD. The recitation list should be based on VCCV / Arpasing. The library should be able to select a microphone and output recitations to individual wav files for use and create a oto.ini out file pointing to these files. Basically everything required to make a full english voicebank to be used along with rust\straycat_wrapper
+- [x] rust\voicebank_creator\src\main.rs Show a simple amplitude wave from the input mic. Allow playback on the recitation. Trim silence from the left and right of each recitation.
+- [x] marbles are stopping after just one
+- [x] rust\gba_rust\.cargo\config.toml I don't really understand all the steps being taken here. Give a more in depth breakdown of what is being done to get from the rust code to a fully functional gba_pong.gba binary. Include links to documentation and put findings under HOW_IT_WORKS.MD
+- [x] marbles allow for fullscreen and have configuration over the time delay between marble drops and how many marbles are allowed to be moving at the same time.
+- [x] simple canasta implementation
+- [x] straycat_wrapper Create some simple songs that will work with one of the voice banks under rust\straycat_wrapper\voicebanks. Include instructions on how to render them.
+- [x] add a gui for rust\sqlite_chat. It should allow for inputing a username, selecting a chat room, and viewing all messages from yourself and other users that are in that chat room. Chat rooms are entered or created if they don't exist. No security around entering or leaving chatrooms or changing your username.
+- [x] https://github.com/going-digital/talkie#introduction Research what would be necessary to port this library over to something in rust. Place findings under docs/
+- [x] Research car sounds that are under the public domain. Place findings under docs
+- [x] Some simple top down racing car game 2d with car noises free to use public domain.
+- [x] .github\workflows\opencode-implement.yml uses a backup model whenever the openrouter/free has been used up. openrouter already allows for a backup to a BYOK model. Document and include links to documentation on how to set this up. Don't make changes to the .github directory but you can make changes in other places. Include documentation under docs/ for anything reviewed and changes made.
+- [x] I want to get a more accurate breakdown of potential costs if I were not using the openrouter/free route. The requests made should be pulled by the unique tag. The non-free versions of the same models should have their pricing pulled down, and the input token, output token, and requests made should be used to provide an estimated out of pocket cost. Research how to accomplish this and place findings under docs/
+- [x] sqlite_chat_gui should display messages for the current chat room and have them be scrollable
+- [x] Add this to the soundbank library https://freesound.org/people/AndrewAlexander/sounds/369054/. Make sure it is proper attributions. Include examples of pitch-shifting for increasing speed.
+- [x] docs\TALKIE_RUST_PORT_RESEARCH.MD forget about the arduino specific implementation. I want a software implementation of the Texas Instruments TMS5220-family LPC speech synthesis architecture that can be ran on windows via a cargo project. The arduino aspect isn't relevant. Research only and put findings under docs/
+- [x] straycat_wrapper rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV/V is not a good voicebank for the example songs selected. Search the other voicebanks available under rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV to find a closer match with the english language that includes vowel + consonant sounds and not just vowel sounds
+- [x] Create a new godot implementation of marbles under godot/marbles. It should have the same features as rust/marbles but should make use of the built in physics engine provided by godot.
+- [x] canasta: Allow 4 AI canasta players. Create a half second delay between AI moves and include a pause button.
+- [x] canasta: the cards are hard to see and should have their size increased. There is some overlapping text that needs correcting.
+- [x] racing. The cars should look more like cars. There should be a well defined racetrack with collision. The AI car should be going much slower.
+- [x] godot marbles. Too many pins. Marbles stop before they have reached the bottom. There is too much bounce by default on the pins.
+- [x] read and execute rust\chat_firebase\IMPLEMENT.MD
+- [x] racing. controls should be displayed onscreen
+- [x] godot marbles. The marbles should be less bouncy. Marbles should settle once they have not moved for 1 second.
+- [x] godot marbles. remove the display for speed this is not configurable
+- [x] godot marbles. allow fullscreen with an f press
+- [x] godot marbles. The pin positions should be more randomized
+- [x] chat_firebase. Add a gui for this. Show the token expiration time on screen and be sure to rotate tokens once 15 minutes away from expiring.
+- [x] racing. laps should be shown on screen
+- [x] racing. There should be the option to try again.
+- [x] racing. When the race finishes the rev engine should stop playing.
+- [x] Create a rust project for establishing a webrtc p2p connection between two clients. The same firebase config used in chat_firebase can be used as the database to handshake.
+- [x] Using rust/webrtc_firebase as an example for establishing a webrtc connection. Add the functionality to host or join a rust/checkers game. For hosting you need to create a unique name. For the session name prefix with checkers_ to differentiate it with other potential board games. Once a webrtc connection is established all move communications should go through this connection.
+- [x] Research whether or not a webrtc p2p connection would be good enough for a godot multiplayer platformer 2 - 4 players. Put findings under docs/. What alternatives are there?
+- [x] straycat_wrapper should have steps to compile the straycat executable. It should work on ubuntu and windows.
 - [x] add hello.md
-- [x] implement pyramid gui
-- [x] run-opencode-safely should get a requests left count before running opencode for openrouter and then get the requests left count after. send both of these along with the requests used count calculated by before - after to slack
-- [x] run-opencode-safely should send the opencode stats to slack after the run finishes
-- [x] pyramid should be using the same card svgs as klondike
-- [x] add GUI for golf
-- [x] add GUI for tripeaks
-- [x] add screenshots for any projects with a gui that are missing them
-- [x] delete the existing readme.md 
-- [x] Put a full project summary into README.MD complete with screenshots and high level descriptions but link to the individual directory readmes for more details.
-- [x] implement scabble 
-- [x] implement chess
-- [x] implement Chinese checkers
-- [x] find free to use resources sounds and images. document and provide links but don't download anything. place findings in docs. prioritize images that might be useful for the existing projects
-- [x] chess: find rust libraries that can be used for the ai. make the difficulty configurable
-- [x] chess: reduce code for the ai unique to this project. Make use of pre-existing rust libraries for this
+- [x] add hello2.md
+- [x] checkers: cargo run --manifest-path rust/Cargo.toml -p checkers_app should show options to host / join on the main page
+- [x] checkers: when playing in multiplayer mode as black. orient the board with black at the bottom
+- [x] checkers: add an option to login with email / password to establish a connection with firebase
+- [x] pull in the actual cost of a session run at the end of an opencode implement run from openrouter.
+- [x] checkers - Use an egui popup for the login / hosting / join session. Also include the ability to sign up and not just login.
+- [x] At the end of the implement process. Pull in the model use from openrouter and calculate the out of pocket cost if free models were not used.
+- [x] checkers make hosted games discoverable and selectable from a list in the egui popup for online play, sort by newest first
+- [x] checkers hosted games should have a game name autogenerated with a simple adjective + noun name prefilled but editable. This name should be displayed in the list of games to join.
+- [x] checkers hosted game timeout should default to 30 minutes and not 5 minutes
+- [x] checkers research ways to stay logged in for an extended period of time. Does this require saving username / password. Can an expired token be refreshed later on firebase? put findings under docs/
+- [x] create godot/checkers which has the same functionality as rust/checkers but using godot. Reuse as much of the core logic as possible and create a rust godot extension if required.
+- [x] Create instructions for using a Dockerfile to create an apk from godot/checkers. It should reuse existing dockerfiles if they exist for this purpose.
+- [x] godot/checkers is a good start but the UI isn't easily changed. Break each individual piece into its own configurable godot object. rust/checkers/checkers_godot/src/sound.rs can be dropped completely. Sounds should be played based on events emitted by other objects. The checker pieces and board should each be broken up into their own scene. The online login / board game selection should be entirely implemented in godot. There will be a little redundancy here but it will help make restyling this much easier.
+- [x] Under example_workflows/ add a workflow that can create an apk for godot/checkers and include it in the artifacts. It should be workflow_dispatch only. It should take no arguments and build the debug version. It should use godot\checkers\Dockerfile as a template. Or just build it using a docker container if that is simpler to implement and works for github actions.

@@ -31,7 +31,9 @@ jobs:
           sudo apt update
           sudo apt install libudev-dev libasound2-dev pkg-config -y
       - name: Install godot
-        run: sudo snap install godot-4
+        run: |
+          sudo snap install godot-4
+          godot-4 --version
 
       - uses: actions/checkout@v6
         with:
@@ -56,4 +58,3 @@ jobs:
           GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
           MODEL: openrouter/openrouter/free
-          SECONDARY_MODEL: google/gemini-flash-lite-latest

@@ -1,6 +1,6 @@
 //! Integration tests for Golf over hand-built positions.
 
-use golf_core::{Card, GolfConfig, GolfGame, Suit};
+use golf_core::{Card, GolfConfig, GolfGame, Suit, new_deck_with_max_rank};
 
 fn card(suit: Suit, rank: u8) -> Card {
     Card::new(suit, rank)
@@ -126,4 +126,46 @@ fn won_when_tableau_empty_and_lost_when_stuck() {
     assert!(stuck.legal_moves().is_empty());
     assert!(stuck.is_lost());
     assert!(!stuck.has_legal_moves());
+}
+
+#[test]
+fn kid_deck_has_no_face_cards() {
+    let deck = new_deck_with_max_rank(10);
+    assert_eq!(deck.len(), 40);
+    assert!(deck.iter().all(|c| !c.is_face_card()));
+    assert!(deck.iter().all(|c| c.rank <= 10));
+}
+
+#[test]
+fn kid_game_deals_the_same_layout_from_a_40_card_deck() {
+    let game = GolfGame::new_game(GolfConfig::kid_friendly(), 42);
+    for pile in &game.tableau {
+        assert_eq!(pile.len(), 7);
+    }
+    assert_eq!(game.score(), 28);
+    assert_eq!(game.waste.len(), 1);
+    assert_eq!(game.stock.len(), 11, "40 - 28 dealt - 1 waste");
+    let dealt: Vec<Card> = game
+        .tableau
+        .iter()
+        .flatten()
+        .copied()
+        .chain(game.stock.iter().copied())
+        .chain(game.waste.iter().copied())
+        .collect();
+    assert!(dealt.iter().all(|c| !c.is_face_card()));
+}
+
+#[test]
+fn kid_ace_and_ten_wrap_around() {
+    let mut game = GolfGame::empty(GolfConfig::kid_friendly());
+    game.waste = vec![card(Suit::Spades, 10)];
+    game.tableau[0] = vec![card(Suit::Hearts, 1)];
+    assert!(game.can_move_to_waste(0), "Ace on Ten wraps in kid games");
+    assert!(game.move_to_waste(0));
+    assert_eq!(game.waste_top(), Some(card(Suit::Hearts, 1)));
+
+    game.waste = vec![card(Suit::Spades, 1)];
+    game.tableau[1] = vec![card(Suit::Clubs, 10)];
+    assert!(game.can_move_to_waste(1), "Ten on Ace wraps in kid games");
 }

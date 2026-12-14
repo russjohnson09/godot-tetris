@@ -8,6 +8,7 @@ use ggez::glam::Vec2;
 use ggez::graphics::{Canvas, Color, DrawMode, DrawParam, Drawable, Mesh, Rect, Text};
 use ggez::{Context, GameResult};
 
+use crate::MenuState;
 use crate::layout;
 
 // Palette: dark-green felt window, cream/brown board, red vs black
@@ -72,6 +73,11 @@ pub struct GameView<'a> {
     pub red_ai: bool,
     pub black_ai: bool,
     pub message: Option<&'a str>,
+    /// Persistent WebRTC status line (session / opponent), if networked.
+    pub net_status: Option<&'a str>,
+    /// Which side is at the bottom: Red normally, Black for a
+    /// networked Black player (see `layout::Orientation`).
+    pub orientation: layout::Orientation,
 }
 
 /// Everything for an in-progress game: board, status line, optional
@@ -94,23 +100,43 @@ pub fn draw_game(
             highlight_selected(),
         );
     }
-    draw_help(ctx, canvas);
+    // In a networked game the status line takes the help line's slot:
+    // the local help text (Space/U/Esc shortcuts) does not apply there.
+    if let Some(text) = view.net_status {
+        draw_centered_text(
+            ctx,
+            canvas,
+            (layout::WINDOW_WIDTH / 2.0, 668.0),
+            text,
+            20.0,
+            label_color(),
+        );
+    } else {
+        draw_help(ctx, canvas);
+    }
     Ok(())
 }
 
-/// The pre-game menu: title, per-side Human/AI toggles, rules recap.
+/// The pre-game (main) menu: title, per-side Human/AI toggles, the
+/// "[O] Online play…" opener (clicking it, or pressing `O`, opens
+/// the egui popup with the name/session fields, the Firebase
+/// sign-in/sign-up form and the Host/Join buttons), the sign-in
+/// status line, the local-game start, a hint/status line, and the
+/// rules recap. Row y-positions come from `layout` so the
+/// clickable rows match what is drawn.
 pub fn draw_menu(
     ctx: &mut Context,
     canvas: &mut Canvas,
     red_ai: bool,
     black_ai: bool,
+    menu: &MenuState,
 ) -> GameResult {
     let cx = layout::WINDOW_WIDTH / 2.0;
-    draw_centered_text(ctx, canvas, (cx, 120.0), "CHECKERS", 64.0, text_color());
+    draw_centered_text(ctx, canvas, (cx, 60.0), "CHECKERS", 64.0, text_color());
     draw_centered_text(
         ctx,
         canvas,
-        (cx, 192.0),
+        (cx, 114.0),
         "English draughts: 8x8 board, 12 men per side",
         24.0,
         label_color(),
@@ -118,7 +144,7 @@ pub fn draw_menu(
     draw_centered_text(
         ctx,
         canvas,
-        (cx, 270.0),
+        (cx, layout::MENU_RED_Y),
         &player_label("Red (bottom)", red_ai, "[1]"),
         28.0,
         text_color(),
@@ -126,19 +152,62 @@ pub fn draw_menu(
     draw_centered_text(
         ctx,
         canvas,
-        (cx, 324.0),
+        (cx, layout::MENU_BLACK_Y),
         &player_label("Black (top)", black_ai, "[2]"),
         28.0,
         text_color(),
     );
+
+    // Online play now lives in the egui popup; the menu only
+    // offers the opener plus the current sign-in state.
     draw_centered_text(
         ctx,
         canvas,
-        (cx, 396.0),
-        "Press ENTER to start",
+        (cx, layout::MENU_ONLINE_Y),
+        "[O] Online play… — browse open games, sign in / sign up, host or join",
+        26.0,
+        text_color(),
+    );
+    let signed_in_line = if menu.signing_in {
+        "Signing in…".to_string()
+    } else if let Some(email) = &menu.signed_in_email {
+        format!("Signed in as {email} (click to manage host/join)")
+    } else {
+        "Not signed in — login is optional for host/join".to_string()
+    };
+    draw_centered_text(
+        ctx,
+        canvas,
+        (cx, layout::MENU_SIGNED_IN_Y),
+        &signed_in_line,
+        22.0,
+        if menu.signed_in_email.is_some() && !menu.signing_in {
+            highlight_selected()
+        } else {
+            label_color()
+        },
+    );
+
+    draw_centered_text(
+        ctx,
+        canvas,
+        (cx, layout::MENU_START_Y),
+        "Press ENTER to start a local game",
         30.0,
         highlight_selected(),
     );
+
+    // One hint/status line under the actions: it carries the last
+    // menu message (e.g. "type a session code first") or the key
+    // summary. While the popup is open it hides behind the window.
+    let (hint, hint_color) = match &menu.status {
+        Some(status) => (status.clone(), highlight_capture()),
+        None => (
+            "O online play (popup)   1/2 Red/Black Human-AI".to_string(),
+            label_color(),
+        ),
+    };
+    draw_centered_text(ctx, canvas, (cx, 384.0), &hint, 19.0, hint_color);
 
     let rules = [
         "Men move diagonally forward; kings move and jump both ways.",
@@ -150,9 +219,9 @@ pub fn draw_menu(
         draw_centered_text(
             ctx,
             canvas,
-            (cx, 462.0 + i as f32 * 30.0),
+            (cx, 424.0 + i as f32 * 28.0),
             line,
-            20.0,
+            19.0,
             text_color(),
         );
     }
@@ -160,7 +229,14 @@ pub fn draw_menu(
 }
 
 /// Finished-game summary: the board dimmed under a result panel.
-pub fn draw_game_over(ctx: &mut Context, canvas: &mut Canvas, game: &CheckersGame) -> GameResult {
+/// `orientation` is the finished game's own view, so a networked
+/// Black player still sees Black at the bottom here.
+pub fn draw_game_over(
+    ctx: &mut Context,
+    canvas: &mut Canvas,
+    game: &CheckersGame,
+    orientation: layout::Orientation,
+) -> GameResult {
     let view = GameView {
         selected: None,
         destinations: &[],
@@ -168,6 +244,8 @@ pub fn draw_game_over(ctx: &mut Context, canvas: &mut Canvas, game: &CheckersGam
         red_ai: false,
         black_ai: false,
         message: None,
+        net_status: None,
+        orientation,
     };
     draw_board(ctx, canvas, game, &view)?;
 
@@ -209,6 +287,10 @@ fn player_label(side: &str, is_ai: bool, key_hint: &str) -> String {
 }
 
 /// Board squares, destination markers, selection/hover rings, pieces.
+/// Every position goes through `layout` under the view's
+/// orientation, so a networked Black player sees the whole board
+/// (squares, pieces and highlights alike) rotated with Black at
+/// the bottom, while the logical game state is untouched.
 fn draw_board(
     ctx: &mut Context,
     canvas: &mut Canvas,
@@ -217,26 +299,34 @@ fn draw_board(
 ) -> GameResult {
     for file in 0..BOARD_SIZE {
         for rank in 0..BOARD_SIZE {
-            draw_square(ctx, canvas, file, rank)?;
+            draw_square(ctx, canvas, (file, rank), view.orientation)?;
         }
     }
     draw_destinations(ctx, canvas, view)?;
     for file in 0..BOARD_SIZE {
         for rank in 0..BOARD_SIZE {
             if let Some(piece) = game.piece_at((file, rank)) {
-                draw_piece(ctx, canvas, (file, rank), piece)?;
+                draw_piece(ctx, canvas, (file, rank), piece, view.orientation)?;
             }
         }
     }
     draw_overlays(ctx, canvas, game, view)
 }
 
-fn draw_square(ctx: &mut Context, canvas: &mut Canvas, file: usize, rank: usize) -> GameResult {
-    let color = if (file + rank) % 2 == 1 {
+fn draw_square(
+    ctx: &mut Context,
+    canvas: &mut Canvas,
+    square: (usize, usize),
+    orientation: layout::Orientation,
+) -> GameResult {
+    // Colour follows the logical square; the 180° rotation maps
+    // dark squares to dark squares, so the pattern is unchanged.
+    let color = if (square.0 + square.1) % 2 == 1 {
         dark_square()
     } else {
         light_square()
     };
+    let (file, rank) = orientation.display_square(square);
     let rect = Rect::new(
         layout::BOARD_X + file as f32 * layout::CELL_SIZE,
         layout::BOARD_Y + rank as f32 * layout::CELL_SIZE,
@@ -249,7 +339,7 @@ fn draw_square(ctx: &mut Context, canvas: &mut Canvas, file: usize, rank: usize)
 /// Gold dots on quiet destinations, orange rings on jumps.
 fn draw_destinations(ctx: &mut Context, canvas: &mut Canvas, view: &GameView) -> GameResult {
     for &(square, is_jump) in view.destinations {
-        let center = layout::square_center(square);
+        let center = layout::square_center_oriented(square, view.orientation);
         if is_jump {
             stroke_circle(
                 ctx,
@@ -274,7 +364,7 @@ fn draw_overlays(
     view: &GameView,
 ) -> GameResult {
     if let Some(selected) = view.selected {
-        let center = layout::square_center(selected);
+        let center = layout::square_center_oriented(selected, view.orientation);
         stroke_circle(
             ctx,
             canvas,
@@ -289,7 +379,7 @@ fn draw_overlays(
             .piece_at(hover)
             .is_some_and(|p| p.color() == game.current_player)
     {
-        let center = layout::square_center(hover);
+        let center = layout::square_center_oriented(hover, view.orientation);
         stroke_circle(ctx, canvas, center, PIECE_RADIUS + 6.0, 3.0, text_color())?;
     }
     Ok(())
@@ -302,8 +392,9 @@ fn draw_piece(
     canvas: &mut Canvas,
     square: (usize, usize),
     piece: Piece,
+    orientation: layout::Orientation,
 ) -> GameResult {
-    let center = layout::square_center(square);
+    let center = layout::square_center_oriented(square, orientation);
     let base = match piece.color() {
         PlayerColor::Red => red_piece(),
         PlayerColor::Black => black_piece(),

@@ -68,15 +68,18 @@ capture_one() {
 }
 
 capture_one rust/tetris     tetris       rust/tetris/screenshots/tetris.png 3.2
-capture_one rust/klondike   klondike     rust/klondike/screenshots/klondike.png
-capture_one rust/mancala    mancala      rust/mancala/screenshots/mancala.png
-capture_one rust/checkers   checkers     rust/checkers/screenshots/checkers.png
-capture_one rust/pyramid    pyramid      rust/pyramid/screenshots/pyramid.png
-capture_one rust/golf       golf         rust/golf/screenshots/golf.png
-capture_one rust/tripeaks   tripeaks     rust/tripeaks/screenshots/tripeaks.png
-capture_one rust/scrabble    scrabble     rust/scrabble/screenshots/scrabble.png
-capture_one rust/chess       chess        rust/chess/screenshots/chess.png
-capture_one rust/chinese_checkers chinese_checkers rust/chinese_checkers/screenshots/chinese_checkers.png
+# The ggez 0.10 games are members of the shared rust/ workspace
+# (rust/Cargo.toml), so they build from rust/ and their binaries land
+# in the shared rust/target/debug/ directory.
+capture_one rust          klondike     rust/klondike/screenshots/klondike.png
+capture_one rust          mancala      rust/mancala/screenshots/mancala.png
+capture_one rust          checkers     rust/checkers/screenshots/checkers.png
+capture_one rust          pyramid      rust/pyramid/screenshots/pyramid.png
+capture_one rust          golf         rust/golf/screenshots/golf.png
+capture_one rust          tripeaks     rust/tripeaks/screenshots/tripeaks.png
+capture_one rust          scrabble     rust/scrabble/screenshots/scrabble.png
+capture_one rust          chess        rust/chess/screenshots/chess.png
+capture_one rust          chinese_checkers rust/chinese_checkers/screenshots/chinese_checkers.png
 
 # Othello's sprites/sounds are Git LFS files (*.png/*.wav): a clone
 # made without LFS contains text pointer files instead, which fail

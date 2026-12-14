@@ -1,10 +1,75 @@
 
 
 
-- [ ] Create a new rust project for speech synthesis. Look up existing rust libraries for this purpose and document those. Pick one for use and outline why it was used. Priority should be given to ease of use, fewer os specific dependencies, and size. 
-- [ ] Create a new rust project for P2P communication on a shared wifi and also across the internet. The solutions given should not have any server dependencies.
-- [ ] kid friendly version of golf that removes the face card. Instructions through voice synthesier
-- [ ] Use one of the chess sets here https://commons.wikimedia.org/wiki/Category:Chess_sets as an icon image for the executable
+
+
+
+
+starting new opencode implement action
+[10:59 AM]Openrouter free model exhausted
+[10:59 AM]Using google/gemini-flash-lite-latest instead
+[10:59 AM]Hours until reset 8
+[10:59 AM]Minutes until reset 480
+[10:59 AM]OpenCode run started — model: google/gemini-flash-lite-latest tag: godot-tetris-opencode-implement
+
+
+
+
+- [ ] Communicate ip address to connect to. Host a room.
+
+| Engine idle loop (base loop, pitch-shift with speed) | [car_idle_ext_loop.wav](https://freesound.org/people/AndrewAlexander/sounds/369054/) | AndrewAlexander | CC0 |
+
+
+- [ ] https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=AIzaSyCaRDiJya07vV-RVM_u_N_4q2wToAApJcM firebase -> firestore chat app to get started. Then use it for chess and others.
+
+- [ ] by default voicebank_create should place the new voicebank in the current directory ./new_voicebank
+
+
+- [ ] voicebank_creator Show examples of each sound used in a sentence and the IPA symbol for this sound. https://en.wikipedia.org/wiki/International_Phonetic_Alphabet
+- [ ] voicebank_creater incorporate the straycat_wrapper to allow playback of the most recent recitation in C4
+
+
+- [ ] Add a script that can detect what sounds are available against a uatau voicebank (a, i, u, e, o, etc.)
+
+
+
+- [ ] implement simple chat using firebase https://firebase.google.com/docs/emulator-suite
+
+
+<!-- - [ ] straycat_wrapper. Avoid the straycat-rs.exe download dependency by building it ourselves. -->
+
+
+
+
+
+
+
+- [ ] docs\FREE_MAPS_ROADS_COLLISION_NAVIGATION.MD https://www.openstreetmap.org/copyright. If I depend on this map data to have accurate one to one road maps I have to keep the original license. This is just for my own personal use though so I think I just reference the fact that this is where the data came from and I'm fine. This monorepo contains a lot of other work that I do perhaps want to put on the play store but it doesn't really touch this data.
+
+- [ ] Create a script that updates the Cargo.lock files.
+
+commit d061203f2383ebaa60508e022b97a8122f73e0cf (HEAD -> feat/speech-synth, origin/feat/speech-synth)
+Author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+Date:   Sun Dec 13 13:46:18 2026 +0000
+
+    Fix golf_kids_gui Windows wgpu-hal build
+
+ BOT_TASKS.MD                   | 2 +-
+ rust/golf_kids/Cargo.lock      | 6 +++---
+ rust/golf_kids/gui/src/main.rs | 4 ++--
+
+
+ You shouldn't be editing the Cargo.lock directly and perhaps I shouldn't be including this at all?
+
+ Maybe conflicts between os's doing the build producing a different Cargo.lock.
+
+
+Process unchecked tasks in order from BOT_TASKS.MD. For each task, inspect only the relevant files, implement it, run the narrowest useful check, and commit that task separately with a concise message. Update the checklist only after its commit succeeds. Don’t combine unrelated tasks into one commit. Stop on a failed check or an unclear requirement; don’t mark it complete.
+
+So It seems like I have had maybe a couple cases where git commit is not ran with the implement above. Maybe it is a little too vague and I should call out `git commit -m "<CONCISE_MESSAGE"` in the instructions?
+
+                                                                                              
+
 
 
 

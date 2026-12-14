@@ -20,7 +20,7 @@
 //! state (mirroring `klondike_core`).
 
 use crate::card::Card;
-use crate::shuffle::{new_deck, shuffle_deck};
+use crate::shuffle::{new_deck_with_max_rank, shuffle_deck};
 
 /// Number of tableau piles.
 pub const NUM_PILES: usize = 4;
@@ -36,6 +36,11 @@ pub struct GolfConfig {
     /// Whether ranks wrap around (Ace on King / King on Ace). The
     /// standard game allows wrap-around.
     pub wrap_around: bool,
+    /// Highest dealt rank: `13` (King) for the standard 52-card deck,
+    /// `10` for the kid-friendly deck with the face cards
+    /// (Jack/Queen/King) removed. Values are clamped to `2..=13`
+    /// when a game is dealt.
+    pub max_rank: u8,
 }
 
 impl Default for GolfConfig {
@@ -43,7 +48,26 @@ impl Default for GolfConfig {
         GolfConfig {
             redeals_allowed: 0,
             wrap_around: true,
+            max_rank: 13,
         }
+    }
+}
+
+impl GolfConfig {
+    /// The kid-friendly variant: no face cards (Ace through Ten only,
+    /// a 40-card deck), Ace wraps around on Ten, and one waste redeal
+    /// is allowed so a stuck kid can keep playing.
+    pub fn kid_friendly() -> GolfConfig {
+        GolfConfig {
+            redeals_allowed: 1,
+            wrap_around: true,
+            max_rank: 10,
+        }
+    }
+
+    /// The highest dealt rank after clamping into `2..=13`.
+    pub fn effective_max_rank(&self) -> u8 {
+        self.max_rank.clamp(2, 13)
     }
 }
 
@@ -75,16 +99,31 @@ pub struct GolfGame {
 }
 
 /// Whether `rank` may be played on `waste_rank` (one higher/lower,
-/// optionally wrapping between Ace and King).
+/// optionally wrapping between Ace and King) in a standard deck
+/// (ranks up to King).
 pub fn ranks_are_adjacent(rank: u8, waste_rank: u8, wrap_around: bool) -> bool {
+    ranks_are_adjacent_within(rank, waste_rank, wrap_around, 13)
+}
+
+/// Like [`ranks_are_adjacent`], but the wrap-around pair is Ace and
+/// `max_rank` — so with the kid-friendly deck (`max_rank` 10) an Ace
+/// plays on a Ten.
+pub fn ranks_are_adjacent_within(
+    rank: u8,
+    waste_rank: u8,
+    wrap_around: bool,
+    max_rank: u8,
+) -> bool {
     let diff = (i16::from(rank) - i16::from(waste_rank)).abs();
-    diff == 1 || (wrap_around && diff == 12)
+    diff == 1 || (wrap_around && diff == i16::from(max_rank) - 1)
 }
 
 impl GolfGame {
-    /// A new shuffled game dealt from a fresh deck using `seed`.
+    /// A new shuffled game dealt from a fresh deck using `seed`. The
+    /// deck has no ranks above `config.max_rank`, so the kid-friendly
+    /// config deals a 40-card deck with no face cards.
     pub fn new_game(config: GolfConfig, seed: u64) -> GolfGame {
-        let mut deck = new_deck();
+        let mut deck = new_deck_with_max_rank(config.effective_max_rank());
         shuffle_deck(&mut deck, seed);
         GolfGame::new_from_deck(config, deck)
     }
@@ -144,9 +183,12 @@ impl GolfGame {
     /// Whether pile `pile`'s top card may move to the waste now.
     pub fn can_move_to_waste(&self, pile: usize) -> bool {
         match (self.tableau_top(pile), self.waste_top()) {
-            (Some(card), Some(top)) => {
-                ranks_are_adjacent(card.rank, top.rank, self.config.wrap_around)
-            }
+            (Some(card), Some(top)) => ranks_are_adjacent_within(
+                card.rank,
+                top.rank,
+                self.config.wrap_around,
+                self.config.effective_max_rank(),
+            ),
             _ => false,
         }
     }

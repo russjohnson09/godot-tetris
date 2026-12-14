@@ -1,1 +1,7 @@
-Process unchecked tasks in order from BOT_TASKS.MD. For each task, inspect only the relevant files, implement it, run the narrowest useful check, and commit that task separately with a concise message. Update the checklist only after its commit succeeds. Don’t combine unrelated tasks into one commit. Stop on a failed check or an unclear requirement; don’t mark it complete.
+Process unchecked tasks in order from BOT_TASKS.MD.
+
+After each task is complete add all modified files (`git add -Av`) and commit them with a summary (`git commit -m "<SUMMARY_OF_CHANGE>"`).
+
+Update the checklist itself as a separate commit only after the first commit succeeds.
+
+Use scripts/send-slack-message to communicate steps you are about to take and steps completed.

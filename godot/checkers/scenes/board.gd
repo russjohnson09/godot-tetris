@@ -1,0 +1,236 @@
+extends Node2D
+## The checkers board as its own configurable scene object
+## (scenes/board.tscn): draws the 8x8 squares, destination /
+## selection / hover highlights, and one CheckerPiece instance
+## (scenes/piece.tscn) per occupied square. All colours and the
+## cell size are @exports; the board's position is set by the
+## parent scene (Main places it at (184, 96), as the old Rust
+## renderer did).
+##
+## This scene owns board input: mouse clicks are converted from
+## display squares to logical (file, rank) squares -- flipped
+## when the local player is Black -- and forwarded to the Rust
+## core's click_square(). Rules, selection legality and AI-paced
+## hops stay in Rust; the core's board_changed signal makes this
+## scene rebuild its piece instances and redraw. A little logic
+## is deliberately duplicated here (hover ownership, flipping)
+## so the scene stays self-contained and restylable.
+##
+## Keyboard shortcuts of the playing state also live here:
+## Space = new local game, U = undo, Esc/Q = menu (quit when
+## networked), matching the previous Rust input handling.
+
+signal square_clicked(file: int, rank: int)
+
+@export var cell_size: float = 64.0:
+	set(value):
+		cell_size = value
+		queue_redraw()
+@export var light_square_color: Color = Color(0.933, 0.839, 0.686):
+	set(value):
+		light_square_color = value
+		queue_redraw()
+@export var dark_square_color: Color = Color(0.478, 0.31, 0.188):
+	set(value):
+		dark_square_color = value
+		queue_redraw()
+@export var selected_color: Color = Color(1.0, 0.784, 0.157)
+@export var destination_color: Color = Color(1.0, 0.863, 0.353)
+@export var jump_color: Color = Color(1.0, 0.353, 0.196)
+@export var hover_color: Color = Color.WHITE
+@export var destination_dot_radius: float = 8.0
+@export var selection_ring_width: float = 4.0
+@export var piece_scene: PackedScene
+
+const BOARD_SIZE := 8
+
+var core: Node = null
+var hover_display: Vector2i = Vector2i(-1, -1)
+
+@onready var pieces_node: Node2D = $Pieces
+
+
+func _ready() -> void:
+	if piece_scene == null:
+		piece_scene = preload("res://scenes/piece.tscn")
+
+
+func bind_core(new_core: Node) -> void:
+	core = new_core
+	core.board_changed.connect(refresh)
+	core.state_changed.connect(_on_state_changed)
+	refresh()
+
+
+func _on_state_changed(_state: String) -> void:
+	refresh()
+
+
+func refresh() -> void:
+	if core == null:
+		queue_redraw()
+		return
+	_rebuild_pieces()
+	queue_redraw()
+
+
+func _is_flipped() -> bool:
+	return core != null and bool(core.is_board_flipped())
+
+
+func _display_from_logical(logical: Vector2i) -> Vector2i:
+	if _is_flipped():
+		return Vector2i(BOARD_SIZE - 1 - logical.x, BOARD_SIZE - 1 - logical.y)
+	return logical
+
+
+func _logical_from_display(display: Vector2i) -> Vector2i:
+	return _display_from_logical(display)
+
+
+func _cell_center(display: Vector2i) -> Vector2:
+	var half := cell_size / 2.0
+	return Vector2(display.x * cell_size + half, display.y * cell_size + half)
+
+
+func _display_from_local(local: Vector2) -> Vector2i:
+	var file := int(floor(local.x / cell_size))
+	var rank := int(floor(local.y / cell_size))
+	if file < 0 or rank < 0 or file >= BOARD_SIZE or rank >= BOARD_SIZE:
+		return Vector2i(-1, -1)
+	return Vector2i(file, rank)
+
+
+func _rebuild_pieces() -> void:
+	for child in pieces_node.get_children():
+		pieces_node.remove_child(child)
+		child.free()
+	for file in range(BOARD_SIZE):
+		for rank in range(BOARD_SIZE):
+			_add_piece(file, rank)
+
+
+func _add_piece(file: int, rank: int) -> void:
+	var code: int = core.get_piece_code(file, rank)
+	if code == 0:
+		return
+	var piece: Node2D = piece_scene.instantiate() as Node2D
+	pieces_node.add_child(piece)
+	piece.position = _cell_center(_display_from_logical(Vector2i(file, rank)))
+	piece.set("radius", cell_size * 0.375)
+	var role := "red" if code <= 2 else "black"
+	piece.call("setup", role, code == 2 or code == 4)
+
+
+func _draw() -> void:
+	_draw_squares()
+	if core == null:
+		return
+	_draw_destinations()
+	_draw_selection()
+	_draw_hover()
+
+
+func _draw_squares() -> void:
+	for file in range(BOARD_SIZE):
+		for rank in range(BOARD_SIZE):
+			var color := dark_square_color if (file + rank) % 2 == 1 else light_square_color
+			var rect := Rect2(Vector2(file * cell_size, rank * cell_size), Vector2(cell_size, cell_size))
+			draw_rect(rect, color)
+
+
+func _draw_destinations() -> void:
+	var count: int = core.get_destination_count()
+	for i in range(count):
+		_draw_destination(core.get_destination(i))
+
+
+func _draw_destination(dest: Dictionary) -> void:
+	if dest.is_empty():
+		return
+	var logical := Vector2i(int(dest.get("file", -1)), int(dest.get("rank", -1)))
+	var center := _cell_center(_display_from_logical(logical))
+	if bool(dest.get("is_jump", false)):
+		draw_arc(center, cell_size * 0.4375, 0.0, TAU, 48, jump_color, 4.0)
+	else:
+		draw_circle(center, destination_dot_radius, destination_color)
+
+
+func _draw_selection() -> void:
+	var file: int = core.get_selected_file()
+	var rank: int = core.get_selected_rank()
+	if file < 0 or rank < 0:
+		return
+	var center := _cell_center(_display_from_logical(Vector2i(file, rank)))
+	var radius := cell_size / 2.0 - 3.0
+	draw_arc(center, radius, 0.0, TAU, 48, selected_color, selection_ring_width)
+
+
+func _code_color(code: int) -> String:
+	if code == 1 or code == 2:
+		return "red"
+	if code == 3 or code == 4:
+		return "black"
+	return ""
+
+
+func _draw_hover() -> void:
+	if hover_display.x < 0 or core == null:
+		return
+	var logical := _logical_from_display(hover_display)
+	var code: int = core.get_piece_code(logical.x, logical.y)
+	if code == 0 or _code_color(code) != String(core.get_current_color()):
+		return
+	var center := _cell_center(hover_display)
+	var radius := cell_size * 0.375 + 6.0
+	draw_arc(center, radius, 0.0, TAU, 48, hover_color, 3.0)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if core == null or not visible:
+		return
+	if event is InputEventMouseMotion:
+		_update_hover()
+	elif event is InputEventMouseButton:
+		_handle_mouse_button(event as InputEventMouseButton)
+	elif event is InputEventKey:
+		_handle_key(event as InputEventKey)
+
+
+func _update_hover() -> void:
+	var display := _display_from_local(to_local(get_global_mouse_position()))
+	if display != hover_display:
+		hover_display = display
+		queue_redraw()
+
+
+func _handle_mouse_button(button: InputEventMouseButton) -> void:
+	if not button.pressed or button.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if bool(core.is_popup_open()):
+		return
+	var display := _display_from_local(to_local(get_global_mouse_position()))
+	if display.x < 0:
+		return
+	var logical := _logical_from_display(display)
+	core.click_square(logical.x, logical.y)
+	square_clicked.emit(logical.x, logical.y)
+	refresh()
+
+
+func _handle_key(key_event: InputEventKey) -> void:
+	if not key_event.pressed or key_event.echo:
+		return
+	if String(core.get_app_state()) != "playing":
+		return
+	match key_event.keycode:
+		KEY_ESCAPE, KEY_Q:
+			if bool(core.is_network_game()):
+				core.quit_game()
+			else:
+				core.return_to_menu()
+		KEY_SPACE:
+			if not bool(core.is_network_game()):
+				core.start_local_game()
+		KEY_U:
+			core.undo_move()

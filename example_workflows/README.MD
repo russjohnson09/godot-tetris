@@ -7,6 +7,7 @@ nothing until copied into `.github/workflows/`.
 |---|---|
 | `example-opencode.yml` | Runs OpenCode as a GitHub bot on manual dispatch |
 | `build-godot-openrouter-chat-android.yml` | Builds the `godot_openrouter_chat` GDExtension for Android arm64, builds the Godot APK, and uploads both the library and the APK as artifacts |
+| `build-godot-checkers-android.yml` | Builds the debug Android APK for `godot/checkers` in Docker (`godot/checkers/Dockerfile`) and uploads `Checkers.apk` as an artifact |
 
 ## `build-godot-openrouter-chat-android.yml`
 
@@ -107,3 +108,58 @@ extension for Android the same way: Android SDK/NDK 27.2.12479018 via
 - To also build other ABIs (e.g. x86_64 for emulators), add matching
   `android.*.x86_64` entries to the `.gdextension` file and a
   `cargo ndk -t x86_64` build to the workflow.
+
+## `build-godot-checkers-android.yml`
+
+Builds the debug Android APK for `godot/checkers` (arm64-v8a) by
+running the project's own `godot/checkers/Dockerfile` in Docker and
+uploading the APK as the `godot-checkers-android-apk-debug` artifact.
+It is `workflow_dispatch` only and takes **no inputs** — every run
+builds the debug version.
+
+### Usage
+
+1. Copy the file, keeping the name, into the live workflows directory:
+
+   ```bash
+   cp example_workflows/build-godot-checkers-android.yml .github/workflows/
+   ```
+
+2. Run it manually — Actions tab → “Build godot/checkers (Android APK,
+   Docker) example” → **Run workflow**, or:
+
+   ```bash
+   gh workflow run build-godot-checkers-android.yml
+   ```
+
+3. Download the `godot-checkers-android-apk-debug` artifact from the
+   run; it contains `Checkers.apk` (`out/Checkers.apk` in the job).
+   Install it with `adb install Checkers.apk`.
+
+### Notes and limitations
+
+- **Docker instead of native runner setup.** Unlike the two examples
+  above, this workflow installs nothing on the runner itself: it runs
+  `docker build -f godot/checkers/Dockerfile --build-arg
+  CARGO_PROFILE=debug -t godot-checkers/android-apk .` followed by
+  `docker run --rm -v "$PWD/out:/out" godot-checkers/android-apk` —
+  exactly the local build documented in `godot/checkers/Dockerfile`
+  and the “Android APK (Docker)” section of `godot/checkers/README.md`.
+  The Dockerfile is thus the single source of truth for the pinned
+  Godot/NDK/Android SDK versions and the Xvfb import/export steps, and
+  only Docker (preinstalled on `ubuntu-latest`) is needed on the
+  runner. The trade-off is speed: the image is built from scratch on
+  every run (SDK/NDK downloads, `cargo install cargo-ndk`, host +
+  Android Rust builds), so the job allows 120 minutes rather than the
+  60 of the native examples. The build context must stay the
+  repository root so the image can lay sources out as
+  `/workspace/rust/...` + `/workspace/godot/checkers/`, which the
+  `.gdextension`'s `res://../../rust/...` paths require.
+- **Debug only, arm64-v8a only.** `CARGO_PROFILE=debug` selects the
+  `android.debug.arm64` entry in `CheckersGodot.gdextension` and
+  Godot's `--export-debug` for the `Android` preset in
+  `godot/checkers/export_presets.cfg` (the only ABI that preset and
+  the `.gdextension` declare).
+- **Throwaway signing key.** As in the Dockerfile, the APK is signed
+  with a debug keystore generated inside the image; supply a real
+  release keystore before distributing a release APK.

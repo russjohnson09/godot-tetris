@@ -1,0 +1,26 @@
+[package]
+name = "chat_firebase"
+version = "0.1.0"
+edition = "2021"
+description = "Chat client backed by Cloud Firestore over its REST API, with Firebase Auth (Identity Toolkit) email/password and anonymous sign-in."
+
+# Shared workspace: this package (the `chat_firebase` library + CLI)
+# and the `chat_firebase_gui` egui crate under `gui/`, following the
+# layout of rust/p2p_chat, rust/tts_wrapper, rust/microphone and
+# rust/loss. `default-members` keeps plain cargo commands acting on
+# this (root) library package; build the GUI with `-p chat_firebase_gui`.
+[workspace]
+members = [".", "gui"]
+default-members = ["."]
+resolver = "2"
+
+[dependencies]
+anyhow = "1.0"
+chrono = "0.4"
+clap = { version = "4.5", features = ["derive", "env"] }
+# Blocking client with pure-Rust rustls TLS, matching
+# rust/openrouter_chat/core: no native-tls/OpenSSL system dependency, so
+# the same code builds the same way on Windows/Linux/macOS.
+reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "charset", "rustls-tls-webpki-roots"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"

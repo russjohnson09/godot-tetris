@@ -5,6 +5,8 @@
 //! * `send-slack-message [MESSAGE]`  — `scripts/send-slack-message`
 //! * `send-slack-file [OPTIONS] FILE...` — `scripts/send-slack-file`
 //! * `openrouter-remaining` — remaining free requests (quota helper)
+//! * `openrouter-key-usage` — current key usage counters (cost helper)
+//! * `openrouter-hypothetical-cost [BEFORE.json AFTER.json]` — hypothetical paid cost
 //! * `print-hours-til-midnight` — time helper from `opencode-common.sh`
 //! * `run-opencode-safely CONFIG PROMPT ACTION` — `run_opencode_safely`
 //!
@@ -17,8 +19,9 @@ use std::process::ExitCode;
 
 use script_tools::file;
 use script_tools::git_helpers;
-use script_tools::openrouter;
+use script_tools::hypothetical;
 use script_tools::opencode::{self, RunConfig};
+use script_tools::openrouter;
 use script_tools::slack;
 use script_tools::time;
 
@@ -30,6 +33,8 @@ fn usage() -> ! {
            send-slack-message [MESSAGE]\n\
            send-slack-file [--comment TEXT] [--title TEXT] [--thread-ts TS] FILE...\n\
            openrouter-remaining\n\
+           openrouter-key-usage\n\
+           openrouter-hypothetical-cost [BEFORE_JSON AFTER_JSON]\n\
            print-hours-til-midnight\n\
            run-opencode-safely CONFIG PROMPT ACTION\n\
            setup-git-config\n\
@@ -56,7 +61,9 @@ fn cmd_send_slack_message(args: &[String]) -> Result<(), String> {
         args.join(" ")
     } else {
         let mut buf = String::new();
-        io::stdin().read_to_string(&mut buf).map_err(|e| e.to_string())?;
+        io::stdin()
+            .read_to_string(&mut buf)
+            .map_err(|e| e.to_string())?;
         buf.trim_end_matches('\n').to_string()
     };
     if message.is_empty() {
@@ -112,7 +119,9 @@ fn cmd_send_slack_file(args: &[String]) -> Result<(), String> {
     }
 
     if files.is_empty() {
-        exit_usage("Usage: send-slack-file [--comment TEXT] [--title TITLE] [--thread-ts TS] FILE...");
+        exit_usage(
+            "Usage: send-slack-file [--comment TEXT] [--title TITLE] [--thread-ts TS] FILE...",
+        );
     }
     if title.is_some() && files.len() > 1 {
         exit_usage("--title can only be used with a single file");
@@ -157,10 +166,66 @@ fn cmd_send_slack_file(args: &[String]) -> Result<(), String> {
 fn cmd_openrouter_remaining() -> Result<(), String> {
     let api_key = require_env("OPENROUTER_API_KEY")?;
     let remaining = openrouter::check_quota(&api_key)?;
-    // Only the number on stdout: the bash wrapper captures this to
-    // decide between MODEL and SECONDARY_MODEL and sends the slack
-    // notifications itself (same messages as the original script).
     println!("{}", remaining);
+    Ok(())
+}
+
+fn cmd_openrouter_key_usage() -> Result<(), String> {
+    let api_key = require_env("OPENROUTER_API_KEY")?;
+    let snap = openrouter::fetch_key_snapshot(&api_key)?;
+    // One `key=value` per line; `run_opencode_safely` snapshots the
+    // same counters around a run and reports their delta as the
+    // run's actual cost (see docs/OPENROUTER_SESSION_COST.MD).
+    println!(
+        "remaining={}",
+        snap.remaining
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| "unknown".to_string())
+    );
+    println!(
+        "usage={}",
+        snap.usage
+            .map(|v| format!("{:.6}", v))
+            .unwrap_or_else(|| "unknown".to_string())
+    );
+    println!(
+        "byok_usage={}",
+        snap.byok_usage
+            .map(|v| format!("{:.6}", v))
+            .unwrap_or_else(|| "unknown".to_string())
+    );
+    Ok(())
+}
+
+fn load_stats_file(path: &str) -> Result<Vec<hypothetical::ModelUsage>, String> {
+    let text =
+        std::fs::read_to_string(path).map_err(|e| format!("could not read {}: {}", path, e))?;
+    hypothetical::parse_stats_json(&text)
+        .ok_or_else(|| format!("no models array in stats JSON {}", path))
+}
+
+fn cmd_openrouter_hypothetical_cost(args: &[String]) -> Result<(), String> {
+    // With no args, price the lifetime totals recorded by
+    // `opencode stats --all --json` (useful locally); with
+    // BEFORE/AFTER stats-JSON files, price only the delta —
+    // which is what `run-opencode-safely` snapshots around a run
+    // and reports to Slack. See docs/OPENROUTER_HYPOTHETICAL_COST.MD.
+    let usages = match args.len() {
+        0 => {
+            let text = opencode::opencode_stats_json_output()?;
+            hypothetical::parse_stats_json(&text)
+                .ok_or_else(|| "no models array in opencode stats output".to_string())?
+        }
+        2 => {
+            let before = load_stats_file(&args[0])?;
+            let after = load_stats_file(&args[1])?;
+            hypothetical::diff_model_usage(&before, &after)
+        }
+        _ => exit_usage("Usage: openrouter-hypothetical-cost [BEFORE_JSON AFTER_JSON]"),
+    };
+    let catalog = hypothetical::fetch_pricing_catalog()?;
+    let report = hypothetical::estimate_cost(&usages, &catalog, &hypothetical::reference_model());
+    println!("{}", hypothetical::format_full_report(&report));
     Ok(())
 }
 
@@ -199,11 +264,7 @@ fn cmd_setup_git_config() -> Result<(), String> {
 
 fn cmd_opencode_stats() -> Result<(), String> {
     let (prog, base) = opencode::opencode_command();
-    for extra in [
-        vec!["--help"],
-        vec!["--version"],
-        vec!["stats", "--help"],
-    ] {
+    for extra in [vec!["--help"], vec!["--version"], vec!["stats", "--help"]] {
         let mut args = base.clone();
         args.extend(extra.iter().map(|s| s.to_string()));
         println!("$ {} {}", prog, args.join(" "));
@@ -223,6 +284,8 @@ fn main() -> ExitCode {
         println!("  send-slack-message [MESSAGE]");
         println!("  send-slack-file [--comment TEXT] [--title TEXT] [--thread-ts TS] FILE...");
         println!("  openrouter-remaining");
+        println!("  openrouter-key-usage");
+        println!("  openrouter-hypothetical-cost [BEFORE_JSON AFTER_JSON]");
         println!("  print-hours-til-midnight");
         println!("  run-opencode-safely CONFIG PROMPT ACTION");
         println!("  setup-git-config");
@@ -235,13 +298,13 @@ fn main() -> ExitCode {
         "send-slack-message" => cmd_send_slack_message(rest).map(|_| 0),
         "send-slack-file" => cmd_send_slack_file(rest).map(|_| 0),
         "openrouter-remaining" => cmd_openrouter_remaining().map(|_| 0),
+        "openrouter-key-usage" => cmd_openrouter_key_usage().map(|_| 0),
+        "openrouter-hypothetical-cost" => cmd_openrouter_hypothetical_cost(rest).map(|_| 0),
         "print-hours-til-midnight" => cmd_print_hours_til_midnight().map(|_| 0),
         "run-opencode-safely" => cmd_run_opencode_safely(rest),
         "setup-git-config" => cmd_setup_git_config().map(|_| 0),
         "opencode-stats" => cmd_opencode_stats().map(|_| 0),
-        "--help" | "-h" | "help" => {
-            usage()
-        }
+        "--help" | "-h" | "help" => usage(),
         _ => {
             eprintln!("Unknown command: {}", cmd);
             usage()

@@ -1,0 +1,13 @@
+[package]
+name = "peggle_app"
+version = "0.1.0"
+edition = "2021"
+default-run = "peggle"
+
+[dependencies]
+ggez = "0.10.0"
+peggle_core = { path = "../core" }
+
+[[bin]]
+name = "peggle"
+path = "src/main.rs"

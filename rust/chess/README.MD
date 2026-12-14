@@ -21,8 +21,17 @@ rust/chess/
     ├── src/main.rs       app state machine (menu/playing/summary), click-to-select/move input, AI turns
     ├── src/layout.rs     board geometry and hit testing
     ├── src/sound.rs      synthesized step/capture knocks (as in checkers)
-    └── src/render.rs     board, letter pieces (P/N/B/R/Q/K), highlights, check ring, menu and summary
+    ├── src/render.rs     board, letter pieces (P/N/B/R/Q/K), highlights, check ring, menu and summary
+    └── assets/           window icon (chess set photo, CC BY-SA 3.0 — see assets/ATTRIBUTION.MD)
 ```
+
+The window/taskbar icon of the `chess` executable is the chess set
+photograph in `app/assets/chess_set.jpg`, embedded at compile time
+(`include_bytes!` in `app/src/main.rs`, decoded with the `image`
+crate) so the binary carries it with no external files. Source:
+"ChessSet.jpg" by Alan Light via Wikimedia Commons,
+CC BY-SA 3.0 — full attribution in
+[`app/assets/ATTRIBUTION.MD`](app/assets/ATTRIBUTION.MD).
 
 Board coordinates are `(file, rank)` with files `0..8` = a..h and
 ranks `0..8` top-to-bottom as seen from White's side (Black's back
@@ -55,9 +64,9 @@ Background: <https://en.wikipedia.org/wiki/Chess>
 Execute all cargo commands from the repository root:
 
 ```bash
-cargo build --manifest-path rust/chess/Cargo.toml            # whole workspace (core + app)
-cargo run --manifest-path rust/chess/Cargo.toml -p chess_app
-cargo test --manifest-path rust/chess/Cargo.toml -p chess_core
+cargo build --manifest-path rust/Cargo.toml            # whole workspace (core + app)
+cargo run --manifest-path rust/Cargo.toml -p chess_app
+cargo test --manifest-path rust/Cargo.toml -p chess_core
 ```
 
 The AI difficulty (see [AI](#ai) below) can also be chosen from

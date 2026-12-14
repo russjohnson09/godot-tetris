@@ -1,0 +1,18 @@
+[configuration]
+
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.1
+reloadable = true
+
+[libraries]
+
+windows.debug.x86_64 = "res://../../rust/checkers/checkers_godot/target/debug/checkers_godot.dll"
+windows.release.x86_64 = "res://../../rust/checkers/checkers_godot/target/release/checkers_godot.dll"
+
+linux.debug.x86_64 = "res://../../rust/checkers/checkers_godot/target/debug/libcheckers_godot.so"
+linux.release.x86_64 = "res://../../rust/checkers/checkers_godot/target/release/libcheckers_godot.so"
+
+; Android library produced by godot/checkers/Dockerfile (cargo-ndk output
+; lands at exactly these paths).
+android.debug.arm64 = "res://../../rust/checkers/checkers_godot/target/aarch64-linux-android/debug/libcheckers_godot.so"
+android.release.arm64 = "res://../../rust/checkers/checkers_godot/target/aarch64-linux-android/release/libcheckers_godot.so"

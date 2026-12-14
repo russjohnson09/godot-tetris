@@ -119,7 +119,7 @@ or update the loader paths in `app/src/render.rs`.
 - The `klondike_app` renders cards from these SVGs via `resvg`/`usvg`
   (`app/src/render.rs: get_or_load_card_image`).
 - To refresh these files, run the `klondike_update_cards` binary
-  (`cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_update_cards`
+  (`cargo run --manifest-path rust/Cargo.toml -p klondike_update_cards`
   from the repository root): it parses this table, downloads at most one
   card every 5 seconds by default, and honours HTTP 429 `Retry-After`
   responses with backoff and retries. See "Updating the card SVGs" in

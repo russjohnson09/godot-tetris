@@ -1,0 +1,15 @@
+[package]
+name = "checkers_network"
+version = "0.1.0"
+edition = "2024"
+description = "WebRTC peer-to-peer play for checkers (Firestore signalling via webrtc_firebase, Firebase Auth via chat_firebase), shared by the ggez app and the Godot extension."
+
+[dependencies]
+anyhow = "1.0"
+async-trait = "0.1"
+checkers_core = { path = "../core" }
+chat_firebase = { path = "../../chat_firebase" }
+serde_json = "1.0"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
+webrtc = "0.21"
+webrtc_firebase = { path = "../../webrtc_firebase" }
