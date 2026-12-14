@@ -8,10 +8,10 @@ A simple top-down 2D racing game built with ggez (0.10) and `rust/racing/core`.
 - **Player car**: arcade physics (throttle/brake/steer, drag, speed clamp)
 - **AI car**: follows the centreline at a constant angular speed (~2.5 rad/s)
 - **Laps**: 3 laps to finish; race position (1st/2nd) and lap counter shown in HUD
-- **Audio** (rodio): plays CC0 car sounds from `assets/sounds/` (Freesound preview MP3s)
-  - engine loop (`engine_loop.mp3`, CC0 369054) — loops continuously
+- **Audio** (rodio, `app/src/audio.rs`): plays CC0 car sounds from `assets/sounds/` (Freesound preview MP3s; provenance in `assets/sounds/SOURCES.MD`)
+  - engine loop (`engine_loop.mp3`, CC0 Freesound 369054 `car_idle_ext_loop.wav` by AndrewAlexander) — loops continuously, pitch-shifted with speed via rodio `Player::set_speed`: 1.00× at idle (0 px/s) rising linearly to 2.50× at top speed (300 px/s), reverse clamped at 0.75× (examples in `docs/PUBLIC_DOMAIN_CAR_SOUNDS.MD`)
   - rev (`rev.mp3`, CC0 472610) — C key
-  - skid (`skid.mp3`, CC0 637161) — auto-triggers on hard braking at speed
+  - skid (`skid.mp3`, CC0 637161) — auto-triggers on hard braking at speed (≥150 px/s)
   - horn (`horn.mp3`, CC0 371853) — Space key
 
 ## Controls

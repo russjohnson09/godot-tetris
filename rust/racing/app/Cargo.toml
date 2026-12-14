@@ -8,6 +8,9 @@ description = "Top-down 2D racing game (ggez) with CC0 car sounds"
 [dependencies]
 ggez = "0.10.0"
 racing_core = { path = "../core" }
+# Same audio backend/version as rust/soundboard; default features include
+# mp3 decoding for the bundled Freesound preview clips.
+rodio = "0.23.0"
 
 [[bin]]
 name = "racing"
