@@ -16,6 +16,18 @@ const TURN_RATE: f64 = 2.5;
 const MAX_SPEED: f64 = 300.0;
 const MAX_REVERSE: f64 = 80.0;
 const DRAG: f64 = 0.5;
+/// How far inside the road edge the car centre is kept (px): the car
+/// body is ~14px wide, so this keeps the whole car on the road surface
+/// while still letting it run right up to the edge.
+const EDGE_MARGIN: f64 = 10.0;
+/// Extra drag (1/s) applied while the car is pressed against the road
+/// edge, like running on gravel at the side of a track.
+const EDGE_DRAG: f64 = 3.0;
+/// Target angular speed of the AI car (rad/s around the track centre).
+/// Deliberately much slower than a player driving at full throttle:
+/// the player's `MAX_SPEED` on this oval works out to roughly
+/// 2.0-2.5 rad/s depending on where it is on the lap.
+const AI_TARGET_SPEED: f64 = 0.9;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Vec2 {
@@ -133,15 +145,22 @@ impl Track {
         (base + normal * lateral_offset, tangent.y.atan2(tangent.x))
     }
 
-    pub fn distance_to_centerline(&self, pos: Vec2) -> f64 {
+    /// Nearest centreline point to `pos` and the distance to it.
+    pub fn nearest_centerline(&self, pos: Vec2) -> (Vec2, f64) {
         let mut best = f64::INFINITY;
+        let mut best_point = self.centerline[0];
         for point in &self.centerline {
             let d = (*point - pos).len();
             if d < best {
                 best = d;
+                best_point = *point;
             }
         }
-        best
+        (best_point, best)
+    }
+
+    pub fn distance_to_centerline(&self, pos: Vec2) -> f64 {
+        self.nearest_centerline(pos).1
     }
 
     pub fn on_road(&self, pos: Vec2) -> bool {
@@ -238,8 +257,27 @@ impl Car {
         // move along velocity
         let vel = self.velocity();
         self.pos = self.pos + vel * dt;
+        // track collision: the road edge is a hard boundary
+        self.collide_with_track(track, dt);
         // update lap progress
         self.update_progress(track.center);
+    }
+
+    /// Keep the car on the road: if its centre has crossed the road
+    /// edge, clamp it back onto the edge (leaving a margin for the car
+    /// body) and scrub speed with gravel-style drag while it is pressed
+    /// against the edge. Sliding along the edge still works because
+    /// only the outward position component is removed.
+    fn collide_with_track(&mut self, track: &Track, dt: f64) {
+        let limit = track.road_half_width - EDGE_MARGIN;
+        let (nearest, dist) = track.nearest_centerline(self.pos);
+        if dist > limit && dist > f64::EPSILON {
+            let away = (self.pos - nearest) * (1.0 / dist);
+            self.pos = nearest + away * limit;
+            if dt > 0.0 {
+                self.speed *= (-EDGE_DRAG * dt).exp();
+            }
+        }
     }
 }
 
@@ -273,9 +311,10 @@ impl AiCar {
         if dt <= 0.0 {
             return;
         }
-        // simple: constant angular speed toward ~2.5 rad/s
-        if self.angular_speed < 2.5 {
-            self.angular_speed = (self.angular_speed + 2.5 * (1.0 - (-2.0 * dt).exp())).min(2.5);
+        // Ease toward the (deliberately modest) target angular speed.
+        if self.angular_speed < AI_TARGET_SPEED {
+            let gain = AI_TARGET_SPEED * (1.0 - (-2.0 * dt).exp());
+            self.angular_speed = (self.angular_speed + gain).min(AI_TARGET_SPEED);
         }
         self.theta += self.angular_speed * dt;
         let offset = 14.0 * (self.theta * 2.0).sin();
@@ -496,5 +535,46 @@ mod tests {
         drive_forward(&mut race, 1.0);
         assert!((race.player.pos - start).len() > 20.0);
         assert!(race.elapsed > 0.9);
+    }
+
+    #[test]
+    fn car_cannot_leave_the_road() {
+        let track = Track::default_oval();
+        // Start beside the track centreline, heading straight outwards.
+        let (pos, heading) = track.point_at(0.0, track.road_half_width + 60.0);
+        let mut car = Car::new_at(pos, heading, track.center);
+        car.speed = 200.0;
+        let input = Input {
+            throttle: 1.0,
+            brake: 0.0,
+            steer: 0.0,
+        };
+        for _ in 0..120 {
+            car.update(&track, input, 1.0 / 60.0);
+            let d = track.distance_to_centerline(car.pos);
+            assert!(
+                d <= track.road_half_width + 1.0,
+                "car left the road: distance {d} > {}",
+                track.road_half_width
+            );
+        }
+    }
+
+    #[test]
+    fn ai_is_much_slower_than_a_full_throttle_player() {
+        // After 5 seconds the AI should have covered well under one lap,
+        // while still making steady progress.
+        let track = Track::default_oval();
+        let mut ai = AiCar::new(&track, 0.045);
+        for _ in 0..300 {
+            ai.update(&track, 1.0 / 60.0, 0.0);
+        }
+        assert!(ai.progress() > 1.0, "AI barely moving: {}", ai.progress());
+        assert!(
+            ai.progress() < TAU * 0.9,
+            "AI too fast: {} rad in 5s",
+            ai.progress()
+        );
+        assert!(ai.angular_speed <= AI_TARGET_SPEED + f64::EPSILON);
     }
 }

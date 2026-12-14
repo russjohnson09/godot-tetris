@@ -4,9 +4,17 @@ A simple top-down 2D racing game built with ggez (0.10) and `rust/racing/core`.
 
 ## Overview
 
-- **Track**: oval elliptical circuit (`docs/PUBLIC_DOMAIN_CAR_SOUNDS.MD` for details)
-- **Player car**: arcade physics (throttle/brake/steer, drag, speed clamp)
-- **AI car**: follows the centreline at a constant angular speed (~2.5 rad/s)
+- **Track**: oval elliptical circuit with a drawn road band, white edge
+  lines and a chequered start/finish line (`docs/PUBLIC_DOMAIN_CAR_SOUNDS.MD`
+  for the audio details). The road edge is a hard boundary: the car centre
+  is clamped inside the road (with gravel-style drag while pressed against
+  the edge), so you cannot drive across the grass
+- **Player car**: arcade physics (throttle/brake/steer, drag, speed clamp),
+  drawn as a top-down car (wheels, body, cabin, windshield) rotated to its
+  heading
+- **AI car**: follows the centreline easing up to a deliberately modest
+  ~0.9 rad/s — much slower than a full-throttle player (~2.0–2.5 rad/s
+  equivalent), so a careful player can win comfortably
 - **Laps**: 3 laps to finish; race position (1st/2nd) and lap counter shown in HUD
 - **Audio** (rodio, `app/src/audio.rs`): plays CC0 car sounds from `assets/sounds/` (Freesound preview MP3s; provenance in `assets/sounds/SOURCES.MD`)
   - engine loop (`engine_loop.mp3`, CC0 Freesound 369054 `car_idle_ext_loop.wav` by AndrewAlexander) — loops continuously, pitch-shifted with speed via rodio `Player::set_speed`: 1.00× at idle (0 px/s) rising linearly to 2.50× at top speed (300 px/s), reverse clamped at 0.75× (examples in `docs/PUBLIC_DOMAIN_CAR_SOUNDS.MD`)

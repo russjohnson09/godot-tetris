@@ -7,7 +7,8 @@ use ggez::glam::Vec2;
 use ggez::input::keyboard::{Key, KeyInput};
 use ggez::winit::keyboard::NamedKey;
 use ggez::{Context, ContextBuilder, GameResult};
-use racing_core::{Input, Race};
+use racing_core::{Input, Race, Track};
+use std::f64::consts::TAU;
 
 struct RacingApp {
     race: Race,
@@ -46,39 +47,23 @@ impl EventHandler for RacingApp {
     fn draw(&mut self, ctx: &mut Context) -> GameResult {
         let mut canvas = graphics::Canvas::from_frame(ctx, Color::from_rgb(0, 60, 0));
 
-        // Draw the oval track background (light gray)
-        let track_bg = Mesh::new_rectangle(
+        draw_track(ctx, &mut canvas, &self.race.track);
+        draw_car(
             ctx,
-            DrawMode::fill(),
-            graphics::Rect::new(0.0, 0.0, 1024.0, 768.0),
-            Color::from_rgb(0, 60, 0),
-        )
-        .expect("track bg mesh");
-        canvas.draw(&track_bg, DrawParam::default());
-
-        // Draw player car (green circle)
-        let player = Mesh::new_circle(
+            &mut canvas,
+            self.race.player.pos,
+            self.race.player.heading,
+            Color::from_rgb(0, 200, 0),
+            Color::from_rgb(0, 110, 0),
+        );
+        draw_car(
             ctx,
-            DrawMode::fill(),
-            Vec2::new(self.race.player.pos.x as f32, self.race.player.pos.y as f32),
-            12.0,
-            0.1,
-            Color::from_rgb(0, 255, 0),
-        )
-        .expect("player mesh");
-        canvas.draw(&player, DrawParam::default());
-
-        // Draw AI car (red circle)
-        let ai = Mesh::new_circle(
-            ctx,
-            DrawMode::fill(),
-            Vec2::new(self.race.ai.pos.x as f32, self.race.ai.pos.y as f32),
-            12.0,
-            0.1,
-            Color::from_rgb(255, 0, 0),
-        )
-        .expect("ai mesh");
-        canvas.draw(&ai, DrawParam::default());
+            &mut canvas,
+            self.race.ai.pos,
+            self.race.ai.heading,
+            Color::from_rgb(220, 40, 40),
+            Color::from_rgb(130, 20, 20),
+        );
 
         canvas.finish(ctx)?;
         Ok(())
@@ -140,6 +125,137 @@ impl EventHandler for RacingApp {
         }
         Ok(())
     }
+}
+
+/// Draw the oval racetrack: grey road band between two white edge
+/// lines, plus a chequered start/finish line across the road at
+/// theta = 0. The car's collision boundary in `racing_core` uses the
+/// same `road_half_width`, so what you see is where you cannot drive.
+fn draw_track(ctx: &mut Context, canvas: &mut graphics::Canvas, track: &Track) {
+    let road = Color::from_rgb(72, 72, 72);
+    let edge = Color::WHITE;
+    let half = track.road_half_width as f32;
+    // Overlapping discs along the centreline form the road surface.
+    for i in 0..120 {
+        let theta = TAU * i as f64 / 120.0;
+        draw_circle(ctx, canvas, track.point_at(theta, 0.0).0, half, road);
+    }
+    // White edge lines just inside the road boundary.
+    for i in 0..180 {
+        let theta = TAU * i as f64 / 180.0;
+        for offset in [half - 3.0, -(half - 3.0)] {
+            let (pos, _) = track.point_at(theta, offset as f64);
+            draw_circle(ctx, canvas, pos, 2.5, edge);
+        }
+    }
+    // Chequered start/finish line at theta = 0.
+    let (_, heading) = track.point_at(0.0, 0.0);
+    let tangent = racing_core::Vec2::from_angle(heading);
+    let cell = 8.0;
+    let mut col = 0;
+    let mut lateral = -half + cell * 0.5;
+    while lateral < half {
+        for (row, along) in [(0, -cell * 0.5), (1, cell * 0.5)] {
+            let (base, _) = track.point_at(0.0, lateral as f64);
+            let p = base + tangent * along as f64;
+            let color = if (col + row) % 2 == 0 {
+                Color::WHITE
+            } else {
+                Color::BLACK
+            };
+            draw_rect(
+                ctx,
+                canvas,
+                Vec2::new(p.x as f32, p.y as f32),
+                heading as f32,
+                cell,
+                cell,
+                color,
+            );
+        }
+        lateral += cell;
+        col += 1;
+    }
+}
+
+/// Draw a top-down car at `pos` facing `heading`: four wheels, body,
+/// cabin and windshield. `heading` uses the y-down convention of
+/// `racing_core`, matching ggez's rotation direction.
+fn draw_car(
+    ctx: &mut Context,
+    canvas: &mut graphics::Canvas,
+    pos: racing_core::Vec2,
+    heading: f64,
+    body_color: Color,
+    cabin_color: Color,
+) {
+    let center = Vec2::new(pos.x as f32, pos.y as f32);
+    let rot = heading as f32;
+    let at = |lx: f32, ly: f32| -> Vec2 {
+        let (s, c) = rot.sin_cos();
+        center + Vec2::new(lx * c - ly * s, lx * s + ly * c)
+    };
+    let wheel = Color::from_rgb(15, 15, 15);
+    for (lx, ly) in [(10.0, -8.0), (10.0, 8.0), (-10.0, -8.0), (-10.0, 8.0)] {
+        draw_rect(ctx, canvas, at(lx, ly), rot, 7.0, 3.5, wheel);
+    }
+    // Body with a slightly narrower nose.
+    draw_rect(ctx, canvas, at(-2.0, 0.0), rot, 26.0, 14.0, body_color);
+    draw_rect(ctx, canvas, at(13.0, 0.0), rot, 8.0, 11.0, body_color);
+    // Cabin and windshield.
+    draw_rect(ctx, canvas, at(-2.0, 0.0), rot, 12.0, 10.0, cabin_color);
+    draw_rect(
+        ctx,
+        canvas,
+        at(5.5, 0.0),
+        rot,
+        3.0,
+        9.0,
+        Color::from_rgba(170, 220, 255, 255),
+    );
+}
+
+fn draw_circle(
+    ctx: &mut Context,
+    canvas: &mut graphics::Canvas,
+    pos: racing_core::Vec2,
+    radius: f32,
+    color: Color,
+) {
+    let mesh = Mesh::new_circle(
+        ctx,
+        DrawMode::fill(),
+        Vec2::new(pos.x as f32, pos.y as f32),
+        radius,
+        0.1,
+        color,
+    )
+    .expect("circle mesh");
+    canvas.draw(&mesh, DrawParam::default());
+}
+
+/// Filled rectangle centred on `dest`, rotated by `rot` (radians,
+/// y-down clockwise to match `racing_core` headings).
+fn draw_rect(
+    ctx: &mut Context,
+    canvas: &mut graphics::Canvas,
+    dest: Vec2,
+    rot: f32,
+    w: f32,
+    h: f32,
+    color: Color,
+) {
+    let mesh = Mesh::new_rectangle(
+        ctx,
+        DrawMode::fill(),
+        graphics::Rect::new(-w / 2.0, -h / 2.0, w, h),
+        color,
+    )
+    .expect("rect mesh");
+    canvas.draw(
+        &mesh,
+        DrawParam::default().dest(dest).rotation(rot),
+    );
 }
 
 pub fn main() -> GameResult {
