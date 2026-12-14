@@ -16,15 +16,23 @@ const ROW_HEIGHT := 14.0
 
 const DROP_SPEED := 300.0
 const THROW := 450.0
-## Pins are calmer than the Rust original's 0.85: Godot combines the
-## two bodies' materials (max), so 0.85 made marbles bounce off pins
-## excessively and creep/balance on pin crowns instead of falling.
-const PIN_BOUNCE := 0.6
-const WALL_BOUNCE := 0.65
-const FLOOR_BOUNCE := 0.55
-const PILE_BOUNCE := 0.5
+## Pins are much calmer than the Rust original's 0.85: Godot combines
+## the two bodies' materials (max), so 0.85 made marbles bounce off
+## pins excessively and creep/balance on pin crowns instead of
+## falling, and even the interim 0.6/0.65/0.55 values still read as
+## too bouncy. These lower values keep a visible ricochet off pins
+## (enough to travel sideways) without marbles pinging around the
+## pile. The marble's own material uses FLOOR_BOUNCE, so marble-on-
+## marble (pile) collisions are capped by that low value too.
+const PIN_BOUNCE := 0.35
+const WALL_BOUNCE := 0.4
+const FLOOR_BOUNCE := 0.3
+const PILE_BOUNCE := 0.25
 const STOP_SPEED := 100.0
-const STOP_TIME := 0.15
+## A marble only settles after spending a full second below
+## STOP_SPEED (see _physics_process), instead of freezing after
+## 0.15s of merely slowing down.
+const STOP_TIME := 1.0
 const NEXT_DELAY := 0.4
 const GIVE_UP_TIME := 30.0
 const KNOCK_THRESHOLD := 120.0
@@ -261,8 +269,9 @@ func _spawn_marble() -> void:
 	var body = MARBLE_SCRIPT.new()
 	var mat := PhysicsMaterial.new()
 	mat.friction = 0.25
-	mat.bounce = FLOOR_BOUNCE # Godot combines materials; pins/walls raise theirs too
-	# PILE_BOUNCE for marble-marble feel is approximated by the marble material.
+	mat.bounce = FLOOR_BOUNCE # Godot combines materials (max); pins/walls raise theirs too
+	# Marble-on-marble (pile) bounces therefore use this same low value,
+	# close to the nominal PILE_BOUNCE, instead of a separate material.
 	body.setup(randi() % 9, mat)
 	body.position = Vector2(randf_range(RADIUS, maxf(RADIUS + 1.0, size.x - RADIUS)), -RADIUS - 2.0)
 	marbles_node.add_child(body)

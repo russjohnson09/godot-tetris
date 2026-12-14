@@ -15,14 +15,17 @@ marble-on-marble collisions.
   (`--max-concurrent`, `--delay`, or the `,/.` and `[`/`]` keys) — with several
   in flight they bounce off each other via the physics engine.
 - **Gravity** is 900 px/s² (set in `project.godot`: `physics/2d/default_gravity`
-  and 120 physics ticks/sec). Bounciness is per-material: pins ~60% velocity
-  return (calmer than the Rust original's 85% — with Godot combining the two
-  bodies' materials, 0.85 felt excessively lively), walls ~65%, floor ~55%.
+  and 120 physics ticks/sec). Bounciness is per-material and deliberately
+  low: pins ~35% velocity return, walls ~40%, floor/marble ~30% (calmer than
+  the Rust original's 85% and than an earlier 60%/65%/55% pass — with Godot
+  combining the two bodies' materials by max, the higher values made marbles
+  ping off pins, walls and the pile instead of coming to rest).
 - **Pin density** matches the Rust port's settings (32800/28000/16400 px²
   per pin for few/many/lots — roughly 24/28/48 pins at 1024×768). Denser
   layouts wedged marbles between big pins high above the floor.
-- **Magical stacking**: when a marble slows below 100 px/s for 0.15s, it
-  freezes onto the same lattice as the Rust port — bottom row at
+- **Magical stacking**: when a marble stays below 100 px/s for a full 1s
+  (i.e. it has effectively stopped moving, rather than merely slowing
+  briefly), it freezes onto the same lattice as the Rust port — bottom row at
   x = 16n + 8, each row above offset by half a marble and 14px up, nestled
   in the hollow between two below — but only onto a slot *supported from
   below* (bottom row, or both marbles underneath present) within 24px. A
