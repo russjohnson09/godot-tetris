@@ -4,8 +4,14 @@ version = "0.1.0"
 edition = "2021"
 description = "Chat client backed by Cloud Firestore over its REST API, with Firebase Auth (Identity Toolkit) email/password and anonymous sign-in."
 
+# Shared workspace: this package (the `chat_firebase` library + CLI)
+# and the `chat_firebase_gui` egui crate under `gui/`, following the
+# layout of rust/p2p_chat, rust/tts_wrapper, rust/microphone and
+# rust/loss. `default-members` keeps plain cargo commands acting on
+# this (root) library package; build the GUI with `-p chat_firebase_gui`.
 [workspace]
-members = ["."]
+members = [".", "gui"]
+default-members = ["."]
 resolver = "2"
 
 [dependencies]

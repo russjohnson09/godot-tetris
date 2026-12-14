@@ -5,7 +5,10 @@ A chat client backed by **Cloud Firestore**, modelled on
 shape, same CLI verbs) but talking to Google's HTTPS REST APIs
 directly. Rooms are created on first use, messages are listed newest
 bounded by `--limit` and printed oldest-first, and — unlike
-`sqlite_chat` — listing a room does **not** create it.
+`sqlite_chat` — listing a room does **not** create it. Alongside the
+CLI there is an egui GUI ([`gui/`](gui/README.MD)) with sign-in,
+room/message panels, and an on-screen token expiration display with
+automatic token rotation 15 minutes before expiry.
 
 The Firebase project it points at by default is the one in
 [`IMPLEMENT.MD`](IMPLEMENT.MD) (`russ-8bb71`, database `(default)`).
@@ -27,6 +30,14 @@ cargo run --manifest-path rust/chat_firebase/Cargo.toml -- \
   list --room general --limit 20
 cargo run --manifest-path rust/chat_firebase/Cargo.toml -- list-rooms
 cargo run --manifest-path rust/chat_firebase/Cargo.toml -- show-config
+```
+
+Or skip the CLI and open the egui GUI (sign-in form, room list,
+scrollable messages, token expiration on screen — see
+[`gui/README.MD`](gui/README.MD)):
+
+```sh
+cargo run --manifest-path rust/chat_firebase/Cargo.toml -p chat_firebase_gui
 ```
 
 `cargo test --manifest-path rust/chat_firebase/Cargo.toml` runs the
@@ -99,8 +110,10 @@ directly with a blocking `reqwest` client using pure-Rust rustls TLS
 `rust/openrouter_chat/core`). That keeps the dependency set small
 and auditable, and every request below is visible in
 `src/lib.rs`. The trade-off vs. the official mobile SDKs: no
-offline cache, no automatic token refresh/persistence, and no
-realtime listener streams — see "Limitations".
+offline cache, no persisted tokens, and no realtime listener
+streams — see "Limitations". (Automatic in-memory token refresh
+*is* provided by the GUI; a long-lived library user must call
+`refresh_session` itself.)
 
 ### Data model
 
@@ -257,6 +270,26 @@ let rooms = client.list_rooms()?;
 # Ok::<(), anyhow::Error>(())
 ```
 
+## GUI (`chat_firebase_gui`)
+
+[`gui/`](gui/README.MD) is a windowed egui front end over the same
+library: email/password sign-in and sign-up, anonymous sign-in, room
+list with enter/create, a scrollable message view that polls the
+current room every 5 seconds, and a message composer. Because the
+GUI is a long-lived process (unlike the one-shot CLI), it also
+handles the token lifetime problem end to end:
+
+- the header always shows `Token expires at HH:MM:SS UTC — … remaining`
+  (orange inside the last 15 minutes, red once expired);
+- when the remaining lifetime reaches **15 minutes**, the GUI
+  exchanges the stored refresh token for a fresh ID token in the
+  background (`refresh_session`) and adopts the new expiry — a
+  manual **⟳ Refresh token** button does the same on demand.
+
+See [`gui/README.MD`](gui/README.MD) for build/run instructions,
+system-library requirements, and the rotation details. The CLI is
+unchanged; the two front ends are independent clients.
+
 ## Commands reference
 
 ```sh
@@ -299,8 +332,10 @@ Common failures:
 - **No edit/delete** of messages or rooms.
 - **No Google SSO flow in the CLI** (use an externally minted ID
   token, above). No phone/MFA/custom-token auth.
-- **No auto-refresh:** a long-lived process must call
-  `refresh_session` itself when it sees `UNAUTHENTICATED`.
+- **No auto-refresh in the library/CLI:** a long-lived process must
+  call `refresh_session` itself when it sees `UNAUTHENTICATED`. (The
+  GUI does this for you: it rotates the token automatically once
+  15 minutes from expiry — see "GUI" above.)
 - Billing/quota: Firestore charges per document read/write and
   storage; a chatty polling client should stay on the free
   Spark-plan allowances or watch usage — see links below.
