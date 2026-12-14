@@ -1,0 +1,537 @@
+//! WebRTC peer-to-peer play for checkers, signalling via Firestore.
+//!
+//! Adapted from `rust/webrtc_firebase/src/main.rs` (same non-trickle
+//! offer/answer flow, same `SignalingClient`, same Firebase config).
+//! Differences: sessions are prefixed `checkers_`, the data channel is
+//! labelled `checkers`, and instead of stdin/stdout the handshake and
+//! the move-forwarding loop run on a background thread with its own
+//! tokio runtime, exchanging plain strings with the ggez main thread
+//! over `std::sync::mpsc` channels:
+//!
+//! - outgoing (game -> peer): `move <ff> <fr> <tf> <tr>` per hop
+//!   (one message per hop, so every multi-jump hop crosses the wire
+//!   as its own message and the far side replays it through
+//!   `CheckersGame::make_step`);
+//! - incoming (peer -> game): the same `move ...` strings, plus the
+//!   sentinels `__connected__:<peer name>`, `__disconnected__` and
+//!   `__error__:<message>`.
+//!
+//! Firestore (`webrtc_sessions/{sessionId}`) is only the rendezvous
+//! database for the SDP handshake; once the data channel opens, all
+//! move communication goes peer-to-peer and never touches Firestore.
+
+use anyhow::{bail, Context, Result};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+use tokio::sync::{mpsc, oneshot};
+use webrtc::data_channel::{DataChannel, DataChannelEvent};
+use webrtc::peer_connection::{
+    MediaEngine, PeerConnection, PeerConnectionBuilder, PeerConnectionEventHandler,
+    RTCConfigurationBuilder, RTCIceGatheringState, RTCIceServer, RTCSessionDescription, Registry,
+    register_default_interceptors,
+};
+use webrtc::runtime::{Runtime, default_runtime};
+use webrtc_firebase::{FirebaseConfig, SignalingClient, sanitize_session_id};
+
+use checkers_core::Color;
+
+pub const SESSION_PREFIX: &str = "checkers_";
+const DATA_CHANNEL_LABEL: &str = "checkers";
+const DEFAULT_STUN: &str = "stun:stun.l.google.com:19302";
+const POLL_INTERVAL: Duration = Duration::from_secs(1);
+
+/// The live network connection handed to the ggez app. `tx` sends
+/// move strings to the background thread (which forwards them to the
+/// peer); `rx` receives move strings/sentinels from the peer.
+pub struct Network {
+    pub session: String,
+    /// Colour this process plays: the host is Red (moves first),
+    /// the joiner is Black.
+    pub local_color: Color,
+    pub tx: std::sync::mpsc::Sender<String>,
+    pub rx: std::sync::mpsc::Receiver<String>,
+}
+
+/// Normalise a user-supplied session name: accept either the full
+/// `checkers_XXXXXX` printed by the host or a bare code (prefix is
+/// added), then apply Firestore document-id sanitisation.
+pub fn session_name(input: &str) -> Result<String> {
+    let trimmed = input.trim();
+    if trimmed.is_empty() {
+        bail!("session name must not be empty");
+    }
+    let prefixed = if trimmed.starts_with(SESSION_PREFIX) {
+        trimmed.to_string()
+    } else {
+        format!("{SESSION_PREFIX}{trimmed}")
+    };
+    sanitize_session_id(&prefixed)
+}
+
+/// A fresh unique host session name: `checkers_` + 6 unambiguous
+/// characters from a small LCG seeded with the clock and pid (same
+/// scheme as `webrtc_firebase`'s random session code; a collision
+/// only means "session exists" on the host side, which fails loudly).
+pub fn host_session_name() -> String {
+    const ALPHABET: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos() as u64)
+        .unwrap_or(0x9e37_79b9_7f4a_7c15);
+    let mut seed = nanos ^ ((std::process::id() as u64) << 32) ^ 0xa076_1d64_78bd_642f;
+    let code: String = (0..6)
+        .map(|_| {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            ALPHABET[((seed >> 59) as usize) % ALPHABET.len()] as char
+        })
+        .collect();
+    format!("{SESSION_PREFIX}{code}")
+}
+
+/// Wire format for one hop: `move <from-file> <from-rank> <to-file> <to-rank>`.
+pub fn format_move(from: (usize, usize), to: (usize, usize)) -> String {
+    format!("move {} {} {} {}", from.0, from.1, to.0, to.1)
+}
+
+/// Parse a wire-format hop back into `(from, to)`; `None` for any
+/// other message (sentinels are handled by the caller first).
+pub fn parse_move(text: &str) -> Option<((usize, usize), (usize, usize))> {
+    let mut parts = text.split_whitespace();
+    if parts.next()? != "move" {
+        return None;
+    }
+    let n = |p: &str| p.parse::<usize>().ok();
+    Some((
+        (n(parts.next()?)?, n(parts.next()?)?),
+        (n(parts.next()?)?, n(parts.next()?)?),
+    ))
+}
+
+fn stun_list(provided: &[String]) -> Vec<String> {
+    if provided.is_empty() {
+        vec![DEFAULT_STUN.to_string()]
+    } else {
+        provided.to_vec()
+    }
+}
+
+/// Start hosting: generate the session name, spawn the background
+/// thread that publishes the offer and waits for the answer. Returns
+/// immediately; progress arrives on `rx` (`__connected__:…` once the
+/// data channel opens, `__error__:…` if the handshake fails/times out).
+pub fn host(
+    name: &str,
+    stun_servers: &[String],
+    timeout_secs: u64,
+    id_token: Option<String>,
+) -> Result<Network> {
+    let session = host_session_name();
+    println!(
+        "Hosting checkers session '{session}'.\n\
+         Ask the other side to run:\n\
+         \x20   checkers --join {session} --name <their-name>"
+    );
+    Ok(spawn(
+        Mode::Host { session: session.clone() },
+        name.to_string(),
+        stun_list(stun_servers),
+        Duration::from_secs(timeout_secs),
+        id_token,
+        Color::Red,
+        session,
+    ))
+}
+
+/// Join a hosted session (full `checkers_…` name or bare code).
+/// The joiner plays Black; Red (the host) moves first.
+pub fn join(
+    session_input: &str,
+    name: &str,
+    stun_servers: &[String],
+    timeout_secs: u64,
+    id_token: Option<String>,
+) -> Result<Network> {
+    let session = session_name(session_input)?;
+    Ok(spawn(
+        Mode::Join { session: session.clone() },
+        name.to_string(),
+        stun_list(stun_servers),
+        Duration::from_secs(timeout_secs),
+        id_token,
+        Color::Black,
+        session,
+    ))
+}
+
+#[derive(Clone)]
+enum Mode {
+    Host { session: String },
+    Join { session: String },
+}
+
+fn spawn(
+    mode: Mode,
+    name: String,
+    stun_servers: Vec<String>,
+    timeout: Duration,
+    id_token: Option<String>,
+    local_color: Color,
+    session: String,
+) -> Network {
+    let (out_tx, out_rx) = std::sync::mpsc::channel::<String>();
+    let (in_tx, in_rx) = std::sync::mpsc::channel::<String>();
+    std::thread::spawn(move || {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .build();
+        let runtime = match runtime {
+            Ok(r) => r,
+            Err(e) => {
+                let _ = in_tx.send(format!("__error__:building tokio runtime: {e}"));
+                return;
+            }
+        };
+        let run_tx = in_tx.clone();
+        if let Err(e) = runtime.block_on(async move {
+            run(mode, &name, &stun_servers, timeout, id_token, out_rx, run_tx).await
+        }) {
+            let _ = in_tx.send(format!("__error__:{e:#}"));
+        }
+    });
+    Network { session, local_color, tx: out_tx, rx: in_rx }
+}
+
+/// Background-thread entry: run the handshake for `mode`, then pump
+/// moves between the std channels and the data channel until either
+/// side hangs up.
+async fn run(
+    mode: Mode,
+    name: &str,
+    stun_servers: &[String],
+    timeout: Duration,
+    id_token: Option<String>,
+    out_rx: std::sync::mpsc::Receiver<String>,
+    in_tx: std::sync::mpsc::Sender<String>,
+) -> Result<()> {
+    let client = SignalingClient::new(FirebaseConfig::from_env(), id_token)?;
+    let (dc, mut parts, peer_name) = match &mode {
+        Mode::Host { session } => offer_flow(&client, session, name, stun_servers, timeout).await?,
+        Mode::Join { session } => answer_flow(&client, session, name, stun_servers, timeout).await?,
+    };
+    // Wait for the channel to open, then tell the game.
+    match tokio::time::timeout(Duration::from_secs(30), parts.opened_rx).await {
+        Ok(Ok(())) => {}
+        Ok(Err(_)) => bail!("data channel closed before it opened"),
+        Err(_) => bail!("timed out waiting for the data channel to open"),
+    }
+    let _ = in_tx.send(format!("__connected__:{peer_name}"));
+
+    // Pump: outgoing std moves -> data channel; incoming data-channel
+    // text -> std channel. Blocking std recv runs on its own thread
+    // via spawn_blocking so the async loop is not stalled.
+    let (fwd_tx, mut fwd_rx) = mpsc::channel::<String>(64);
+    std::thread::spawn(move || {
+        while let Ok(text) = out_rx.recv() {
+            if fwd_tx.blocking_send(text).is_err() {
+                break;
+            }
+        }
+    });
+    loop {
+        tokio::select! {
+            outgoing = fwd_rx.recv() => {
+                match outgoing {
+                    Some(text) => {
+                        if let Err(e) = dc.send_text(&text).await {
+                            let _ = in_tx.send(format!("__error__:send failed: {e}"));
+                            break;
+                        }
+                    }
+                    None => break, // game exited
+                }
+            }
+            incoming = parts.msg_rx.recv() => {
+                match incoming {
+                    Some(text) => {
+                        if in_tx.send(text).is_err() { break; }
+                    }
+                    None => {
+                        let _ = in_tx.send("__disconnected__".to_string());
+                        break;
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Event handler wiring a peer connection into the move pump.
+/// Callbacks run on webrtc's reactor threads: forward plain values
+/// over tokio channels, spawn the data-channel loop via the injected
+/// webrtc `Runtime` (never `tokio::spawn`/reqwest from a callback).
+struct MoveHandler {
+    runtime: Arc<dyn Runtime>,
+    gather_tx: mpsc::Sender<()>,
+    dc_tx: Arc<Mutex<Option<oneshot::Sender<Arc<dyn DataChannel>>>>>,
+    open_tx: Arc<Mutex<Option<oneshot::Sender<()>>>>,
+    msg_tx: mpsc::Sender<String>,
+}
+
+#[async_trait::async_trait]
+impl PeerConnectionEventHandler for MoveHandler {
+    async fn on_ice_gathering_state_change(&self, state: RTCIceGatheringState) {
+        if state == RTCIceGatheringState::Complete {
+            let _ = self.gather_tx.try_send(());
+        }
+    }
+
+    async fn on_data_channel(&self, dc: Arc<dyn DataChannel>) {
+        if let Ok(mut slot) = self.dc_tx.lock() {
+            if let Some(tx) = slot.take() {
+                let _ = tx.send(dc.clone());
+            }
+        }
+        spawn_dc_loop(self.runtime.clone(), dc, self.msg_tx.clone(), self.open_tx.clone());
+    }
+}
+
+/// Drive one data channel's events on the webrtc runtime: report
+/// `OnOpen` once, forward every message's text, end on close.
+fn spawn_dc_loop(
+    runtime: Arc<dyn Runtime>,
+    dc: Arc<dyn DataChannel>,
+    msg_tx: mpsc::Sender<String>,
+    open_tx: Arc<Mutex<Option<oneshot::Sender<()>>>>,
+) {
+    runtime.spawn(Box::pin(async move {
+        loop {
+            match dc.poll().await {
+                Some(DataChannelEvent::OnOpen) => {
+                    if let Ok(mut slot) = open_tx.lock() {
+                        if let Some(tx) = slot.take() {
+                            let _ = tx.send(());
+                        }
+                    }
+                }
+                Some(DataChannelEvent::OnMessage(msg)) => {
+                    let text = String::from_utf8_lossy(&msg.data).into_owned();
+                    if msg_tx.send(text).await.is_err() {
+                        break;
+                    }
+                }
+                Some(DataChannelEvent::OnClose) | None => break,
+                Some(_) => {}
+            }
+        }
+    }));
+}
+
+fn local_ip() -> String {
+    if let Ok(sock) = std::net::UdpSocket::bind("0.0.0.0:0") {
+        if sock.connect("8.8.8.8:80").is_ok() {
+            if let Ok(addr) = sock.local_addr() {
+                return addr.ip().to_string();
+            }
+        }
+    }
+    "127.0.0.1".to_string()
+}
+
+struct Parts {
+    handler: Arc<MoveHandler>,
+    runtime: Arc<dyn Runtime>,
+    gather_rx: mpsc::Receiver<()>,
+    msg_rx: mpsc::Receiver<String>,
+    opened_rx: oneshot::Receiver<()>,
+    /// `Option` so the callee side can `take()` it without a partial
+    /// move of the whole `Parts` (which is returned to the pump).
+    dc_rx: Option<oneshot::Receiver<Arc<dyn DataChannel>>>,
+}
+
+fn parts() -> Parts {
+    let runtime = default_runtime().expect("webrtc runtime feature not enabled");
+    let (gather_tx, gather_rx) = mpsc::channel::<()>(1);
+    let (msg_tx, msg_rx) = mpsc::channel::<String>(64);
+    let (open_tx, opened_rx) = oneshot::channel::<()>();
+    let (dc_tx, dc_rx) = oneshot::channel::<Arc<dyn DataChannel>>();
+    let handler = Arc::new(MoveHandler {
+        runtime: runtime.clone(),
+        gather_tx,
+        dc_tx: Arc::new(Mutex::new(Some(dc_tx))),
+        open_tx: Arc::new(Mutex::new(Some(open_tx))),
+        msg_tx,
+    });
+    Parts { handler, runtime, gather_rx, msg_rx, opened_rx, dc_rx: Some(dc_rx) }
+}
+
+async fn build_peer_connection(
+    stun_servers: &[String],
+    handler: Arc<MoveHandler>,
+    runtime: Arc<dyn Runtime>,
+) -> Result<impl PeerConnection> {
+    let mut media = MediaEngine::default();
+    media.register_default_codecs()?;
+    let registry = register_default_interceptors(Registry::new(), &mut media)?;
+    let config = RTCConfigurationBuilder::new()
+        .with_ice_servers(vec![RTCIceServer {
+            urls: stun_servers.to_vec(),
+            ..Default::default()
+        }])
+        .build();
+    let bind_addr = format!("{}:0", local_ip());
+    Ok(PeerConnectionBuilder::new()
+        .with_configuration(config)
+        .with_media_engine(media)
+        .with_interceptor_registry(registry)
+        .with_handler(handler)
+        .with_runtime(runtime)
+        .with_udp_addrs(vec![bind_addr])
+        .build()
+        .await?)
+}
+
+async fn gather_local_description(
+    pc: &impl PeerConnection,
+    gather_rx: &mut mpsc::Receiver<()>,
+    timeout: Duration,
+) -> Result<String> {
+    tokio::time::timeout(timeout, gather_rx.recv())
+        .await
+        .context("timed out waiting for ICE gathering to complete")?;
+    let desc = pc
+        .local_description()
+        .await
+        .ok_or_else(|| anyhow::anyhow!("no local description after ICE gathering"))?;
+    Ok(serde_json::to_string(&desc).context("serializing local SDP description")?)
+}
+
+/// Caller side (host): create the `checkers` channel, publish the
+/// offer under the `checkers_…` session, wait for the answer.
+async fn offer_flow(
+    client: &SignalingClient,
+    session: &str,
+    name: &str,
+    stun_servers: &[String],
+    timeout: Duration,
+) -> Result<(Arc<dyn DataChannel>, Parts, String)> {
+    let mut parts = parts();
+    let pc = build_peer_connection(stun_servers, parts.handler.clone(), parts.runtime.clone()).await?;
+    let dc = pc
+        .create_data_channel(DATA_CHANNEL_LABEL, None)
+        .await
+        .context("creating data channel")?;
+    spawn_dc_loop(
+        parts.runtime.clone(),
+        dc.clone(),
+        parts.handler.msg_tx.clone(),
+        parts.handler.open_tx.clone(),
+    );
+    let offer = pc.create_offer(None).await.context("creating offer")?;
+    pc.set_local_description(offer).await.context("setting local description (offer)")?;
+    let offer_json = gather_local_description(&pc, &mut parts.gather_rx, timeout).await?;
+    client.create_session(session, &offer_json, name).await?;
+    println!("Offer published; waiting up to {}s for the answer on '{session}'...", timeout.as_secs());
+
+    let deadline = tokio::time::Instant::now() + timeout;
+    let peer_name = loop {
+        match client.get_session(session).await {
+            Ok(Some(s)) if !s.answer.trim().is_empty() => {
+                let answer: RTCSessionDescription =
+                    serde_json::from_str(&s.answer).context("parsing answer SDP from Firestore")?;
+                pc.set_remote_description(answer).await.context("setting remote description (answer)")?;
+                break if s.callee_name.trim().is_empty() { "peer".to_string() } else { s.callee_name };
+            }
+            Ok(_) => {}
+            Err(e) => eprintln!("(polling session: {e})"),
+        }
+        if tokio::time::Instant::now() >= deadline {
+            bail!("timed out after {}s waiting for an answer on session '{session}'", timeout.as_secs());
+        }
+        tokio::time::sleep(POLL_INTERVAL).await;
+    };
+    // Keep the peer connection alive inside the returned channel's
+    // owner task: `pc` is leaked into the dc loop's runtime tasks.
+    // (Dropping the handle here is the webrtc-rs example pattern:
+    // the connection lives on its reactor threads/tasks.)
+    std::mem::forget(pc);
+    Ok((dc, parts, peer_name))
+}
+
+/// Callee side (joiner): poll for the offer, publish the answer.
+async fn answer_flow(
+    client: &SignalingClient,
+    session: &str,
+    name: &str,
+    stun_servers: &[String],
+    timeout: Duration,
+) -> Result<(Arc<dyn DataChannel>, Parts, String)> {
+    println!("Waiting up to {}s for session '{session}' to appear in Firestore...", timeout.as_secs());
+    let deadline = tokio::time::Instant::now() + timeout;
+    let (offer_json, peer_name) = loop {
+        match client.get_session(session).await {
+            Ok(Some(s)) if !s.offer.trim().is_empty() => {
+                let caller = if s.caller_name.trim().is_empty() { "peer".to_string() } else { s.caller_name };
+                break (s.offer, caller);
+            }
+            Ok(_) => {}
+            Err(e) => eprintln!("(polling session: {e})"),
+        }
+        if tokio::time::Instant::now() >= deadline {
+            bail!("timed out after {}s waiting for an offer on session '{session}' (is the host running?)", timeout.as_secs());
+        }
+        tokio::time::sleep(POLL_INTERVAL).await;
+    };
+
+    let mut parts = parts();
+    let pc = build_peer_connection(stun_servers, parts.handler.clone(), parts.runtime.clone()).await?;
+    let offer: RTCSessionDescription =
+        serde_json::from_str(&offer_json).context("parsing offer SDP from Firestore")?;
+    pc.set_remote_description(offer).await.context("setting remote description (offer)")?;
+    let answer = pc.create_answer(None).await.context("creating answer")?;
+    pc.set_local_description(answer).await.context("setting local description (answer)")?;
+    let answer_json = gather_local_description(&pc, &mut parts.gather_rx, timeout).await?;
+    client.set_answer(session, &answer_json, name).await?;
+    println!("Answer published. Waiting for the data channel to open...");
+
+    let dc_rx = parts.dc_rx.take().expect("dc_rx taken once");
+    let dc = tokio::time::timeout(Duration::from_secs(30), dc_rx)
+        .await
+        .context("timed out waiting for the host's data channel")?
+        .context("data channel hand-off closed unexpectedly")?;
+    std::mem::forget(pc);
+    Ok((dc, parts, peer_name))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn session_name_prefixes_bare_codes_and_keeps_full_names() {
+        assert_eq!(session_name("ABC123").unwrap(), "checkers_ABC123");
+        assert_eq!(session_name("checkers_ABC123").unwrap(), "checkers_ABC123");
+        assert_eq!(session_name("  checkers_x1 ").unwrap(), "checkers_x1");
+        assert!(session_name("   ").is_err());
+    }
+
+    #[test]
+    fn host_names_are_prefixed_and_unique() {
+        let a = host_session_name();
+        let b = host_session_name();
+        assert!(a.starts_with(SESSION_PREFIX), "{a}");
+        assert_eq!(a.len(), SESSION_PREFIX.len() + 6);
+        assert_ne!(a, b);
+    }
+
+    #[test]
+    fn move_wire_format_round_trips() {
+        assert_eq!(format_move((2, 5), (3, 4)), "move 2 5 3 4");
+        assert_eq!(parse_move("move 2 5 3 4"), Some(((2, 5), (3, 4))));
+        assert_eq!(parse_move("__connected__:Bob"), None);
+        assert_eq!(parse_move("move a b c d"), None);
+        assert_eq!(parse_move("move 1 2"), None);
+    }
+}

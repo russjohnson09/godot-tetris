@@ -1,4 +1,5 @@
-//! Checkers (English draughts) ggez front-end.
+//! Checkers (English draughts) ggez front-end, with optional
+//! WebRTC peer-to-peer play (see `network` module).
 //!
 //! All rules decisions live in `checkers_core`; this file only turns
 //! mouse and key input into core API calls and asks `render` to draw
@@ -8,14 +9,24 @@
 //! click-to-move, one hop at a time (which makes mandatory
 //! multi-jumps natural to follow); AI turns are queued hop by hop
 //! so a multi-jump plays out at a watchable pace.
+//!
+//! Networked play: `checkers --host` creates a unique `checkers_…`
+//! session (printed at startup) and plays Red; `checkers --join
+//! <session>` joins it as Black. Signalling reuses
+//! `rust/webrtc_firebase` (Firestore offer/answer documents); once
+//! connected, every hop crosses the WebRTC data channel and is
+//! replayed through the same core rules on the far side. With no
+//! flags the app behaves exactly as before (local menu/AI game).
 
 mod layout;
+mod network;
 mod render;
 mod sound;
 
 use std::collections::VecDeque;
 
 use checkers_core::{CheckersGame, Color, StepOutcome, best_turn};
+use clap::Parser;
 use ggez::event::{self, EventHandler};
 use ggez::graphics;
 use ggez::input::keyboard::{Key, KeyInput};
@@ -36,6 +47,51 @@ const SCREENSHOT_ENV_VAR: &str = "GGEZ_SCREENSHOT";
 /// Frames drawn normally before the screenshot frame, so meshes and
 /// text are fully built on the captured frame.
 const SCREENSHOT_FRAME: u32 = 3;
+
+/// Command-line options. With neither `--host` nor `--join` the app
+/// starts the usual local menu game (backwards compatible).
+#[derive(Parser, Debug)]
+#[command(name = "checkers", about = "Checkers (English draughts), optionally over WebRTC")]
+struct Cli {
+    /// Host a networked game: creates a unique `checkers_…` session
+    /// and plays Red. Prints the session name to share with the joiner.
+    #[arg(long, conflicts_with = "join")]
+    host: bool,
+    /// Join a hosted game by session name (full `checkers_…` name or
+    /// bare code). Plays Black.
+    #[arg(long, value_name = "SESSION")]
+    join: Option<String>,
+    /// Display name published in the signalling document.
+    #[arg(short, long)]
+    name: Option<String>,
+    /// STUN server URL(s); repeatable. Default: Google's public STUN.
+    #[arg(long = "stun")]
+    stun_servers: Vec<String>,
+    /// Seconds to wait for the other side during the handshake.
+    #[arg(long, default_value = "120")]
+    timeout_secs: u64,
+    /// Existing Firebase ID token to authorize signalling calls
+    /// (or $FIREBASE_ID_TOKEN; mint one with `chat_firebase sign-in`).
+    #[arg(long, env = "FIREBASE_ID_TOKEN")]
+    id_token: Option<String>,
+}
+
+impl Cli {
+    /// Start the WebRTC background thread for `--host`/`--join`, or
+    /// `None` for a local game.
+    fn network(&self) -> Option<Result<network::Network, anyhow::Error>> {
+        let name = self.name.clone().unwrap_or_else(|| {
+            if self.join.is_some() { "Black".into() } else { "Red".into() }
+        });
+        if self.host {
+            Some(network::host(&name, &self.stun_servers, self.timeout_secs, self.id_token.clone()))
+        } else if let Some(session) = &self.join {
+            Some(network::join(session, &name, &self.stun_servers, self.timeout_secs, self.id_token.clone()))
+        } else {
+            None
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum PlayerType {
@@ -75,12 +131,32 @@ struct CheckersApp {
     /// GPU commands when the frame ends, so the pixels cannot be
     /// read in the same frame they were drawn.
     pending_screenshot: Option<(graphics::Image, PathBuf)>,
+    /// Live WebRTC connection in `--host`/`--join` mode; `None` locally.
+    /// When present the far side is a remote human: AI playback, undo
+    /// and local restart are disabled (they would desync the boards).
+    net: Option<network::Network>,
+    /// Persistent network status line ("waiting for opponent…",
+    /// "connected to Bob", …), drawn above the help line.
+    net_status: Option<String>,
 }
 
 impl CheckersApp {
-    fn new(ctx: &Context) -> CheckersApp {
+    fn new(ctx: &Context, net: Option<network::Network>) -> CheckersApp {
+        // Networked games skip the menu: the host is Red and moves
+        // first, the joiner (Black) waits for the host's first hop.
+        let (app_state, net_status) = match &net {
+            Some(n) => (
+                AppState::Playing,
+                Some(format!(
+                    "Session {} — waiting for opponent… (you are {})",
+                    n.session,
+                    n.local_color.name()
+                )),
+            ),
+            None => (AppState::StartMenu, None),
+        };
         let mut app = CheckersApp {
-            app_state: AppState::StartMenu,
+            app_state,
             red_type: PlayerType::Human,
             black_type: PlayerType::Human,
             game: CheckersGame::new(),
@@ -94,6 +170,8 @@ impl CheckersApp {
             screenshot_path: screenshot_destination(),
             screenshot_frames: 0,
             pending_screenshot: None,
+            net,
+            net_status,
         };
         // A screenshot should show a game in progress, not the menu.
         if app.screenshot_path.is_some() {
@@ -110,10 +188,22 @@ impl CheckersApp {
         self.black_type == PlayerType::Ai
     }
 
+    /// Whether local input may act now: always locally; in a networked
+    /// game only on our colour's turn (the peer's hops arrive via
+    /// `poll_network` and are applied without clicking).
+    fn is_local_turn(&self) -> bool {
+        match &self.net {
+            None => true,
+            Some(n) => self.game.current_player == n.local_color,
+        }
+    }
+
     /// Whether the side to move is computer-controlled and no AI
-    /// turn is already being played out.
+    /// turn is already being played out. Never in a networked game:
+    /// the opponent is the remote human, not the local AI.
     fn ai_to_move(&self) -> bool {
-        self.app_state == AppState::Playing
+        self.net.is_none()
+            && self.app_state == AppState::Playing
             && !self.game.is_game_over()
             && self.ai_hops.is_empty()
             && match self.game.current_player {
@@ -172,13 +262,68 @@ impl CheckersApp {
 
     /// Play one hop through the core and update feedback (sound,
     /// message, selection, and the jump-to-summary on game over).
+    /// A successful hop by our own colour in a networked game is
+    /// sent to the peer; remote hops (mover != our colour) are only
+    /// replayed locally. Multi-jump hops are sent one by one.
     fn apply_step(&mut self, from: (usize, usize), to: (usize, usize)) {
         let mover = self.game.current_player;
         let Ok(outcome) = self.game.make_step(from, to) else {
             return;
         };
         self.report_step(mover, outcome);
+        if let Some(n) = &self.net {
+            if mover == n.local_color {
+                let _ = n.tx.send(network::format_move(from, to));
+            }
+        }
     }
+
+    /// Drain pending network messages: sentinels update the status
+    /// line; `move …` hops are replayed through the core (an illegal
+    /// hop means the boards have desynced — surface it, don't wedge).
+    fn poll_network(&mut self) {
+        // Collect first, then process: applying a remote hop mutates
+        // `self`, which cannot overlap the borrow of `self.net`.
+        let texts: Vec<String> = match &self.net {
+            None => return,
+            Some(n) => {
+                let mut v = Vec::new();
+                loop {
+                    match n.rx.try_recv() {
+                        Ok(text) => v.push(text),
+                        Err(std::sync::mpsc::TryRecvError::Empty) => break,
+                        Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                            v.push("__disconnected__".to_string());
+                            break;
+                        }
+                    }
+                }
+                v
+            }
+        };
+        for text in texts {
+            if let Some(peer) = text.strip_prefix("__connected__:") {
+                self.net_status = Some(format!("Connected to {peer} — {} to move", self.game.current_player.name()));
+                self.message = Some(format!("Connected to {peer}!"));
+                self.message_timer = MESSAGE_DURATION;
+            } else if text == "__disconnected__" {
+                self.net_status = Some("Opponent disconnected — [Esc] to quit".to_string());
+            } else if let Some(err) = text.strip_prefix("__error__:") {
+                self.net_status = Some(format!("Connection error: {err}"));
+            } else if let Some((from, to)) = network::parse_move(&text) {
+                let mover = self.game.current_player;
+                match self.game.make_step(from, to) {
+                    Ok(outcome) => self.report_step(mover, outcome),
+                    Err(_) => {
+                        self.message = Some("Ignored an out-of-sync move from the opponent".to_string());
+                        self.message_timer = MESSAGE_DURATION;
+                    }
+                }
+            }
+            // Unknown texts are ignored (forward compatibility).
+        }
+    }
+
 
     /// Feedback/selection bookkeeping for a successful hop.
     fn report_step(&mut self, mover: Color, outcome: StepOutcome) {
@@ -234,6 +379,10 @@ impl CheckersApp {
     }
 
     fn undo(&mut self) {
+        // Undo is local-only: rewinding one board would desync the peer.
+        if self.net.is_some() {
+            return;
+        }
         if self.game.undo() {
             self.selected = None;
             self.message = None;
@@ -276,6 +425,7 @@ impl CheckersApp {
                     red_ai: self.red_is_ai(),
                     black_ai: self.black_is_ai(),
                     message: self.message.as_deref(),
+                    net_status: self.net_status.as_deref(),
                 };
                 render::draw_game(ctx, canvas, &self.game, &view)?;
             }
@@ -373,6 +523,7 @@ impl EventHandler for CheckersApp {
         if self.app_state == AppState::Playing && !self.game.is_game_over() {
             self.update_ai(dt);
         }
+        self.poll_network();
         Ok(())
     }
 
@@ -400,16 +551,29 @@ impl EventHandler for CheckersApp {
                 _ => {}
             },
             AppState::Playing => match input.event.logical_key {
-                Key::Named(NamedKey::Escape) => self.go_to_menu(),
-                Key::Character(ref s) if s == "q" || s == "Q" => self.go_to_menu(),
-                Key::Character(ref s) if s == " " => self.start_game(),
+                // In a networked game Esc/Q quits outright (going to the
+                // menu would strand the peer mid-game); Space/U are
+                // inert because both call guarded local-only paths.
+                Key::Named(NamedKey::Escape) => {
+                    if self.net.is_some() { ctx.request_quit() } else { self.go_to_menu() }
+                }
+                Key::Character(ref s) if s == "q" || s == "Q" => {
+                    if self.net.is_some() { ctx.request_quit() } else { self.go_to_menu() }
+                }
+                Key::Character(ref s) if s == " " && self.net.is_none() => self.start_game(),
                 Key::Character(ref s) if s == "u" || s == "U" => self.undo(),
                 _ => {}
             },
             AppState::GameOverSummary => match input.event.logical_key {
-                Key::Character(ref s) if s == "r" || s == "R" || s == " " => self.start_game(),
-                Key::Character(ref s) if s == "m" || s == "M" => self.go_to_menu(),
-                Key::Named(NamedKey::Escape) => self.go_to_menu(),
+                Key::Character(ref s) if s == "r" || s == "R" || s == " " => {
+                    if self.net.is_none() { self.start_game() }
+                }
+                Key::Character(ref s) if s == "m" || s == "M" => {
+                    if self.net.is_some() { ctx.request_quit() } else { self.go_to_menu() }
+                }
+                Key::Named(NamedKey::Escape) => {
+                    if self.net.is_some() { ctx.request_quit() } else { self.go_to_menu() }
+                }
                 Key::Character(ref s) if s == "u" || s == "U" => self.undo(),
                 _ => {}
             },
@@ -426,6 +590,7 @@ impl EventHandler for CheckersApp {
     ) -> GameResult {
         if self.app_state != AppState::Playing
             || self.ai_to_move()
+            || !self.is_local_turn()
             || !self.ai_hops.is_empty()
             || self.game.is_game_over()
         {
@@ -466,6 +631,15 @@ impl CheckersApp {
 }
 
 pub fn main() -> GameResult {
+    let cli = Cli::parse();
+    let net = match cli.network() {
+        Some(Ok(n)) => Some(n),
+        Some(Err(e)) => {
+            eprintln!("error: {e:#}");
+            std::process::exit(2);
+        }
+        None => None,
+    };
     let cb = ContextBuilder::new("checkers", "ggez")
         .window_setup(ggez::conf::WindowSetup::default().title("Checkers"))
         .window_mode(
@@ -473,6 +647,6 @@ pub fn main() -> GameResult {
                 .dimensions(layout::WINDOW_WIDTH, layout::WINDOW_HEIGHT),
         );
     let (ctx, event_loop) = cb.build()?;
-    let app = CheckersApp::new(&ctx);
+    let app = CheckersApp::new(&ctx, net);
     event::run(ctx, event_loop, app)
 }

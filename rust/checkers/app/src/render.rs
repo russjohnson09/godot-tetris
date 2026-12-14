@@ -72,6 +72,8 @@ pub struct GameView<'a> {
     pub red_ai: bool,
     pub black_ai: bool,
     pub message: Option<&'a str>,
+    /// Persistent WebRTC status line (session / opponent), if networked.
+    pub net_status: Option<&'a str>,
 }
 
 /// Everything for an in-progress game: board, status line, optional
@@ -94,7 +96,20 @@ pub fn draw_game(
             highlight_selected(),
         );
     }
-    draw_help(ctx, canvas);
+    // In a networked game the status line takes the help line's slot:
+    // the local help text (Space/U/Esc shortcuts) does not apply there.
+    if let Some(text) = view.net_status {
+        draw_centered_text(
+            ctx,
+            canvas,
+            (layout::WINDOW_WIDTH / 2.0, 668.0),
+            text,
+            20.0,
+            label_color(),
+        );
+    } else {
+        draw_help(ctx, canvas);
+    }
     Ok(())
 }
 
@@ -168,6 +183,7 @@ pub fn draw_game_over(ctx: &mut Context, canvas: &mut Canvas, game: &CheckersGam
         red_ai: false,
         black_ai: false,
         message: None,
+        net_status: None,
     };
     draw_board(ctx, canvas, game, &view)?;
 

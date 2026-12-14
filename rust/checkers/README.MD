@@ -50,6 +50,7 @@ rust/checkers/
 └── app/                checkers_app — ggez 0.10 front-end (binary: checkers)
     ├── src/main.rs       app state machine (menu/playing/summary), click-to-select/move input, paced AI turn playback
     ├── src/layout.rs     board geometry and hit testing
+    ├── src/network.rs    WebRTC P2P host/join (Firestore signalling via rust/webrtc_firebase)
     ├── src/sound.rs      synthesized step/capture knocks (in-memory WAV via ggez audio)
     └── src/render.rs     board squares, men/kings, selection/destination highlights, menu and summary screens
 ```
@@ -107,6 +108,47 @@ continue the multi-jump with the same piece. Promoting a man shows
 crown dots and reports "crowned a king!". The AI plays its whole
 turn one hop at a time (about 0.45 s per hop) after a short pause,
 so multi-jumps are easy to follow.
+
+## Network play (WebRTC P2P)
+
+Two processes can play one game over a direct WebRTC data channel,
+signalled through the same Firestore project as `rust/webrtc_firebase`
+and `rust/chat_firebase` (see `app/src/network.rs`, adapted from the
+`webrtc_firebase` CLI flow):
+
+```bash
+# Terminal 1 — host. Creates a unique session, prints it, plays Red:
+cargo run --manifest-path rust/Cargo.toml -p checkers_app -- --host --name Alice
+
+# Terminal 2 — joiner (prints session `checkers_XXXXXX`, plays Black):
+cargo run --manifest-path rust/Cargo.toml -p checkers_app -- \
+  --join checkers_XXXXXX --name Bob
+```
+
+- **Session names are prefixed `checkers_`** so they cannot collide
+  with other board games sharing the `webrtc_sessions` signalling
+  collection. `--join` also accepts a bare code (the prefix is added).
+- Firestore holds only the SDP offer/answer handshake (non-trickle,
+  polled, exactly like `webrtc_firebase`). **Once connected, every
+  hop travels over the peer-to-peer data channel** as
+  `move <ff> <fr> <tf> <tr>` — one message per hop, so multi-jumps
+  replay hop-by-hop through `CheckersGame::make_step` on the far
+  side, under the same mandatory-capture rules. An illegal/out-of-sync
+  hop is rejected by the core and reported, not applied.
+- The handshake runs on a background thread; the window opens
+  immediately showing the session and "waiting for opponent…", then
+  "connected to \<name\>". Clicks are accepted only on your colour's
+  turn; AI playback, undo, restart and the menu are disabled in
+  networked games (they would desync the boards) — `Esc`/`Q` quits.
+- Useful flags: `--stun URL` (repeatable, default Google's public
+  STUN), `--timeout-secs N` (default 120), `--id-token` /
+  `$FIREBASE_ID_TOKEN` (if the project's Firestore rules are locked
+  down; see `rust/webrtc_firebase/README.MD` for the security-rules
+  status and the rules this collection needs), `--name`.
+- Limitations follow `webrtc_firebase`: STUN-only (no TURN relay for
+  symmetric NAT/CGNAT pairs), non-trickle ICE, ~1 s polling latency
+  during the handshake, sessions are permanent Firestore documents
+  (delete in the console to clean up), no mid-game undo/restart.
 
 ## Core API sketch
 
