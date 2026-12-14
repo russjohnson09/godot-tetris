@@ -83,7 +83,7 @@
 - [x] godot/checkers android build has a few gaps. There is no way to return to the main menu. This should be handle by a button which can be included in the desktop version as well. The main menu screen looks fine until opening online play. The popup is very small and difficult to read and it is not possible to fill everything out on a mobile device. Rework this so that it is easier to see and it is possible to access all fields on a mobile device.
 - [x] godot/checkers include screenshots for a screensize matching a mobile device along with instructions for updating these screenshots. This will catch a lot of mobile issues quickly
 - [x] Add a new workflow under example_workflows/ that takes .github/workflows/opencode-implement.yml as a starting point and adds any environment config missing to build an apk which is what godot/checkers/Dockerfile does. After the Run OpenCode implement step completes successfully it should build godot/checkers apk and include it in the artifacts. It should also upload that apk to the slack channel using ./scripts/send-slack-file
-- [ ] godot/checkers should allow for rematches and reuse the same p2p connection already established
-- [ ] godot/checkers should highlight the last move made.
-- [ ] godot/checkers mobile should save the refresh token from a sign in and reuse it after the app has been closed and reopened or if the token in use expired.
-- [ ] godot/checkers mobile online login is still hard to use. The password field isn't properly set as a password field.
+- [x] godot/checkers should allow for rematches and reuse the same p2p connection already established
+- [x] godot/checkers should highlight the last move made.
+- [x] godot/checkers mobile should save the refresh token from a sign in and reuse it after the app has been closed and reopened or if the token in use expired.
+- [x] godot/checkers mobile online login is still hard to use. The password field isn't properly set as a password field.
