@@ -34,7 +34,7 @@
 - [x] marbles allow for fullscreen and have configuration over the time delay between marble drops and how many marbles are allowed to be moving at the same time.
 - [x] simple canasta implementation
 - [x] straycat_wrapper Create some simple songs that will work with one of the voice banks under rust\straycat_wrapper\voicebanks. Include instructions on how to render them.
-- [ ] add a gui for rust\sqlite_chat. It should allow for inputing a username, selecting a chat room, and viewing all messages from yourself and other users that are in that chat room. Chat rooms are entered or created if they don't exist. No security around entering or leaving chatrooms or changing your username.
+- [x] add a gui for rust\sqlite_chat. It should allow for inputing a username, selecting a chat room, and viewing all messages from yourself and other users that are in that chat room. Chat rooms are entered or created if they don't exist. No security around entering or leaving chatrooms or changing your username.
 - [ ] https://github.com/going-digital/talkie#introduction Research what would be necessary to port this library over to something in rust. Place findings under docs/
 - [ ] Research car sounds that are under the public domain. Place findings under docs
 - [ ] Some simple top down racing car game 2d with car noises free to use public domain.
