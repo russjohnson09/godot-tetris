@@ -135,111 +135,113 @@ impl SqliteChatGuiApp {
             self.refresh();
         }
 
-        egui::CentralPanel::default().show(ui, |ui| {
-            ui.heading("SQLite Chat");
-            ui.label("Local shared-file chat. No login or room security — names are used as typed.");
+        // Panels (rather than one nested horizontal row) bound each
+        // region: the message ScrollArea in the central panel takes
+        // the remaining window space, so it scrolls once the current
+        // room's messages overflow instead of growing the layout.
+        egui::Panel::top("sqlite_chat_header").show(ui, |ui| self.show_connection_controls(ui));
+        egui::Panel::left("sqlite_chat_rooms_panel")
+            .default_size(190.0)
+            .show(ui, |ui| self.show_room_list(ui));
+        egui::Panel::bottom("sqlite_chat_composer").show(ui, |ui| self.show_composer(ui));
+        egui::CentralPanel::default().show(ui, |ui| self.show_messages(ui));
+    }
 
-            ui.add_space(8.0);
-            ui.horizontal(|ui| {
-                ui.label("Database:");
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.db_path)
-                        .desired_width(280.0)
-                        .hint_text("chat.db"),
-                );
-                if ui.button("Connect").clicked() {
-                    self.connect();
-                }
-            });
-            ui.horizontal(|ui| {
-                ui.label("Username:");
-                ui.add(
-                    egui::TextEdit::singleline(&mut self.username)
-                        .desired_width(220.0)
-                        .hint_text("e.g. Alice"),
-                );
-            });
-            ui.label(&self.status);
-            ui.separator();
+    fn show_connection_controls(&mut self, ui: &mut egui::Ui) {
+        ui.heading("SQLite Chat");
+        ui.label("Local shared-file chat. No login or room security — names are used as typed.");
+        ui.horizontal(|ui| {
+            ui.label("Database:");
+            ui.add(
+                egui::TextEdit::singleline(&mut self.db_path)
+                    .desired_width(280.0)
+                    .hint_text("chat.db"),
+            );
+            if ui.button("Connect").clicked() {
+                self.connect();
+            }
+        });
+        ui.horizontal(|ui| {
+            ui.label("Username:");
+            ui.add(
+                egui::TextEdit::singleline(&mut self.username)
+                    .desired_width(220.0)
+                    .hint_text("e.g. Alice"),
+            );
+        });
+        ui.label(&self.status);
+    }
 
-            ui.horizontal(|ui| {
-                // Room list / creation.
-                ui.vertical(|ui| {
-                    ui.set_min_width(180.0);
-                    ui.heading("Rooms");
-                    egui::ScrollArea::vertical()
-                        .id_salt("sqlite_chat_rooms")
-                        .max_height(250.0)
-                        .auto_shrink([false, false])
-                        .show(ui, |ui| {
-                            for room in self.rooms.clone() {
-                                let selected = room == self.selected_room;
-                                if ui.selectable_label(selected, format!("#{room}")).clicked() {
-                                    self.selected_room = room.clone();
-                                    self.new_room.clear();
-                                    self.refresh();
-                                }
-                            }
-                        });
-                    ui.add_space(8.0);
-                    ui.label("Enter / create room:");
-                    let room_response = ui.add(
-                        egui::TextEdit::singleline(&mut self.new_room)
-                            .desired_width(160.0)
-                            .hint_text("e.g. random"),
-                    );
-                    let enter_pressed = room_response.lost_focus()
-                        && ui.input(|input| input.key_pressed(egui::Key::Enter));
-                    if enter_pressed || ui.button("Enter / create").clicked() {
-                        let room = self.new_room.clone();
-                        self.enter_room(&room);
+    fn show_room_list(&mut self, ui: &mut egui::Ui) {
+        ui.heading("Rooms");
+        egui::ScrollArea::vertical()
+            .id_salt("sqlite_chat_rooms")
+            .auto_shrink([false, true])
+            .show(ui, |ui| {
+                for room in self.rooms.clone() {
+                    let selected = room == self.selected_room;
+                    if ui.selectable_label(selected, format!("#{room}")).clicked() {
+                        self.selected_room = room.clone();
+                        self.new_room.clear();
+                        self.refresh();
                     }
-                });
-
-                ui.separator();
-
-                // Messages for the selected room.
-                ui.vertical(|ui| {
-                    ui.heading(format!("#{}", self.selected_room));
-                    egui::ScrollArea::vertical()
-                        .id_salt("sqlite_chat_messages")
-                        .stick_to_bottom(true)
-                        .auto_shrink([false, false])
-                        .max_height(330.0)
-                        .show(ui, |ui| {
-                            if self.store.is_none() {
-                                ui.label("Connect to a database to load messages.");
-                            } else if self.messages.is_empty() {
-                                ui.label("No messages yet in this room.");
-                            } else {
-                                for message in &self.messages {
-                                    ui.horizontal_wrapped(|ui| {
-                                        ui.label(
-                                            egui::RichText::new(&message.created_at)
-                                                .color(egui::Color32::GRAY),
-                                        );
-                                        ui.label(egui::RichText::new(&message.sender).strong());
-                                        ui.label(&message.message);
-                                    });
-                                }
-                            }
-                        });
-                });
-            });
-
-            ui.separator();
-            ui.horizontal(|ui| {
-                let response = ui.add(
-                    egui::TextEdit::singleline(&mut self.draft)
-                        .desired_width(430.0)
-                        .hint_text("Type a message…"),
-                );
-                let send_on_enter = response.lost_focus()
-                    && ui.input(|input| input.key_pressed(egui::Key::Enter));
-                if send_on_enter || ui.button("Send").clicked() {
-                    self.send_current();
                 }
             });
+        ui.separator();
+        ui.label("Enter / create room:");
+        let room_response = ui.add(
+            egui::TextEdit::singleline(&mut self.new_room)
+                .desired_width(160.0)
+                .hint_text("e.g. random"),
+        );
+        let enter_pressed =
+            room_response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
+        if enter_pressed || ui.button("Enter / create").clicked() {
+            let room = self.new_room.clone();
+            self.enter_room(&room);
+        }
+    }
+
+    fn show_messages(&mut self, ui: &mut egui::Ui) {
+        ui.heading(format!("#{}", self.selected_room));
+        // Room-qualified id: switching rooms starts this room's
+        // scroll area at the bottom (stick_to_bottom) instead of
+        // keeping the previous room's scroll offset state.
+        egui::ScrollArea::vertical()
+            .id_salt(format!("sqlite_chat_messages_{}", self.selected_room))
+            .stick_to_bottom(true)
+            .auto_shrink([false, false])
+            .show(ui, |ui| self.show_message_rows(ui));
+    }
+
+    fn show_message_rows(&self, ui: &mut egui::Ui) {
+        if self.store.is_none() {
+            ui.label("Connect to a database to load messages.");
+        } else if self.messages.is_empty() {
+            ui.label("No messages yet in this room.");
+        } else {
+            for message in &self.messages {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(egui::RichText::new(&message.created_at).color(egui::Color32::GRAY));
+                    ui.label(egui::RichText::new(&message.sender).strong());
+                    ui.label(&message.message);
+                });
+            }
+        }
+    }
+
+    fn show_composer(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            let response = ui.add(
+                egui::TextEdit::singleline(&mut self.draft)
+                    .desired_width(430.0)
+                    .hint_text("Type a message…"),
+            );
+            let send_on_enter =
+                response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
+            if send_on_enter || ui.button("Send").clicked() {
+                self.send_current();
+            }
         });
     }
 }
@@ -265,4 +267,50 @@ fn main() -> eframe::Result {
         options,
         Box::new(move |_creation_context| Ok(Box::new(SqliteChatGuiApp::new(db_path)))),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_db_path() -> String {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_nanos())
+            .unwrap_or(0);
+        std::env::temp_dir()
+            .join(format!(
+                "sqlite_chat_gui_test_{}_{}.db",
+                std::process::id(),
+                nanos
+            ))
+            .to_string_lossy()
+            .into_owned()
+    }
+
+    #[test]
+    fn refresh_loads_only_messages_for_the_selected_room() {
+        let path = temp_db_path();
+        let mut app = SqliteChatGuiApp::new(path.clone());
+        let store = app.store.as_ref().expect("temp database opens");
+        store
+            .send_message("general", "Alice", "hello general")
+            .unwrap();
+        store
+            .send_message("random", "Bob", "hello random")
+            .unwrap();
+
+        app.selected_room = "random".to_string();
+        app.refresh();
+        assert_eq!(app.messages.len(), 1);
+        assert_eq!(app.messages[0].room, "random");
+        assert_eq!(app.messages[0].message, "hello random");
+
+        app.selected_room = DEFAULT_ROOM.to_string();
+        app.refresh();
+        assert_eq!(app.messages.len(), 1);
+        assert_eq!(app.messages[0].message, "hello general");
+
+        let _ = std::fs::remove_file(path);
+    }
 }

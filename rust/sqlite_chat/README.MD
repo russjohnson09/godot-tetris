@@ -33,10 +33,12 @@ cargo run --manifest-path rust/sqlite_chat/Cargo.toml --bin sqlite_chat_gui -- s
 The GUI lets you type a username, pick a room from the room list, or
 type a new room name and press **Enter / create** — entering a room
 creates it if it does not exist yet. The message pane shows your
-messages and everyone else's in the selected room and refreshes about
-once per second, so other local clients sharing the same SQLite file
-appear without restarting. There is no security around usernames or
-rooms: any name can be typed, changed, or entered by anyone with
+messages and everyone else's in the selected (current) room only, in
+a scrollable area that fills the rest of the window (pinned to the
+newest message at the bottom), and refreshes about once per second,
+so other local clients sharing the same SQLite file appear without
+restarting. There is no security around usernames or rooms: any
+name can be typed, changed, or entered by anyone with
 access to the DB file.
 
 The CLI also accepts an optional `--room` on `send` and `list`
