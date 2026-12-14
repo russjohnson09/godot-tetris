@@ -51,6 +51,58 @@ alias; timing is unchanged. 31 notes × 0.5 s = a 15.5 s render at
 the default tempo settings. Rendering this sheet still needs that
 bank's sample WAVs, which are not bundled (see Requirements).
 
+## Songs for the bundled Rizumu Teion bank
+
+Three simple public-domain songs are written for the
+`Rizumu_Teion_English_VCCV` bank already under
+[`voicebanks/`](voicebanks/Rizumu_Teion_English_VCCV). The wrapper loads
+one voicebank folder at a time, so target its `V` subfolder, whose
+`oto.ini` is committed in this repo:
+
+- `notes/rizumu_twinkle_twinkle.tsv` — "Twinkle Twinkle Little Star"
+- `notes/rizumu_hot_cross_buns.tsv` — "Hot Cross Buns"
+- `notes/rizumu_ode_to_joy.tsv` — "Ode to Joy" (vocalise on `@`)
+
+The `V` folder is vowel based, so the first two sheets use the closest
+available vowel/coda alias for each syllable (see each sheet's header
+comment for the word map); "Ode to Joy" sings every note on `@`. A unit
+test parses all three sheets and checks that every lyric exists in the
+committed `V/oto.ini`.
+
+Important: the repo only contains that folder's `oto.ini`; the sample
+WAVs it references are not bundled (they are large and covered by
+`*.wav` in `.gitignore`). Download the Rizumu Teion English VCCV bank
+from the links in its `Read Me.txt`, then either copy its WAV files
+into `voicebanks/Rizumu_Teion_English_VCCV/V/` or point `--voicebank`
+at the downloaded copy's `V` folder. If a WAV is missing, rendering
+fails with an error naming the missing sample.
+
+Render any of the songs from the repository root (install straycat-rs
+first — see Requirements below):
+
+```sh
+cargo run --release --manifest-path rust/straycat_wrapper/Cargo.toml -- \
+    --straycat ./straycat-rs.exe \
+    --voicebank rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV/V \
+    --song rust/straycat_wrapper/notes/rizumu_twinkle_twinkle.tsv
+
+# Same pattern for the other two sheets:
+cargo run --release --manifest-path rust/straycat_wrapper/Cargo.toml -- \
+    --straycat ./straycat-rs.exe \
+    --voicebank rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV/V \
+    --song rust/straycat_wrapper/notes/rizumu_hot_cross_buns.tsv --play
+
+cargo run --release --manifest-path rust/straycat_wrapper/Cargo.toml -- \
+    --straycat ./straycat-rs.exe \
+    --voicebank rust/straycat_wrapper/voicebanks/Rizumu_Teion_English_VCCV/V \
+    --song rust/straycat_wrapper/notes/rizumu_ode_to_joy.tsv --out ode_to_joy.wav
+```
+
+On Linux/macOS, omit `--straycat ./straycat-rs.exe` if `straycat-rs` is
+on `PATH`, or replace it with the path to your Linux build. The GUI is
+for playing individual lyrics with the keyboard; render whole songs
+with the CLI commands above.
+
 ## Requirements
 
 - **straycat-rs**: download a release binary from
