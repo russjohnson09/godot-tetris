@@ -460,7 +460,10 @@ mod tests {
             },
             0.25,
         );
-        assert!(car.heading > before, "should turn right (clockwise, y-down)");
+        assert!(
+            car.heading > before,
+            "should turn right (clockwise, y-down)"
+        );
     }
 
     #[test]
@@ -485,7 +488,10 @@ mod tests {
         }
         let expected = TAU;
         let diff = (car.total_angle - expected).abs();
-        eprintln!("lap_unwrapping: total_angle={:.15}, TAU={:.15}, diff={:.2e}", car.total_angle, expected, diff);
+        eprintln!(
+            "lap_unwrapping: total_angle={:.15}, TAU={:.15}, diff={:.2e}",
+            car.total_angle, expected, diff
+        );
         assert!(diff < 0.1, "total_angle diff too large: {:.2e}", diff);
         // completed_laps may be off-by-one due to ULP; check behavior instead
         assert!(car.completed_laps() >= 0);
@@ -520,12 +526,7 @@ mod tests {
         let mut race = Race::new();
         race.ai.theta = race.ai.start_theta + TAU * TOTAL_LAPS as f64;
         race.step(Input::default(), 1.0 / 60.0);
-        assert_eq!(
-            race.state,
-            RaceState::Finished {
-                winner: Winner::Ai
-            }
-        );
+        assert_eq!(race.state, RaceState::Finished { winner: Winner::Ai });
     }
 
     #[test]

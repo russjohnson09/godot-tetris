@@ -7,7 +7,7 @@ use ggez::graphics::{self, Color, DrawMode, DrawParam, Mesh, Text};
 use ggez::input::keyboard::{Key, KeyInput};
 use ggez::winit::keyboard::NamedKey;
 use ggez::{Context, ContextBuilder, GameResult};
-use racing_core::{Input, Race, Track};
+use racing_core::{Input, Race, Track, TOTAL_LAPS};
 use std::f64::consts::TAU;
 
 struct RacingApp {
@@ -65,6 +65,7 @@ impl EventHandler for RacingApp {
             Color::from_rgb(130, 20, 20),
         );
         draw_controls_help(ctx, &mut canvas);
+        draw_hud(ctx, &mut canvas, &self.race);
 
         canvas.finish(ctx)?;
         Ok(())
@@ -252,6 +253,52 @@ fn draw_controls_help(ctx: &mut Context, canvas: &mut graphics::Canvas) {
     }
 }
 
+/// HUD lines for the race state: current lap (of [`TOTAL_LAPS`]),
+/// race position and elapsed time. Kept pure (no ggez types) so it
+/// is unit-testable without a window.
+fn hud_lines(race: &Race) -> [String; 3] {
+    let lap = format!("Lap {}/{}", race.player_lap_display(), TOTAL_LAPS);
+    let position = format!("Position: {}", ordinal(race.player_position()));
+    let time = format!("Time: {:.1}s", race.elapsed);
+    [lap, position, time]
+}
+
+fn ordinal(position: usize) -> &'static str {
+    match position {
+        1 => "1st",
+        2 => "2nd",
+        _ => "?",
+    }
+}
+
+/// Semi-transparent HUD panel in the top-right corner with the lap
+/// counter, race position and elapsed time.
+fn draw_hud(ctx: &mut Context, canvas: &mut graphics::Canvas, race: &Race) {
+    let (win_w, _) = ctx.gfx.drawable_size();
+    let lines = hud_lines(race);
+    let (panel_w, panel_h) = (150.0, 14.0 + lines.len() as f32 * 20.0 + 8.0);
+    let x = win_w - panel_w - 8.0;
+    draw_rect(
+        ctx,
+        canvas,
+        Vec2::new(x + panel_w / 2.0, 8.0 + panel_h / 2.0),
+        0.0,
+        panel_w,
+        panel_h,
+        Color::from_rgba(0, 0, 0, 165),
+    );
+    for (i, line) in lines.iter().enumerate() {
+        draw_text_line(
+            canvas,
+            line,
+            x + 12.0,
+            16.0 + i as f32 * 20.0,
+            18.0,
+            Color::WHITE,
+        );
+    }
+}
+
 fn controls_panel_size() -> (f32, f32) {
     // Title row + one row per control line, with padding.
     (232.0, 38.0 + CONTROL_LINES.len() as f32 * 18.0 + 8.0)
@@ -324,4 +371,41 @@ pub fn main() -> GameResult {
     let (ctx, event_loop) = cb.build()?;
     let app = RacingApp::new()?;
     event::run(ctx, event_loop, app)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hud_shows_starting_lap_position_and_time() {
+        let race = Race::new();
+        let lines = hud_lines(&race);
+        assert_eq!(lines[0], "Lap 1/3");
+        assert_eq!(lines[1], "Position: 1st");
+        assert_eq!(lines[2], "Time: 0.0s");
+    }
+
+    #[test]
+    fn hud_advances_lap_and_position() {
+        let mut race = Race::new();
+        race.player.total_angle = TAU;
+        race.elapsed = 12.34;
+        let lines = hud_lines(&race);
+        assert_eq!(lines[0], "Lap 2/3");
+        assert_eq!(lines[1], "Position: 1st");
+        assert_eq!(lines[2], "Time: 12.3s");
+
+        // AI a full lap ahead on progress: player drops to 2nd.
+        race.ai.theta = race.ai.start_theta + 2.0 * TAU;
+        let lines = hud_lines(&race);
+        assert_eq!(lines[1], "Position: 2nd");
+    }
+
+    #[test]
+    fn ordinal_covers_first_second_and_unknown() {
+        assert_eq!(ordinal(1), "1st");
+        assert_eq!(ordinal(2), "2nd");
+        assert_eq!(ordinal(3), "?");
+    }
 }
