@@ -55,6 +55,8 @@ members = [
     "scrabble/app",
     "tower_of_hanoi/core",
     "tower_of_hanoi/app",
+    "wine_glasses/core",
+    "wine_glasses/app",
     "tripeaks/core",
     "tripeaks/app",
 ]
