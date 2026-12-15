@@ -53,6 +53,8 @@ members = [
     "pyramid/app",
     "scrabble/core",
     "scrabble/app",
+    "tower_of_hanoi/core",
+    "tower_of_hanoi/app",
     "tripeaks/core",
     "tripeaks/app",
 ]
