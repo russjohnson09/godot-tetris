@@ -93,3 +93,4 @@
 - [x] implement a simple Tower of Hanoi game in rust.
 - [x] implement a game in rust where 4 wine glasses start upside down. You can click 3 glasses to invert per turn. Your goal is to get all 4 glasses right side up.
 - [x] implement a math quiz game in rust starting with just simple addition and subtraction.
+- [ ] add hello.md
