@@ -305,10 +305,10 @@ impl ChessGame {
     /// converting through this crate's types.
     pub fn to_fen(&self) -> String {
         let mut fen = String::new();
-        for rank in 0..BOARD_SIZE {
+        for (rank, row) in self.board.iter().enumerate() {
             let mut empty = 0u8;
-            for file in 0..BOARD_SIZE {
-                match self.board[rank][file] {
+            for cell in row.iter() {
+                match cell {
                     None => empty += 1,
                     Some(piece) => {
                         if empty > 0 {
@@ -402,9 +402,9 @@ impl ChessGame {
 
     fn position_key(&self) -> String {
         let mut key = String::with_capacity(72);
-        for rank in 0..BOARD_SIZE {
-            for file in 0..BOARD_SIZE {
-                match self.board[rank][file] {
+        for row in self.board.iter() {
+            for cell in row.iter() {
+                match cell {
                     None => key.push('.'),
                     Some(p) => {
                         let letter = p.kind.letter();
@@ -439,9 +439,10 @@ impl ChessGame {
     }
 
     fn king_square(&self, color: Color) -> Option<(usize, usize)> {
-        for rank in 0..BOARD_SIZE {
-            for file in 0..BOARD_SIZE {
-                if self.board[rank][file] == Some(Piece::new(PieceKind::King, color)) {
+        let target = Some(Piece::new(PieceKind::King, color));
+        for (rank, row) in self.board.iter().enumerate() {
+            for (file, cell) in row.iter().enumerate() {
+                if *cell == target {
                     return Some((file, rank));
                 }
             }
@@ -774,17 +775,15 @@ impl ChessGame {
     /// (own non-king pieces minus the opponent's) — for the AI.
     pub fn material_balance(&self, color: Color) -> i32 {
         let mut score = 0;
-        for rank in 0..BOARD_SIZE {
-            for file in 0..BOARD_SIZE {
-                if let Some(p) = self.board[rank][file] {
-                    if p.kind == PieceKind::King {
-                        continue;
-                    }
-                    if p.color == color {
-                        score += p.kind.value();
-                    } else {
-                        score -= p.kind.value();
-                    }
+        for row in self.board.iter() {
+            for p in row.iter().flatten() {
+                if p.kind == PieceKind::King {
+                    continue;
+                }
+                if p.color == color {
+                    score += p.kind.value();
+                } else {
+                    score -= p.kind.value();
                 }
             }
         }
@@ -890,9 +889,9 @@ impl ChessGame {
 
     fn insufficient_material(&self) -> bool {
         let mut minors: Vec<(PieceKind, usize)> = Vec::new();
-        for rank in 0..BOARD_SIZE {
-            for file in 0..BOARD_SIZE {
-                if let Some(p) = self.board[rank][file] {
+        for (rank, row) in self.board.iter().enumerate() {
+            for (file, cell) in row.iter().enumerate() {
+                if let Some(p) = cell {
                     match p.kind {
                         PieceKind::Pawn | PieceKind::Rook | PieceKind::Queen => {
                             return false;

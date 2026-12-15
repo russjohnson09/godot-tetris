@@ -1,8 +1,13 @@
+// The godot macros (`GodotClass` derive / `#[godot_api]`) generate
+// registration closures returning `Result<_, godot::meta::error::CallError>`;
+// that error type is large but generated code we cannot shrink, so allow it.
+#![allow(clippy::result_large_err)]
+
+use godot::classes::{INode2D, InputEvent, InputEventKey, InputEventMouseButton, Node2D, ThemeDb};
+use godot::global::{HorizontalAlignment, Key, MouseButton};
 use godot::prelude::*;
-use godot::classes::{Node2D, INode2D, InputEvent, InputEventKey, InputEventMouseButton, ThemeDb};
-use godot::global::{Key, HorizontalAlignment, MouseButton};
-use othello_game::game::{Board, Player, Cell, GameState};
 use othello_game::ai::Ai;
+use othello_game::game::{Board, Cell, GameState, Player};
 use soundboard::Soundboard;
 
 struct OthelloGodot;
@@ -76,10 +81,10 @@ impl INode2D for OthelloCore {
             };
             if game_over {
                 self.app_state = AppState::GameOverSummary;
-                if self.exit_on_game_completion {
-                    if let Some(mut tree) = self.base().get_tree() {
-                        tree.quit();
-                    }
+                if self.exit_on_game_completion
+                    && let Some(mut tree) = self.base().get_tree()
+                {
+                    tree.quit();
                 }
                 self.base_mut().queue_redraw();
                 return;
@@ -95,7 +100,8 @@ impl INode2D for OthelloCore {
                 self.ai_timer += delta;
                 if self.ai_timer >= 0.5 {
                     self.ai_timer = 0.0;
-                    if let Some((r, c)) = Ai::get_best_move(&self.board, self.board.current_player) {
+                    if let Some((r, c)) = Ai::get_best_move(&self.board, self.board.current_player)
+                    {
                         self.board.make_move(r, c);
                     }
                     self.base_mut().queue_redraw();
@@ -144,9 +150,12 @@ impl INode2D for OthelloCore {
                             self.base_mut().queue_redraw();
                         } else {
                             if keycode == Key::R {
-                                let valid_moves = self.board.get_valid_moves(self.board.current_player);
+                                let valid_moves =
+                                    self.board.get_valid_moves(self.board.current_player);
                                 if !valid_moves.is_empty() {
-                                    let idx = (std::time::Instant::now().elapsed().subsec_nanos() as usize) % valid_moves.len();
+                                    let idx = (std::time::Instant::now().elapsed().subsec_nanos()
+                                        as usize)
+                                        % valid_moves.len();
                                     let (r, c) = valid_moves[idx];
                                     self.board.make_move(r, c);
                                     self.base_mut().queue_redraw();
@@ -180,42 +189,47 @@ impl INode2D for OthelloCore {
                     }
                 }
             }
-        } else if let Ok(mouse_event) = event.try_cast::<InputEventMouseButton>() {
-            if mouse_event.is_pressed() && mouse_event.get_button_index() == MouseButton::LEFT {
-                if self.app_state == AppState::Playing {
-                    let game_over = match self.board.state {
-                        GameState::Playing => false,
-                        GameState::GameOver { .. } => true,
-                    };
-                    if game_over {
-                        self.app_state = AppState::GameOverSummary;
+        } else if let Ok(mouse_event) = event.try_cast::<InputEventMouseButton>()
+            && mouse_event.is_pressed()
+            && mouse_event.get_button_index() == MouseButton::LEFT
+            && self.app_state == AppState::Playing
+        {
+            let game_over = match self.board.state {
+                GameState::Playing => false,
+                GameState::GameOver { .. } => true,
+            };
+            if game_over {
+                self.app_state = AppState::GameOverSummary;
+                self.base_mut().queue_redraw();
+                return;
+            }
+
+            let current_player = self.board.current_player;
+            let cur_type = match current_player {
+                Player::Black => self.black_type,
+                Player::White => self.white_type,
+            };
+
+            if cur_type == PlayerType::Human {
+                let viewport_size = self.base().get_viewport_rect().size;
+                let board_size = 480.0;
+                let cell_size = 60.0;
+                let start_x = (viewport_size.x - board_size) / 2.0;
+                let start_y = 65.0;
+                let pos = mouse_event.get_position();
+
+                if pos.x >= start_x
+                    && pos.x < start_x + board_size
+                    && pos.y >= start_y
+                    && pos.y < start_y + board_size
+                {
+                    let c = ((pos.x - start_x) / cell_size).floor() as i32;
+                    let r = ((pos.y - start_y) / cell_size).floor() as i32;
+                    if (0..8).contains(&r)
+                        && (0..8).contains(&c)
+                        && self.board.make_move(r as usize, c as usize)
+                    {
                         self.base_mut().queue_redraw();
-                        return;
-                    }
-
-                    let current_player = self.board.current_player;
-                    let cur_type = match current_player {
-                        Player::Black => self.black_type,
-                        Player::White => self.white_type,
-                    };
-
-                    if cur_type == PlayerType::Human {
-                        let viewport_size = self.base().get_viewport_rect().size;
-                        let board_size = 480.0;
-                        let cell_size = 60.0;
-                        let start_x = (viewport_size.x - board_size) / 2.0;
-                        let start_y = 65.0;
-                        let pos = mouse_event.get_position();
-
-                        if pos.x >= start_x && pos.x < start_x + board_size && pos.y >= start_y && pos.y < start_y + board_size {
-                            let c = ((pos.x - start_x) / cell_size).floor() as i32;
-                            let r = ((pos.y - start_y) / cell_size).floor() as i32;
-                            if r >= 0 && r < 8 && c >= 0 && c < 8 {
-                                if self.board.make_move(r as usize, c as usize) {
-                                    self.base_mut().queue_redraw();
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -239,26 +253,54 @@ impl INode2D for OthelloCore {
             AppState::StartMenu => {
                 let font = ThemeDb::singleton().get_fallback_font();
                 if let Some(font) = font {
-                    self.base_mut().draw_string_ex(&font, Vector2::new(viewport_size.x / 2.0 - 100.0, 150.0), "OTHELLO")
+                    self.base_mut()
+                        .draw_string_ex(
+                            &font,
+                            Vector2::new(viewport_size.x / 2.0 - 100.0, 150.0),
+                            "OTHELLO",
+                        )
                         .alignment(HorizontalAlignment::LEFT)
                         .font_size(48)
                         .modulate(Color::WHITE)
                         .done();
 
-                    let b_str = if self.black_type == PlayerType::Human { "Black: Human [1]" } else { "Black: AI [1]" };
-                    let w_str = if self.white_type == PlayerType::Human { "White: Human [2]" } else { "White: AI [2]" };
+                    let b_str = if self.black_type == PlayerType::Human {
+                        "Black: Human [1]"
+                    } else {
+                        "Black: AI [1]"
+                    };
+                    let w_str = if self.white_type == PlayerType::Human {
+                        "White: Human [2]"
+                    } else {
+                        "White: AI [2]"
+                    };
 
-                    self.base_mut().draw_string_ex(&font, Vector2::new(viewport_size.x / 2.0 - 140.0, 240.0), b_str)
+                    self.base_mut()
+                        .draw_string_ex(
+                            &font,
+                            Vector2::new(viewport_size.x / 2.0 - 140.0, 240.0),
+                            b_str,
+                        )
                         .alignment(HorizontalAlignment::LEFT)
                         .font_size(24)
                         .modulate(Color::WHITE)
                         .done();
-                    self.base_mut().draw_string_ex(&font, Vector2::new(viewport_size.x / 2.0 - 140.0, 300.0), w_str)
+                    self.base_mut()
+                        .draw_string_ex(
+                            &font,
+                            Vector2::new(viewport_size.x / 2.0 - 140.0, 300.0),
+                            w_str,
+                        )
                         .alignment(HorizontalAlignment::LEFT)
                         .font_size(24)
                         .modulate(Color::WHITE)
                         .done();
-                    self.base_mut().draw_string_ex(&font, Vector2::new(viewport_size.x / 2.0 - 170.0, 400.0), "Press ENTER to Start Game")
+                    self.base_mut()
+                        .draw_string_ex(
+                            &font,
+                            Vector2::new(viewport_size.x / 2.0 - 170.0, 400.0),
+                            "Press ENTER to Start Game",
+                        )
                         .alignment(HorizontalAlignment::LEFT)
                         .font_size(24)
                         .modulate(Color::WHITE)
@@ -268,7 +310,10 @@ impl INode2D for OthelloCore {
             AppState::Playing | AppState::GameOverSummary => {
                 // Board background rect
                 self.base_mut().draw_rect(
-                    Rect2::new(Vector2::new(start_x, start_y), Vector2::new(board_size, board_size)),
+                    Rect2::new(
+                        Vector2::new(start_x, start_y),
+                        Vector2::new(board_size, board_size),
+                    ),
                     Color::from_rgb(0.1, 0.45, 0.25),
                 );
 
@@ -317,8 +362,16 @@ impl INode2D for OthelloCore {
                         if cell_val != 0 {
                             let cx = start_x + c as f32 * cell_size + cell_size / 2.0;
                             let cy = start_y + r as f32 * cell_size + cell_size / 2.0;
-                            let piece_color = if cell_val == 1 { Color::BLACK } else { Color::WHITE };
-                            let border_color = if cell_val == 1 { Color::WHITE } else { Color::BLACK };
+                            let piece_color = if cell_val == 1 {
+                                Color::BLACK
+                            } else {
+                                Color::WHITE
+                            };
+                            let border_color = if cell_val == 1 {
+                                Color::WHITE
+                            } else {
+                                Color::BLACK
+                            };
                             self.base_mut().draw_circle(
                                 Vector2::new(cx, cy),
                                 cell_size * 0.38,
@@ -342,20 +395,28 @@ impl INode2D for OthelloCore {
 
                 let status_str = match self.board.state {
                     GameState::Playing => {
-                        format!("Turn: {} | Black: {}  White: {} | [R]andom, [Space] Reset", cur_p_str, b_count, w_count)
+                        format!(
+                            "Turn: {} | Black: {}  White: {} | [R]andom, [Space] Reset",
+                            cur_p_str, b_count, w_count
+                        )
                     }
-                    GameState::GameOver { winner } => {
-                        match winner {
-                            Some(Player::Black) => format!("Game Over! Black Wins! (B: {} - W: {})", b_count, w_count),
-                            Some(Player::White) => format!("Game Over! White Wins! (B: {} - W: {})", b_count, w_count),
-                            None => format!("Game Over! It's a Draw! (B: {} - W: {})", b_count, w_count),
+                    GameState::GameOver { winner } => match winner {
+                        Some(Player::Black) => {
+                            format!("Game Over! Black Wins! (B: {} - W: {})", b_count, w_count)
                         }
-                    }
+                        Some(Player::White) => {
+                            format!("Game Over! White Wins! (B: {} - W: {})", b_count, w_count)
+                        }
+                        None => {
+                            format!("Game Over! It's a Draw! (B: {} - W: {})", b_count, w_count)
+                        }
+                    },
                 };
 
                 let font = ThemeDb::singleton().get_fallback_font();
                 if let Some(font) = font {
-                    self.base_mut().draw_string_ex(&font, Vector2::new(start_x, 35.0), &status_str)
+                    self.base_mut()
+                        .draw_string_ex(&font, Vector2::new(start_x, 35.0), &status_str)
                         .alignment(HorizontalAlignment::LEFT)
                         .font_size(20)
                         .modulate(Color::WHITE)
@@ -364,43 +425,80 @@ impl INode2D for OthelloCore {
                     if self.app_state == AppState::GameOverSummary {
                         // Dark overlay
                         self.base_mut().draw_rect(
-                            Rect2::new(Vector2::new(start_x, start_y), Vector2::new(board_size, board_size)),
+                            Rect2::new(
+                                Vector2::new(start_x, start_y),
+                                Vector2::new(board_size, board_size),
+                            ),
                             Color::from_rgba(0.0, 0.0, 0.0, 0.6),
                         );
                         // Summary box panel
-                        let box_rect = Rect2::new(Vector2::new(start_x + 40.0, start_y + 120.0), Vector2::new(board_size - 80.0, 220.0));
-                        self.base_mut().draw_rect(box_rect, Color::from_rgba(0.2, 0.2, 0.2, 0.9));
+                        let box_rect = Rect2::new(
+                            Vector2::new(start_x + 40.0, start_y + 120.0),
+                            Vector2::new(board_size - 80.0, 220.0),
+                        );
+                        self.base_mut()
+                            .draw_rect(box_rect, Color::from_rgba(0.2, 0.2, 0.2, 0.9));
 
                         let win_msg = match self.board.state {
-                            GameState::GameOver { winner: Some(Player::Black) } => "Black Wins!",
-                            GameState::GameOver { winner: Some(Player::White) } => "White Wins!",
+                            GameState::GameOver {
+                                winner: Some(Player::Black),
+                            } => "Black Wins!",
+                            GameState::GameOver {
+                                winner: Some(Player::White),
+                            } => "White Wins!",
                             _ => "It's a Draw!",
                         };
-                        let score_msg = format!("Final Score - Black: {} | White: {}", b_count, w_count);
+                        let score_msg =
+                            format!("Final Score - Black: {} | White: {}", b_count, w_count);
                         let opt_msg_r = "Press [R] to Restart";
                         let opt_msg_m = "Press [M] to Return to Menu";
 
-                        self.base_mut().draw_string_ex(&font, Vector2::new(start_x + 70.0, start_y + 160.0), "GAME OVER")
+                        self.base_mut()
+                            .draw_string_ex(
+                                &font,
+                                Vector2::new(start_x + 70.0, start_y + 160.0),
+                                "GAME OVER",
+                            )
                             .alignment(HorizontalAlignment::LEFT)
                             .font_size(28)
                             .modulate(Color::WHITE)
                             .done();
-                        self.base_mut().draw_string_ex(&font, Vector2::new(start_x + 70.0, start_y + 195.0), win_msg)
+                        self.base_mut()
+                            .draw_string_ex(
+                                &font,
+                                Vector2::new(start_x + 70.0, start_y + 195.0),
+                                win_msg,
+                            )
                             .alignment(HorizontalAlignment::LEFT)
                             .font_size(24)
                             .modulate(Color::YELLOW)
                             .done();
-                        self.base_mut().draw_string_ex(&font, Vector2::new(start_x + 70.0, start_y + 230.0), &score_msg)
+                        self.base_mut()
+                            .draw_string_ex(
+                                &font,
+                                Vector2::new(start_x + 70.0, start_y + 230.0),
+                                &score_msg,
+                            )
                             .alignment(HorizontalAlignment::LEFT)
                             .font_size(18)
                             .modulate(Color::WHITE)
                             .done();
-                        self.base_mut().draw_string_ex(&font, Vector2::new(start_x + 70.0, start_y + 280.0), opt_msg_r)
+                        self.base_mut()
+                            .draw_string_ex(
+                                &font,
+                                Vector2::new(start_x + 70.0, start_y + 280.0),
+                                opt_msg_r,
+                            )
                             .alignment(HorizontalAlignment::LEFT)
                             .font_size(18)
                             .modulate(Color::LIGHT_GRAY)
                             .done();
-                        self.base_mut().draw_string_ex(&font, Vector2::new(start_x + 70.0, start_y + 305.0), opt_msg_m)
+                        self.base_mut()
+                            .draw_string_ex(
+                                &font,
+                                Vector2::new(start_x + 70.0, start_y + 305.0),
+                                opt_msg_m,
+                            )
                             .alignment(HorizontalAlignment::LEFT)
                             .font_size(18)
                             .modulate(Color::LIGHT_GRAY)
@@ -427,7 +525,7 @@ impl OthelloCore {
 
     #[func]
     fn make_move(&mut self, r: i32, c: i32) -> bool {
-        if r < 0 || r >= 8 || c < 0 || c >= 8 {
+        if !(0..8).contains(&r) || !(0..8).contains(&c) {
             return false;
         }
         let res = self.board.make_move(r as usize, c as usize);
@@ -463,11 +561,11 @@ impl OthelloCore {
     #[func]
     fn snapshot(&self) -> Dictionary {
         let mut result = Dictionary::new();
-        
+
         let mut grid = PackedInt32Array::new();
-        for r in 0..8 {
-            for c in 0..8 {
-                let val = match self.board.grid[r][c] {
+        for row in self.board.grid.iter() {
+            for cell in row.iter() {
+                let val = match cell {
                     Cell::Empty => 0,
                     Cell::Piece(Player::Black) => 1,
                     Cell::Piece(Player::White) => 2,

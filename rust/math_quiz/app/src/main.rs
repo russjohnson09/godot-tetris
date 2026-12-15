@@ -116,7 +116,7 @@ impl MathApp {
     }
 
     fn view(&self) -> render::GameView<'_> {
-        let cursor_visible = (self.elapsed * 2.0) as u64 % 2 == 0;
+        let cursor_visible = ((self.elapsed * 2.0) as u64).is_multiple_of(2);
         render::GameView {
             answer_buffer: &self.answer_buffer,
             feedback: self

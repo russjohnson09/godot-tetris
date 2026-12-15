@@ -346,21 +346,15 @@ impl CanastaGame {
     /// red-three area, drawing replacements from the stock (which
     /// may themselves be red threes, hence the loop).
     fn lay_red_threes(&mut self, player: usize) {
-        loop {
-            let Some(pos) = self.hands[player]
-                .iter()
-                .position(|c| c.is_red_three())
-            else {
-                break;
-            };
+        while let Some(pos) = self.hands[player]
+            .iter()
+            .position(|c| c.is_red_three())
+        {
             self.hands[player].remove(pos);
             let team = team_of(player);
             self.red_threes_down[team] += 1;
-            if let Some(card) = self.stock.pop() {
-                self.hands[player].push(card);
-            } else {
-                break;
-            }
+            let Some(card) = self.stock.pop() else { break };
+            self.hands[player].push(card);
         }
         sort_hand(&mut self.hands[player]);
     }

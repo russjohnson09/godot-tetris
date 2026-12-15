@@ -62,7 +62,7 @@ impl HanoiGame {
     ///
     /// All disks start on peg 0 (leftmost), largest at bottom.
     pub fn new(num_disks: u8) -> Self {
-        assert!(num_disks >= 1 && num_disks <= 10, "Number of disks must be 1..=10");
+        assert!((1..=10).contains(&num_disks), "Number of disks must be 1..=10");
         let mut peg0 = Vec::with_capacity(num_disks as usize);
         // Largest disk (n) at bottom, smallest (1) at top
         for disk in (1..=num_disks).rev() {

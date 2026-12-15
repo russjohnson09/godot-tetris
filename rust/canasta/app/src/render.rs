@@ -528,19 +528,19 @@ fn draw_card_face(
     border: Option<(f32, Color)>,
 ) -> GameResult {
     let mut drawn_svg = false;
-    if let Some(filename) = card.svg_filename() {
-        if let Ok(img) = get_or_load_image(ctx, &filename) {
-            canvas.draw(
-                &img,
-                DrawParam::default()
-                    .dest(Vec2::new(rect.x, rect.y))
-                    .scale(Vec2::new(
-                        rect.w / img.width() as f32,
-                        rect.h / img.height() as f32,
-                    )),
-            );
-            drawn_svg = true;
-        }
+    if let Some(filename) = card.svg_filename()
+        && let Ok(img) = get_or_load_image(ctx, &filename)
+    {
+        canvas.draw(
+            &img,
+            DrawParam::default()
+                .dest(Vec2::new(rect.x, rect.y))
+                .scale(Vec2::new(
+                    rect.w / img.width() as f32,
+                    rect.h / img.height() as f32,
+                )),
+        );
+        drawn_svg = true;
     }
     if !drawn_svg {
         draw_fallback_face(ctx, canvas, rect, card)?;

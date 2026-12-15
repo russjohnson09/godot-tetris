@@ -426,17 +426,12 @@ pub fn host_with_game_name(
          \x20   checkers --join {session} --name <their-name>"
     );
     Ok(spawn(
-        Mode::Host {
-            session: session.clone(),
-            game_name: game_name.clone(),
-        },
+        Mode::Host { session, game_name },
         name.to_string(),
         stun_list(stun_servers),
         Duration::from_secs(timeout_secs),
         id_token,
         Color::Red,
-        session,
-        game_name,
     ))
 }
 
@@ -451,16 +446,12 @@ pub fn join(
 ) -> Result<Network> {
     let session = session_name(session_input)?;
     Ok(spawn(
-        Mode::Join {
-            session: session.clone(),
-        },
+        Mode::Join { session },
         name.to_string(),
         stun_list(stun_servers),
         Duration::from_secs(timeout_secs),
         id_token,
         Color::Black,
-        session,
-        String::new(),
     ))
 }
 
@@ -477,9 +468,14 @@ fn spawn(
     timeout: Duration,
     id_token: Option<String>,
     local_color: Color,
-    session: String,
-    game_name: String,
 ) -> Network {
+    // `mode` already carries the session (and, for a host, the display
+    // name); pull the copies the returned `Network` needs before `mode`
+    // moves into the worker thread.
+    let (session, game_name) = match &mode {
+        Mode::Host { session, game_name } => (session.clone(), game_name.clone()),
+        Mode::Join { session } => (session.clone(), String::new()),
+    };
     let (out_tx, out_rx) = std::sync::mpsc::channel::<String>();
     let (in_tx, in_rx) = std::sync::mpsc::channel::<String>();
     std::thread::spawn(move || {
@@ -587,6 +583,12 @@ async fn run(
     Ok(())
 }
 
+/// One-shot sender slot for handing the created data channel from the
+/// `on_data_channel` callback to the pump (taken once).
+type DcSenderSlot = Arc<Mutex<Option<oneshot::Sender<Arc<dyn DataChannel>>>>>;
+/// One-shot sender slot for reporting the data channel opened (taken once).
+type OpenSenderSlot = Arc<Mutex<Option<oneshot::Sender<()>>>>;
+
 /// Event handler wiring a peer connection into the move pump.
 /// Callbacks run on webrtc's reactor threads: forward plain values
 /// over tokio channels, spawn the data-channel loop via the injected
@@ -594,8 +596,8 @@ async fn run(
 struct MoveHandler {
     runtime: Arc<dyn Runtime>,
     gather_tx: mpsc::Sender<()>,
-    dc_tx: Arc<Mutex<Option<oneshot::Sender<Arc<dyn DataChannel>>>>>,
-    open_tx: Arc<Mutex<Option<oneshot::Sender<()>>>>,
+    dc_tx: DcSenderSlot,
+    open_tx: OpenSenderSlot,
     msg_tx: mpsc::Sender<String>,
 }
 
@@ -608,10 +610,10 @@ impl PeerConnectionEventHandler for MoveHandler {
     }
 
     async fn on_data_channel(&self, dc: Arc<dyn DataChannel>) {
-        if let Ok(mut slot) = self.dc_tx.lock() {
-            if let Some(tx) = slot.take() {
-                let _ = tx.send(dc.clone());
-            }
+        if let Ok(mut slot) = self.dc_tx.lock()
+            && let Some(tx) = slot.take()
+        {
+            let _ = tx.send(dc.clone());
         }
         spawn_dc_loop(
             self.runtime.clone(),
@@ -628,16 +630,16 @@ fn spawn_dc_loop(
     runtime: Arc<dyn Runtime>,
     dc: Arc<dyn DataChannel>,
     msg_tx: mpsc::Sender<String>,
-    open_tx: Arc<Mutex<Option<oneshot::Sender<()>>>>,
+    open_tx: OpenSenderSlot,
 ) {
     runtime.spawn(Box::pin(async move {
         loop {
             match dc.poll().await {
                 Some(DataChannelEvent::OnOpen) => {
-                    if let Ok(mut slot) = open_tx.lock() {
-                        if let Some(tx) = slot.take() {
-                            let _ = tx.send(());
-                        }
+                    if let Ok(mut slot) = open_tx.lock()
+                        && let Some(tx) = slot.take()
+                    {
+                        let _ = tx.send(());
                     }
                 }
                 Some(DataChannelEvent::OnMessage(msg)) => {
@@ -654,12 +656,11 @@ fn spawn_dc_loop(
 }
 
 fn local_ip() -> String {
-    if let Ok(sock) = std::net::UdpSocket::bind("0.0.0.0:0") {
-        if sock.connect("8.8.8.8:80").is_ok() {
-            if let Ok(addr) = sock.local_addr() {
-                return addr.ip().to_string();
-            }
-        }
+    if let Ok(sock) = std::net::UdpSocket::bind("0.0.0.0:0")
+        && sock.connect("8.8.8.8:80").is_ok()
+        && let Ok(addr) = sock.local_addr()
+    {
+        return addr.ip().to_string();
     }
     "127.0.0.1".to_string()
 }
@@ -736,7 +737,7 @@ async fn gather_local_description(
         .local_description()
         .await
         .ok_or_else(|| anyhow::anyhow!("no local description after ICE gathering"))?;
-    Ok(serde_json::to_string(&desc).context("serializing local SDP description")?)
+    serde_json::to_string(&desc).context("serializing local SDP description")
 }
 
 /// Caller side (host): create the `checkers` channel, publish the

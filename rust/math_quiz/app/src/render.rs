@@ -194,7 +194,7 @@ fn draw_playing(
             .color(Color::from_rgb(25, 35, 55)),
     );
     if view.cursor_visible {
-        let cursor_w = if shown.is_empty() { 3.0 } else { 3.0 };
+        let cursor_w = 3.0;
         let cursor_x = if shown.is_empty() {
             cx - cursor_w / 2.0
         } else {

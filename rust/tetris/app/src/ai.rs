@@ -102,8 +102,8 @@ pub fn evaluate_board(game: &Game) -> f32 {
     for x in 0..BOARD_WIDTH {
         let mut column_height = 0;
         let mut found_top = false;
-        for y in 0..BOARD_HEIGHT {
-            if board_grid[y][x] {
+        for (y, row) in board_grid.iter().enumerate() {
+            if row[x] {
                 if !found_top {
                     column_height = BOARD_HEIGHT - y;
                     found_top = true;

@@ -319,10 +319,8 @@ impl EventHandler for PeggleApp {
                     self.game.score = score;
                 }
             }
-            Key::Character(ref s) if s == " " => {
-                if self.game.state == GameState::Aiming {
-                    self.game.shoot();
-                }
+            Key::Character(ref s) if s == " " && self.game.state == GameState::Aiming => {
+                self.game.shoot();
             }
             _ => {}
         }

@@ -46,9 +46,9 @@ impl Cube {
 
     /// Lattice (hex) distance: steps through neighbouring holes.
     pub fn distance(&self, other: Cube) -> u32 {
-        let dx = (self.x - other.x).abs() as u32;
-        let dy = (self.y - other.y).abs() as u32;
-        let dz = (self.z - other.z).abs() as u32;
+        let dx = (self.x - other.x).unsigned_abs() as u32;
+        let dy = (self.y - other.y).unsigned_abs() as u32;
+        let dz = (self.z - other.z).unsigned_abs() as u32;
         (dx + dy + dz) / 2
     }
 

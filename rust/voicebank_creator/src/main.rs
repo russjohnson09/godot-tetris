@@ -52,6 +52,12 @@ pub struct VoicebankProject {
     pub status: String,
 }
 
+impl Default for VoicebankProject {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl VoicebankProject {
     pub fn new() -> Self {
         let dir = std::env::temp_dir().join("my_custom_voicebank");

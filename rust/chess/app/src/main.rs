@@ -423,12 +423,10 @@ impl EventHandler for ChessApp {
                 Key::Character(ref s) if s == "d" => self.cycle_difficulty(true),
                 Key::Character(ref s) if s == "D" => self.cycle_difficulty(false),
                 Key::Character(ref s) if s == " " => self.start_game(),
-                Key::Character(ref s) if s == "u" || s == "U" => {
-                    if self.game.undo() {
-                        self.selected = None;
-                        self.last_move = None;
-                        self.ai_timer = 0.0;
-                    }
+                Key::Character(ref s) if (s == "u" || s == "U") && self.game.undo() => {
+                    self.selected = None;
+                    self.last_move = None;
+                    self.ai_timer = 0.0;
                 }
                 _ => {}
             },
@@ -436,11 +434,9 @@ impl EventHandler for ChessApp {
                 Key::Character(ref s) if s == "r" || s == "R" || s == " " => self.start_game(),
                 Key::Character(ref s) if s == "m" || s == "M" => self.go_to_menu(),
                 Key::Named(NamedKey::Escape) => self.go_to_menu(),
-                Key::Character(ref s) if s == "u" || s == "U" => {
-                    if self.game.undo() {
-                        self.app_state = AppState::Playing;
-                        self.last_move = None;
-                    }
+                Key::Character(ref s) if (s == "u" || s == "U") && self.game.undo() => {
+                    self.app_state = AppState::Playing;
+                    self.last_move = None;
                 }
                 _ => {}
             },

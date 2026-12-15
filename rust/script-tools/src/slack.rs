@@ -86,9 +86,9 @@ pub fn extract_string_field(body: &str, key: &str) -> Option<String> {
     let rest = body[start..].trim_start();
     if let Some(stripped) = rest.strip_prefix('"') {
         let mut out = String::new();
-        let mut chars = stripped.chars();
+        let chars = stripped.chars();
         let mut prev_backslash = false;
-        while let Some(c) = chars.next() {
+        for c in chars {
             if c == '"' && !prev_backslash {
                 return Some(out);
             }
@@ -327,11 +327,9 @@ pub fn build_complete_upload_payload(
         }
     }
     if let Some(ts) = thread_ts {
-        if !ts.is_empty() {
-            if s.ends_with('}') {
-                s.pop();
-                s.push_str(&format!(",\"thread_ts\":\"{}\"}}", json_escape(ts)));
-            }
+        if !ts.is_empty() && s.ends_with('}') {
+            s.pop();
+            s.push_str(&format!(",\"thread_ts\":\"{}\"}}", json_escape(ts)));
         }
     }
     s

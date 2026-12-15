@@ -65,12 +65,12 @@ pub fn draw_pieces(
     black_image: &Image,
     white_image: &Image,
 ) {
-    for r in 0..8 {
-        for c in 0..8 {
+    for (r, row) in board.grid.iter().enumerate() {
+        for (c, cell) in row.iter().enumerate() {
             let cx = START_X + c as f32 * CELL_SIZE + CELL_SIZE / 2.0;
             let cy = START_Y + r as f32 * CELL_SIZE + CELL_SIZE / 2.0;
 
-            match board.grid[r][c] {
+            match cell {
                 Cell::Piece(Player::Black) => {
                     let size = CELL_SIZE * 0.8;
                     canvas.draw(
@@ -189,12 +189,12 @@ pub fn render_frame_to_image(
         image::imageops::FilterType::Triangle,
     );
 
-    for r in 0..8 {
-        for c in 0..8 {
+    for (r, row) in board.grid.iter().enumerate() {
+        for (c, cell) in row.iter().enumerate() {
             let cx = START_X + c as f32 * CELL_SIZE + CELL_SIZE / 2.0;
             let cy = START_Y + r as f32 * CELL_SIZE + CELL_SIZE / 2.0;
 
-            match board.grid[r][c] {
+            match cell {
                 Cell::Piece(Player::Black) => {
                     let dst_x = (cx - piece_size as f32 / 2.0).round() as i32;
                     let dst_y = (cy - piece_size as f32 / 2.0).round() as i32;

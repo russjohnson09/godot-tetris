@@ -7,6 +7,11 @@
 //! so it warps the entire view behind the node — including any child elements
 //! — rather than just the rect's own texture.
 
+// The `#[godot_api]` macro generates registration closures returning
+// `Result<_, godot::meta::error::CallError>`; that error type is large
+// but generated code we cannot shrink, so allow the lint.
+#![allow(clippy::result_large_err)]
+
 use godot::classes::{ColorRect, IColorRect, Material, Shader, ShaderMaterial};
 use godot::prelude::*;
 

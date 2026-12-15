@@ -21,12 +21,33 @@ RUST_DIR="$ROOT_DIR/rust"
 run_for_manifest() {
   local manifest="$1"
   local label="$2"
+  local dir
+  dir="$(dirname "$manifest")"
   echo "=== $label ==="
   echo "Manifest: $manifest"
-  echo "--- cargo test ---"
-  cargo test --manifest-path "$manifest" --workspace
-  echo "--- cargo clippy ---"
-  cargo clippy --manifest-path "$manifest" --workspace -- -D warnings
+  # Run from the project directory so its `.cargo/config.toml` and
+  # `rust-toolchain.toml` are honored (cargo discovers both by walking
+  # up from the CWD, not from `--manifest-path`).
+  (
+    cd "$dir"
+    if [[ "$manifest" == *"rust/gba_rust/Cargo.toml" ]]; then
+      # Bare-metal `thumbv4t-none-eabi` target: there are no
+      # host-runnable tests (the runner is the mGBA emulator), so lint
+      # only. Its `rust-toolchain.toml` pins nightly + `rust-src`
+      # (needed for `build-std`); make sure that toolchain and the
+      # clippy component are present, then use it explicitly so a
+      # stray `RUSTUP_TOOLCHAIN` in the environment cannot override it.
+      echo "--- cargo clippy (test skipped: bare-metal target) ---"
+      rustup toolchain install nightly --profile minimal \
+        --component rust-src --component clippy >/dev/null
+      RUSTUP_TOOLCHAIN=nightly cargo clippy --workspace -- -D warnings
+    else
+      echo "--- cargo test ---"
+      cargo test --workspace
+      echo "--- cargo clippy ---"
+      cargo clippy --workspace -- -D warnings
+    fi
+  )
   echo ""
 }
 

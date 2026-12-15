@@ -92,7 +92,7 @@ impl Game {
             .and_then(|s| s.trim().parse::<u32>().ok())
             .unwrap_or(0);
 
-        let game = Self {
+        Self {
             board: [[None; BOARD_WIDTH]; BOARD_HEIGHT],
             shape_index: 0,
             rotation: 0,
@@ -105,9 +105,7 @@ impl Game {
             can_hold: true,
             next_line_blocks_count: 0,
             events,
-        };
-
-        game
+        }
     }
 
     /// Advance game time. The core decides when gravity moves the piece.
@@ -237,15 +235,13 @@ impl Game {
                 for dy in 0..4 {
                     let r = y + dy;
                     let mut empty_count_in_row = 0;
-                    for cx in 0..BOARD_WIDTH {
+                    for (cx, cell) in self.board[r].iter().enumerate() {
                         if cx == x {
-                            if self.board[r][cx].is_some() {
+                            if cell.is_some() {
                                 empty_count_in_row = 99; // blocked
                             }
-                        } else {
-                            if self.board[r][cx].is_none() {
-                                empty_count_in_row += 1;
-                            }
+                        } else if cell.is_none() {
+                            empty_count_in_row += 1;
                         }
                     }
                     if empty_count_in_row > 0 {
@@ -292,10 +288,10 @@ impl Game {
     pub fn snapshot(&self) -> GameSnapshot {
         let mut cells_snapshot = Vec::new();
 
-        for y in 0..BOARD_HEIGHT {
-            for x in 0..BOARD_WIDTH {
-                if let Some(shape_idx) = self.board[y][x] {
-                    cells_snapshot.push((x, y, false, shape_idx));
+        for (y, row) in self.board.iter().enumerate() {
+            for (x, cell) in row.iter().enumerate() {
+                if let Some(shape_idx) = cell {
+                    cells_snapshot.push((x, y, false, *shape_idx));
                 }
             }
         }

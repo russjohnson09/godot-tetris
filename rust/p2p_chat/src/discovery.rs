@@ -70,11 +70,7 @@ pub fn discover(timeout: Duration) -> Result<Vec<DiscoveredPeer>, mdns_sd::Error
     let receiver = daemon.browse(SERVICE_TYPE)?;
     let mut peers: Vec<DiscoveredPeer> = Vec::new();
     let deadline = Instant::now() + timeout;
-    loop {
-        let remaining = match deadline.checked_duration_since(Instant::now()) {
-            Some(remaining) => remaining,
-            None => break,
-        };
+    while let Some(remaining) = deadline.checked_duration_since(Instant::now()) {
         match receiver.recv_timeout(remaining) {
             Ok(ServiceEvent::ServiceResolved(resolved)) => {
                 if let Some(peer) = peer_from_resolved(&resolved) {

@@ -28,6 +28,11 @@
 //! `checkers_core`); display flipping for a networked Black
 //! player is a board-scene concern (`is_board_flipped`).
 
+// The `#[godot_api]` macro generates registration closures returning
+// `Result<_, godot::meta::error::CallError>`; that error type is large
+// (176 bytes) but is generated code we cannot shrink, so allow the lint.
+#![allow(clippy::result_large_err)]
+
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
@@ -619,10 +624,10 @@ impl CheckersCore {
             Err(_) => return false,
         };
         self.report_step(mover, outcome);
-        if let Some(n) = &self.net {
-            if mover == n.local_color {
-                let _ = n.tx.send(checkers_network::format_move(from, to));
-            }
+        if let Some(n) = &self.net
+            && mover == n.local_color
+        {
+            let _ = n.tx.send(checkers_network::format_move(from, to));
         }
         true
     }
