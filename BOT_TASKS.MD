@@ -102,3 +102,5 @@
 - [x] godot/checkers improve error handling. Display an error message if I try to return to menu and it fails for any reason.
 - [x] under scripts/ add a script that runs all rust tests and also runs lint on these projects.
 - [x] run scripts/run-rust-tests-and-lint.sh and address any failed tests or lint rules.
+- [ ] address as much of the obvious fixes based on findings in docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD as you are able
+- [ ] address fixes based on findings in docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD

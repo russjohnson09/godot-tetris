@@ -1,6 +1,9 @@
 
 
 
+- [ ] address as much of the obvious fixes based on findings in docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD as you are able
+- [ ] address fixes based on findings in docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD
+
 
 - [ ] godot/checkers login should start anonymous by default and allow signing in or signing up. Signing up will link the anonymous firebase user to a email/password.
 
