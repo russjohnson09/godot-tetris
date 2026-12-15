@@ -1,10 +1,10 @@
 # Example: build the Android (arm64-v8a) GDExtension library for
-# godot_openrouter_chat, build the Godot APK, and upload both as
+# godot/openrouter_chat, build the Godot APK, and upload both as
 # workflow artifacts.
 #
 # This file lives in example_workflows/ and is NOT active. To use it, copy
 # it to .github/workflows/ (same filename), then run it manually from the
-# Actions tab ("Build godot_openrouter_chat (Android arm64) example") or
+# Actions tab ("Build godot/openrouter_chat (Android arm64) example") or
 # with `gh workflow run build-godot-openrouter-chat-android.yml`.
 #
 # It is adapted from .github/workflows/build-extensions.yml, which builds
@@ -12,15 +12,15 @@
 # sdkmanager NDK + cargo-ndk, see https://github.com/bbqsrc/cargo-ndk).
 #
 # What it produces: libopenrouter_chat_godot.so for Android arm64, staged
-# at the path godot_openrouter_chat/OpenRouterChatGodot.gdextension
+# at the path godot/openrouter_chat/OpenRouterChatGodot.gdextension
 # declares for both android.debug.arm64 and android.release.arm64
 # ("res://../rust/openrouter_chat/target/debug/libopenrouter_chat_godot.so",
 # i.e. rust/openrouter_chat/target/debug/ from the repository root),
 # plus the Godot APK at
-# godot_openrouter_chat/build/godot_openrouter_chat.apk (from the
+# godot/openrouter_chat/build/godot/openrouter_chat.apk (from the
 # GODOT_PROJECT_DIR / ANDROID_APK_NAME env vars below), uploaded as the
-# godot_openrouter_chat-android-apk artifact. The "Android" preset
-# already exists in godot_openrouter_chat/export_presets.cfg; the steps
+# godot/openrouter_chat-android-apk artifact. The "Android" preset
+# already exists in godot/openrouter_chat/export_presets.cfg; the steps
 # below install everything else the export needs (official non-mono
 # Godot editor + matching export templates, JDK 17, Android
 # platform-tools/build-tools/platform, and the Godot editor settings
@@ -28,7 +28,7 @@
 # fixes and example_workflows/README.MD for notes. Godot's Android
 # requirements:
 # https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
-name: Build godot_openrouter_chat (Android arm64) example
+name: Build godot/openrouter_chat (Android arm64) example
 
 on:
   push:
@@ -53,12 +53,12 @@ permissions:
 env:
   WORKSPACE_DIR: rust/openrouter_chat
   EXTENSION_PACKAGE: openrouter_chat_godot
-  GODOT_PROJECT_DIR: godot_openrouter_chat
-  ANDROID_APK_NAME: godot_openrouter_chat.apk
+  GODOT_PROJECT_DIR: godot/openrouter_chat
+  ANDROID_APK_NAME: godot/openrouter_chat.apk
   ANDROID_TARGET: aarch64-linux-android
   NDK_VERSION: "27.2.12479018"
   # Keep in sync with config/features ("4.7") in
-  # godot_openrouter_chat/project.godot; the export templates must be
+  # godot/openrouter_chat/project.godot; the export templates must be
   # the matching "<version>.stable" set (see the Godot install step).
   GODOT_VERSION: "4.7.2"
   ANDROID_BUILD_TOOLS_VERSION: "35.0.1"
@@ -201,7 +201,7 @@ jobs:
 
       # Cargo (via cargo-ndk) writes to the workspace target directory,
       # rust/openrouter_chat/target/<target>/<profile>/, while
-      # godot_openrouter_chat/OpenRouterChatGodot.gdextension declares both
+      # godot/openrouter_chat/OpenRouterChatGodot.gdextension declares both
       # android.debug.arm64 and android.release.arm64 as
       # "res://../rust/openrouter_chat/target/debug/libopenrouter_chat_godot.so"
       # (i.e. rust/openrouter_chat/target/debug/ from the repository root).
@@ -225,7 +225,7 @@ jobs:
       - name: Upload Android library
         uses: actions/upload-artifact@v4
         with:
-          name: godot_openrouter_chat-android-arm64
+          name: godot/openrouter_chat-android-arm64
           path: ${{ env.WORKSPACE_DIR }}/target/debug/lib${{ env.EXTENSION_PACKAGE }}.so
           if-no-files-found: error
 
@@ -271,7 +271,7 @@ jobs:
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: godot_openrouter_chat-android-apk
+          name: godot/openrouter_chat-android-apk
           path: ${{ env.GODOT_PROJECT_DIR }}/build/${{ env.ANDROID_APK_NAME }}
           if-no-files-found: error
 
@@ -281,13 +281,13 @@ jobs:
           PROFILE: ${{ inputs.profile || 'debug' }}
         run: |
           {
-            echo "### godot_openrouter_chat Android arm64 (${PROFILE})"
+            echo "### godot/openrouter_chat Android arm64 (${PROFILE})"
             echo ""
             echo "Download the workflow artifact and unzip it at the repository root:"
             echo "it restores \`rust/openrouter_chat/target/debug/lib${EXTENSION_PACKAGE}.so\`,"
-            echo "the path declared for both \`android.debug.arm64\` and \`android.release.arm64\` in \`godot_openrouter_chat/OpenRouterChatGodot.gdextension\`."
-            echo "Then open \`godot_openrouter_chat\` in Godot to use/export the project."
-            echo "The \`godot_openrouter_chat-android-apk\` artifact contains the built APK at"
+            echo "the path declared for both \`android.debug.arm64\` and \`android.release.arm64\` in \`godot/openrouter_chat/OpenRouterChatGodot.gdextension\`."
+            echo "Then open \`godot/openrouter_chat\` in Godot to use/export the project."
+            echo "The \`godot/openrouter_chat-android-apk\` artifact contains the built APK at"
             echo "\`${GODOT_PROJECT_DIR}/build/${ANDROID_APK_NAME}\`."
             echo "The workflow installs Godot ${GODOT_VERSION} + export templates, JDK 17, and the Android platform-tools/build-tools/platform packages, and configures the Godot editor settings to match."
             echo "The APK is signed with a throwaway keystore generated in-job (also used for the release profile via env vars) -- supply a real release keystore before distributing it."
