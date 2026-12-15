@@ -5,7 +5,7 @@ edition = "2021"
 default-run = "tower_of_hanoi"
 
 [dependencies]
-ggez = "0.10.0"
+ggez.workspace = true
 tower_of_hanoi_core = { path = "../core" }
 
 [[bin]]

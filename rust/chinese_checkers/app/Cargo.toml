@@ -5,7 +5,7 @@ edition = "2024"
 default-run = "chinese_checkers"
 
 [dependencies]
-ggez = "0.10.0"
+ggez.workspace = true
 chinese_checkers_core = { path = "../core" }
 
 [[bin]]

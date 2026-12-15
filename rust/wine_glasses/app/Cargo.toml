@@ -5,7 +5,7 @@ edition = "2021"
 default-run = "wine_glasses"
 
 [dependencies]
-ggez = "0.10.0"
+ggez.workspace = true
 wine_glasses_core = { path = "../core" }
 
 [[bin]]

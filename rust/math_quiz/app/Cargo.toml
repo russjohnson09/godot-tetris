@@ -5,7 +5,7 @@ edition = "2021"
 default-run = "math_quiz"
 
 [dependencies]
-ggez = "0.10.0"
+ggez.workspace = true
 math_quiz_core = { path = "../core" }
 
 [[bin]]

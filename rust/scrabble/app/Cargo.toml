@@ -5,7 +5,7 @@ edition = "2024"
 default-run = "scrabble"
 
 [dependencies]
-ggez = "0.10.0"
+ggez.workspace = true
 scrabble_core = { path = "../core" }
 
 [[bin]]

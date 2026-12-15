@@ -6,9 +6,9 @@ default-run = "canasta"
 description = "Canasta ggez front-end (You + AI partner vs two AI opponents)"
 
 [dependencies]
-ggez = "0.10.0"
+ggez.workspace = true
 canasta_core = { path = "../core" }
-resvg = "0.41.0"
+resvg.workspace = true
 
 [[bin]]
 name = "canasta"

@@ -5,7 +5,7 @@ edition = "2021"
 default-run = "marbles"
 
 [dependencies]
-ggez = "0.10.0"
+ggez.workspace = true
 marbles_core = { path = "../core" }
 
 [[bin]]

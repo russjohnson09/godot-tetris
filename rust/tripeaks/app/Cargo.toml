@@ -5,9 +5,9 @@ edition = "2024"
 default-run = "tripeaks"
 
 [dependencies]
-ggez = "0.10.0"
+ggez.workspace = true
 tripeaks_core = { path = "../core" }
-resvg = "0.41.0"
+resvg.workspace = true
 
 [[bin]]
 name = "tripeaks"

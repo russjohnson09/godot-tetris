@@ -95,3 +95,11 @@ exclude = [
     "voicebank_creator",
     "webrtc_firebase",
 ]
+
+# Shared dependencies: member crates use `ggez.workspace = true` /
+# `resvg.workspace = true` so version bumps happen in one place.
+# (Task 108: use more shared dependencies where practical.)
+[workspace.dependencies]
+ggez = "0.10.0"
+resvg = "0.41.0"
+image = "0.25"
