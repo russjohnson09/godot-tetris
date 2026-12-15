@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" uid="uid://drc23nmnuaab1" path="res://marble.gd" id="1_marble"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_marble"]
+friction = 0.25
+bounce = 0.3
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_marble"]
+radius = 8.0
+
+[node name="Marble" type="RigidBody2D" groups=["marble"]]
+script = ExtResource("1_marble")
+physics_material_override = SubResource("PhysicsMaterial_marble")
+contact_monitor = true
+max_contacts_reported = 8
+can_sleep = false
+lock_rotation = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_marble")

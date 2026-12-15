@@ -8,7 +8,10 @@ extends Node2D
 ##   --pin-size xsmall|medium|big --speed slow|medium|fast
 ##   --delay <seconds> --max-concurrent <n: 1-50> --fullscreen
 
-const MARBLE_SCRIPT: GDScript = preload("res://marble.gd")
+## Marbles are spawned by instantiating marble.tscn (a RigidBody2D
+## scene with its collision shape/material) rather than by building
+## a body in code, so the marble can be tweaked in the scene editor.
+const MARBLE_SCENE: PackedScene = preload("res://marble.tscn")
 
 const CELL := 16.0
 const RADIUS := CELL / 2.0
@@ -22,11 +25,11 @@ const THROW := 450.0
 ## falling, and even the interim 0.6/0.65/0.55 values still read as
 ## too bouncy. These lower values keep a visible ricochet off pins
 ## (enough to travel sideways) without marbles pinging around the
-## pile. The marble's own material uses FLOOR_BOUNCE, so marble-on-
-## marble (pile) collisions are capped by that low value too.
+## pile. The marble scene (marble.tscn) carries its own material with
+## bounce 0.3, so marble-on-marble (pile) collisions are capped by
+## that low value too.
 const PIN_BOUNCE := 0.35
 const WALL_BOUNCE := 0.4
-const FLOOR_BOUNCE := 0.3
 const PILE_BOUNCE := 0.25
 const STOP_SPEED := 100.0
 ## A marble only settles after spending a full second below
@@ -323,13 +326,13 @@ func _queue_settle(done: Array, marble, slot: Dictionary) -> void:
 
 func _spawn_marble() -> void:
 	var size := _viewport_size()
-	var body = MARBLE_SCRIPT.new()
-	var mat := PhysicsMaterial.new()
-	mat.friction = 0.25
-	mat.bounce = FLOOR_BOUNCE # Godot combines materials (max); pins/walls raise theirs too
-	# Marble-on-marble (pile) bounces therefore use this same low value,
-	# close to the nominal PILE_BOUNCE, instead of a separate material.
-	body.setup(randi() % 9, mat)
+	# Instantiate the marble scene: its RigidBody2D already carries the
+	# collision shape, physics material (friction 0.25, bounce 0.3 —
+	# Godot combines materials by max, so pins/walls raise theirs too,
+	# and marble-on-marble pile bounces stay close to the nominal
+	# PILE_BOUNCE), contact monitoring and the "marble" group.
+	var body = MARBLE_SCENE.instantiate() as MarbleBody
+	body.setup(randi() % MarbleBody.NUM_TYPES)
 	body.position = Vector2(randf_range(RADIUS, maxf(RADIUS + 1.0, size.x - RADIUS)), -RADIUS - 2.0)
 	marbles_node.add_child(body)
 	body.linear_velocity = Vector2(randf_range(-THROW, THROW), DROP_SPEED)
@@ -348,9 +351,9 @@ func _on_marble_body_entered(other: Node2D, marble) -> void:
 	var rel = (marble.linear_velocity - other_vel).length()
 	if rel > KNOCK_THRESHOLD:
 		if marble.sensitive:
-			marble.oh_timer = MARBLE_SCRIPT.OH_DURATION
+			marble.oh_timer = MarbleBody.OH_DURATION
 		if other.has_method("display_type") and other.get("sensitive") == true:
-			other.set("oh_timer", MARBLE_SCRIPT.OH_DURATION)
+			other.set("oh_timer", MarbleBody.OH_DURATION)
 
 
 func _settle(marble, slot: Dictionary) -> void:

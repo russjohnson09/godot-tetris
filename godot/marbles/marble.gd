@@ -4,11 +4,21 @@ extends RigidBody2D
 ## physics, plus the simulation state the Rust original tracks per
 ## marble (type, sensitivity, shocked timer, settle timers).
 ##
+## The body itself — collision shape, physics material, contact
+## monitoring and the "marble" group — is defined in marble.tscn, so
+## small edits to a marble's look/collision are scene edits there,
+## not code. This script keeps only the per-marble state. Marbles
+## must be spawned by instantiating marble.tscn (see main.gd); a
+## bare MarbleBody.new() would have no collision shape. (The scene
+## also locks rotation, so marbles don't tumble — faces are drawn
+## upright by main.gd anyway.)
+##
 ## Visuals are drawn by main.gd from body positions (so faces stay
 ## upright regardless of body rotation); this node is physics-only
-## apart from its collision shape.
+## apart from its collision shape in the scene.
 
-## Marble diameter in pixels (16x16 cells in the original).
+## Marble diameter in pixels (16x16 cells in the original). The
+## collision-shape radius in marble.tscn must stay RADIUS.
 const CELL := 16.0
 ## Marble radius (half of CELL).
 const RADIUS := CELL / 2.0
@@ -34,25 +44,13 @@ var slow_time: float = 0.0
 var age: float = 0.0
 
 
-## Configure the body: type, physics material, and its collision shape.
-## Call before adding to the tree (or right after); position/velocity
-## are set by the caller.
-func setup(p_type: int, material: PhysicsMaterial) -> void:
+## Configure per-marble state: its type (and sensitivity). Call right
+## after instantiating marble.tscn, before adding to the tree;
+## position/velocity are set by the caller. Body properties (group,
+## contact monitor, material, shape) come from the scene itself.
+func setup(p_type: int) -> void:
 	marble_type = p_type
 	sensitive = p_type == SMILEY
-	add_to_group("marble")
-	contact_monitor = true
-	max_contacts_reported = 8
-	can_sleep = false
-	# Faces are drawn upright by main.gd; locking rotation also stops
-	# tumbling from making the physics unpredictable.
-	lock_rotation = true
-	physics_material_override = material
-	var shape := CollisionShape2D.new()
-	var circle := CircleShape2D.new()
-	circle.radius = RADIUS
-	shape.shape = circle
-	add_child(shape)
 
 
 ## Current display type (shocked face while the oh-timer runs).

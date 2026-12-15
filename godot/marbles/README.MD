@@ -90,8 +90,16 @@ keep their positions across a resize.
 - `main.tscn` — root `Node2D` scene with HUD labels.
 - `main.gd` — simulation management: pins/walls creation, spawn timer,
   settle-to-lattice logic, knock detection, input, CLI args, drawing.
-- `marble.gd` (`MarbleBody`) — `RigidBody2D` subclass holding per-marble
-  state (type, sensitivity, shocked timer, settle timers).
+  Marbles are spawned by instantiating `marble.tscn`, not built in code.
+- `marble.tscn` — one marble as a scene: a `RigidBody2D` root (in the
+  `marble` group, contact monitoring on, rotation locked, sleep off)
+  with a `CollisionShape2D` child (circle radius 8) and its physics
+  material (friction 0.25, bounce 0.3). Edit these in the scene editor
+  for small tweaks — the shape/material sub-resources are shared by
+  every instance, so one edit applies to all marbles.
+- `marble.gd` (`MarbleBody`) — `RigidBody2D` subclass holding only the
+  per-marble state (type, sensitivity, shocked timer, settle timers);
+  attached to the root of `marble.tscn`.
 - `project.godot` — Godot 4.7 project (1024×768, physics gravity 900,
   120 ticks/sec).
 
