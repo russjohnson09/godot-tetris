@@ -1,0 +1,217 @@
+[gd_scene load_steps=2 format=3 uid="uid://ui_ex_settings"]
+
+[ext_resource type="Script" path="res://scripts/settings.gd" id="1_settings"]
+
+[node name="Settings" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_settings")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.16, 0.18, 0.24, 1)
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 64.0
+grow_horizontal = 2
+
+[node name="BackButton" type="Button" parent="TopBar"]
+custom_minimum_size = Vector2(120, 56)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "< Back"
+
+[node name="Title" type="Label" parent="TopBar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Settings"
+vertical_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 64.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="VBox" type="VBoxContainer" parent="Scroll"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Margin" type="MarginContainer" parent="Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Inner" type="VBoxContainer" parent="Scroll/VBox/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="AudioHeader" type="Label" parent="Scroll/VBox/Margin/Inner"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "AUDIO"
+
+[node name="MusicRow" type="HBoxContainer" parent="Scroll/VBox/Margin/Inner"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MusicLabel" type="Label" parent="Scroll/VBox/Margin/Inner/MusicRow"]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Music"
+vertical_alignment = 1
+
+[node name="MusicSlider" type="HSlider" parent="Scroll/VBox/Margin/Inner/MusicRow"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+value = 0.8
+step = 0.01
+
+[node name="MusicValue" type="Label" parent="Scroll/VBox/Margin/Inner/MusicRow"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "80%"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SfxRow" type="HBoxContainer" parent="Scroll/VBox/Margin/Inner"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="SfxLabel" type="Label" parent="Scroll/VBox/Margin/Inner/SfxRow"]
+custom_minimum_size = Vector2(140, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Effects"
+vertical_alignment = 1
+
+[node name="SfxSlider" type="HSlider" parent="Scroll/VBox/Margin/Inner/SfxRow"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+max_value = 1.0
+value = 0.6
+step = 0.01
+
+[node name="SfxValue" type="Label" parent="Scroll/VBox/Margin/Inner/SfxRow"]
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "60%"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MuteRow" type="HBoxContainer" parent="Scroll/VBox/Margin/Inner"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MuteLabel" type="Label" parent="Scroll/VBox/Margin/Inner/MuteRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Mute all audio"
+vertical_alignment = 1
+
+[node name="MuteSpacer" type="Control" parent="Scroll/VBox/Margin/Inner/MuteRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="MuteToggle" type="CheckBox" parent="Scroll/VBox/Margin/Inner/MuteRow"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+
+[node name="VideoHeader" type="Label" parent="Scroll/VBox/Margin/Inner"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "VIDEO"
+
+[node name="FullscreenRow" type="HBoxContainer" parent="Scroll/VBox/Margin/Inner"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="FullscreenLabel" type="Label" parent="Scroll/VBox/Margin/Inner/FullscreenRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Fullscreen (F)"
+vertical_alignment = 1
+
+[node name="FsSpacer" type="Control" parent="Scroll/VBox/Margin/Inner/FullscreenRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="FullscreenToggle" type="CheckBox" parent="Scroll/VBox/Margin/Inner/FullscreenRow"]
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+
+[node name="QualityLabel" type="Label" parent="Scroll/VBox/Margin/Inner"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Graphics quality"
+
+[node name="QualityBox" type="HBoxContainer" parent="Scroll/VBox/Margin/Inner"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="QualityLow" type="Button" parent="Scroll/VBox/Margin/Inner/QualityBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "Low"
+
+[node name="QualityMed" type="Button" parent="Scroll/VBox/Margin/Inner/QualityBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "Medium"
+
+[node name="QualityHigh" type="Button" parent="Scroll/VBox/Margin/Inner/QualityBox"]
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "High"
+
+[node name="ControlsHeader" type="Label" parent="Scroll/VBox/Margin/Inner"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.5, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "CONTROLS"
+
+[node name="ControlsInfo" type="Label" parent="Scroll/VBox/Margin/Inner"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.85, 0.95, 1)
+theme_override_font_sizes/font_size = 20
+text = "Desktop: mouse + keyboard (F = fullscreen,\nEsc = back). Mobile: touch — sliders and\ntoggles here are sized for fingers (≥48px)."
+autowrap_mode = 2
+
+[node name="StatusLabel" type="Label" parent="Scroll/VBox/Margin/Inner"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 20
+text = "Changes apply instantly (demo)."
+horizontal_alignment = 1
