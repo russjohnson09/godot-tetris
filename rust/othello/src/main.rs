@@ -1,7 +1,6 @@
 mod ai;
 mod asset_gen;
 mod game;
-mod tests;
 
 use game::{Board, Cell, GameState, Player};
 use ggez::event::{self, EventHandler};

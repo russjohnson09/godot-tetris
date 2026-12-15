@@ -2,6 +2,9 @@
 // registration closures returning `Result<_, godot::meta::error::CallError>`;
 // that error type is large but generated code we cannot shrink, so allow it.
 #![allow(clippy::result_large_err)]
+// SAFETY: `unsafe impl ExtensionLibrary` is required by godot-rust boilerplate.
+// This is Tier C Godot glue per docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD.
+#![allow(unsafe_code)]
 
 use godot::classes::{INode2D, InputEvent, InputEventKey, InputEventMouseButton, Node2D, ThemeDb};
 use godot::global::{HorizontalAlignment, Key, MouseButton};

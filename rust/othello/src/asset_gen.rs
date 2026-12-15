@@ -1,3 +1,9 @@
+// Asset generation utility: panicking on failure to write assets is correct
+// behavior (similar to build scripts). This is a documented exception per
+// docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD - asset_gen.rs is
+// excluded from coverage floors as generation code.
+#![allow(clippy::unwrap_used)]
+
 use image::{Rgba, RgbaImage};
 use std::fs;
 

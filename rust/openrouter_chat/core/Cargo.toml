@@ -3,6 +3,9 @@ name = "openrouter_chat_core"
 version = "0.1.0"
 edition = "2024"
 
+[lints]
+workspace = true
+
 [dependencies]
 # rustls instead of reqwest's default native-tls/OpenSSL: pure-Rust TLS lets
 # the same code cross-compile for Android (aarch64-linux-android) with
