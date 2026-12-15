@@ -324,13 +324,15 @@ Notes and limitations:
   `build-godot-checkers-android.yml` still builds that
   Dockerfile; only this implement+APK workflow is Docker-free.)
 - **Slack needs the zip.** `send-slack-file` (script-tools)
-  accepts only image/video/zip uploads
+  accepts only image/video/zip/text uploads
   (`rust/script-tools/src/file.rs`); a raw `.apk` fails its
   extension check before any upload. Hence steps 7/8 above —
   the artifact stays the raw APK. (This change also makes
   `scripts/send-slack-file` executable in git, like
   `scripts/send-slack-message`, so the literal
   `./scripts/send-slack-file` invocation works.)
+  Plain `.txt` is accepted (see the `hello.txt` verification
+  in `rust/script-tools/README.md`).
 - **Shared 360-minute job budget.** One job, the starter's
   timeout (the GitHub-hosted maximum): the SDK/NDK download +
   `cargo install cargo-ndk` ahead of the implement step and the

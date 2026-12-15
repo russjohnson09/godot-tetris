@@ -97,6 +97,15 @@ naming the missing scope. To fix the token itself:
    reinstalled bot token, then re-run e.g.
    `./scripts/send-slack-file hello.txt`.
 
+Verified live with a token carrying both `files:write` and
+`chat:write`: `./scripts/send-slack-file hello.txt` succeeds end
+to end (`files.getUploadURLExternal` returns `ok:true`, the
+raw-bytes POST to `upload_url` returns HTTP 200, and
+`files.completeUploadExternal` returns `ok:true`), including the
+`--comment` and `--title` variants. No code change was needed
+once the token gained `files:write`; the `missing_scope` handling
+above remains for tokens that lack it.
+
 File types accepted locally are images, videos, zips and plain
 text (`.txt`); Slack additionally enforces its own
 `file_type_not_allowed` / `blocked_file_type` rules server-side.
