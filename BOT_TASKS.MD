@@ -100,4 +100,4 @@
 - [x] godot/checkers. fresh installs of the apk produced are fine but whenever I try to use a new apk to run an update it fails. "Something went wrong. App not installed"
 - [x] /godot/checkers/export_presets.cfg was manually updated to a more recent version. This should be an automatic process. Come up with a plan to make this possible in the existing .github/workflows/opencode-implement-checkers-apk.yml but do not make changes. Output findings to docs/
 - [x] godot/checkers improve error handling. Display an error message if I try to return to menu and it fails for any reason.
-- [ ] under scripts/ add a script that runs all rust tests and also runs lint on these projects.
+- [x] under scripts/ add a script that runs all rust tests and also runs lint on these projects.
