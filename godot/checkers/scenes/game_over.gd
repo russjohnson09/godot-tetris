@@ -23,6 +23,7 @@ var core: Node = null
 
 @onready var headline_label: Label = $Center/Panel/VBox/HeadlineLabel
 @onready var score_label: Label = $Center/Panel/VBox/ScoreLabel
+@onready var error_label: Label = $Center/Panel/VBox/ErrorLabel
 @onready var play_again_button: Button = $Center/Panel/VBox/PlayAgainButton
 @onready var rematch_button: Button = $Center/Panel/VBox/RematchButton
 @onready var decline_rematch_button: Button = $Center/Panel/VBox/DeclineRematchButton
@@ -126,10 +127,23 @@ func _on_decline_rematch_pressed() -> void:
 ## board Esc behaviour, and stays that way. Called by the Menu
 ## button and by main.gd for the Android back button /
 ## ui_cancel action.
-func request_menu() -> void:
+## Returns true on success; on failure shows an error in the
+## panel and returns false.
+func request_menu() -> bool:
 	if core == null:
-		return
-	core.return_to_menu()
+		_show_error("Error: cannot return to menu (core missing)")
+		return false
+	var ok: bool = bool(core.return_to_menu())
+	if not ok or String(core.get_app_state()) != "menu":
+		_show_error("Error: failed to return to menu")
+		return false
+	return true
+
+
+func _show_error(msg: String) -> void:
+	push_error(msg)
+	error_label.text = msg
+	error_label.visible = true
 
 
 func _unhandled_input(event: InputEvent) -> void:

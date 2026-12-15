@@ -266,9 +266,25 @@ func _handle_key(key_event: InputEventKey) -> void:
 			if bool(core.is_network_game()):
 				core.quit_game()
 			else:
-				core.return_to_menu()
+				var ok: bool = bool(core.return_to_menu())
+				if not ok or String(core.get_app_state()) != "menu":
+					_show_return_error()
 		KEY_SPACE:
 			if not bool(core.is_network_game()):
 				core.start_local_game()
 		KEY_U:
 			core.undo_move()
+
+
+func _show_return_error() -> void:
+	var msg := "Error: failed to return to menu"
+	push_error(msg)
+	# Try to surface the error in the HUD if it is reachable;
+	# otherwise fall back to a native alert.
+	var hud_path := "../UiLayer/Hud"
+	if has_node(hud_path):
+		var hud := get_node(hud_path)
+		if hud != null and hud.has_method("_show_error"):
+			hud.call("_show_error", msg)
+			return
+	OS.alert(msg, "Checkers")

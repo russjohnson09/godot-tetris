@@ -49,13 +49,26 @@ func bind_core(new_core: Node) -> void:
 ## differs because that game is finished, so it returns to the
 ## menu and ends the connection). Called by the HUD button and
 ## by main.gd for the Android back button / ui_cancel action.
-func request_exit_to_menu() -> void:
+## Returns true on success; on failure shows an error message
+## in the HUD and returns false.
+func request_exit_to_menu() -> bool:
 	if core == null:
-		return
+		_show_error("Error: cannot return to menu (core missing)")
+		return false
 	if bool(core.is_network_game()):
 		core.quit_game()
-	else:
-		core.return_to_menu()
+		return true
+	var ok: bool = bool(core.return_to_menu())
+	if not ok or String(core.get_app_state()) != "menu":
+		_show_error("Error: failed to return to menu")
+		return false
+	return true
+
+
+func _show_error(msg: String) -> void:
+	push_error(msg)
+	message_label.text = msg
+	message_label.visible = true
 
 
 func _on_state_changed(_state: String) -> void:

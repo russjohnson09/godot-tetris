@@ -95,9 +95,11 @@ func _handle_back() -> void:
 	if online_popup.visible:
 		online_popup.hide_popup()
 	elif current_state == "playing":
-		hud.request_exit_to_menu()
+		if not hud.request_exit_to_menu():
+			push_error("Back navigation: failed to return to menu from HUD")
 	elif current_state == "game_over":
-		game_over.request_menu()
+		if not game_over.request_menu():
+			push_error("Back navigation: failed to return to menu from game-over")
 	else:
 		get_tree().quit()
 

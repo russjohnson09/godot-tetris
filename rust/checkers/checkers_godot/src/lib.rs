@@ -1264,13 +1264,16 @@ impl CheckersCore {
     /// Previously this was a no-op while `net` was live, so a
     /// networked game-over screen could never get back to the
     /// menu (its Menu button quit the app instead).
+    /// Returns `true` if the app state transitioned to the menu,
+    /// otherwise `false` so Godot callers can display an error.
     #[func]
-    fn return_to_menu(&mut self) {
+    fn return_to_menu(&mut self) -> bool {
         self.net = None;
         self.peer_connected = false;
         self.set_rematch_status(RematchStatus::None);
         self.set_net_status(None);
         self.go_to_menu();
+        matches!(self.app_state, AppState::StartMenu)
     }
 
     /// Quit the application (networked-game Esc / menu quit).
