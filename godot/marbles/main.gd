@@ -6,7 +6,7 @@ extends Node2D
 ##
 ## CLI args mirror rust/marbles: --pins none|few|many|lots
 ##   --pin-size xsmall|medium|big --speed slow|medium|fast
-##   --delay <seconds> --max-concurrent <n> --fullscreen
+##   --delay <seconds> --max-concurrent <n: 1-50> --fullscreen
 
 const MARBLE_SCRIPT: GDScript = preload("res://marble.gd")
 
@@ -34,6 +34,12 @@ const STOP_SPEED := 100.0
 ## 0.15s of merely slowing down.
 const STOP_TIME := 1.0
 const NEXT_DELAY := 0.4
+## Marbles allowed in flight at once: at least 1 and at most 50,
+## matching the cap rust/marbles applies to its '.' key
+## (rust/marbles/app/src/main.rs). The Godot port previously capped
+## this at 16 in both the CLI parser and the ,/. keys.
+const MIN_CONCURRENT := 1
+const MAX_CONCURRENT := 50
 const GIVE_UP_TIME := 30.0
 const KNOCK_THRESHOLD := 120.0
 
@@ -151,7 +157,7 @@ func _parse_cli_args() -> void:
 				drop_delay = clampf(val.to_float(), 0.0, 10.0)
 				i += 1
 			"--max-concurrent":
-				max_concurrent = clampi(val.to_int(), 1, 16)
+				max_concurrent = clampi(val.to_int(), MIN_CONCURRENT, MAX_CONCURRENT)
 				i += 1
 			"--fullscreen":
 				pending_fullscreen = true
@@ -291,14 +297,28 @@ func _physics_process(delta: float) -> void:
 			# bottom instead of freezing mid-air.
 			var slot := _find_supported_slot(m.position)
 			if not slot.is_empty():
-				done.append([m, slot])
+				_queue_settle(done, m, slot)
 			else:
 				m.slow_time = 0.0
 		elif m.age >= GIVE_UP_TIME:
 			# Safety valve: settle wherever it ended up.
-			done.append([m, _find_supported_slot(m.position)])
+			_queue_settle(done, m, _find_supported_slot(m.position))
 	for pair in done:
 		_settle(pair[0], pair[1])
+
+
+## Queue `marble` to settle onto `slot` this tick, reserving the slot
+## immediately. Settling itself happens after the scan (see
+## _physics_process), so without the reservation several marbles that
+## stop on the same tick — increasingly likely with up to
+## MAX_CONCURRENT in flight — would all be handed the same slot by
+## _find_supported_slot and frozen on top of each other. Reserving
+## also makes a just-settling marble count as support for the slot
+## above it in the same tick.
+func _queue_settle(done: Array, marble, slot: Dictionary) -> void:
+	if not slot.is_empty():
+		occupied[slot["key"]] = true
+	done.append([marble, slot])
 
 
 func _spawn_marble() -> void:
@@ -437,9 +457,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_rebuild_pins()
 			_update_hud()
 		KEY_COMMA:
-			max_concurrent = clampi(max_concurrent - 1, 1, 16); _update_hud()
+			max_concurrent = clampi(max_concurrent - 1, MIN_CONCURRENT, MAX_CONCURRENT); _update_hud()
 		KEY_PERIOD:
-			max_concurrent = clampi(max_concurrent + 1, 1, 16); _update_hud()
+			max_concurrent = clampi(max_concurrent + 1, MIN_CONCURRENT, MAX_CONCURRENT); _update_hud()
 		KEY_BRACKETLEFT:
 			drop_delay = clampf(drop_delay - 0.1, 0.0, 10.0)
 			spawn_timer = drop_delay; _update_hud()

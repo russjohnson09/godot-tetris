@@ -13,7 +13,14 @@ marble-on-marble collisions.
   with a random sideways throw (up to ~450 px/s). One marble is in flight at
   a time by default, with a 0.4s pause between drops; both are configurable
   (`--max-concurrent`, `--delay`, or the `,/.` and `[`/`]` keys) — with several
-  in flight they bounce off each other via the physics engine.
+  in flight they bounce off each other via the physics engine. Up to **50
+  marbles may be in flight at once**: `--max-concurrent` and the `,/.` keys
+  are clamped to 1–50 (values above 50 behave as 50), matching the cap the
+  Rust original (`rust/marbles`) applies to its `.` key; this port
+  previously stopped at 16. Slots are reserved as soon as a marble is
+  chosen to settle (see "Magical stacking"), so with many marbles aloft
+  several stopping on the same physics tick cannot all freeze onto the
+  same lattice slot.
 - **Gravity** is 900 px/s² (set in `project.godot`: `physics/2d/default_gravity`
   and 120 physics ticks/sec). Bounciness is per-material and deliberately
   low: pins ~35% velocity return, walls ~40%, floor/marble ~30% (calmer than
@@ -49,7 +56,7 @@ marble-on-marble collisions.
 |-----|--------|
 | `1` / `2` / `3` | Pin count: few / many / lots |
 | `4` / `5` / `6` | Pin size: xsmall / medium / big |
-| `,` / `.` | Max marbles in flight − / + |
+| `,` / `.` | Max marbles in flight − / + (clamped to 1–50) |
 | `[` / `]` | Drop delay − / + (arms the spawn timer) |
 | `Space` | Pause / resume |
 | `R` | Reset (reload scene) |
@@ -60,7 +67,8 @@ Command-line args (same names as the Rust app, via `--` user args in Godot):
 `--pins none|few|many|lots`, `--pin-size xsmall|medium|big`,
 `--speed slow|medium|fast` (sets `Engine.time_scale` 0.5/1.0/2.0 at startup
 only; it is not shown in the HUD and cannot be changed with a key),
-`--delay <seconds>`, `--max-concurrent <n>`, `--fullscreen`.
+`--delay <seconds>`, `--max-concurrent <n>` (clamped to 1–50),
+`--fullscreen`.
 
 ## Running
 
@@ -68,6 +76,9 @@ Open `project.godot` in Godot 4.7 and run the main scene, or headless:
 
 ```
 godot --path godot/marbles -- --pins lots --max-concurrent 3 --fullscreen
+# Dense pile-up: the maximum allowed in flight (also `--max-concurrent 50
+# --delay 0 --quit-after ...` headless, to exercise spawning at the cap).
+godot --path godot/marbles -- --pins lots --max-concurrent 50
 ```
 
 The window is resizable (canvas_items stretch, expand aspect); pins and
