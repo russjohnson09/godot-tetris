@@ -106,4 +106,4 @@
 - [x] address fixes based on findings in docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD **Same as above — see docs/CODE_COVERAGE_BASELINE.MD for completed vs pending items. Remaining work: fibonacci_lib toolchain/lints, microphone/openrouter_chat clippy fixes, missing_docs on Tier A, Phase 2 CI staging, Phase 3 coverage floors.**
 - [x] godot projects should all live under godot/ like godot/checkers already does. if changes are required for any of the workflow files document the required changes under docs but make no modifications to the .github directory
 - [x] update rust projects to use more shared dependencies where it is practical
-- [ ] create some godot examples of UI's that work well in desktop and mobile
+- [x] create some godot examples of UI's that work well in desktop and mobile
