@@ -95,3 +95,4 @@
 - [x] implement a math quiz game in rust starting with just simple addition and subtraction.
 - [x] add hello.md
 - [x] ./scripts/send-slack-file has some bug. Your local environment should already have SLACK_BOT_TOKEN and SLACK_CHANNEL_ID set so just test it out and then fix the error based on the response you get back. Send a very simple hello.txt file with just the word hello in it for testing. **Code bugs fixed and tested (`.txt` rejection, bare `missing_scope` error, raw-bytes upload) and `hello.txt` with just "hello" added at the repo root; the live Slack file upload is still blocked until `SLACK_BOT_TOKEN` is granted the `files:write` scope (currently only `chat:write`) — see "Slack token scopes" in `rust/script-tools/README.md`, then re-run `./scripts/send-slack-file hello.txt`.**
+- [ ] ./scripts/send-slack-file token has been updated to one with files:write and chat:write. Test this again and make changes if needed
