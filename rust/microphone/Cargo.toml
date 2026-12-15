@@ -13,6 +13,15 @@
 members = [".", "ui", "gui", "a4_virtual_mic", "a4_virtual_mic/gui"]
 resolver = "2"
 
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+
 [package]
 name = "microphone"
 version = "0.1.0"

@@ -2,12 +2,14 @@
 // `Result<_, godot::meta::error::CallError>`; that error type is large
 // but generated code we cannot shrink, so allow the lint.
 #![allow(clippy::result_large_err)]
+// SAFETY: `unsafe impl ExtensionLibrary` is required by godot-rust boilerplate.
+// This is Tier C Godot glue per docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD.
+#![allow(unsafe_code)]
 
 use godot::prelude::*;
 use std::sync::mpsc::{self, Receiver};
 
 use tetris_core::{Game, GameEvent};
-
 
 struct TetrisGodot;
 
@@ -40,7 +42,6 @@ impl INode for TetrisCore {
 
         //  is this required?
         self.base_mut().set_process(true);
-
     }
 
     fn process(&mut self, delta: f64) {
@@ -49,7 +50,8 @@ impl INode for TetrisCore {
             game.tick(delta as f32);
         }
 
-        let pending_events: Vec<GameEvent> = self.events
+        let pending_events: Vec<GameEvent> = self
+            .events
             .as_ref()
             .map(|events| events.try_iter().collect())
             .unwrap_or_default();
@@ -58,10 +60,8 @@ impl INode for TetrisCore {
             match event {
                 GameEvent::Moved { dx, dy } => {
                     let signal_name = StringName::from("on_moved");
-                    self.base_mut().emit_signal(
-                        &signal_name,
-                        &[dx.to_variant(), dy.to_variant()],
-                    );
+                    self.base_mut()
+                        .emit_signal(&signal_name, &[dx.to_variant(), dy.to_variant()]);
                 }
                 GameEvent::Held => {
                     let signal_name = StringName::from("on_held");
@@ -72,7 +72,6 @@ impl INode for TetrisCore {
         }
     }
 }
-
 
 #[godot_api]
 impl TetrisCore {
@@ -147,5 +146,4 @@ impl TetrisCore {
             game.hold_piece();
         }
     }
-    
 }

@@ -20,6 +20,15 @@ members = [".", "othello_godot"]
 default-members = [".", "othello_godot"]
 resolver = "2"
 
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+
 [dependencies]
 ggez = "0.10.0"
 image = "0.25.10"

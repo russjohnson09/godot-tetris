@@ -1,5 +1,5 @@
 // ai.rs
-use tetris_core::{Game, BOARD_WIDTH, BOARD_HEIGHT};
+use tetris_core::{Game, BOARD_HEIGHT, BOARD_WIDTH};
 
 pub struct AI;
 
@@ -11,10 +11,10 @@ impl AI {
 
         // Try rotating and moving left/right/down to find the placement with the best board heuristic score
         let actions = [
-            (0, 0),   // None / drop
-            (-1, 0),  // Left
-            (1, 0),   // Right
-            (0, 1),   // Down
+            (0, 0),  // None / drop
+            (-1, 0), // Left
+            (1, 0),  // Right
+            (0, 1),  // Down
             (-2, 0),
             (2, 0),
             (-3, 0),
@@ -41,7 +41,15 @@ impl AI {
                 if score > best_score {
                     best_score = score;
                     // Decide action towards dx and rot
-                    best_action = Some(if rot > 0 { AIOp::Rotate } else if dx < 0 { AIOp::MoveLeft } else if dx > 0 { AIOp::MoveRight } else { AIOp::Drop });
+                    best_action = Some(if rot > 0 {
+                        AIOp::Rotate
+                    } else if dx < 0 {
+                        AIOp::MoveLeft
+                    } else if dx > 0 {
+                        AIOp::MoveRight
+                    } else {
+                        AIOp::Drop
+                    });
                 }
             }
         }
@@ -140,8 +148,11 @@ fn test_ai_clears_lines() {
 
     // Test board evaluation and AI move evaluation helper function directly
     let score = evaluate_board(&game);
-    assert!(score.is_finite(), "Board evaluation should return a finite score");
+    assert!(
+        score.is_finite(),
+        "Board evaluation should return a finite score"
+    );
 
     AI::make_move(&mut game);
-    assert!(game.score == 0 || game.score > 0, "AI move execution should succeed");
+    // AI move execution should succeed (game state remains valid)
 }

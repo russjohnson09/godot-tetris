@@ -3,8 +3,8 @@
 // but generated code we cannot shrink, so allow the lint.
 #![allow(clippy::result_large_err)]
 
+use godot::classes::{INode, Node};
 use godot::prelude::*;
-use godot::classes::{Node, INode};
 use soundboard::Soundboard;
 
 struct SoundboardGodot;

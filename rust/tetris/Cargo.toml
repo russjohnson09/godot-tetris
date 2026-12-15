@@ -1,3 +1,12 @@
 [workspace]
 members = ["app", "tetris_core", "tetris_godot"]
 resolver = "2"
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"

@@ -35,13 +35,13 @@ const SCREENSHOT_FRAME: u32 = 3;
 const SCREENSHOT_PIECES: usize = 8;
 
 const SHAPE_COLORS: [(u8, u8, u8); 7] = [
-    (70, 200, 230),  // I - Cyan
-    (240, 220, 50),  // O - Yellow
-    (175, 90, 220),  // T - Purple
-    (80, 220, 100),  // S - Green
-    (235, 70, 70),   // Z - Red
-    (60, 100, 240),  // J - Blue
-    (240, 150, 50),  // L - Orange
+    (70, 200, 230), // I - Cyan
+    (240, 220, 50), // O - Yellow
+    (175, 90, 220), // T - Purple
+    (80, 220, 100), // S - Green
+    (235, 70, 70),  // Z - Red
+    (60, 100, 240), // J - Blue
+    (240, 150, 50), // L - Orange
 ];
 // const SCALE: f32 = 1.5;
 // const SCALE: f32 = 2.0;
@@ -76,14 +76,24 @@ impl App {
         // Game::new sends the initial state.
         let displayed_state = game.snapshot();
 
-        let sound_1 = Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_1.wav")))?;
-        let sound_2 = Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_2.wav")))?;
-        let sound_3 = Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_3.wav")))?;
-        let sound_4 = Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_4.wav")))?;
+        let sound_1 =
+            Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_1.wav")))?;
+        let sound_2 =
+            Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_2.wav")))?;
+        let sound_3 =
+            Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_3.wav")))?;
+        let sound_4 =
+            Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_4.wav")))?;
 
         let line_clear_sounds = [sound_1, sound_2, sound_3, sound_4];
-        let game_over_sound = Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../game_over.wav")))?;
-        let anticipatory_sound = Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../anticipatory.wav")))?;
+        let game_over_sound = Source::from_data(
+            ctx,
+            SoundData::from_bytes(include_bytes!("../game_over.wav")),
+        )?;
+        let anticipatory_sound = Source::from_data(
+            ctx,
+            SoundData::from_bytes(include_bytes!("../anticipatory.wav")),
+        )?;
 
         let mut app = Self {
             game,
@@ -154,7 +164,6 @@ impl App {
         Ok(())
     }
 
-
     fn receive_events(&mut self, ctx: &Context) {
         let mut latest_event = None;
         let mut count_events = 0;
@@ -205,12 +214,7 @@ impl App {
     /// Draws the current frame onto `canvas` (the window, or an
     /// off-screen canvas when capturing a screenshot).
     fn draw_frame(&self, ctx: &mut Context, canvas: &mut Canvas) -> GameResult {
-        canvas.set_screen_coordinates(Rect::new(
-            0.0,
-            0.0,
-            LOGICAL_WIDTH,
-            LOGICAL_HEIGHT,
-        ));
+        canvas.set_screen_coordinates(Rect::new(0.0, 0.0, LOGICAL_WIDTH, LOGICAL_HEIGHT));
 
         // Draw the board. Board cell coordinates are independent of the sidebar.
         for &(x, y, is_falling, shape_idx) in &self.displayed_state.cells {
@@ -235,10 +239,7 @@ impl App {
 
             canvas.draw(
                 &block,
-                DrawParam::default().dest([
-                    x as f32 * CELL_SIZE,
-                    y as f32 * CELL_SIZE,
-                ]),
+                DrawParam::default().dest([x as f32 * CELL_SIZE, y as f32 * CELL_SIZE]),
             );
         }
 
@@ -288,7 +289,6 @@ impl App {
 
         Ok(())
     }
-
 }
 
 fn draw_sidebar(
@@ -299,12 +299,7 @@ fn draw_sidebar(
     high_score: u32,
     held_cells: Option<(usize, Vec<(usize, usize)>)>,
 ) -> GameResult {
-    let border = Mesh::new_rectangle(
-        ctx,
-        DrawMode::stroke(2.0),
-        sidebar,
-        Color::WHITE,
-    )?;
+    let border = Mesh::new_rectangle(ctx, DrawMode::stroke(2.0), sidebar, Color::WHITE)?;
     canvas.draw(&border, DrawParam::default());
 
     let score_text = Text::new(format!("Score\n{score}\n\nHigh Score\n{high_score}"));
@@ -333,12 +328,7 @@ fn draw_sidebar(
             let block = Mesh::new_rectangle(
                 ctx,
                 DrawMode::fill(),
-                Rect::new(
-                    0.0,
-                    0.0,
-                    PREVIEW_CELL_SIZE - 1.0,
-                    PREVIEW_CELL_SIZE - 1.0,
-                ),
+                Rect::new(0.0, 0.0, PREVIEW_CELL_SIZE - 1.0, PREVIEW_CELL_SIZE - 1.0),
                 color,
             )?;
 
@@ -505,25 +495,26 @@ fn copy_screenshot(ctx: &Context, destination: &Path) -> GameResult {
     Ok(())
 }
 
-//Run the executable as ./tetris_events 1.5, or use cargo run -- 1.5. The draw loop’s existing positions and sizes stay unchanged.
+//Run the executable as ./tetris_events 1.5, or use cargo run -- 1.5. The draw loop's existing positions and sizes stay unchanged.
+// Tier B front ends allow `expect` in main startup per docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD.
+#[allow(clippy::expect_used)]
 fn main() -> GameResult {
-
     let scale: f32 = std::env::args()
         .nth(1)
         .unwrap_or_else(|| "1.0".to_string())
         .parse()
         .expect("usage: tetris_events [scale], where scale is a positive number");
-    assert!(scale.is_finite() && scale > 0.0, "scale must be finite and positive");
-
+    assert!(
+        scale.is_finite() && scale > 0.0,
+        "scale must be finite and positive"
+    );
 
     let _board_pixel_width = BOARD_WIDTH as f32 * CELL_SIZE;
     let _window_width = _board_pixel_width + SIDEBAR_WIDTH;
     let _window_height = BOARD_HEIGHT as f32 * CELL_SIZE;
 
     let (ctx, event_loop) = ContextBuilder::new("tetris_events", "example")
-        .window_setup(
-            ggez::conf::WindowSetup::default().title("Tetris events"),
-        )
+        .window_setup(ggez::conf::WindowSetup::default().title("Tetris events"))
         .window_mode(
             ggez::conf::WindowMode::default()
                 .dimensions(LOGICAL_WIDTH * scale, LOGICAL_HEIGHT * scale),

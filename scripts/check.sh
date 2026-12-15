@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Run fmt, clippy, and tests for Rust workspaces.
+# This is the local mirror of the CI gate described in
+# docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD.
+#
+# Usage:
+#   ./scripts/check.sh [workspace-dir ...]   (default: all workspaces)
+#
+# Examples:
+#   ./scripts/check.sh                       # check all workspaces
+#   ./scripts/check.sh rust/tetris           # check just tetris
+#   ./scripts/check.sh rust/microphone       # check just microphone
+#
+# The script exits on the first failure (set -e). To keep going
+# after a failure, run individual workspace checks manually.
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+RUST_DIR="$ROOT_DIR/rust"
+
+# Default workspaces: main shared workspace + standalone workspaces
+default_workspaces=(
+  "$RUST_DIR"                    # Shared ggez workspace (rust/Cargo.toml)
+  "$RUST_DIR/tetris"             # Tetris workspace
+  "$RUST_DIR/microphone"         # Microphone workspace
+  "$RUST_DIR/othello"            # Othello workspace
+  "$RUST_DIR/soundboard"         # Soundboard workspace
+  "$RUST_DIR/openrouter_chat"    # OpenRouter chat workspace
+  "$RUST_DIR/klondike"           # Klondike (in main workspace, but check standalone)
+)
+
+# If arguments provided, use them; otherwise use defaults
+if [[ $# -gt 0 ]]; then
+  workspaces=("$@")
+else
+  workspaces=("${default_workspaces[@]}")
+fi
+
+check_workspace() {
+  local workspace_dir="$1"
+  local manifest="$workspace_dir/Cargo.toml"
+  
+  if [[ ! -f "$manifest" ]]; then
+    echo "Skipping $workspace_dir (no Cargo.toml found)" >&2
+    return 0
+  fi
+  
+  local label="${workspace_dir#$ROOT_DIR/}"
+  echo "=== Checking $label ==="
+  
+  cd "$workspace_dir"
+  
+  echo "--- cargo fmt --check ---"
+  cargo fmt --all -- --check
+  
+  echo "--- cargo clippy ---"
+  cargo clippy --all-targets -- -D warnings
+  
+  echo "--- cargo test ---"
+  cargo test --workspace
+  
+  echo ""
+}
+
+for ws in "${workspaces[@]}"; do
+  # Resolve relative paths to absolute
+  if [[ "$ws" != /* ]]; then
+    ws="$ROOT_DIR/$ws"
+  fi
+  check_workspace "$ws"
+done
+
+echo "All checks passed."

@@ -57,7 +57,6 @@ impl Default for Board {
 }
 
 impl Board {
-
     pub fn get_valid_moves(&self, player: Player) -> Vec<(usize, usize)> {
         let mut moves = Vec::new();
         if self.state != GameState::Playing {
@@ -83,9 +82,14 @@ impl Board {
         }
 
         let directions: [(isize, isize); 8] = [
-            (-1, -1), (-1, 0), (-1, 1),
-            (0, -1),           (0, 1),
-            (1, -1),  (1, 0),  (1, 1),
+            (-1, -1),
+            (-1, 0),
+            (-1, 1),
+            (0, -1),
+            (0, 1),
+            (1, -1),
+            (1, 0),
+            (1, 1),
         ];
 
         let opponent = player.opponent();
@@ -151,7 +155,9 @@ impl Board {
             // Keep current_player
         } else {
             // Neither player has moves -> Game Over
-            self.state = GameState::GameOver { winner: self.calculate_winner() };
+            self.state = GameState::GameOver {
+                winner: self.calculate_winner(),
+            };
         }
     }
 

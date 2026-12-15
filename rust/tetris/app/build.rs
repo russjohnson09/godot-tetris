@@ -1,3 +1,8 @@
+// Build scripts are allowed to panic on failure - if asset generation
+// fails, the build should fail loudly rather than silently continue.
+// This is a documented exception per docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD.
+#![allow(clippy::unwrap_used)]
+
 fn generate_wav(freqs: &[f32], note_duration: f32) -> Vec<u8> {
     let sample_rate = 44100;
     let spec = hound::WavSpec {
