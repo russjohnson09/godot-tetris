@@ -1,8 +1,8 @@
-[gd_scene load_steps=2 format=3 uid="uid://ui_examples_main"]
+[gd_scene format=3 uid="uid://dsj4rruirymgq"]
 
-[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://qg36rplcs8lj" path="res://scripts/main.gd" id="1_main"]
 
-[node name="Main" type="Control"]
+[node name="Main" type="Control" unique_id=1204220641]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -11,7 +11,15 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_main")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="TouchScreenButton" type="TouchScreenButton" parent="." unique_id=1567604756]
+
+[node name="Label" type="Label" parent="TouchScreenButton" unique_id=1280990816]
+offset_right = 40.0
+offset_bottom = 23.0
+text = "test"
+
+[node name="Background" type="ColorRect" parent="." unique_id=1354704985]
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -20,7 +28,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.12, 0.14, 0.2, 1)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="CenterContainer" parent="." unique_id=443194140]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -28,68 +36,70 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="ScrollContainer" type="ScrollContainer" parent="Center"]
+[node name="ScrollContainer" type="ScrollContainer" parent="Center" unique_id=1152861519]
 layout_mode = 2
 horizontal_scroll_mode = 0
 
-[node name="VBox" type="VBoxContainer" parent="Center/ScrollContainer"]
+[node name="VBox" type="VBoxContainer" parent="Center/ScrollContainer" unique_id=999719854]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="TitleLabel" type="Label" parent="Center/ScrollContainer/VBox"]
+[node name="TitleLabel" type="Label" parent="Center/ScrollContainer/VBox" unique_id=158591654]
 layout_mode = 2
 theme_override_font_sizes/font_size = 48
 text = "UI Examples"
 horizontal_alignment = 1
 
-[node name="SubtitleLabel" type="Label" parent="Center/ScrollContainer/VBox"]
+[node name="SubtitleLabel" type="Label" parent="Center/ScrollContainer/VBox" unique_id=1787668704]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.85, 1, 1)
 theme_override_font_sizes/font_size = 20
 text = "Responsive UI patterns for desktop & mobile"
 horizontal_alignment = 1
 
-[node name="Spacer1" type="Control" parent="Center/ScrollContainer/VBox"]
+[node name="Spacer1" type="Control" parent="Center/ScrollContainer/VBox" unique_id=1398034414]
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 
-[node name="MenuButton" type="Button" parent="Center/ScrollContainer/VBox"]
+[node name="MenuButton" type="Button" parent="Center/ScrollContainer/VBox" unique_id=1885470488]
 custom_minimum_size = Vector2(400, 64)
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "1. Main Menu (Responsive)"
 
-[node name="SettingsButton" type="Button" parent="Center/ScrollContainer/VBox"]
+[node name="SettingsButton" type="Button" parent="Center/ScrollContainer/VBox" unique_id=1806753934]
 custom_minimum_size = Vector2(400, 64)
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "2. Settings (Touch-Friendly)"
 
-[node name="HudButton" type="Button" parent="Center/ScrollContainer/VBox"]
+[node name="HudButton" type="Button" parent="Center/ScrollContainer/VBox" unique_id=133157984]
 custom_minimum_size = Vector2(400, 64)
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "3. HUD Overlay"
 
-[node name="FormButton" type="Button" parent="Center/ScrollContainer/VBox"]
+[node name="FormButton" type="Button" parent="Center/ScrollContainer/VBox" unique_id=668373765]
 custom_minimum_size = Vector2(400, 64)
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "4. Form with Scrolling"
 
-[node name="DialogButton" type="Button" parent="Center/ScrollContainer/VBox"]
+[node name="DialogButton" type="Button" parent="Center/ScrollContainer/VBox" unique_id=1421935263]
 custom_minimum_size = Vector2(400, 64)
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
 text = "5. Dialog / Popup"
 
-[node name="Spacer2" type="Control" parent="Center/ScrollContainer/VBox"]
+[node name="Spacer2" type="Control" parent="Center/ScrollContainer/VBox" unique_id=930306701]
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 
-[node name="InfoLabel" type="Label" parent="Center/ScrollContainer/VBox"]
+[node name="InfoLabel" type="Label" parent="Center/ScrollContainer/VBox" unique_id=1917348561]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
 theme_override_font_sizes/font_size = 18
-text = "Resize the window or rotate your device.\nAll examples adapt to any screen size.\nButtons are ≥48px tall for touch."
+text = "Resize the window or rotate your device.
+All examples adapt to any screen size.
+Buttons are ≥48px tall for touch."
 horizontal_alignment = 1

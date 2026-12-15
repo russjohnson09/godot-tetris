@@ -108,3 +108,4 @@
 - [x] update rust projects to use more shared dependencies where it is practical
 - [x] create some godot examples of UI's that work well in desktop and mobile
 - [x] godot marbles. Allow up to 50 marbles in flight at once **Cap raised 16→50 via shared MIN/MAX_CONCURRENT constants used by `--max-concurrent` and the `,/.` keys (matching rust/marbles), plus same-tick lattice-slot reservation in `_queue_settle` so simultaneous settlers cannot share a slot. Verified headless: peak 50 in flight at `--max-concurrent 50 --delay 0`, 999 clamps to 50.**
+- [ ] godot/marbles/main.gd makes a call to MARBLE_SCRIPT.new(), but using secne instantiation would be cleaner and makes small edits to the marble scene easier. Most of the code in godot\marbles\marble.gd can be replaced by a marble.tscn that extends RigidBody2D. Make this refactor while keeping the existing functionality in place

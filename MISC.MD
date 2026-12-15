@@ -1,5 +1,9 @@
 
 
+The ui examples just don't work at all in godot. UI is not its strongest area. Screenshots and videos could help some with confirming things look okay but not much beyond that. I think I should focus on getting strong godot extensions that are easy to use and configurable.
+
+I can handle the UI buttons etc.
+
 
 - [ ] address as much of the obvious fixes based on findings in docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD as you are able
 - [ ] address fixes based on findings in docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD

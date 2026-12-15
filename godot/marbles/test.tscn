@@ -1,0 +1,3 @@
+[gd_scene format=3 uid="uid://owgsipw8k2k2"]
+
+[node name="Test" type="RigidBody2D" unique_id=431837087]
