@@ -1,7 +1,10 @@
 //! File validation for `send-slack-file`.
 //!
-//! Mirrors `is_supported_file` in the bash script: only images,
-//! videos and zips are supported, and files must be non-empty.
+//! Only images, videos, zips and plain-text (`.txt`) files are
+//! supported, and files must be non-empty. `.txt` was added after
+//! testing showed a plain `hello.txt` was rejected locally
+//! ("Unsupported file type") before Slack was ever contacted,
+//! even though Slack's upload API accepts text files.
 
 use std::path::{Path, PathBuf};
 
@@ -34,6 +37,7 @@ pub fn is_supported_extension(name: &str) -> bool {
             | "mpeg"
             | "3gp"
             | "zip"
+            | "txt"
     )
 }
 
@@ -71,15 +75,23 @@ mod tests {
 
     #[test]
     fn supported_extensions() {
-        for ext in ["png", "JPG", "Mp4", "zip", "svg"] {
+        for ext in ["png", "JPG", "Mp4", "zip", "svg", "txt"] {
             let name = format!("file.{}", ext);
             assert!(is_supported_extension(&name), "{} should be supported", name);
         }
     }
 
     #[test]
+    fn text_files_are_supported() {
+        // Regression test: `send-slack-file hello.txt` used to fail
+        // with "Unsupported file type (want an image, video, or zip)".
+        assert!(is_supported_extension("hello.txt"));
+        assert!(is_supported_extension("notes.TXT"));
+    }
+
+    #[test]
     fn unsupported_extensions() {
-        for name in ["file.txt", "file", "file.tar", "file.pdf"] {
+        for name in ["file", "file.tar", "file.pdf"] {
             assert!(!is_supported_extension(name), "{} should be unsupported", name);
         }
     }
@@ -94,6 +106,7 @@ mod tests {
     #[test]
     fn unsupported_file_missing_or_empty() {
         assert!(!is_supported_file(Path::new("/nonexistent/image.png")));
-        assert!(!is_supported_file(Path::new("file.txt")));
+        assert!(!is_supported_file(Path::new("/nonexistent/hello.txt")));
+        assert!(!is_supported_file(Path::new("file.pdf")));
     }
 }

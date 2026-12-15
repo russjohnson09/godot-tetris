@@ -5,6 +5,9 @@ set -euo pipefail
 # rust/script-tools/README.md); this wrapper preserves the original
 # interface: [--comment TEXT] [--title TITLE] [--thread-ts TS] FILE...
 # Requires SLACK_BOT_TOKEN and SLACK_CHANNEL_ID in the environment.
+# The token's Slack app must have BOTH the chat:write and files:write
+# bot scopes; a chat:write-only token uploads nothing and Slack
+# returns `missing_scope` (needed: files:write, provided: chat:write).
 
 repo_root=$(git rev-parse --show-toplevel)
 exec cargo run -q --manifest-path "$repo_root/rust/script-tools/Cargo.toml" \

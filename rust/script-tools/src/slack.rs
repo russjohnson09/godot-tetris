@@ -118,8 +118,48 @@ pub fn parse_slack_response(body: &str) -> Result<String, String> {
     if extract_ok(body) {
         Ok(body.to_string())
     } else {
-        let err = extract_error(body).unwrap_or_else(|| "unknown error".to_string());
-        Err(err)
+        Err(format_slack_error(body))
+    }
+}
+
+/// Format the error in a Slack response body as a single message.
+///
+/// Plain errors are returned as just the error code (existing
+/// behaviour). `missing_scope` is expanded with Slack's `needed` /
+/// `provided` fields and an actionable hint, because the bare code
+/// gives no clue what to fix: e.g. file uploads fail with
+/// `{"ok":false,"error":"missing_scope","needed":"files:write","provided":"chat:write"}`
+/// when `SLACK_BOT_TOKEN` was issued to a Slack app that only has
+/// the `chat:write` scope (see `files.getUploadURLExternal` /
+/// `files.completeUploadExternal` in the Slack API docs — both
+/// require the `files:write` bot scope).
+pub fn format_slack_error(body: &str) -> String {
+    let err = extract_error(body).unwrap_or_else(|| "unknown error".to_string());
+    if err != "missing_scope" {
+        return err;
+    }
+    let needed = extract_string_field(body, "needed").unwrap_or_default();
+    let provided = extract_string_field(body, "provided").unwrap_or_default();
+    if needed.is_empty() {
+        return "missing_scope: SLACK_BOT_TOKEN does not have the OAuth scope this \
+                Slack API call requires; add the required scope to the Slack \
+                app, reinstall it, and update SLACK_BOT_TOKEN"
+            .to_string();
+    }
+    if provided.is_empty() {
+        format!(
+            "missing_scope: SLACK_BOT_TOKEN needs the '{}' scope; add '{}' to \
+             the Slack app's bot token scopes, reinstall the app to the \
+             workspace, and update SLACK_BOT_TOKEN",
+            needed, needed
+        )
+    } else {
+        format!(
+            "missing_scope: SLACK_BOT_TOKEN needs the '{}' scope but only has \
+             '{}'; add '{}' to the Slack app's bot token scopes, reinstall \
+             the app to the workspace, and update SLACK_BOT_TOKEN",
+            needed, provided, needed
+        )
     }
 }
 
@@ -245,9 +285,15 @@ pub fn get_upload_url(token: &str, filename: &str, length: u64) -> Result<(Strin
 }
 
 /// POST the file bytes to the pre-signed `upload_url`.
+///
+/// Slack's `files.getUploadURLExternal` docs say the file can be
+/// sent as raw bytes or multipart form-encoded; raw bytes
+/// (`--data-binary @FILE`) need no multipart field name, unlike the
+/// old `-F file=@FILE` form which named a field Slack does not
+/// document for this endpoint (its example uses `filename=`).
 pub fn upload_file_bytes(upload_url: &str, path: &Path) -> Result<(), String> {
-    let file_arg = format!("file=@{}", path.display());
-    let args = ["-fsS".to_string(), "-X".to_string(), "POST".to_string(), "-F".to_string(), file_arg, upload_url.to_string()];
+    let file_arg = format!("@{}", path.display());
+    let args = ["-fsS".to_string(), "-X".to_string(), "POST".to_string(), "--data-binary".to_string(), file_arg, upload_url.to_string()];
     let arg_refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
     run_curl(&arg_refs)?;
     Ok(())
@@ -377,6 +423,34 @@ mod tests {
         assert!(parse_slack_response("{\"ok\":true}").is_ok());
         let err = parse_slack_response("{\"ok\":false,\"error\":\"channel_not_found\"}").unwrap_err();
         assert_eq!(err, "channel_not_found");
+    }
+
+    #[test]
+    fn missing_scope_error_is_actionable() {
+        // Real response from files.getUploadURLExternal when the
+        // token only has the chat:write scope (see
+        // format_slack_error): the bare code was unactionable.
+        let body = "{\"ok\":false,\"error\":\"missing_scope\",\"needed\":\"files:write\",\"provided\":\"chat:write\"}";
+        let err = parse_slack_response(body).unwrap_err();
+        assert!(err.contains("missing_scope"), "{}", err);
+        assert!(err.contains("files:write"), "{}", err);
+        assert!(err.contains("chat:write"), "{}", err);
+        assert!(err.contains("SLACK_BOT_TOKEN"), "{}", err);
+        assert!(err.contains("reinstall"), "{}", err);
+        // Non-scope errors still surface as the bare error code.
+        assert_eq!(format_slack_error("{\"ok\":false,\"error\":\"invalid_auth\"}"), "invalid_auth");
+    }
+
+    #[test]
+    fn extract_upload_url_with_escaped_slashes() {
+        // Slack returns upload_url with `\/` escapes; the extracted
+        // URL must be usable as-is by curl.
+        let body = "{\"ok\":true,\"upload_url\":\"https:\\/\\/files.slack.com\\/upload\\/v1\\/ABC123\",\"file_id\":\"F123\"}";
+        assert_eq!(
+            extract_string_field(body, "upload_url"),
+            Some("https://files.slack.com/upload/v1/ABC123".to_string())
+        );
+        assert_eq!(extract_string_field(body, "file_id"), Some("F123".to_string()));
     }
 
     #[test]
