@@ -91,5 +91,5 @@
 - [x] example_workflows/opencode-implement-checkers-apk.yml ensure the java environment and any apk build depenencies are installed ahead of the "Run OpenCode implement" step. Remove any use of docker from this workflow.
 - [x] this repo is quickly approaching unmaintainable levels of complexity. How can this be reorganized to reduce complexity? What tests can be added before a major refactor to ensure everything works afterwards? What is potentially dead code that can be removed. make no code changes. report findings to docs/
 - [x] implement a simple Tower of Hanoi game in rust.
-- [ ] implement a game in rust where 4 wine glasses start upside down. You can click 3 glasses to invert per turn. Your goal is to get all 4 glasses right side up.
+- [x] implement a game in rust where 4 wine glasses start upside down. You can click 3 glasses to invert per turn. Your goal is to get all 4 glasses right side up.
 - [ ] implement a math quiz game in rust starting with just simple addition and subtraction.
