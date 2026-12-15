@@ -43,6 +43,8 @@ members = [
     "klondike/update_cards",
     "mancala/core",
     "mancala/app",
+    "math_quiz/core",
+    "math_quiz/app",
     "marbles/core",
     "marbles/app",
     "racing/core",

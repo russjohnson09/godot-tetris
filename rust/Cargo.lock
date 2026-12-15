@@ -2665,6 +2665,18 @@ name = "marbles_core"
 version = "0.1.0"
 
 [[package]]
+name = "math_quiz_app"
+version = "0.1.0"
+dependencies = [
+ "ggez",
+ "math_quiz_core",
+]
+
+[[package]]
+name = "math_quiz_core"
+version = "0.1.0"
+
+[[package]]
 name = "maybe-rayon"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
