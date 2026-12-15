@@ -2,8 +2,11 @@ extends Control
 ## Game-over summary (scenes/game_over.tscn): dim backdrop, a
 ## styled panel with the result headline and remaining-piece
 ## score, and Play again / Menu buttons. R/Space play again
-## (local games) and M/Esc return to the menu (quit when
-## networked), matching the previous Rust input handling. The
+## (local games) and M/Esc return to the menu. The Menu button
+## always returns to the menu — in a networked game that ends
+## the finished game's connection (the peer sees a disconnect)
+## rather than quitting the app, which is reserved for leaving
+## a networked game still in progress (HUD button / Esc). The
 ## panel's StyleBoxFlat lives in the scene, so the summary can
 ## be restyled without code.
 ##
@@ -75,6 +78,9 @@ func _refresh_rematch_controls() -> void:
 	play_again_button.visible = not networked
 	rematch_button.visible = networked
 	rematch_hint_label.visible = networked
+	# The Menu button always goes to the menu; say so plainly
+	# when it also ends the online connection (see request_menu).
+	menu_button.tooltip_text = "Return to the main menu (ends the online connection)" if networked else "Return to the main menu"
 	if not networked:
 		decline_rematch_button.visible = false
 		return
@@ -112,17 +118,18 @@ func _on_decline_rematch_pressed() -> void:
 	refresh()
 
 
-## Return to the menu (local games) or quit (networked games
-## strand their peer if left behind, matching Esc/Q in-game).
-## Called by the Menu button and by main.gd for the Android
-## back button / ui_cancel action.
+## Return to the main menu. The game is over, so this is safe
+## even for a networked game: the core tears the connection
+## down (the peer sees a disconnect and any pending rematch
+## offer dies with it) instead of stranding the player on this
+## screen or quitting the app — quitting mid-game is the HUD /
+## board Esc behaviour, and stays that way. Called by the Menu
+## button and by main.gd for the Android back button /
+## ui_cancel action.
 func request_menu() -> void:
 	if core == null:
 		return
-	if bool(core.is_network_game()):
-		core.quit_game()
-	else:
-		core.return_to_menu()
+	core.return_to_menu()
 
 
 func _unhandled_input(event: InputEvent) -> void:

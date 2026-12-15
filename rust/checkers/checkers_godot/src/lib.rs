@@ -1255,11 +1255,22 @@ impl CheckersCore {
         self.start_game();
     }
 
+    /// Return to the start menu, ending any network session in
+    /// the process. This is the game-over screen's Menu action:
+    /// the game is finished, so dropping the connection (the
+    /// peer sees a disconnect and any pending rematch offer
+    /// dies with it) is safe — unlike leaving mid-game, which
+    /// the HUD/board scenes still handle by quitting instead.
+    /// Previously this was a no-op while `net` was live, so a
+    /// networked game-over screen could never get back to the
+    /// menu (its Menu button quit the app instead).
     #[func]
     fn return_to_menu(&mut self) {
-        if self.net.is_none() {
-            self.go_to_menu();
-        }
+        self.net = None;
+        self.peer_connected = false;
+        self.set_rematch_status(RematchStatus::None);
+        self.set_net_status(None);
+        self.go_to_menu();
     }
 
     /// Quit the application (networked-game Esc / menu quit).

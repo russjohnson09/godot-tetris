@@ -18,8 +18,10 @@ extends Node2D
 ## Android NOTIFICATION_WM_GO_BACK_REQUEST both route through
 ## _handle_back() -- close the online popup if it is open, else
 ## leave to the menu from the game/HUD and game-over scenes
-## (quitting instead during a networked game, as Esc always
-## did), else quit from the menu. A short debounce guards
+## (quitting instead only during a networked game still in
+## progress, as Esc always did; a finished networked game
+## returns to the menu from the game-over scene), else quit
+## from the menu. A short debounce guards
 ## against platforms that deliver one physical back press as
 ## both a ui_cancel key event and a WM notification, which
 ## would otherwise skip a screen (e.g. close the popup and

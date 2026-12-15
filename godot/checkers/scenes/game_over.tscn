@@ -68,18 +68,21 @@ text = "Remaining — Red: 12   Black: 12"
 horizontal_alignment = 1
 
 [node name="PlayAgainButton" type="Button" parent="Center/Panel/VBox" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "[R] Play again"
 
 [node name="RematchButton" type="Button" parent="Center/Panel/VBox" unique_name_in_owner=true]
 visible = false
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "[R] Rematch"
 
 [node name="DeclineRematchButton" type="Button" parent="Center/Panel/VBox" unique_name_in_owner=true]
 visible = false
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Decline rematch"
@@ -92,6 +95,8 @@ horizontal_alignment = 1
 autowrap_mode = 2
 
 [node name="MenuButton" type="Button" parent="Center/Panel/VBox" unique_name_in_owner=true]
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
+tooltip_text = "Return to the main menu"
 theme_override_font_sizes/font_size = 24
 text = "[M] Menu"

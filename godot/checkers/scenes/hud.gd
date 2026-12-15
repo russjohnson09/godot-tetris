@@ -44,10 +44,11 @@ func bind_core(new_core: Node) -> void:
 
 
 ## Leave the current game for the start menu (local games) or
-## quit the app (networked games, matching Esc/Q on the board
-## scene and the Menu button on the game-over scene). Called by
-## the HUD button and by main.gd for the Android back button /
-## ui_cancel action, so every exit path behaves identically.
+## quit the app (networked games still in progress, matching
+## Esc/Q on the board scene; the game-over scene's Menu button
+## differs because that game is finished, so it returns to the
+## menu and ends the connection). Called by the HUD button and
+## by main.gd for the Android back button / ui_cancel action.
 func request_exit_to_menu() -> void:
 	if core == null:
 		return
