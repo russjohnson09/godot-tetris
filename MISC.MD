@@ -1,7 +1,7 @@
 
 
 
-
+- [ ] under scripts/ add a script that runs all rust tests and also runs lint on these projects.
 
 - [ ] godot/checkers login should start anonymous by default and allow signing in or signing up. Signing up will link the anonymous firebase user to a email/password.
 
