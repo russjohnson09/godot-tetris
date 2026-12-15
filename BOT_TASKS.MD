@@ -101,3 +101,4 @@
 - [x] /godot/checkers/export_presets.cfg was manually updated to a more recent version. This should be an automatic process. Come up with a plan to make this possible in the existing .github/workflows/opencode-implement-checkers-apk.yml but do not make changes. Output findings to docs/
 - [x] godot/checkers improve error handling. Display an error message if I try to return to menu and it fails for any reason.
 - [x] under scripts/ add a script that runs all rust tests and also runs lint on these projects.
+- [ ] run scripts/run-rust-tests-and-lint.sh and address any failed tests or lint rules.
