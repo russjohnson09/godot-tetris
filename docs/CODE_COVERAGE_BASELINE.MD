@@ -37,24 +37,40 @@ Also in scope: five Godot projects (`godot-tetris/`, `godot_othello/`, etc.) and
 - [x] Removed stray file `godot-tetris/node_2d.tscn769037829.tmp`
 - [x] Resolved `rust/tetris/AUDIT.md` stale content → real audit record
 - [x] `rust/tetris`: `cargo fmt --all` applied, clippy warnings fixed
-  - Fixed `needless_range_loop` (3 occurrences)
+  - Fixed `needless_range_loop` (4 occurrences)
   - Fixed `bool_assert_comparison`, `double_comparisons`, `absurd_extreme_comparisons`
   - Added `[workspace.lints]` and `clippy.toml` (allow unwrap/expect/panic in tests)
   - Added `#[allow]` with comments for build.rs (unwrap) and tetris_godot (unsafe_code)
   - Added `#[allow]` for main.rs expect (Tier B startup)
-- [x] Added `rust-toolchain.toml` to `rust/` (main workspace) and `rust/tetris/`
+- [x] `rust/othello`: `cargo fmt --all` applied, clippy warnings fixed
+  - Fixed `module_inception` (removed redundant mod wrapper in tests.rs)
+  - Fixed test module visibility (`#[cfg(test)]` in lib.rs, removed from main.rs)
+  - Added `#[allow]` for asset_gen.rs (unwrap in asset generation utility)
+  - Added `#[allow]` for othello_godot unsafe_code with SAFETY comment
+- [x] `rust/soundboard`: `cargo fmt --all` applied, clippy warnings fixed
+  - Added `#[allow(clippy::expect_used)]` for embedded sheet invariants
+  - Added `#[allow(unsafe_code)]` for soundboard_godot with SAFETY comment
+- [x] Added `rust-toolchain.toml` to:
+  - `rust/` (main shared workspace)
+  - `rust/tetris/`, `rust/microphone/`, `rust/othello/`
+  - `rust/soundboard/`, `rust/openrouter_chat/`
+- [x] Added `[workspace.lints]` to workspaces:
+  - `rust/tetris/`, `rust/microphone/`, `rust/othello/`
+  - `rust/soundboard/`, `rust/openrouter_chat/`
+- [x] Added `[lints] workspace = true` to all member crates in above workspaces
+- [x] Added `clippy.toml` to tetris, microphone, othello, soundboard, openrouter_chat
 - [x] Created `scripts/check.sh` (local mirror of CI gate)
 
 ### Pending
 
-- [ ] Add `rust-toolchain.toml` to remaining workspaces:
-  - `rust/microphone/`, `rust/othello/`, `rust/soundboard/`, `rust/openrouter_chat/`
-  - `misc/fibonacci_lib/`
-- [ ] Add `[workspace.lints]` to remaining workspaces (per tier table)
-- [ ] Add `clippy.toml` where needed (allow unwrap/expect/panic in tests)
-- [ ] Run `cargo fmt --all` per workspace and fix clippy warnings
+- [ ] Add `rust-toolchain.toml` to `misc/fibonacci_lib/`
+- [ ] Add `[workspace.lints]` to `misc/fibonacci_lib/` (standalone crate)
+- [ ] Run `cargo fmt --all` and fix clippy on `rust/microphone` and `rust/openrouter_chat`
 - [ ] Burn down `unwrap_used`/`expect_used`/`panic` in Tier A outside tests
+  - `microphone` lib, `klondike/core`, `openrouter_chat/core` TBD
 - [ ] Enable `missing_docs` on Tier A cores and fix `tetris_core`/`openrouter_chat_core` docs
+- [ ] Phase 2: Stage `example_workflows/ci.yml` (maintainer activation required)
+- [ ] Phase 3: Add coverage floors with `cargo llvm-cov` and gap tests
 
 ## Lint Inventory
 
@@ -64,15 +80,18 @@ From plan inventory: ~86 `unwrap(` and ~74 `expect(` occurrences repo-wide, most
 
 **Tier A cores (should be zero outside tests):**
 - `tetris_core`: 3 unwrap in tests (allowed via clippy.toml), 0 in prod code ✅
-- `klondike/core`: TBD
-- `microphone` lib: TBD
-- `soundboard` lib: TBD
+- `klondike/core`: TBD (in main rust workspace, not yet checked)
+- `microphone` lib: TBD (toolchain/lints added, clippy not yet run)
+- `soundboard` lib: 7 expect in embedded sheet accessors (documented invariant, allowed) ✅
 
 **Tier B front ends (expect allowed in main startup):**
 - `tetris/app`: 1 expect in main.rs (allowed with comment) ✅
 
 **Tier C Godot glue (unsafe_code warn):**
-- All `*_godot` crates: 1 `unsafe impl ExtensionLibrary` each (required boilerplate)
+- `tetris_godot`: 1 unsafe impl (allowed with SAFETY comment) ✅
+- `othello_godot`: 1 unsafe impl (allowed with SAFETY comment) ✅
+- `soundboard_godot`: 1 unsafe impl (allowed with SAFETY comment) ✅
+- `openrouter_chat_godot`: TBD (lints added, clippy not yet run)
 
 ### Unsafe Code
 

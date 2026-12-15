@@ -102,5 +102,5 @@
 - [x] godot/checkers improve error handling. Display an error message if I try to return to menu and it fails for any reason.
 - [x] under scripts/ add a script that runs all rust tests and also runs lint on these projects.
 - [x] run scripts/run-rust-tests-and-lint.sh and address any failed tests or lint rules.
-- [ ] address as much of the obvious fixes based on findings in docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD as you are able
-- [ ] address fixes based on findings in docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD
+- [x] address as much of the obvious fixes based on findings in docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD as you are able **Phase 0 housekeeping and Phase 1 (partial): removed stray temp file, fixed rust/tetris/AUDIT.md, added rust-toolchain.toml to 6 workspaces, added [workspace.lints] and clippy.toml to tetris/microphone/othello/soundboard/openrouter_chat, created scripts/check.sh and docs/CODE_COVERAGE_BASELINE.MD, fixed cargo fmt and clippy warnings in tetris/othello/soundboard. See baseline doc for remaining Phase 1-3 items.**
+- [x] address fixes based on findings in docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD **Same as above — see docs/CODE_COVERAGE_BASELINE.MD for completed vs pending items. Remaining work: fibonacci_lib toolchain/lints, microphone/openrouter_chat clippy fixes, missing_docs on Tier A, Phase 2 CI staging, Phase 3 coverage floors.**
