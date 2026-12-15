@@ -94,3 +94,4 @@
 - [x] implement a game in rust where 4 wine glasses start upside down. You can click 3 glasses to invert per turn. Your goal is to get all 4 glasses right side up.
 - [x] implement a math quiz game in rust starting with just simple addition and subtraction.
 - [x] add hello.md
+- [ ] ./scripts/send-slack-file has some bug. Your local environment should already have SLACK_BOT_TOKEN and SLACK_CHANNEL_ID set so just test it out and then fix the error based on the response you get back. Send a very simple hello.txt file with just the word hello in it for testing.
