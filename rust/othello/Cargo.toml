@@ -33,8 +33,19 @@ expect_used = "warn"
 panic = "warn"
 
 [dependencies]
-ggez = "0.10.0"
 image = "0.25.10"
+
+# ggez (desktop game + `render_shared`) and rodio (desktop game audio in
+# src/main.rs) are desktop-only: the Godot extension (`othello_godot`)
+# links this library on Android too, and ggez pulls in winit ->
+# android-activity, which refuses to compile unless a `game-activity` or
+# `native-activity` backend feature is selected for the *application* —
+# meaningless inside a Godot .so. Gating them to non-Android keeps the
+# desktop binaries unchanged and lets `cargo ndk` build the extension.
+# The desktop-only bins (othello_game, generate_video) therefore cannot
+# be built *for* Android, which nothing does.
+[target.'cfg(not(target_os = "android"))'.dependencies]
+ggez = "0.10.0"
 rodio = "0.23.0"
 
 [[bin]]

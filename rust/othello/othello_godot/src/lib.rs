@@ -13,6 +13,11 @@ use godot::global::{HorizontalAlignment, Key, MouseButton};
 use godot::prelude::*;
 use othello_game::ai::Ai;
 use othello_game::game::{Board, Cell, GameState, Player};
+// Desktop-only: `soundboard` (rodio/cpal) links `libaaudio` (Android
+// API 26+) on Android, which would both raise the extension's minimum
+// Android version and bloat the .so for a best-effort jingle. Android
+// builds therefore skip the jingle entirely; desktop is unchanged.
+#[cfg(not(target_os = "android"))]
 use soundboard::Soundboard;
 
 struct OthelloGodot;
@@ -54,6 +59,7 @@ struct OthelloCore {
     black_type: PlayerType,
     white_type: PlayerType,
     ai_timer: f64,
+    #[cfg(not(target_os = "android"))]
     soundboard: Option<Soundboard>,
     /// If true, quit the program immediately on first game completion.
     /// Can be set via the `OTHELLO_EXIT_ON_GAME_COMPLETION` environment
@@ -96,7 +102,9 @@ struct OthelloCore {
 #[godot_api]
 impl INode2D for OthelloCore {
     fn init(base: Base<Node2D>) -> Self {
+        #[cfg(not(target_os = "android"))]
         let soundboard = Soundboard::new().ok();
+        #[cfg(not(target_os = "android"))]
         if let Some(ref sb) = soundboard {
             let _ = sb.play_twinkle_twinkle();
         }
@@ -107,6 +115,7 @@ impl INode2D for OthelloCore {
             black_type: PlayerType::Human,
             white_type: PlayerType::Human,
             ai_timer: 0.0,
+            #[cfg(not(target_os = "android"))]
             soundboard,
             exit_on_game_completion: std::env::var("OTHELLO_EXIT_ON_GAME_COMPLETION")
                 .ok()
@@ -187,9 +196,7 @@ impl INode2D for OthelloCore {
                             self.board = Board::new();
                             self.app_state = AppState::Playing;
                             self.ai_timer = 0.0;
-                            if let Some(ref sb) = self.soundboard {
-                                let _ = sb.play_twinkle_twinkle();
-                            }
+                            self.play_opening_jingle();
                             self.base_mut().queue_redraw();
                         }
                     }
@@ -216,9 +223,7 @@ impl INode2D for OthelloCore {
                             } else if keycode == Key::SPACE {
                                 self.board = Board::new();
                                 self.ai_timer = 0.0;
-                                if let Some(ref sb) = self.soundboard {
-                                    let _ = sb.play_twinkle_twinkle();
-                                }
+                                self.play_opening_jingle();
                                 self.base_mut().queue_redraw();
                             } else if keycode == Key::ESCAPE || keycode == Key::Q {
                                 self.app_state = AppState::StartMenu;
@@ -231,9 +236,7 @@ impl INode2D for OthelloCore {
                             self.board = Board::new();
                             self.app_state = AppState::Playing;
                             self.ai_timer = 0.0;
-                            if let Some(ref sb) = self.soundboard {
-                                let _ = sb.play_twinkle_twinkle();
-                            }
+                            self.play_opening_jingle();
                             self.base_mut().queue_redraw();
                         } else if keycode == Key::M {
                             self.app_state = AppState::StartMenu;
@@ -585,6 +588,15 @@ impl INode2D for OthelloCore {
 
 #[godot_api]
 impl OthelloCore {
+    /// Plays the opening jingle on desktop; a no-op on Android, where the
+    /// `soundboard` crate is not linked (see the `cfg` on its import).
+    fn play_opening_jingle(&self) {
+        #[cfg(not(target_os = "android"))]
+        if let Some(ref sb) = self.soundboard {
+            let _ = sb.play_twinkle_twinkle();
+        }
+    }
+
     /// Setter for the exported `black_piece_texture` (see the field docs);
     /// redraws so an inspector/GDScript change shows immediately.
     #[func]
@@ -627,9 +639,7 @@ impl OthelloCore {
         self.board = Board::new();
         self.app_state = AppState::Playing;
         self.ai_timer = 0.0;
-        if let Some(ref sb) = self.soundboard {
-            let _ = sb.play_twinkle_twinkle();
-        }
+        self.play_opening_jingle();
         self.base_mut().queue_redraw();
     }
 

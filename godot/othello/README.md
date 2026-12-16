@@ -22,9 +22,14 @@ Supporting (non-extension) Rust crates linked into that library:
 - `othello_game` (`rust/othello`) — board rules and AI; plain Rust, not a
   GDExtension, so it registers no Godot types.
 - `soundboard` (`rust/soundboard`) — linked directly into `othello_godot`
-  for the startup jingle. The separate `soundboard_godot` GDExtension is
-  **not** used or referenced by this project (see the note under
-  "Building the Rust extension" below).
+  for the startup jingle, **on desktop only**: its rodio/cpal stack links
+  `libaaudio` (Android API 26+) on Android, so the `othello_godot`
+  `soundboard` dependency and its uses are
+  `cfg(not(target_os = "android"))`-gated and the Android extension is
+  silent (it also keeps the Android `.so` at ~6 MB instead of ~14 MB).
+  The separate `soundboard_godot` GDExtension is **not** used or
+  referenced by this project (see the note under "Building the Rust
+  extension" below).
 
 `OthelloGodot.gdextension` declares Windows, Linux and Android
 (`android.debug/release.arm64`) debug/release libraries under
@@ -135,4 +140,21 @@ fresh, never-imported copy headlessly will again show the placeholder node.
   return to the menu.
 
 An opening melody plays on startup/reset through the linked `soundboard`
-crate.
+crate (desktop only; silent on Android — see above).
+
+## Android APK
+
+`export_presets.cfg` holds the Android preset (`com.example.godotothello`
+→ `build/Othello.apk`, arm64-v8a only, no network permission — the game
+is local-only). The APK is built by the `build-apks` matrix job in
+`workflows/opencode-implement.yml` (copy that file to
+`.github/workflows/` to activate it): host extension build → Xvfb import
+→ `cargo ndk -t arm64-v8a build -p othello_godot` from `rust/othello/`
+(its workspace root, where cargo-ndk writes
+`target/aarch64-linux-android/debug/libothello_godot.so`, the path
+`OthelloGodot.gdextension` declares) → Godot `--export-debug`. To build
+it by hand, follow the same steps from the repository root with a Godot
+4.8 editor + Android export templates installed, then
+`godot --export-debug Android build/Othello.apk` from this directory.
+Bump `version/code` in `export_presets.cfg` before shipping an update to
+an installed APK (Android refuses same/lower version codes).
