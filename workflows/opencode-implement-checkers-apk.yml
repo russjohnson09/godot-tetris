@@ -115,7 +115,7 @@ on:
       - 'feat/**'
     paths:
       - 'BOT_TASKS.MD'
-      - '.github/workflows/opencode-implement.yml'
+      - 'workflows/opencode-implement-checkers-apk.yml'
       - 'scripts/opencode-implement.sh'
       - 'scripts/opencode-common.sh'
   # pull_request:
