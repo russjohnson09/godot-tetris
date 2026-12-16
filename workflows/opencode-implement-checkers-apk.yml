@@ -27,7 +27,7 @@
 # build-godot-openrouter-chat-android.yml /
 # build-secure-password-store-android.yml and the pinned versions
 # of godot/checkers' container recipe: official non-mono Godot
-# 4.7.2 + Android export templates, OpenJDK 17, Android SDK
+# 4.8 + Android export templates, OpenJDK 17, Android SDK
 # (platform 35 / build-tools 35.0.1) + NDK 27.2.12479018,
 # cargo-ndk, a throwaway debug keystore + Godot editor Android
 # settings, and Xvfb for the import/export runs. The pinned
@@ -100,7 +100,7 @@
 # permissions/internet=false, unlike checkers which needs it for
 # Firebase). Both projects also set
 # textures/vram_compression/import_etc2_astc=true like checkers:
-# Godot 4.7.2 refuses the Android export without it even though
+# Godot 4.8 refuses the Android export without it even though
 # neither project ships textures. All three APK builds share this single
 # job and run sequentially after "Run OpenCode implement", so an
 # earlier APK failure stops the later builds and fails the job
@@ -127,7 +127,7 @@ on:
 # godot/checkers' container recipe. Harmless to the implement
 # step below (no name collisions with its env).
 env:
-  GODOT_VERSION: "4.7.2"
+  GODOT_VERSION: "4.8"
   ANDROID_TARGET: aarch64-linux-android
   ANDROID_ABI: arm64-v8a
   NDK_VERSION: "27.2.12479018"
@@ -252,8 +252,8 @@ jobs:
       # with. This is the user editor settings file Godot
       # otherwise only writes/auto-detects on an interactive first
       # run, which is why the export failed with empty/invalid SDK
-      # paths. Keys verified against Godot 4.7.2's generated
-      # editor_settings-4.7.tres; shutdown_adb_on_exit=false stops
+      # paths. Keys verified against Godot 4.8's generated
+      # editor_settings-4.8.tres; shutdown_adb_on_exit=false stops
       # the editor killing the adb server (started here, also a
       # platform-tools sanity check) on its way out of the
       # ephemeral runner.
@@ -552,7 +552,7 @@ jobs:
           {
             echo "### godot/checkers APK after opencode-implement"
             echo ""
-            echo "The implement step succeeded, so the debug APK was built natively on the runner (host extension build + Xvfb import, arm64-v8a \`cargo ndk\` build, Godot \`--export-debug\`) from the working tree that step left, using the Java 17 / Android SDK+NDK / non-mono Godot 4.7.2 toolchain installed ahead of it, and staged at \`$OUT_DIR/$APK_NAME\`."
+            echo "The implement step succeeded, so the debug APK was built natively on the runner (host extension build + Xvfb import, arm64-v8a \`cargo ndk\` build, Godot \`--export-debug\`) from the working tree that step left, using the Java 17 / Android SDK+NDK / non-mono Godot 4.8 toolchain installed ahead of it, and staged at \`$OUT_DIR/$APK_NAME\`."
             echo "It is attached to this run as the \`godot-checkers-android-apk-debug\` artifact and was also posted to Slack as \`$OUT_DIR/${APK_NAME%.apk}.zip\` (send-slack-file accepts only image/video/zip/text; unzip to get \`$APK_NAME\`)."
             echo "Install it with \`adb install $APK_NAME\`. Signed with the throwaway debug keystore generated in-job -- supply a real release keystore before distributing a release APK."
             echo "The same run also built the godot/bpm and godot/marbles debug APKs after the checkers one (pure GDScript, so no host/extension build — just the Xvfb import + Godot \`--export-debug\` steps, same keystore). They are attached as the \`godot-bpm-android-apk-debug\` and \`godot-marbles-android-apk-debug\` artifacts, staged at \`$OUT_DIR/$BPM_APK_NAME\` and \`$OUT_DIR/$MARBLES_APK_NAME\`, and were also posted to Slack as \`$OUT_DIR/${BPM_APK_NAME%.apk}.zip\` / \`$OUT_DIR/${MARBLES_APK_NAME%.apk}.zip\` (unzip to get \`$BPM_APK_NAME\` / \`$MARBLES_APK_NAME\`)."
