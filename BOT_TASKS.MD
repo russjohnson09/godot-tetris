@@ -1,3 +1,4 @@
 - [x] Only one instance of .github/workflows/opencode-implement.yml should be running at a time per branch. The old run should be allowed to finish and the newest should wait. Anything other than the current running job and the most recent job is canceled
 - [x] .github/workflows/opencode-implement.yml cp: explicit file copying avoids glob issues
 - [x] .github/workflows/opencode-implement.yml should stop if the commit doesn't start with "action: 
+- [ ] .github/workflows/opencode-implement.yml stopping from an invalid commit (not starting with "action:") should not result in the run being marked as failed.
