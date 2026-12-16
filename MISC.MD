@@ -1,7 +1,6 @@
 
 
 
-- [ ] GH_TOKEN: ${{ secrets.GITHUB_TOKEN }} has been added to .github/workflows/opencode-implement.yml step Run OpenCode implement. Try again to create a github issue. If it fails document followup steps required in docs/GITHUB_ISSUE_CREATION_RESEARCH.MD
 - [ ] docs/GODOT_AGENT_RULES.MD Split this file up into the actual rules that should be followed generally and the migration tasks required on the existing projects.  The actual rules should be under docs/GODOT_GUIDELINES.MD and the migration tasks should be docs/GODOT_MIGRATION_TASKS using a checklist. The AGENTS.MD file should point to docs/GODOT_GUIDELINES.MD. The agent should only read these guidelines when actually working on godot specific tasks to keep the context small when working on rust libraries that are not godot extensions
 
 
