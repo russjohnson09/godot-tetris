@@ -274,4 +274,19 @@ The repository is ready to receive issues (public, issues enabled). The only blo
 
 ---
 
-*Generated as part of BOT_TASKS.MD Task 124 - Research GitHub issue creation requirements.*
+## Run result - BOT_TASKS.MD Task 126
+
+- GH_TOKEN: `${{ secrets.WORKFLOW_TOKEN }}` is set on the "Run OpenCode implement" step in `.github/workflows/opencode-implement.yml` (see line ~139).
+- Attempted issue creation with `gh` CLI authenticated via the `GH_TOKEN` environment variable (user `russjohnson09`, scopes: `repo`).
+- `gh auth login --with-token` succeeded.
+- Created: https://github.com/russjohnson09/godot-tetris/issues/9
+- Result: issue creation succeeds when `GH_TOKEN` is available; the current OpenCode session had `GH_TOKEN` exported so issue #9 was created as verification.
+
+Follow-up steps for environments where `GH_TOKEN` is not available:
+- Local development: `gh auth login` once with a fine-grained PAT (`repo` scope), then `gh issue create --repo russjohnson09/godot-tetris ...`.
+- GitHub Actions: use the built-in `GITHUB_TOKEN` with `issues: write` permission (see Option C above) or store a `GH_PAT` secret (see Option D).
+- OpenCode workflow runs: ensure `GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}` remains set on the implement step (already present in `.github/workflows/opencode-implement.yml`).
+
+---
+
+*Generated as part of BOT_TASKS.MD Task 124 / Task 126 - Research GitHub issue creation requirements.*
