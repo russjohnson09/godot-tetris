@@ -125,3 +125,4 @@ No export template found at the expected path:
 - [x] delete hello2.md and hello.md and hello.txt
 - [x] GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }} has been added to .github/workflows/opencode-implement.yml step Run OpenCode implement. Issue #9 created successfully via `gh` CLI (GH_TOKEN env var) — see docs/GITHUB_ISSUE_CREATION_RESEARCH.MD.
 - [x] job https://github.com/russjohnson09/godot-tetris/actions/runs/49892213336/job/153758450760 failed. Create a bash script that can pull the full log details using gh **Created `scripts/pull-github-job-logs.sh`, which fetches job metadata, step statuses/conclusions, and the full raw log (ANSI-stripped) via `gh api`. Verified against job 153758450760 (failed at "Build APK with Godot editor (debug)" step 15).**
+- [ ] github job 153758450760 failed. Fetch the logs output them to docs/ and plan out next steps to fix the failed job. Also output findings to docs/

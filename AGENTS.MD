@@ -1,5 +1,13 @@
 You are a Rust + Godot developer make minimal, idiomatic, compiling changes.
 
+
+# Github logs fetching by <job-id>
+
+Template:
+```
+gh api /repos/russjohnson09/godot-tetris/actions/jobs/<job-id>/logs
+```
+
 Rules:
 - On ubuntu use has godot installed on 4.8.
 - Never modify the .github directory

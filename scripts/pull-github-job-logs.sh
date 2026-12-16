@@ -42,8 +42,10 @@ fi
 owner="${owner_repo%%/*}"
 repo="${owner_repo#*/}"
 
+api_url="/repos/${owner}/${repo}/actions/jobs/${job_id}"
 # ---------- fetch job metadata ----------
-job_json="$(gh api "/repos/${owner}/${repo}/actions/jobs/${job_id}" 2>&1)" || {
+job_json="$(gh api "$api_url" 2>&1)" || {
+  echo "$api_url"
   echo "Failed to fetch job metadata for job $job_id" >&2
   exit 1
 }
