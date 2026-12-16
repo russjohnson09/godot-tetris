@@ -2,3 +2,4 @@
 - [x] .github/workflows/opencode-implement.yml cp: explicit file copying avoids glob issues
 - [x] .github/workflows/opencode-implement.yml should stop if the commit doesn't start with "action: 
 - [ ] .github/workflows/opencode-implement.yml stopping from an invalid commit (not starting with "action:") should not result in the run being marked as failed.
+- [ ] .github/workflows/opencode-implement.yml should include the linux build in the artifacts
