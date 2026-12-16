@@ -1,3 +1,6 @@
+
+# https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html#registering-named-classes
+# I didn't realize you can do this and this is very very useful.
 class_name MarbleBody
 extends RigidBody2D
 ## One marble in flight: a RigidBody2D driven by Godot's built-in 2D

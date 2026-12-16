@@ -3,15 +3,20 @@ extends Node2D
 ## each falling marble is a RigidBody2D bouncing off StaticBody2D pins,
 ## walls and floor; settled marbles freeze onto the same lattice the Rust
 ## original (rust/marbles) uses. See README.MD for the feature mapping.
-##
-## CLI args mirror rust/marbles: --pins none|few|many|lots
-##   --pin-size xsmall|medium|big --speed slow|medium|fast
-##   --delay <seconds> --max-concurrent <n: 1-50> --fullscreen
 
 ## Marbles are spawned by instantiating marble.tscn (a RigidBody2D
 ## scene with its collision shape/material) rather than by building
 ## a body in code, so the marble can be tweaked in the scene editor.
+
+# TODO packed scene + registered named classes are probably redundant?
+# No it is not redundant
+# Use PackedScene.instantiate() when you need the complete scene,
+# including its child nodes and resources;
+# class_name does not make the scene itself constructible with .new(). Use MyClass.new() to create only an instance of the script’s class and its base type,
+# without the scene’s children—then add the node to the tree with 
+
 const MARBLE_SCENE: PackedScene = preload("res://marble.tscn")
+#const MARBLE_SCENE: PackedScene = MarbleBody
 
 const CELL := 16.0
 # TODO This can probably be computed from the collision shape and is redundant.
@@ -42,9 +47,11 @@ const NEXT_DELAY := 0.4
 ## matching the cap rust/marbles applies to its '.' key
 ## (rust/marbles/app/src/main.rs). The Godot port previously capped
 ## this at 16 in both the CLI parser and the ,/. keys.
-const MIN_CONCURRENT := 1
-const MAX_CONCURRENT := 50
-const GIVE_UP_TIME := 30.0
+@export var MIN_CONCURRENT := 1
+@export var MAX_CONCURRENT := 50
+@export var GIVE_UP_TIME := 30.0
+@export var max_concurrent: int = 1
+
 const KNOCK_THRESHOLD := 120.0
 
 const COLORS: Array[Color] = [
@@ -78,7 +85,6 @@ const SNAP_RADIUS := 24.0
 
 var pin_count: int = 2 # Many
 var pin_size: int = 2 # Big
-var max_concurrent: int = 1
 var drop_delay: float = NEXT_DELAY
 var paused: bool = false
 var pending_fullscreen: bool = false
@@ -93,9 +99,9 @@ var pin_radius: float = 24.0
 
 var hud_counts: Label
 var hud_help: Label
-var pins_node: Node2D
+@onready var pins_node: Node2D = $PinNode
 var bounds_node: StaticBody2D
-var marbles_node: Node2D
+@onready var marbles_node: Node2D = $MarblesNode
 
 
 func _ready() -> void:
@@ -107,16 +113,6 @@ func _ready() -> void:
 	hud_help.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
 	hud_help.add_theme_font_size_override("font_size", 13)
 
-	# pins node and marbles node can be set in the scene instead of the ready function.
-	# name doesn't really do anything?
-	pins_node = Node2D.new()
-	pins_node.name = "Pins"
-	add_child(pins_node)
-	marbles_node = Node2D.new()
-	marbles_node.name = "Marbles"
-	add_child(marbles_node)
-
-	_parse_cli_args()
 	_build_bounds()
 	_rebuild_pins()
 	_update_hud()
@@ -125,52 +121,6 @@ func _ready() -> void:
 	if pending_fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
-
-func _parse_cli_args() -> void:
-	# TODO The godo version doesn't really need command line arguments
-	# These should be handled by some config on the main menu.
-	var args := OS.get_cmdline_user_args()
-	var i := 0
-	while i < args.size():
-		var a := args[i]
-		var val := ""
-		if i + 1 < args.size():
-			val = args[i + 1]
-		match a:
-			"--pins":
-				match val:
-					"none": pin_count = 0
-					"few": pin_count = 1
-					"many": pin_count = 2
-					"lots": pin_count = 3
-				i += 1
-			"--pin-size":
-				match val:
-					"xsmall": pin_size = 0
-					"medium": pin_size = 1
-					"big": pin_size = 2
-				i += 1
-			"--speed":
-				# Startup-only Engine.time_scale; deliberately not shown in
-				# the HUD, since there is no on-screen key to change it.
-				match val:
-					"slow":
-						Engine.time_scale = 0.5
-					"medium":
-						Engine.time_scale = 1.0
-					"fast":
-						Engine.time_scale = 2.0
-				i += 1
-			"--delay":
-				drop_delay = clampf(val.to_float(), 0.0, 10.0)
-				i += 1
-			"--max-concurrent":
-				max_concurrent = clampi(val.to_int(), MIN_CONCURRENT, MAX_CONCURRENT)
-				i += 1
-			"--fullscreen":
-				pending_fullscreen = true
-		i += 1
-	spawn_timer = drop_delay
 
 
 func _viewport_size() -> Vector2:
@@ -342,6 +292,7 @@ func _spawn_marble() -> void:
 	# and marble-on-marble pile bounces stay close to the nominal
 	# PILE_BOUNCE), contact monitoring and the "marble" group.
 	var body = MARBLE_SCENE.instantiate() as MarbleBody
+	#var body = MarbleBody.new()
 	body.setup(randi() % MarbleBody.NUM_TYPES)
 	body.position = Vector2(randf_range(RADIUS, maxf(RADIUS + 1.0, size.x - RADIUS)), -RADIUS - 2.0)
 	marbles_node.add_child(body)
