@@ -6,7 +6,9 @@
 // This is Tier C Godot glue per docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD.
 #![allow(unsafe_code)]
 
-use godot::classes::{INode2D, InputEvent, InputEventKey, InputEventMouseButton, Node2D, ThemeDb};
+use godot::classes::{
+    INode2D, InputEvent, InputEventKey, InputEventMouseButton, Node2D, Texture2D, ThemeDb,
+};
 use godot::global::{HorizontalAlignment, Key, MouseButton};
 use godot::prelude::*;
 use othello_game::ai::Ai;
@@ -31,6 +33,18 @@ enum PlayerType {
     Ai = 1,
 }
 
+/// Default piece sprite size as a fraction of the cell size. Matches the
+/// ggez app's `CELL_SIZE * 0.8` sprite size in `rust/othello/src/main.rs`.
+const DEFAULT_PIECE_SCALE: f64 = 0.8;
+
+fn clamp_piece_scale(scale: f64) -> f64 {
+    if scale.is_nan() {
+        DEFAULT_PIECE_SCALE
+    } else {
+        scale.clamp(0.1, 2.0)
+    }
+}
+
 #[derive(GodotClass)]
 #[class(base=Node2D)]
 struct OthelloCore {
@@ -46,6 +60,37 @@ struct OthelloCore {
     /// variable or configured in the Godot editor inspector.
     #[export]
     exit_on_game_completion: bool,
+
+    /// Sprite drawn for black pieces, assignable in the inspector (any
+    /// `Texture2D`) or from GDScript. `None` (the default for a bare
+    /// `OthelloCore` node) falls back to the drawn circle using
+    /// `black_piece_color`.
+    #[export]
+    #[var(get, set = set_black_piece_texture)]
+    black_piece_texture: Option<Gd<Texture2D>>,
+
+    /// Sprite drawn for white pieces; see `black_piece_texture`.
+    #[export]
+    #[var(get, set = set_white_piece_texture)]
+    white_piece_texture: Option<Gd<Texture2D>>,
+
+    /// Piece sprite (and fallback circle) size as a fraction of the cell
+    /// size, clamped to `0.1..=2.0` by `set_piece_scale`.
+    #[export(range = (0.1, 2.0, 0.01))]
+    #[var(get, set = set_piece_scale)]
+    piece_scale: f64,
+
+    /// Fill colour of the fallback circle drawn when no
+    /// `black_piece_texture` is set (its border is `white_piece_color`).
+    #[export]
+    #[var(get, set = set_black_piece_color)]
+    black_piece_color: Color,
+
+    /// Fill colour of the fallback circle drawn when no
+    /// `white_piece_texture` is set (its border is `black_piece_color`).
+    #[export]
+    #[var(get, set = set_white_piece_color)]
+    white_piece_color: Color,
 }
 
 #[godot_api]
@@ -67,6 +112,11 @@ impl INode2D for OthelloCore {
                 .ok()
                 .map(|v| v == "true")
                 .unwrap_or(false),
+            black_piece_texture: None,
+            white_piece_texture: None,
+            piece_scale: DEFAULT_PIECE_SCALE,
+            black_piece_color: Color::BLACK,
+            white_piece_color: Color::WHITE,
         }
     }
 
@@ -365,26 +415,46 @@ impl INode2D for OthelloCore {
                         if cell_val != 0 {
                             let cx = start_x + c as f32 * cell_size + cell_size / 2.0;
                             let cy = start_y + r as f32 * cell_size + cell_size / 2.0;
-                            let piece_color = if cell_val == 1 {
-                                Color::BLACK
+                            let is_black = cell_val == 1;
+                            // Clone the (reference-counted) texture handle so
+                            // the mutable `base_mut()` borrow below does not
+                            // conflict with reading `self`.
+                            let texture = if is_black {
+                                self.black_piece_texture.clone()
                             } else {
-                                Color::WHITE
+                                self.white_piece_texture.clone()
                             };
-                            let border_color = if cell_val == 1 {
-                                Color::WHITE
+                            if let Some(texture) = texture {
+                                let size = cell_size * clamp_piece_scale(self.piece_scale) as f32;
+                                self.base_mut().draw_texture_rect(
+                                    &texture,
+                                    Rect2::new(
+                                        Vector2::new(cx - size / 2.0, cy - size / 2.0),
+                                        Vector2::new(size, size),
+                                    ),
+                                    false,
+                                );
                             } else {
-                                Color::BLACK
-                            };
-                            self.base_mut().draw_circle(
-                                Vector2::new(cx, cy),
-                                cell_size * 0.38,
-                                border_color,
-                            );
-                            self.base_mut().draw_circle(
-                                Vector2::new(cx, cy),
-                                cell_size * 0.35,
-                                piece_color,
-                            );
+                                // No sprite assigned: drawn-circle fallback,
+                                // tinted by the exported piece colours (each
+                                // piece's border is the other colour).
+                                let (piece_color, border_color) = if is_black {
+                                    (self.black_piece_color, self.white_piece_color)
+                                } else {
+                                    (self.white_piece_color, self.black_piece_color)
+                                };
+                                let radius_scale = clamp_piece_scale(self.piece_scale) as f32 / 0.8;
+                                self.base_mut().draw_circle(
+                                    Vector2::new(cx, cy),
+                                    cell_size * 0.38 * radius_scale,
+                                    border_color,
+                                );
+                                self.base_mut().draw_circle(
+                                    Vector2::new(cx, cy),
+                                    cell_size * 0.35 * radius_scale,
+                                    piece_color,
+                                );
+                            }
                         }
                     }
                 }
@@ -515,6 +585,43 @@ impl INode2D for OthelloCore {
 
 #[godot_api]
 impl OthelloCore {
+    /// Setter for the exported `black_piece_texture` (see the field docs);
+    /// redraws so an inspector/GDScript change shows immediately.
+    #[func]
+    fn set_black_piece_texture(&mut self, texture: Option<Gd<Texture2D>>) {
+        self.black_piece_texture = texture;
+        self.base_mut().queue_redraw();
+    }
+
+    /// Setter for the exported `white_piece_texture`; see
+    /// `set_black_piece_texture`.
+    #[func]
+    fn set_white_piece_texture(&mut self, texture: Option<Gd<Texture2D>>) {
+        self.white_piece_texture = texture;
+        self.base_mut().queue_redraw();
+    }
+
+    /// Setter for the exported `piece_scale`, clamped to `0.1..=2.0`.
+    #[func]
+    fn set_piece_scale(&mut self, scale: f64) {
+        self.piece_scale = clamp_piece_scale(scale);
+        self.base_mut().queue_redraw();
+    }
+
+    /// Setter for the exported fallback-circle `black_piece_color`.
+    #[func]
+    fn set_black_piece_color(&mut self, color: Color) {
+        self.black_piece_color = color;
+        self.base_mut().queue_redraw();
+    }
+
+    /// Setter for the exported fallback-circle `white_piece_color`.
+    #[func]
+    fn set_white_piece_color(&mut self, color: Color) {
+        self.white_piece_color = color;
+        self.base_mut().queue_redraw();
+    }
+
     #[func]
     fn reset(&mut self) {
         self.board = Board::new();
@@ -605,5 +712,19 @@ impl OthelloCore {
         result.set("winner", winner);
 
         result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clamp_piece_scale_stays_in_range() {
+        assert_eq!(clamp_piece_scale(-1.0), 0.1);
+        assert_eq!(clamp_piece_scale(0.0), 0.1);
+        assert_eq!(clamp_piece_scale(3.0), 2.0);
+        assert_eq!(clamp_piece_scale(0.8), 0.8);
+        assert_eq!(clamp_piece_scale(f64::NAN), DEFAULT_PIECE_SCALE);
     }
 }

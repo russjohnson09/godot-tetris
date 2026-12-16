@@ -6,12 +6,76 @@ implemented entirely in Rust. The game logic lives in the shared
 `othello_godot` GDExtension (`rust/othello/othello_godot`), which provides a
 single custom node, `OthelloCore` (a `Node2D`). That node draws the board,
 handles keyboard/mouse input, runs the AI, and plays sounds — the Godot
-project itself contains no game code.
+project itself contains no game code. Its black/white piece sprites are
+configurable in the editor (see "Configurable piece sprites" below).
+
+## Godot extensions used
+
+This project uses exactly **one** GDExtension:
+
+| Extension file | Rust crate | Entry point | Objects it creates |
+|---|---|---|---|
+| `OthelloGodot.gdextension` (`entry_symbol = "gdext_rust_init"`, `compatibility_minimum = 4.1`, `reloadable = true`) | `othello_godot` (`rust/othello/othello_godot`, built on the `godot` godot-rust crate 0.2 — https://godot-rust.github.io/book/intro/) | `OthelloGodot` (`#[gdextension] impl ExtensionLibrary`) in `rust/othello/othello_godot/src/lib.rs` | `OthelloCore` (a `Node2D`) — the only object created by any extension in this project |
+
+Supporting (non-extension) Rust crates linked into that library:
+
+- `othello_game` (`rust/othello`) — board rules and AI; plain Rust, not a
+  GDExtension, so it registers no Godot types.
+- `soundboard` (`rust/soundboard`) — linked directly into `othello_godot`
+  for the startup jingle. The separate `soundboard_godot` GDExtension is
+  **not** used or referenced by this project (see the note under
+  "Building the Rust extension" below).
+
+`OthelloGodot.gdextension` declares Windows, Linux and Android
+(`android.debug/release.arm64`) debug/release libraries under
+`rust/othello/target/...` — paths are `res://../../rust/...` because the
+project lives in `godot/othello/` (an earlier `res://../rust/...` pointed
+at the non-existent `godot/rust/...`, so Godot could not load the library
+and `OthelloCore` fell back to an invisible placeholder). The Android
+entries are where `cargo ndk` writes the arm64 library for the APK export
+preset in `export_presets.cfg`.
+
+### Exported variables on `OthelloCore`
+
+`OthelloCore` is the only object created by the extension, and every
+field below is an `#[export]`, so it is settable from the editor inspector
+and from GDScript (`core.black_piece_texture = …`); the setters queue a
+redraw so changes show immediately:
+
+| Exported variable | Type | Default | Purpose |
+|---|---|---|---|
+| `black_piece_texture` | `Texture2D` (nullable) | `assets/black_piece.png` in `main.tscn`; empty for a bare node | Sprite drawn for black pieces. Empty ⇒ drawn-circle fallback using `black_piece_color`/`white_piece_color`. |
+| `white_piece_texture` | `Texture2D` (nullable) | `assets/white_piece.png` in `main.tscn`; empty for a bare node | Sprite drawn for white pieces. Empty ⇒ drawn-circle fallback. |
+| `piece_scale` | `f64`, range 0.1–2.0 | `0.8` | Piece size as a fraction of the cell size (sprite size, and the fallback circle's radius scale). Out-of-range/`NaN` values are clamped to `0.1..=2.0`/`0.8`. |
+| `black_piece_color` | `Color` | black | Fill of the fallback circle when `black_piece_texture` is empty (its border is `white_piece_color`). |
+| `white_piece_color` | `Color` | white | Fill of the fallback circle when `white_piece_texture` is empty (its border is `black_piece_color`). |
+| `exit_on_game_completion` | `bool` | `false` (or the `OTHELLO_EXIT_ON_GAME_COMPLETION=true` environment variable) | Quit immediately on the first completed game (used by headless smoke tests). |
+
+## Configurable piece sprites
+
+The black/white sprites are ordinary Godot resources:
+
+1. Select the `OthelloCore` root node of `main.tscn` in the editor.
+2. In the inspector, set **Black Piece Texture** / **White Piece
+   Texture** to any `Texture2D` (e.g. a PNG in `assets/`). The sprite is
+   drawn centred in its cell, scaled to `piece_scale` × the cell size
+   (the 64×64 defaults in `assets/black_piece.png` /
+   `assets/white_piece.png` are copies of the generated sprites in
+   `rust/othello/assets/`, regenerated there by
+   `rust/othello/src/asset_gen.rs` / `cargo run --bin generate_assets`).
+3. Leave a slot empty to fall back to the drawn circle, whose fill
+   colours are the **Black/White Piece Color** exports.
+
+From GDScript the same properties are plain assignments, e.g.
+`$OthelloCore.black_piece_texture = load("res://assets/black_piece.png")`.
 
 ## Project layout
 
 - `project.godot` — Godot project settings (main scene: `res://main.tscn`)
-- `main.tscn` — Scene whose root is the `OthelloCore` node from the extension
+- `main.tscn` — Scene whose root is the `OthelloCore` node from the extension,
+  with `black_piece_texture`/`white_piece_texture` pre-assigned
+- `assets/black_piece.png` / `assets/white_piece.png` — default piece sprites
+  (copies of the generated sprites in `rust/othello/assets/`)
 - `OthelloGodot.gdextension` — Registers the `othello_godot` extension;
   points at the built library under `rust/othello/target/...`
 
