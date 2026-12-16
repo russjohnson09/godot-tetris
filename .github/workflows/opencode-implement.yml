@@ -166,6 +166,7 @@ jobs:
             host_lib: rust/checkers/checkers_godot/target/debug/libcheckers_godot.so
             android_workdir: rust/checkers/checkers_godot
             android_lib: target/aarch64-linux-android/debug/libcheckers_godot.so
+            linux_name: CheckersLinux.zip
           - project: othello
             project_dir: godot/othello
             apk_name: Othello.apk
@@ -176,6 +177,7 @@ jobs:
             host_lib: rust/othello/target/debug/libothello_godot.so
             android_workdir: rust/othello
             android_lib: target/aarch64-linux-android/debug/libothello_godot.so
+            linux_name: OthelloLinux.zip
           # Pure-GDScript projects (no GDExtension): extension fields are
           # empty and the host/cargo-ndk steps are skipped via `if:`.
           - project: bpm
@@ -188,6 +190,7 @@ jobs:
             host_lib: ""
             android_workdir: "."
             android_lib: ""
+            linux_name: BpmLinux.zip
           - project: marbles
             project_dir: godot/marbles
             apk_name: Marbles.apk
@@ -198,6 +201,7 @@ jobs:
             host_lib: ""
             android_workdir: "."
             android_lib: ""
+            linux_name: MarblesLinux.zip
     steps:
 
       # Branch ref, NOT the default GITHUB_SHA checkout: the implement
@@ -386,6 +390,13 @@ jobs:
             --export-debug Android "build/${MATRIX_APK_NAME}"
           test -s "build/${MATRIX_APK_NAME}"
           ls -lh "build/${MATRIX_APK_NAME}"
+          
+          # Build Linux export (debug)
+          xvfb-run -a "$HOME/.local/bin/godot" \
+            --rendering-driver opengl3 --audio-driver Dummy \
+            --export-debug Linux "build/${MATRIX_LINUX_NAME}"
+          test -s "build/${MATRIX_LINUX_NAME}"
+          ls -lh "build/${MATRIX_LINUX_NAME}"
 
       - name: Stage APK for upload
         shell: bash
@@ -396,9 +407,11 @@ jobs:
           set -euo pipefail
           mkdir -p "$OUT_DIR"
           cp "${MATRIX_PROJECT_DIR}/build/${MATRIX_APK_NAME}" "$OUT_DIR/${MATRIX_APK_NAME}"
+          cp "${MATRIX_PROJECT_DIR}/build/${MATRIX_LINUX_NAME}" "$OUT_DIR/${MATRIX_LINUX_NAME}"
           test -s "$OUT_DIR/$MATRIX_APK_NAME"
           ls -lh "$OUT_DIR/$MATRIX_APK_NAME"
           file "$OUT_DIR/$MATRIX_APK_NAME"
+          file "$OUT_DIR/${MATRIX_LINUX_NAME}"
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
@@ -446,7 +459,7 @@ jobs:
           {
             echo "### ${MATRIX_PROJECT_DIR} APK after opencode-implement"
             echo ""
-            echo "The implement step succeeded, so this matrix leg built the debug APK natively on the runner (host extension build when the project has a GDExtension + Xvfb import, arm64-v8a \`cargo ndk\` build when applicable, Godot \`--export-debug\`) from the branch head the implement job pushed, using the Java 17 / Android SDK+NDK / non-mono Godot 4.8 toolchain installed in this job, and staged it at \`$OUT_DIR/$MATRIX_APK_NAME\`."
-            echo "It is attached to this run as the \`$MATRIX_ARTIFACT_NAME\` artifact and was also posted to Slack as \`$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip\` (send-slack-file accepts only image/video/zip/text; unzip to get \`$MATRIX_APK_NAME\`)."
+            echo "The implement step succeeded, so this matrix leg built the debug APK and Linux export natively on the runner (host extension build when the project has a GDExtension + Xvfb import, arm64-v8a \`cargo ndk\` build when applicable, Godot \`--export-debug\`) from the branch head the implement job pushed, using the Java 17 / Android SDK+NDK / non-mono Godot 4.8 toolchain installed in this job, and staged it at \`$OUT_DIR/$MATRIX_APK_NAME\`. It also built a Linux export at \`$OUT_DIR/${MATRIX_LINUX_NAME}\`."
+            echo "It is attached to this run as the \`$MATRIX_ARTIFACT_NAME\` artifact and was also posted to Slack as \`$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip\` (send-slack-file accepts only image/video/zip/text; unzip to get \`$MATRIX_APK_NAME\`). The linux zip is also included in this slack post."
             echo "Install it with \`adb install $MATRIX_APK_NAME\`. Signed with the throwaway debug keystore generated in-job -- supply a real release keystore before distributing a release APK. To ship an update over an installed APK, bump \`version/code\` in ${MATRIX_PROJECT_DIR}/export_presets.cfg first (Android refuses same/lower version codes)."
           } >> "$GITHUB_STEP_SUMMARY"

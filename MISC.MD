@@ -1,5 +1,13 @@
 
 
+
+I need to establish rules for godot projects.
+
+Favor the creation of scenes that are instantiated with exported variables.
+
+Favor UI being handled within godot itself with the godot extension handling only core game logic. (Exceptions to this will be explictly stated)
+
+
 The ui examples just don't work at all in godot. UI is not its strongest area. Screenshots and videos could help some with confirming things look okay but not much beyond that. I think I should focus on getting strong godot extensions that are easy to use and configurable.
 
 I can handle the UI buttons etc.
