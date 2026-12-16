@@ -124,5 +124,4 @@ No export template found at the expected path:
 - [x] attempt to create an issue for https://github.com/russjohnson09/godot-tetris. If this fails research changes required to make this possible. Put findings under docs/
 - [x] delete hello2.md and hello.md and hello.txt
 - [x] GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }} has been added to .github/workflows/opencode-implement.yml step Run OpenCode implement. Issue #9 created successfully via `gh` CLI (GH_TOKEN env var) — see docs/GITHUB_ISSUE_CREATION_RESEARCH.MD.
-- [ ] Only one instance of .github/workflows/opencode-implement.yml should be running at a time per branch. The old run should be allowed to finish and the new run should be canceled.
-- [ ] .github/workflows/opencode-implement.yml is failing on Build APK with Godot editor. See run https://github.com/russjohnson09/godot-tetris/actions/runs/49892213336/job/153758450760 for an example of this
+- [ ] job https://github.com/russjohnson09/godot-tetris/actions/runs/49892213336/job/153758450760 failed. Create a bash script that can pull the full log details using gh

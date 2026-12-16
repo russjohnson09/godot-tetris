@@ -1,6 +1,12 @@
+- [ ] Only one instance of .github/workflows/opencode-implement.yml should be running at a time per branch. The old run should be allowed to finish and the new run should be canceled.
+- [ ] .github/workflows/opencode-implement.yml is failing on Build APK with Godot editor. See run https://github.com/russjohnson09/godot-tetris/actions/runs/49892213336/job/153758450760 for an example of this
 
 
+- [ ] https://github.com/russjohnson09/godot-tetris/actions/runs/49894216982/job/153763007820
 
+- [ ] Add a terminal only version of rust/math_quiz/README.MD
+
+- [ ] I want to make a virtual microphone input that is available for google meetings in a browser. It should have a gui that displays a simple amplitude wave that is currently sent as output. For input it should allow for another microphone and also a soundboard. It should all be written in rust. A lot of work has already been done for this. Document everything that is already in place and identify gaps. Come up with a list of tasks that need to be finished before this is ready for use. Place findings under docs/
 
 
 - [ ] docs/GODOT_AGENT_RULES.MD Split this file up into the actual rules that should be followed generally and the migration tasks required on the existing projects.  The actual rules should be under docs/GODOT_GUIDELINES.MD and the migration tasks should be docs/GODOT_MIGRATION_TASKS using a checklist. The AGENTS.MD file should point to docs/GODOT_GUIDELINES.MD. The agent should only read these guidelines when actually working on godot specific tasks to keep the context small when working on rust libraries that are not godot extensions
