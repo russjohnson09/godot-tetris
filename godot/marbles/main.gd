@@ -14,6 +14,7 @@ extends Node2D
 const MARBLE_SCENE: PackedScene = preload("res://marble.tscn")
 
 const CELL := 16.0
+# TODO This can probably be computed from the collision shape and is redundant.
 const RADIUS := CELL / 2.0
 const ROW_HEIGHT := 14.0
 
@@ -106,6 +107,8 @@ func _ready() -> void:
 	hud_help.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
 	hud_help.add_theme_font_size_override("font_size", 13)
 
+	# pins node and marbles node can be set in the scene instead of the ready function.
+	# name doesn't really do anything?
 	pins_node = Node2D.new()
 	pins_node.name = "Pins"
 	add_child(pins_node)
@@ -124,6 +127,8 @@ func _ready() -> void:
 
 
 func _parse_cli_args() -> void:
+	# TODO The godo version doesn't really need command line arguments
+	# These should be handled by some config on the main menu.
 	var args := OS.get_cmdline_user_args()
 	var i := 0
 	while i < args.size():
@@ -173,6 +178,9 @@ func _viewport_size() -> Vector2:
 
 
 func _build_bounds() -> void:
+	# TODO this all better handled by just adding a new static body 2d within the main
+	# scene. This doesn't have to be in code. This does show the flexibility of using code in this way
+	# though.
 	if bounds_node != null:
 		bounds_node.queue_free()
 	var size := _viewport_size()
@@ -264,6 +272,8 @@ func _pin_spacing_ok(pos: Vector2) -> bool:
 
 
 func _on_size_changed() -> void:
+	# TODO so the size of the window is impacting the playing area
+	# pins get resized but marbles stay in place which doesn't make a lot of sense.
 	_build_bounds()
 	_rebuild_pins()
 	_update_hud()
