@@ -1,1 +1,1 @@
-- [ ] Only one instance of .github/workflows/opencode-implement.yml should be running at a time per branch. The old run should be allowed to finish and the newest should wait. Anything other than the current running job and the most recent job is canceled
+- [x] Only one instance of .github/workflows/opencode-implement.yml should be running at a time per branch. The old run should be allowed to finish and the newest should wait. Anything other than the current running job and the most recent job is canceled
