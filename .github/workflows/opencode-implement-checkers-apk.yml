@@ -77,7 +77,7 @@
 # the bare headless editor aborts in containers.
 #
 # Slack upload note: ./scripts/send-slack-file (script-tools)
-# only accepts image/video/zip uploads — a raw .apk is rejected
+# only accepts image/video/zip/text uploads — a raw .apk is rejected
 # by its extension check (rust/script-tools/src/file.rs). The
 # APK artifact therefore stays the raw Checkers.apk, and the
 # Slack step uploads out/Checkers.zip (the APK at the archive
@@ -364,7 +364,7 @@ jobs:
           path: ${{ env.OUT_DIR }}/${{ env.APK_NAME }}
           if-no-files-found: error
 
-      # send-slack-file only accepts image/video/zip uploads
+      # send-slack-file only accepts image/video/zip/text uploads
       # (rust/script-tools/src/file.rs), so zip the APK (at the
       # archive root) for the Slack post; the artifact above
       # remains the raw APK.
@@ -383,7 +383,7 @@ jobs:
           set -euo pipefail
           ./scripts/send-slack-file \
             --title "Checkers.apk (zipped)" \
-            --comment "godot/checkers debug APK built after the OpenCode implement run ${GITHUB_RUN_ID} (${GITHUB_SHA}). Uploaded as a zip because send-slack-file only accepts image/video/zip files; unzip Checkers.zip to get Checkers.apk. The raw APK is also in this run's godot-checkers-android-apk-debug artifact." \
+            --comment "godot/checkers debug APK built after the OpenCode implement run ${GITHUB_RUN_ID} (${GITHUB_SHA}). Uploaded as a zip because send-slack-file only accepts image/video/zip/text files; unzip Checkers.zip to get Checkers.apk. The raw APK is also in this run's godot-checkers-android-apk-debug artifact." \
             "$OUT_DIR/${APK_NAME%.apk}.zip"
         env:
           SLACK_CHANNEL_ID: G4NKS3G3D
@@ -396,6 +396,6 @@ jobs:
             echo "### godot/checkers APK after opencode-implement"
             echo ""
             echo "The implement step succeeded, so the debug APK was built natively on the runner (host extension build + Xvfb import, arm64-v8a \`cargo ndk\` build, Godot \`--export-debug\`) from the working tree that step left, using the Java 17 / Android SDK+NDK / non-mono Godot 4.7.2 toolchain installed ahead of it, and staged at \`$OUT_DIR/$APK_NAME\`."
-            echo "It is attached to this run as the \`godot-checkers-android-apk-debug\` artifact and was also posted to Slack as \`$OUT_DIR/${APK_NAME%.apk}.zip\` (send-slack-file accepts only image/video/zip; unzip to get \`$APK_NAME\`)."
+            echo "It is attached to this run as the \`godot-checkers-android-apk-debug\` artifact and was also posted to Slack as \`$OUT_DIR/${APK_NAME%.apk}.zip\` (send-slack-file accepts only image/video/zip/text; unzip to get \`$APK_NAME\`)."
             echo "Install it with \`adb install $APK_NAME\`. Signed with the throwaway debug keystore generated in-job -- supply a real release keystore before distributing a release APK."
           } >> "$GITHUB_STEP_SUMMARY"
