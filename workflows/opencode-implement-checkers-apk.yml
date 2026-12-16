@@ -1,8 +1,8 @@
-# Example: opencode-implement, then build the godot/checkers
-# Android APK natively on the runner, upload it as an artifact,
-# and post it to Slack.
+# Example: opencode-implement, then build the godot/checkers,
+# godot/bpm and godot/marbles Android APKs natively on the runner,
+# upload them as artifacts, and post them to Slack.
 #
-# This file lives in example_workflows/ and is NOT active. To use
+# This file lives in workflows/ and is NOT active. To use
 # it, copy it to .github/workflows/ (same filename). It then runs
 # on the same triggers as .github/workflows/opencode-implement.yml
 # (pushes to feat/** touching BOT_TASKS.MD or the implement
@@ -88,9 +88,26 @@
 # Godot's --export-debug for the "Android" preset), signed with
 # the throwaway debug keystore generated in-job — supply a real
 # release keystore before distributing a release APK.
+#
+# bpm/marbles note: godot/bpm and godot/marbles are pure GDScript
+# (no GDExtension / Rust library), so their builds below skip the
+# host-extension and cargo-ndk steps entirely — import the project
+# under Xvfb, then --export-debug with the "Android" preset in
+# each project's export_presets.cfg (modeled on godot/checkers',
+# with its own package name and output: com.example.godotbpm ->
+# build/Bpm.apk, com.example.godotmarbles -> build/Marbles.apk;
+# neither app uses the network, so their presets set
+# permissions/internet=false, unlike checkers which needs it for
+# Firebase). Both projects also set
+# textures/vram_compression/import_etc2_astc=true like checkers:
+# Godot 4.7.2 refuses the Android export without it even though
+# neither project ships textures. All three APK builds share this single
+# job and run sequentially after "Run OpenCode implement", so an
+# earlier APK failure stops the later builds and fails the job
+# rather than silently producing partial artifacts.
 # Godot's Android requirements:
 # https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
-name: opencode-implement (with godot/checkers APK)
+name: opencode-implement (with godot/checkers, bpm & marbles APKs)
 
 on:
   push:
@@ -117,6 +134,8 @@ env:
   ANDROID_BUILD_TOOLS_VERSION: "35.0.1"
   ANDROID_PLATFORM_VERSION: "35"
   APK_NAME: Checkers.apk
+  BPM_APK_NAME: Bpm.apk
+  MARBLES_APK_NAME: Marbles.apk
   OUT_DIR: out
 
 jobs:
@@ -389,6 +408,144 @@ jobs:
           SLACK_CHANNEL_ID: G4NKS3G3D
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
 
+      # ---- Added: build the godot/bpm and godot/marbles APKs
+      # after the checkers APK above, from the same tree the
+      # implement step produced. Both projects are pure GDScript
+      # (no GDExtension), so there is no host or cargo-ndk
+      # extension build for them: import the project under Xvfb
+      # (as for checkers) and export the "Android" preset from
+      # each project's export_presets.cfg, signed with the same
+      # throwaway debug keystore. Like the checkers steps these
+      # are gated on everything before them succeeding, so an
+      # earlier failure stops the later builds and fails the job
+      # rather than silently producing partial artifacts.
+
+      - name: Import godot/bpm project
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+            --rendering-driver opengl3 --audio-driver Dummy \
+            --import --path godot/bpm
+
+      - name: Build godot/bpm APK with Godot editor (debug)
+        shell: bash
+        working-directory: godot/bpm
+        run: |
+          set -euo pipefail
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/godot/keystores/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+          mkdir -p build
+          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+            --rendering-driver opengl3 --audio-driver Dummy \
+            --export-debug Android "build/${BPM_APK_NAME}"
+          test -s "build/${BPM_APK_NAME}"
+          ls -lh "build/${BPM_APK_NAME}"
+
+      - name: Stage godot/bpm APK for upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          cp "godot/bpm/build/${BPM_APK_NAME}" "$OUT_DIR/${BPM_APK_NAME}"
+          test -s "$OUT_DIR/$BPM_APK_NAME"
+          ls -lh "$OUT_DIR/$BPM_APK_NAME"
+          file "$OUT_DIR/$BPM_APK_NAME"
+
+      - name: Upload godot/bpm Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-bpm-android-apk-debug
+          path: ${{ env.OUT_DIR }}/${{ env.BPM_APK_NAME }}
+          if-no-files-found: error
+
+      # As with checkers above, send-slack-file only accepts
+      # image/video/zip/text uploads, so zip the APK (at the
+      # archive root) for the Slack post; the artifact above
+      # remains the raw APK.
+      - name: Zip godot/bpm APK for Slack upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd "$OUT_DIR" && python3 -m zipfile -c "${BPM_APK_NAME%.apk}.zip" "$BPM_APK_NAME")
+          test -s "$OUT_DIR/${BPM_APK_NAME%.apk}.zip"
+          ls -lh "$OUT_DIR/${BPM_APK_NAME%.apk}.zip"
+          python3 -m zipfile -l "$OUT_DIR/${BPM_APK_NAME%.apk}.zip"
+
+      - name: Upload godot/bpm APK to Slack
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/send-slack-file \
+            --title "Bpm.apk (zipped)" \
+            --comment "godot/bpm debug APK built after the OpenCode implement run ${GITHUB_RUN_ID} (${GITHUB_SHA}). Uploaded as a zip because send-slack-file only accepts image/video/zip/text files; unzip Bpm.zip to get Bpm.apk. The raw APK is also in this run's godot-bpm-android-apk-debug artifact." \
+            "$OUT_DIR/${BPM_APK_NAME%.apk}.zip"
+        env:
+          SLACK_CHANNEL_ID: G4NKS3G3D
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+
+      - name: Import godot/marbles project
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+            --rendering-driver opengl3 --audio-driver Dummy \
+            --import --path godot/marbles
+
+      - name: Build godot/marbles APK with Godot editor (debug)
+        shell: bash
+        working-directory: godot/marbles
+        run: |
+          set -euo pipefail
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/godot/keystores/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+          mkdir -p build
+          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+            --rendering-driver opengl3 --audio-driver Dummy \
+            --export-debug Android "build/${MARBLES_APK_NAME}"
+          test -s "build/${MARBLES_APK_NAME}"
+          ls -lh "build/${MARBLES_APK_NAME}"
+
+      - name: Stage godot/marbles APK for upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          cp "godot/marbles/build/${MARBLES_APK_NAME}" "$OUT_DIR/${MARBLES_APK_NAME}"
+          test -s "$OUT_DIR/$MARBLES_APK_NAME"
+          ls -lh "$OUT_DIR/$MARBLES_APK_NAME"
+          file "$OUT_DIR/$MARBLES_APK_NAME"
+
+      - name: Upload godot/marbles Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-marbles-android-apk-debug
+          path: ${{ env.OUT_DIR }}/${{ env.MARBLES_APK_NAME }}
+          if-no-files-found: error
+
+      - name: Zip godot/marbles APK for Slack upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd "$OUT_DIR" && python3 -m zipfile -c "${MARBLES_APK_NAME%.apk}.zip" "$MARBLES_APK_NAME")
+          test -s "$OUT_DIR/${MARBLES_APK_NAME%.apk}.zip"
+          ls -lh "$OUT_DIR/${MARBLES_APK_NAME%.apk}.zip"
+          python3 -m zipfile -l "$OUT_DIR/${MARBLES_APK_NAME%.apk}.zip"
+
+      - name: Upload godot/marbles APK to Slack
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/send-slack-file \
+            --title "Marbles.apk (zipped)" \
+            --comment "godot/marbles debug APK built after the OpenCode implement run ${GITHUB_RUN_ID} (${GITHUB_SHA}). Uploaded as a zip because send-slack-file only accepts image/video/zip/text files; unzip Marbles.zip to get Marbles.apk. The raw APK is also in this run's godot-marbles-android-apk-debug artifact." \
+            "$OUT_DIR/${MARBLES_APK_NAME%.apk}.zip"
+        env:
+          SLACK_CHANNEL_ID: G4NKS3G3D
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+
       - name: Summary
         shell: bash
         run: |
@@ -398,4 +555,5 @@ jobs:
             echo "The implement step succeeded, so the debug APK was built natively on the runner (host extension build + Xvfb import, arm64-v8a \`cargo ndk\` build, Godot \`--export-debug\`) from the working tree that step left, using the Java 17 / Android SDK+NDK / non-mono Godot 4.7.2 toolchain installed ahead of it, and staged at \`$OUT_DIR/$APK_NAME\`."
             echo "It is attached to this run as the \`godot-checkers-android-apk-debug\` artifact and was also posted to Slack as \`$OUT_DIR/${APK_NAME%.apk}.zip\` (send-slack-file accepts only image/video/zip/text; unzip to get \`$APK_NAME\`)."
             echo "Install it with \`adb install $APK_NAME\`. Signed with the throwaway debug keystore generated in-job -- supply a real release keystore before distributing a release APK."
+            echo "The same run also built the godot/bpm and godot/marbles debug APKs after the checkers one (pure GDScript, so no host/extension build — just the Xvfb import + Godot \`--export-debug\` steps, same keystore). They are attached as the \`godot-bpm-android-apk-debug\` and \`godot-marbles-android-apk-debug\` artifacts, staged at \`$OUT_DIR/$BPM_APK_NAME\` and \`$OUT_DIR/$MARBLES_APK_NAME\`, and were also posted to Slack as \`$OUT_DIR/${BPM_APK_NAME%.apk}.zip\` / \`$OUT_DIR/${MARBLES_APK_NAME%.apk}.zip\` (unzip to get \`$BPM_APK_NAME\` / \`$MARBLES_APK_NAME\`)."
           } >> "$GITHUB_STEP_SUMMARY"
