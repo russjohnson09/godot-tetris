@@ -1,7 +1,8 @@
 
 
-- [ ] Research some basic agent rules for developing godot projects. These apps should be able to work on android devices. The UI should be easily changed and configurable. Scenes should be created that are easily configurable (palette swaps, sprite sheet changes should be configurable). The godot portion should have limited core game logic especially when it comes to things like determining legal moves / actions for games like chess, checkers, mancalla, klondike. Put findings under docs/
 
+- [ ] GH_TOKEN: ${{ secrets.GITHUB_TOKEN }} has been added to .github/workflows/opencode-implement.yml step Run OpenCode implement. Try again to create a github issue. If it fails document followup steps required in docs/GITHUB_ISSUE_CREATION_RESEARCH.MD
+- [ ] docs/GODOT_AGENT_RULES.MD Split this file up into the actual rules that should be followed generally and the migration tasks required on the existing projects.  The actual rules should be under docs/GODOT_GUIDELINES.MD and the migration tasks should be docs/GODOT_MIGRATION_TASKS using a checklist. The AGENTS.MD file should point to docs/GODOT_GUIDELINES.MD. The agent should only read these guidelines when actually working on godot specific tasks to keep the context small when working on rust libraries that are not godot extensions
 
 
 
