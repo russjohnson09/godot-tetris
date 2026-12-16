@@ -122,4 +122,4 @@ No export template found at the expected path:
 /home/runner/.local/share/godot/export_templates/4.8.stable/linux_release.x86_64
 - [x] Research some basic agent rules for developing godot projects. These apps should be able to work on android devices. The UI should be easily changed and configurable. Scenes should be created that are easily configurable (palette swaps, sprite sheet changes should be configurable). The godot portion should have limited core game logic especially when it comes to things like determining legal moves / actions for games like chess, checkers, mancalla, klondike. Put findings under docs/
 - [x] attempt to create an issue for https://github.com/russjohnson09/godot-tetris. If this fails research changes required to make this possible. Put findings under docs/
-- [ ] delete hello2.md and hello.md and hello.txt
+- [x] delete hello2.md and hello.md and hello.txt
