@@ -131,7 +131,7 @@ env:
 # v4.8.stable.official [6b1d9928d]
   # GODOT_VERSION: "4.7.2"
   # https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
-  GODOT_VERSION: "4.8-stable"
+  GODOT_VERSION: "4.8"
   ANDROID_TARGET: aarch64-linux-android
   ANDROID_ABI: arm64-v8a
   NDK_VERSION: "27.2.12479018"
@@ -198,8 +198,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb
           base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          full_url="${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+
+          echo $base_url
+          echo $full_url
           tmp_dir="$(mktemp -d)"
-          curl -fL -o "${tmp_dir}/godot.zip" "${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fL -o "${tmp_dir}/godot.zip" "$full_url"
           unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
           install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot-apk"
           curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
