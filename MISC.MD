@@ -1,5 +1,9 @@
 
 
+- [ ] Research some basic agent rules for developing godot projects. These apps should be able to work on android devices. The UI should be easily changed and configurable. Scenes should be created that are easily configurable (palette swaps, sprite sheet changes should be configurable). The godot portion should have limited core game logic especially when it comes to things like determining legal moves / actions for games like chess, checkers, mancalla, klondike. Put findings under docs/
+
+
+
 
 I need to establish rules for godot projects.
 
