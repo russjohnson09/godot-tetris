@@ -1,2 +1,2 @@
 - [x] Only one instance of .github/workflows/opencode-implement.yml should be running at a time per branch. The old run should be allowed to finish and the newest should wait. Anything other than the current running job and the most recent job is canceled
-- [ ] .github/workflows/opencode-implement.yml cp: cannot stat '/tmp/tmp.tifF16gFgZ/templates/templates/linux_*.x86_64': No such file or directory
+- [x] .github/workflows/opencode-implement.yml cp: explicit file copying avoids glob issues
