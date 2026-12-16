@@ -127,7 +127,10 @@ on:
 # godot/checkers' container recipe. Harmless to the implement
 # step below (no name collisions with its env).
 env:
-  GODOT_VERSION: "4.7.2"
+# v4.8.stable.official [6b1d9928d]
+  # GODOT_VERSION: "4.7.2"
+  # https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+  GODOT_VERSION: "4.8-stable"
   ANDROID_TARGET: aarch64-linux-android
   ANDROID_ABI: arm64-v8a
   NDK_VERSION: "27.2.12479018"
@@ -148,17 +151,6 @@ jobs:
       # issues: write
       # id-token: write
     steps:
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
-
-
-      - name: Install sound
-        run: |
-          sudo apt update
-          sudo apt install libudev-dev libasound2-dev pkg-config -y
-      - name: Install godot
-        run: |
-          sudo snap install godot-4
-          godot-4 --version
 
       - uses: actions/checkout@v6
         with:
@@ -170,19 +162,17 @@ jobs:
         with:
           node-version-file: '.nvmrc'
           cache: 'npm'
+      
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+
+      - name: Install sound
+        run: |
+          sudo apt update
+          sudo apt install libudev-dev libasound2-dev pkg-config -y
 
       - name: Install dependencies
         run: npm ci
 
-      # ---- Added: install the Java environment and every APK
-      # build dependency natively, ahead of the implement step.
-      # Mirrors the install steps of
-      # build-godot-openrouter-chat-android.yml /
-      # build-secure-password-store-android.yml; see header.
-
-      # Godot's Android export requires a Java SDK, and
-      # sdkmanager needs a JDK to run at all; the Godot docs
-      # recommend OpenJDK 17.
       - name: Install Java 17
         uses: actions/setup-java@v4
         with:
@@ -219,6 +209,13 @@ jobs:
           test -f "$templates_dir/android_release.apk"
           "$HOME/.local/bin/godot-apk" --version
 
+      - name: Check godot version
+        run: |
+          which godot
+          which godot-4
+          godot-4 --version
+          # sudo snap install godot-4
+          # godot-4 --version
       # cargo-ndk cross-compiles to the Android target triple.
       - name: Add Android Rust target
         shell: bash
