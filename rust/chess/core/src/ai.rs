@@ -258,7 +258,8 @@ fn rand_unit(state: &mut u64) -> f64 {
 /// promotions preferred) so alpha-beta prunes early.
 fn ordered_moves(game: &ChessGame) -> Vec<Move> {
     let mut moves = game.legal_moves();
-    moves.sort_by(|a, b| capture_score(game, *b).cmp(&capture_score(game, *a)));
+    // Descending order by capture score via Reverse key.
+    moves.sort_by_key(|&mv| std::cmp::Reverse(capture_score(game, mv)));
     moves
 }
 

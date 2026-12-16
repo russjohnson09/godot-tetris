@@ -1,0 +1,7 @@
+[package]
+name = "tower_of_hanoi_core"
+version = "0.1.0"
+edition = "2021"
+description = "Tower of Hanoi core game logic"
+
+[dependencies]

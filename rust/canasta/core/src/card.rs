@@ -271,7 +271,8 @@ pub fn hand_sort_key(card: &Card) -> (u8, u8) {
 
 /// Sort a hand for display.
 pub fn sort_hand(hand: &mut [Card]) {
-    hand.sort_by(|a, b| hand_sort_key(b).cmp(&hand_sort_key(a)));
+    // Descending order by sort key via Reverse key.
+    hand.sort_by_key(|&c| std::cmp::Reverse(hand_sort_key(&c)));
 }
 
 #[cfg(test)]

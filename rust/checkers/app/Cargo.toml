@@ -5,7 +5,7 @@ edition = "2024"
 default-run = "checkers"
 
 [dependencies]
-ggez = "0.10.0"
+ggez.workspace = true
 checkers_core = { path = "../core" }
 # WebRTC/Firebase online play, shared with the Godot extension
 # (rust/checkers/checkers_godot): the implementation moved out of

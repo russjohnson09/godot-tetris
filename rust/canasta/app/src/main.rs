@@ -239,26 +239,22 @@ impl CanastaApp {
             Some(Hit::Button(button)) => self.press_button(button),
             Some(Hit::Stock) => self.draw_stock(),
             Some(Hit::DiscardPile) => self.draw_pile(),
-            Some(Hit::HandCard(i)) => {
-                if self.human_turn() {
-                    self.toggle_card(i);
-                }
-            }
-            None => {}
+            Some(Hit::HandCard(i)) if self.human_turn() => self.toggle_card(i),
+            Some(Hit::HandCard(_)) | None => {}
         }
     }
 
     /// One paced AI action for the current seat.
     fn step_ai(&mut self) {
         self.ai_timer = AI_STEP_DELAY;
-        if let Some(action) = decide_action(&self.game) {
-            if let Err(err) = apply_action(&mut self.game, action) {
-                // The headless tests prove the AI never asks for an
-                // illegal move; if it somehow happens, play the rest
-                // of the turn at once and surface the reason.
-                self.status = format!("AI hiccup: {err}");
-                take_turn(&mut self.game);
-            }
+        if let Some(action) = decide_action(&self.game)
+            && let Err(err) = apply_action(&mut self.game, action)
+        {
+            // The headless tests prove the AI never asks for an
+            // illegal move; if it somehow happens, play the rest
+            // of the turn at once and surface the reason.
+            self.status = format!("AI hiccup: {err}");
+            take_turn(&mut self.game);
         }
     }
 

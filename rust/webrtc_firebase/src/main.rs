@@ -100,6 +100,11 @@ enum Commands {
     },
 }
 
+/// One-shot sender slot handing the data channel to `main` (taken once).
+type DcSenderSlot = Arc<Mutex<Option<oneshot::Sender<Arc<dyn DataChannel>>>>>;
+/// One-shot sender slot signalling the channel opened (taken once).
+type OpenSenderSlot = Arc<Mutex<Option<oneshot::Sender<()>>>>;
+
 /// Event handler wiring a peer connection into the rest of the CLI.
 ///
 /// Callbacks run on the webrtc runtime's own reactor threads (see
@@ -113,9 +118,9 @@ struct ChatHandler {
     runtime: Arc<dyn Runtime>,
     gather_tx: mpsc::Sender<()>,
     /// One-shot hand-off of the answer side's data channel to `main`.
-    dc_tx: Arc<Mutex<Option<oneshot::Sender<Arc<dyn DataChannel>>>>>,
+    dc_tx: DcSenderSlot,
     /// One-shot "channel open" signal for `main`.
-    open_tx: Arc<Mutex<Option<oneshot::Sender<()>>>>,
+    open_tx: OpenSenderSlot,
     /// Incoming chat text, forwarded to `main` for printing.
     msg_tx: mpsc::Sender<String>,
 }
@@ -267,7 +272,7 @@ async fn gather_local_description(
         .local_description()
         .await
         .ok_or_else(|| anyhow::anyhow!("no local description after ICE gathering"))?;
-    Ok(serde_json::to_string(&desc).context("serializing local SDP description")?)
+    serde_json::to_string(&desc).context("serializing local SDP description")
 }
 
 /// The shared post-handshake chat loop: stdin lines → data channel,

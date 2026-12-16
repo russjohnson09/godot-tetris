@@ -24,6 +24,11 @@
 //! logic they actually need: `rust/soundboard/soundboard_godot`,
 //! `rust/othello/othello_godot`, `rust/tetris/tetris_godot`.
 
+// The `#[godot_api]` macro generates registration closures returning
+// `Result<_, godot::meta::error::CallError>`; that error type is large
+// but generated code we cannot shrink, so allow the lint.
+#![allow(clippy::result_large_err)]
+
 use godot::classes::{INode, Node};
 use godot::prelude::*;
 
@@ -83,7 +88,7 @@ impl ExampleGreeter {
     #[func]
     fn greet(&mut self, name: GString) -> GString {
         self.count += 1;
-        let message = format!("{}, {}!", self.greeting.to_string(), name.to_string());
+        let message = format!("{}, {}!", self.greeting, name);
         godot_print!("{}", message);
 
         // Hoist the Variant out of the emit call: `base_mut()` mutably

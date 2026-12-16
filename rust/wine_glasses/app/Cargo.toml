@@ -1,0 +1,13 @@
+[package]
+name = "wine_glasses_app"
+version = "0.1.0"
+edition = "2021"
+default-run = "wine_glasses"
+
+[dependencies]
+ggez.workspace = true
+wine_glasses_core = { path = "../core" }
+
+[[bin]]
+name = "wine_glasses"
+path = "src/main.rs"

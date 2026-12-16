@@ -5,7 +5,7 @@ edition = "2024"
 default-run = "mancala"
 
 [dependencies]
-ggez = "0.10.0"
+ggez.workspace = true
 mancala_core = { path = "../core" }
 
 [[bin]]

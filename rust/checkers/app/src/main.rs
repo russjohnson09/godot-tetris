@@ -134,16 +134,16 @@ impl Cli {
                 self.timeout_secs,
                 self.id_token.clone(),
             ))
-        } else if let Some(session) = &self.join {
-            Some(network::join(
-                session,
-                &name,
-                &self.stun_servers,
-                self.timeout_secs,
-                self.id_token.clone(),
-            ))
         } else {
-            None
+            self.join.as_ref().map(|session| {
+                network::join(
+                    session,
+                    &name,
+                    &self.stun_servers,
+                    self.timeout_secs,
+                    self.id_token.clone(),
+                )
+            })
         }
     }
 }
@@ -833,10 +833,10 @@ impl CheckersApp {
             return;
         };
         self.report_step(mover, outcome);
-        if let Some(n) = &self.net {
-            if mover == n.local_color {
-                let _ = n.tx.send(network::format_move(from, to));
-            }
+        if let Some(n) = &self.net
+            && mover == n.local_color
+        {
+            let _ = n.tx.send(network::format_move(from, to));
         }
     }
 

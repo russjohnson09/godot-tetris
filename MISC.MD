@@ -3,6 +3,51 @@
 
 
 
+To https://github.com/russjohnson09/godot-tetris
+ ! [remote rejected] HEAD -> feat/build-apk (refusing to allow a Personal Access Token to create or update workflow `.github/workflows/opencode-implement.yml` without `workflow` scope)
+
+
+- [ ] .github/workflows/opencode-implement.yml "Run OpenCode implement" sometimes incorrectly commits as the author from environment variable GH_TOKEN which is the personal access token for r
+
+
+
+- [ ] .github/workflows/opencode-implement.yml is failing on Build APK with Godot editor. See run https://github.com/russjohnson09/godot-tetris/actions/runs/49892213336/job/153758450760 for an example of this
+
+
+- [ ] https://github.com/russjohnson09/godot-tetris/actions/runs/49894216982/job/153763007820
+
+- [ ] Add a terminal only version of rust/math_quiz/README.MD
+
+- [ ] I want to make a virtual microphone input that is available for google meetings in a browser. It should have a gui that displays a simple amplitude wave that is currently sent as output. For input it should allow for another microphone and also a soundboard. It should all be written in rust. A lot of work has already been done for this. Document everything that is already in place and identify gaps. Come up with a list of tasks that need to be finished before this is ready for use. Place findings under docs/
+
+
+- [ ] docs/GODOT_AGENT_RULES.MD Split this file up into the actual rules that should be followed generally and the migration tasks required on the existing projects.  The actual rules should be under docs/GODOT_GUIDELINES.MD and the migration tasks should be docs/GODOT_MIGRATION_TASKS using a checklist. The AGENTS.MD file should point to docs/GODOT_GUIDELINES.MD. The agent should only read these guidelines when actually working on godot specific tasks to keep the context small when working on rust libraries that are not godot extensions
+
+
+
+I need to establish rules for godot projects.
+
+Favor the creation of scenes that are instantiated with exported variables.
+
+Favor UI being handled within godot itself with the godot extension handling only core game logic. (Exceptions to this will be explictly stated)
+
+
+The ui examples just don't work at all in godot. UI is not its strongest area. Screenshots and videos could help some with confirming things look okay but not much beyond that. I think I should focus on getting strong godot extensions that are easy to use and configurable.
+
+I can handle the UI buttons etc.
+
+
+- [ ] address as much of the obvious fixes based on findings in docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD as you are able
+- [ ] address fixes based on findings in docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD
+
+
+- [ ] godot/checkers login should start anonymous by default and allow signing in or signing up. Signing up will link the anonymous firebase user to a email/password.
+
+
+- [ ] godot/checkers apk isn't updating for me. godot version may have changed?
+
+
+- [ ] docs/GODOT_CHECKERS_ANDROID_BUILD_TIME.MD I don't think anything needs to come out of this for now. I think the Dockerfile makes sense as the builder because I can use it locally as well with just docker as a dependency.
 
 
 starting new opencode implement action

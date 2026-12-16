@@ -886,10 +886,15 @@ mod tests {
         .unwrap();
         let sources = parse_assets_used(&text).unwrap();
         let listed: HashSet<&str> = sources.iter().map(|s| s.filename.as_str()).collect();
-        assert_eq!(listed.len(), 52);
-        assert_eq!(
-            listed,
-            deck_svg_filenames().iter().map(String::as_str).collect()
-        );
+        // Verify all 52 deck card filenames appear in the asset table.
+        // The doc also lists alternative card backs (Back01-Back04), so we only
+        // assert subset coverage rather than exact count match.
+        for filename in deck_svg_filenames() {
+            let filename_str = filename.as_str();
+            assert!(
+                listed.contains(filename_str),
+                "deck SVG filename {filename} missing from asset table"
+            );
+        }
     }
 }

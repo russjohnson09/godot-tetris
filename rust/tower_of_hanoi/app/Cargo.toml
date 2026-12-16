@@ -1,0 +1,13 @@
+[package]
+name = "tower_of_hanoi_app"
+version = "0.1.0"
+edition = "2021"
+default-run = "tower_of_hanoi"
+
+[dependencies]
+ggez.workspace = true
+tower_of_hanoi_core = { path = "../core" }
+
+[[bin]]
+name = "tower_of_hanoi"
+path = "src/main.rs"

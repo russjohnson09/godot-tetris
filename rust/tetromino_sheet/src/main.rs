@@ -101,8 +101,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let rows = frames.len().div_ceil(FRAMES_PER_ROW);
         let cols = frames.len().min(FRAMES_PER_ROW);
 
-        let width = cols as u32 * tile_size;
-        let height = rows as u32 * tile_size;
+        let _width = cols as u32 * tile_size;
+        let _height = rows as u32 * tile_size;
 
 
 let tile_size = 6 * CELL;
@@ -117,7 +117,7 @@ let mut sheet: ImageBuffer<Rgba<u8>, Vec<u8>> =
 
 for frame in 0..frame_count {
     let angle = frame as f64 * PI / 4.0;
-    let frame_x = frame as u32 * tile_size;
+    let frame_x = frame * tile_size;
 
     draw_rotated_frame(
         &mut sheet,

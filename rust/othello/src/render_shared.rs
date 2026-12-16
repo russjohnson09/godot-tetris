@@ -2,9 +2,9 @@
 // This module provides rendering functions that can be used by both
 // the ggez-based main application and the video generation utility.
 
-use ggez::graphics::{Canvas, DrawParam, Image, Mesh, Color};
-use ggez::{Context, GameResult};
 use crate::game::{Board, Cell, Player};
+use ggez::graphics::{Canvas, Color, DrawParam, Image, Mesh};
+use ggez::{Context, GameResult};
 
 /// Board rendering parameters - extracted from main.rs for sharing.
 pub const BOARD_SIZE: f32 = 480.0;
@@ -59,18 +59,13 @@ pub fn draw_grid_lines(ctx: &mut Context, canvas: &mut Canvas) -> GameResult {
 }
 
 /// Draw pieces onto a ggez Canvas using the provided piece images.
-pub fn draw_pieces(
-    canvas: &mut Canvas,
-    board: &Board,
-    black_image: &Image,
-    white_image: &Image,
-) {
-    for r in 0..8 {
-        for c in 0..8 {
+pub fn draw_pieces(canvas: &mut Canvas, board: &Board, black_image: &Image, white_image: &Image) {
+    for (r, row) in board.grid.iter().enumerate() {
+        for (c, cell) in row.iter().enumerate() {
             let cx = START_X + c as f32 * CELL_SIZE + CELL_SIZE / 2.0;
             let cy = START_Y + r as f32 * CELL_SIZE + CELL_SIZE / 2.0;
 
-            match board.grid[r][c] {
+            match cell {
                 Cell::Piece(Player::Black) => {
                     let size = CELL_SIZE * 0.8;
                     canvas.draw(
@@ -189,12 +184,12 @@ pub fn render_frame_to_image(
         image::imageops::FilterType::Triangle,
     );
 
-    for r in 0..8 {
-        for c in 0..8 {
+    for (r, row) in board.grid.iter().enumerate() {
+        for (c, cell) in row.iter().enumerate() {
             let cx = START_X + c as f32 * CELL_SIZE + CELL_SIZE / 2.0;
             let cy = START_Y + r as f32 * CELL_SIZE + CELL_SIZE / 2.0;
 
-            match board.grid[r][c] {
+            match cell {
                 Cell::Piece(Player::Black) => {
                     let dst_x = (cx - piece_size as f32 / 2.0).round() as i32;
                     let dst_y = (cy - piece_size as f32 / 2.0).round() as i32;
@@ -205,7 +200,8 @@ pub fn render_frame_to_image(
                             let fy = dst_y + py as i32;
                             if fx >= 0 && fx < width as i32 && fy >= 0 && fy < height as i32 {
                                 let pixel = scaled_black.get_pixel(px, py);
-                                if pixel[3] > 0 { // Only draw non-transparent pixels
+                                if pixel[3] > 0 {
+                                    // Only draw non-transparent pixels
                                     frame.put_pixel(fx as u32, fy as u32, *pixel);
                                 }
                             }
@@ -312,7 +308,7 @@ fn draw_char(frame: &mut image::RgbaImage, x: u32, y: u32, ch: char, color: imag
     let bitmap = font_bitmap(ch);
     let width = frame.width() as i32;
     let height = frame.height() as i32;
-    
+
     for col in 0..5u32 {
         let col_bits = bitmap[col as usize];
         for row in 0..7 {
@@ -343,7 +339,7 @@ fn draw_status_text(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let (black_score, white_score) = board.count_pieces();
     let white_text_color = image::Rgba([255, 255, 255, 255]);
-    
+
     let status_text = match board.state {
         crate::game::GameState::Playing => {
             let player_str = match board.current_player {
@@ -361,13 +357,16 @@ fn draw_status_text(
                 Some(crate::game::Player::White) => "Game Over! White Wins!",
                 None => "Game Over! It's a Draw!",
             };
-            format!("{} (B: {} - W: {}) | [Reset]", result, black_score, white_score)
+            format!(
+                "{} (B: {} - W: {}) | [Reset]",
+                result, black_score, white_score
+            )
         }
     };
-    
+
     // Draw at top of screen (y=15 matches main.rs)
     draw_text(frame, 160, 15, &status_text, white_text_color);
-    
+
     Ok(())
 }
 

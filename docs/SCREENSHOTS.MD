@@ -70,3 +70,42 @@ Two game-specific notes the script handles:
   when needed (or delete the pointers and generate them with the
   `generate_assets`/`generate_sounds` bins — see
   `rust/othello/README.MD`).
+
+## Godot checkers mobile screenshots
+
+`godot/checkers` also has screenshots at phone sizes
+(`1080x2400` portrait and `2400x1080` landscape — the same
+phone rotated), captured under `godot/checkers/screenshots/mobile-<size>/`:
+start menu, local game and the online popup (top, sign-in
+bottom, sign-up bottom; the portrait set has no separate
+sign-in-bottom shot because the form fits there without
+scrolling). They exist to catch mobile layout regressions
+(clipped text, unreachable popup fields, board/HUD overlap in
+the `expand` stretch modes of `project.godot`) without a device
+or emulator. Unlike the ggez PNGs above they are **not
+committed**: `godot/checkers/screenshots/` is git-ignored (see
+`godot/checkers/.gitignore`), so a new capture is reviewed by
+opening the images rather than in a plain diff.
+
+On demand in CI, `example_workflows/capture-godot-checkers-mobile-screenshots.yml`
+(copy it into `.github/workflows/`, then run it manually; it is
+`workflow_dispatch` only) runs the same capture script, uploads
+the PNGs as the `godot-checkers-mobile-screenshots` workflow
+artifact, and posts a link to that artifact to Slack (needs the
+`SLACK_BOT_TOKEN` secret).
+
+Regenerate them locally (deterministic, offline — see the harness
+notes) from the repository root with:
+
+```sh
+godot/checkers/tools/capture-mobile-screenshots.sh
+```
+
+The script builds the `checkers_godot` extension, imports the
+project and runs `tools/capture_mobile_screenshots.tscn`,
+which instances the real main scene, drives it to each screen
+and saves the viewport. The full shot list, the review
+checklist and the current baseline observations (e.g. in
+portrait the fixed-position board leaves the lower screen
+empty; in landscape it sits left of centre) are documented in
+`godot/checkers/README.md`, "Mobile screenshots".

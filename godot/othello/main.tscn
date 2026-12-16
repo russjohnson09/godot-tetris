@@ -1,0 +1,8 @@
+[gd_scene load_steps=3 format=3 uid="uid://othello_main_scene"]
+
+[ext_resource type="Texture2D" path="res://assets/black_piece.png" id="1_black"]
+[ext_resource type="Texture2D" path="res://assets/white_piece.png" id="2_white"]
+
+[node name="OthelloCore" type="OthelloCore"]
+black_piece_texture = ExtResource("1_black")
+white_piece_texture = ExtResource("2_white")

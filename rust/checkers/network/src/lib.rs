@@ -92,6 +92,46 @@ pub fn sign_up_with_email_blocking(
     client.sign_up_with_email(email, password)
 }
 
+/// Exchange a stored Firebase refresh token for a fresh ID token
+/// (blocking; call on a background thread, like the sign-in
+/// helpers). This is how a saved sign-in survives an app restart
+/// and an expired ID token: the refresh token is long-lived, and
+/// the returned session carries a fresh `id_token`, its expiry,
+/// and the (possibly rotated) `refresh_token` the caller must
+/// store in place of the old one. The Secure Token response has
+/// no email field, so callers that need the address keep the one
+/// they already know. See
+/// `docs/CHECKERS_FIREBASE_STAY_LOGGED_IN.MD`.
+pub fn refresh_with_token_blocking(refresh_token: &str) -> Result<chat_firebase::AuthSession> {
+    let mut client =
+        chat_firebase::FirestoreClient::new(chat_firebase::FirebaseConfig::from_env())?;
+    client.refresh_session(refresh_token)
+}
+
+/// Whether a token-refresh failure is *terminal* for the stored
+/// refresh token — Firebase will never mint tokens from it again,
+/// so the saved copy must be deleted and the user asked to sign
+/// in again. These are the Secure Token error codes documented
+/// for the refresh exchange (`TOKEN_EXPIRED`,
+/// `INVALID_REFRESH_TOKEN` — also what a password-reset-revoked
+/// token surfaces as — `USER_DISABLED`, `USER_NOT_FOUND`,
+/// `PROJECT_NUMBER_MISMATCH`). Anything else (network errors,
+/// 5xx, timeouts) is treated as transient by callers: the stored
+/// token is kept and the refresh retried later. The check is a
+/// substring match on the error text because
+/// `chat_firebase::google_error_message` renders failures as
+/// `"<CODE>: <message>"`.
+pub fn refresh_token_error_is_terminal(error: &str) -> bool {
+    const TERMINAL_CODES: &[&str] = &[
+        "TOKEN_EXPIRED",
+        "INVALID_REFRESH_TOKEN",
+        "USER_DISABLED",
+        "USER_NOT_FOUND",
+        "PROJECT_NUMBER_MISMATCH",
+    ];
+    TERMINAL_CODES.iter().any(|code| error.contains(code))
+}
+
 /// How many of the newest signalling documents the hosted-game
 /// list looks at before filtering client-side (see
 /// `webrtc_firebase::build_list_sessions_query_body` for why the
@@ -287,6 +327,52 @@ pub fn format_move(from: (usize, usize), to: (usize, usize)) -> String {
     format!("move {} {} {} {}", from.0, from.1, to.0, to.1)
 }
 
+/// One rematch-control message on the established data channel:
+/// after a networked game ends, either peer may offer a rematch
+/// (`Request`), the other side answers `Accept` or `Decline`, and
+/// on agreement both sides simply reset their local board — the
+/// WebRTC connection (and therefore the session) is reused as-is,
+/// with no new handshake or session code. These are plain strings
+/// on the same channel as the `move …` hops; front-ends that do
+/// not know them (e.g. the ggez app) ignore them via
+/// [`parse_move`] returning `None`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RematchMessage {
+    /// "Play again on this connection?" (an offer).
+    Request,
+    /// "Yes" — the side that offered starts the new game on receipt.
+    Accept,
+    /// "No" — the offer lapses; both sides stay on the final board.
+    Decline,
+}
+
+/// Wire text for a rematch offer.
+pub const REMATCH_REQUEST_MESSAGE: &str = "rematch_request";
+/// Wire text for accepting a rematch offer.
+pub const REMATCH_ACCEPT_MESSAGE: &str = "rematch_accept";
+/// Wire text for declining a rematch offer.
+pub const REMATCH_DECLINE_MESSAGE: &str = "rematch_decline";
+
+/// Wire format for a rematch-control message.
+pub fn format_rematch(message: RematchMessage) -> &'static str {
+    match message {
+        RematchMessage::Request => REMATCH_REQUEST_MESSAGE,
+        RematchMessage::Accept => REMATCH_ACCEPT_MESSAGE,
+        RematchMessage::Decline => REMATCH_DECLINE_MESSAGE,
+    }
+}
+
+/// Parse a wire-format rematch message; `None` for any other
+/// message (moves and sentinels are handled by the caller first).
+pub fn parse_rematch(text: &str) -> Option<RematchMessage> {
+    match text.trim() {
+        REMATCH_REQUEST_MESSAGE => Some(RematchMessage::Request),
+        REMATCH_ACCEPT_MESSAGE => Some(RematchMessage::Accept),
+        REMATCH_DECLINE_MESSAGE => Some(RematchMessage::Decline),
+        _ => None,
+    }
+}
+
 /// Parse a wire-format hop back into `(from, to)`; `None` for any
 /// other message (sentinels are handled by the caller first).
 pub fn parse_move(text: &str) -> Option<((usize, usize), (usize, usize))> {
@@ -340,17 +426,12 @@ pub fn host_with_game_name(
          \x20   checkers --join {session} --name <their-name>"
     );
     Ok(spawn(
-        Mode::Host {
-            session: session.clone(),
-            game_name: game_name.clone(),
-        },
+        Mode::Host { session, game_name },
         name.to_string(),
         stun_list(stun_servers),
         Duration::from_secs(timeout_secs),
         id_token,
         Color::Red,
-        session,
-        game_name,
     ))
 }
 
@@ -365,16 +446,12 @@ pub fn join(
 ) -> Result<Network> {
     let session = session_name(session_input)?;
     Ok(spawn(
-        Mode::Join {
-            session: session.clone(),
-        },
+        Mode::Join { session },
         name.to_string(),
         stun_list(stun_servers),
         Duration::from_secs(timeout_secs),
         id_token,
         Color::Black,
-        session,
-        String::new(),
     ))
 }
 
@@ -391,9 +468,14 @@ fn spawn(
     timeout: Duration,
     id_token: Option<String>,
     local_color: Color,
-    session: String,
-    game_name: String,
 ) -> Network {
+    // `mode` already carries the session (and, for a host, the display
+    // name); pull the copies the returned `Network` needs before `mode`
+    // moves into the worker thread.
+    let (session, game_name) = match &mode {
+        Mode::Host { session, game_name } => (session.clone(), game_name.clone()),
+        Mode::Join { session } => (session.clone(), String::new()),
+    };
     let (out_tx, out_rx) = std::sync::mpsc::channel::<String>();
     let (in_tx, in_rx) = std::sync::mpsc::channel::<String>();
     std::thread::spawn(move || {
@@ -501,6 +583,12 @@ async fn run(
     Ok(())
 }
 
+/// One-shot sender slot for handing the created data channel from the
+/// `on_data_channel` callback to the pump (taken once).
+type DcSenderSlot = Arc<Mutex<Option<oneshot::Sender<Arc<dyn DataChannel>>>>>;
+/// One-shot sender slot for reporting the data channel opened (taken once).
+type OpenSenderSlot = Arc<Mutex<Option<oneshot::Sender<()>>>>;
+
 /// Event handler wiring a peer connection into the move pump.
 /// Callbacks run on webrtc's reactor threads: forward plain values
 /// over tokio channels, spawn the data-channel loop via the injected
@@ -508,8 +596,8 @@ async fn run(
 struct MoveHandler {
     runtime: Arc<dyn Runtime>,
     gather_tx: mpsc::Sender<()>,
-    dc_tx: Arc<Mutex<Option<oneshot::Sender<Arc<dyn DataChannel>>>>>,
-    open_tx: Arc<Mutex<Option<oneshot::Sender<()>>>>,
+    dc_tx: DcSenderSlot,
+    open_tx: OpenSenderSlot,
     msg_tx: mpsc::Sender<String>,
 }
 
@@ -522,10 +610,10 @@ impl PeerConnectionEventHandler for MoveHandler {
     }
 
     async fn on_data_channel(&self, dc: Arc<dyn DataChannel>) {
-        if let Ok(mut slot) = self.dc_tx.lock() {
-            if let Some(tx) = slot.take() {
-                let _ = tx.send(dc.clone());
-            }
+        if let Ok(mut slot) = self.dc_tx.lock()
+            && let Some(tx) = slot.take()
+        {
+            let _ = tx.send(dc.clone());
         }
         spawn_dc_loop(
             self.runtime.clone(),
@@ -542,16 +630,16 @@ fn spawn_dc_loop(
     runtime: Arc<dyn Runtime>,
     dc: Arc<dyn DataChannel>,
     msg_tx: mpsc::Sender<String>,
-    open_tx: Arc<Mutex<Option<oneshot::Sender<()>>>>,
+    open_tx: OpenSenderSlot,
 ) {
     runtime.spawn(Box::pin(async move {
         loop {
             match dc.poll().await {
                 Some(DataChannelEvent::OnOpen) => {
-                    if let Ok(mut slot) = open_tx.lock() {
-                        if let Some(tx) = slot.take() {
-                            let _ = tx.send(());
-                        }
+                    if let Ok(mut slot) = open_tx.lock()
+                        && let Some(tx) = slot.take()
+                    {
+                        let _ = tx.send(());
                     }
                 }
                 Some(DataChannelEvent::OnMessage(msg)) => {
@@ -568,12 +656,11 @@ fn spawn_dc_loop(
 }
 
 fn local_ip() -> String {
-    if let Ok(sock) = std::net::UdpSocket::bind("0.0.0.0:0") {
-        if sock.connect("8.8.8.8:80").is_ok() {
-            if let Ok(addr) = sock.local_addr() {
-                return addr.ip().to_string();
-            }
-        }
+    if let Ok(sock) = std::net::UdpSocket::bind("0.0.0.0:0")
+        && sock.connect("8.8.8.8:80").is_ok()
+        && let Ok(addr) = sock.local_addr()
+    {
+        return addr.ip().to_string();
     }
     "127.0.0.1".to_string()
 }
@@ -650,7 +737,7 @@ async fn gather_local_description(
         .local_description()
         .await
         .ok_or_else(|| anyhow::anyhow!("no local description after ICE gathering"))?;
-    Ok(serde_json::to_string(&desc).context("serializing local SDP description")?)
+    serde_json::to_string(&desc).context("serializing local SDP description")
 }
 
 /// Caller side (host): create the `checkers` channel, publish the
@@ -905,6 +992,49 @@ mod tests {
             hosted_games_from_sessions(&sessions, "2026-12-14T00:33:00.000000Z").is_empty(),
             "past the default 30-minute window nothing should stay listed"
         );
+    }
+
+    #[test]
+    fn rematch_wire_format_round_trips() {
+        for message in [
+            RematchMessage::Request,
+            RematchMessage::Accept,
+            RematchMessage::Decline,
+        ] {
+            assert_eq!(parse_rematch(format_rematch(message)), Some(message));
+        }
+        // Rematch texts are not moves (and vice versa), so a peer
+        // running a front-end without rematch support simply
+        // ignores them instead of misreading them as hops.
+        assert_eq!(parse_move(REMATCH_REQUEST_MESSAGE), None);
+        assert_eq!(parse_move(REMATCH_ACCEPT_MESSAGE), None);
+        assert_eq!(parse_rematch("move 2 5 3 4"), None);
+        assert_eq!(parse_rematch("__connected__:Bob"), None);
+        assert_eq!(parse_rematch(""), None);
+    }
+
+    #[test]
+    fn terminal_refresh_error_codes_are_recognised() {
+        // google_error_message renders failures as "<CODE>: <msg>".
+        for code in [
+            "TOKEN_EXPIRED",
+            "INVALID_REFRESH_TOKEN",
+            "USER_DISABLED",
+            "USER_NOT_FOUND",
+            "PROJECT_NUMBER_MISMATCH",
+        ] {
+            let error = format!("{code}: the credential is no longer valid");
+            assert!(refresh_token_error_is_terminal(&error), "{error}");
+        }
+        // Transient failures must NOT be classified terminal: the
+        // stored refresh token stays valid and is retried later.
+        for error in [
+            "sending token refresh request: error sending request",
+            "token refresh failed (500 Internal Server Error): backendError",
+            "token refresh failed (429 Too Many Requests): RESOURCE_EXHAUSTED",
+        ] {
+            assert!(!refresh_token_error_is_terminal(error), "{error}");
+        }
     }
 
     #[test]

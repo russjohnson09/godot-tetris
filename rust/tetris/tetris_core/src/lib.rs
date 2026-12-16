@@ -92,7 +92,7 @@ impl Game {
             .and_then(|s| s.trim().parse::<u32>().ok())
             .unwrap_or(0);
 
-        let game = Self {
+        Self {
             board: [[None; BOARD_WIDTH]; BOARD_HEIGHT],
             shape_index: 0,
             rotation: 0,
@@ -105,9 +105,7 @@ impl Game {
             can_hold: true,
             next_line_blocks_count: 0,
             events,
-        };
-
-        game
+        }
     }
 
     /// Advance game time. The core decides when gravity moves the piece.
@@ -167,12 +165,12 @@ impl Game {
             }
             None => {
                 self.held_piece = Some(active_piece);
-        self.shape_index = if self.next_line_blocks_count > 0 {
-            self.next_line_blocks_count -= 1;
-            0
-        } else {
-            (self.shape_index + 1) % SHAPES.len()
-        };
+                self.shape_index = if self.next_line_blocks_count > 0 {
+                    self.next_line_blocks_count -= 1;
+                    0
+                } else {
+                    (self.shape_index + 1) % SHAPES.len()
+                };
             }
         }
 
@@ -237,15 +235,13 @@ impl Game {
                 for dy in 0..4 {
                     let r = y + dy;
                     let mut empty_count_in_row = 0;
-                    for cx in 0..BOARD_WIDTH {
+                    for (cx, cell) in self.board[r].iter().enumerate() {
                         if cx == x {
-                            if self.board[r][cx].is_some() {
+                            if cell.is_some() {
                                 empty_count_in_row = 99; // blocked
                             }
-                        } else {
-                            if self.board[r][cx].is_none() {
-                                empty_count_in_row += 1;
-                            }
+                        } else if cell.is_none() {
+                            empty_count_in_row += 1;
                         }
                     }
                     if empty_count_in_row > 0 {
@@ -292,10 +288,10 @@ impl Game {
     pub fn snapshot(&self) -> GameSnapshot {
         let mut cells_snapshot = Vec::new();
 
-        for y in 0..BOARD_HEIGHT {
-            for x in 0..BOARD_WIDTH {
-                if let Some(shape_idx) = self.board[y][x] {
-                    cells_snapshot.push((x, y, false, shape_idx));
+        for (y, row) in self.board.iter().enumerate() {
+            for (x, cell) in row.iter().enumerate() {
+                if let Some(shape_idx) = cell {
+                    cells_snapshot.push((x, y, false, *shape_idx));
                 }
             }
         }
@@ -422,8 +418,6 @@ impl Game {
         }
 
         self.emit_event(GameEvent::RowsCleared(cleared_rows));
-
-
     }
 
     /// Remove full rows, move the remaining rows down, and return how many
@@ -456,14 +450,14 @@ impl Game {
 /// Checks that rows are correctly identified and moved down without gaps.
 #[test]
 fn test_full_row_clear() {
-    use crate::{Game};
+    use crate::Game;
 
     let (tx, _rx) = std::sync::mpsc::channel();
     let mut game = Game::new(tx);
 
     // Fill row 19 completely to trigger a clear
-    for x in 0..BOARD_WIDTH {
-        game.board[BOARD_HEIGHT - 1][x] = Some(0);
+    for cell in game.board[BOARD_HEIGHT - 1].iter_mut() {
+        *cell = Some(0);
     }
 
     // Call clear_full_rows
@@ -471,8 +465,8 @@ fn test_full_row_clear() {
     assert_eq!(cleared, 1, "Should clear exactly 1 row");
 
     // Row 19 should now be empty (all None)
-    for x in 0..BOARD_WIDTH {
-        assert!(game.board[BOARD_HEIGHT - 1][x].is_none(), "Row {} should be cleared", BOARD_HEIGHT - 1);
+    for cell in game.board[BOARD_HEIGHT - 1].iter() {
+        assert!(cell.is_none(), "Row {} should be cleared", BOARD_HEIGHT - 1);
     }
 
     // All other rows remain unchanged (still not full, so they're shifted down but content preserved)
@@ -487,8 +481,8 @@ fn test_move_by_blocked_down() {
     let mut game = Game::new(tx);
 
     // Fill bottom row to create a block below the piece at y=0
-    for x in 0..BOARD_WIDTH {
-        game.board[1][x] = Some(0);
+    for cell in game.board[1].iter_mut() {
+        *cell = Some(0);
     }
 
     // Try moving down by 1 - should lock since blocked (no wall kicks available)
@@ -496,7 +490,7 @@ fn test_move_by_blocked_down() {
 
     assert_eq!(game.y, 0, "Piece x position unchanged");
     assert_eq!(game.x, 3, "Piece y position unchanged");
-    
+
     // The piece is locked in place at the top row (y=0), not above it
 }
 
@@ -509,22 +503,31 @@ fn test_snap_with_active_piece() {
     let (tx, _rx) = std::sync::mpsc::channel();
 
     let mut game = Game::new(tx);
-    
+
     // Simulate one "falling" piece at position x=3, y=0, rotation=0
     game.tick(0.5);
-    
+
     // Take a snapshot and verify all cells are present
     let snapshot = game.snapshot();
-    
+
     // Verify there are exactly 4 cells (the active I piece) marked as falling
-    assert_eq!(snapshot.cells.len(), 4, "Should have 4 cells for the active piece");
-    
+    assert_eq!(
+        snapshot.cells.len(),
+        4,
+        "Should have 4 cells for the active piece"
+    );
+
     // Count how many cells are marked as true (falling pieces)
     let falling_count = snapshot.cells.iter().filter(|&cell| cell.2).count();
-    assert_eq!(falling_count, 4, "Should have 4 falling piece cells in snapshot");
-    
+    assert_eq!(
+        falling_count, 4,
+        "Should have 4 falling piece cells in snapshot"
+    );
+
     // Verify the active piece cells are at expected positions (x=3, y=0 for I shape)
-    let active_cells: Vec<_> = snapshot.cells.iter()
+    let active_cells: Vec<_> = snapshot
+        .cells
+        .iter()
         .filter(|&cell| cell.2) // Only check falling pieces
         .collect();
     assert_eq!(active_cells.len(), 4);
@@ -551,11 +554,10 @@ fn test_rotated_cells() {
     // All 7 shapes: I, O, T, S, Z, J, L
     let mut expected_results: Vec<[(i32, i32); 4]> = Vec::new();
 
-    for shape_idx in 0..7 {
-        let shape = SHAPES[shape_idx];
+    for shape in SHAPES.iter() {
         // Test rotations 0, 1, 2, 3
         for rot in 0..4 {
-            expected_results.push(get_shape_at_rotation(&shape, rot));
+            expected_results.push(get_shape_at_rotation(shape, rot));
         }
     }
 
@@ -571,8 +573,20 @@ fn test_rotated_cells() {
         }
 
         // After wall kick, minimum x and y should be zero
-        assert_eq!(min_x, 0, "Shape {} rotation {}: min x should be 0", i / 4, i % 4);
-        assert_eq!(min_y, 0, "Shape {} rotation {}: min y should be 0", i / 4, i % 4);
+        assert_eq!(
+            min_x,
+            0,
+            "Shape {} rotation {}: min x should be 0",
+            i / 4,
+            i % 4
+        );
+        assert_eq!(
+            min_y,
+            0,
+            "Shape {} rotation {}: min y should be 0",
+            i / 4,
+            i % 4
+        );
     }
 }
 
@@ -583,19 +597,26 @@ fn test_held_piece_swap() {
 
     // Create a sender for events (we won't actually process them)
     let (tx, _rx) = std::sync::mpsc::channel();
-    
+
     let mut game = Game::new(tx);
-    
+
     // Simulate one "falling" piece so can_hold is false after hold
     game.tick(0.5);
-    
+
     // Hold the first I piece (shape index 0) - this should set shape_index to 1 and held_piece to Some(0)
     game.hold_piece();
-    
-    assert_eq!(game.shape_index, 1, "Shape index should swap to next shape after hold");
-    assert_eq!(game.held_piece, Some(0), "Held piece should be the first I piece");
-    assert_eq!(game.can_hold, false, "Can hold should be false after holding");
-    
+
+    assert_eq!(
+        game.shape_index, 1,
+        "Shape index should swap to next shape after hold"
+    );
+    assert_eq!(
+        game.held_piece,
+        Some(0),
+        "Held piece should be the first I piece"
+    );
+    assert!(!game.can_hold, "Can hold should be false after holding");
+
     // Verify we still have 4 cells for shape index 1 (the S piece)
     let _expected_held = SHAPES[0];
     let held_shape = SHAPES[game.held_piece.unwrap()];
@@ -620,13 +641,16 @@ fn test_move_by_blocked_otherwise() {
     // Try moving right by 1 - now blocked because we blocked all kicks
     game.move_by(1, 0);
 
-    assert_eq!(game.x, original_x, "Piece x position should remain unchanged when completely blocked");
+    assert_eq!(
+        game.x, original_x,
+        "Piece x position should remain unchanged when completely blocked"
+    );
 }
 
 /// Confirms score updates correctly for 1/2/3/4 rows cleared
 #[test]
 fn test_score_accumulation() {
-    use crate::{Game, BOARD_WIDTH, BOARD_HEIGHT};
+    use crate::{Game, BOARD_HEIGHT, BOARD_WIDTH};
 
     let (tx, _rx) = std::sync::mpsc::channel();
     let mut game = Game::new(tx);
@@ -634,8 +658,8 @@ fn test_score_accumulation() {
     assert_eq!(game.score, 0);
 
     // 1 row cleared -> 100 points
-    for x in 0..BOARD_WIDTH {
-        game.board[BOARD_HEIGHT - 1][x] = Some(0);
+    for cell in game.board[BOARD_HEIGHT - 1].iter_mut() {
+        *cell = Some(0);
     }
     let cleared = game.clear_full_rows();
     game.score += match cleared {
@@ -699,7 +723,7 @@ fn test_score_accumulation() {
 /// Test game-over condition and board reset when pieces spawn into occupied cells.
 #[test]
 fn test_game_over_and_board_reset() {
-    use crate::{Game, BOARD_WIDTH, BOARD_HEIGHT};
+    use crate::Game;
 
     let (tx, _rx) = std::sync::mpsc::channel();
     let mut game = Game::new(tx);
@@ -717,9 +741,12 @@ fn test_game_over_and_board_reset() {
     // Board should be reset to all None, and score reset to 0
     let snapshot = game.snapshot();
     assert_eq!(snapshot.score, 0, "Score should reset to 0 on game over");
-    for y in 0..BOARD_HEIGHT {
-        for x in 0..BOARD_WIDTH {
-            assert!(game.board[y][x].is_none(), "Board should be completely cleared on game over");
+    for row in game.board.iter() {
+        for cell in row.iter() {
+            assert!(
+                cell.is_none(),
+                "Board should be completely cleared on game over"
+            );
         }
     }
 }
@@ -733,19 +760,20 @@ fn test_make_next_line_blocks() {
 
     // Lock piece to trigger next piece spawn
     game.lock_piece();
-    assert_eq!(game.shape_index, 0, "First next piece should be line block (shape 0)");
+    assert_eq!(
+        game.shape_index, 0,
+        "First next piece should be line block (shape 0)"
+    );
 
     game.lock_piece();
-    assert_eq!(game.shape_index, 0, "Second next piece should be line block (shape 0)");
+    assert_eq!(
+        game.shape_index, 0,
+        "Second next piece should be line block (shape 0)"
+    );
 
     game.lock_piece();
-    assert_ne!(game.shape_index, 0, "Third next piece should not be line block from the count");
+    assert_ne!(
+        game.shape_index, 0,
+        "Third next piece should not be line block from the count"
+    );
 }
-
-
-
-
-
-
-
-

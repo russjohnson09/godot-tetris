@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2021"
 description = "A small sharable sound library that synthesizes and plays simple melodies (ships with Twinkle Twinkle Little Star and the opening phrase of All Star by Smash Mouth)"
 
+[lints]
+workspace = true
+
 [lib]
 name = "soundboard"
 # cdylib: produces a shared library (.so/.dll/.dylib) other tools can load.
@@ -19,6 +22,15 @@ path = "src/main.rs"
 members = [".", "soundboard_godot"]
 default-members = [".", "soundboard_godot"]
 resolver = "2"
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
 
 [dependencies]
 # Same audio backend and version as rust/othello.

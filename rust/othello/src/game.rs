@@ -48,7 +48,15 @@ impl Board {
             state: GameState::Playing,
         }
     }
+}
 
+impl Default for Board {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Board {
     pub fn get_valid_moves(&self, player: Player) -> Vec<(usize, usize)> {
         let mut moves = Vec::new();
         if self.state != GameState::Playing {
@@ -57,10 +65,10 @@ impl Board {
 
         for r in 0..8 {
             for c in 0..8 {
-                if self.grid[r][c] == Cell::Empty {
-                    if !self.get_flipped_pieces(r, c, player).is_empty() {
-                        moves.push((r, c));
-                    }
+                if self.grid[r][c] == Cell::Empty
+                    && !self.get_flipped_pieces(r, c, player).is_empty()
+                {
+                    moves.push((r, c));
                 }
             }
         }
@@ -74,9 +82,14 @@ impl Board {
         }
 
         let directions: [(isize, isize); 8] = [
-            (-1, -1), (-1, 0), (-1, 1),
-            (0, -1),           (0, 1),
-            (1, -1),  (1, 0),  (1, 1),
+            (-1, -1),
+            (-1, 0),
+            (-1, 1),
+            (0, -1),
+            (0, 1),
+            (1, -1),
+            (1, 0),
+            (1, 1),
         ];
 
         let opponent = player.opponent();
@@ -87,7 +100,7 @@ impl Board {
             let mut curr_c = c as isize + dc;
             let mut found_opponent = false;
 
-            while curr_r >= 0 && curr_r < 8 && curr_c >= 0 && curr_c < 8 {
+            while (0..8).contains(&curr_r) && (0..8).contains(&curr_c) {
                 let rr = curr_r as usize;
                 let cc = curr_c as usize;
                 match self.grid[rr][cc] {
@@ -142,7 +155,9 @@ impl Board {
             // Keep current_player
         } else {
             // Neither player has moves -> Game Over
-            self.state = GameState::GameOver { winner: self.calculate_winner() };
+            self.state = GameState::GameOver {
+                winner: self.calculate_winner(),
+            };
         }
     }
 
@@ -150,9 +165,9 @@ impl Board {
         let mut black_count = 0;
         let mut white_count = 0;
 
-        for r in 0..8 {
-            for c in 0..8 {
-                match self.grid[r][c] {
+        for row in self.grid.iter() {
+            for cell in row.iter() {
+                match cell {
                     Cell::Piece(Player::Black) => black_count += 1,
                     Cell::Piece(Player::White) => white_count += 1,
                     Cell::Empty => {}
@@ -173,9 +188,9 @@ impl Board {
         let mut black_count = 0;
         let mut white_count = 0;
 
-        for r in 0..8 {
-            for c in 0..8 {
-                match self.grid[r][c] {
+        for row in self.grid.iter() {
+            for cell in row.iter() {
+                match cell {
                     Cell::Piece(Player::Black) => black_count += 1,
                     Cell::Piece(Player::White) => white_count += 1,
                     Cell::Empty => {}

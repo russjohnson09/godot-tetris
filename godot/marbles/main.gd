@@ -3,14 +3,23 @@ extends Node2D
 ## each falling marble is a RigidBody2D bouncing off StaticBody2D pins,
 ## walls and floor; settled marbles freeze onto the same lattice the Rust
 ## original (rust/marbles) uses. See README.MD for the feature mapping.
-##
-## CLI args mirror rust/marbles: --pins none|few|many|lots
-##   --pin-size xsmall|medium|big --speed slow|medium|fast
-##   --delay <seconds> --max-concurrent <n> --fullscreen
 
-const MARBLE_SCRIPT: GDScript = preload("res://marble.gd")
+## Marbles are spawned by instantiating marble.tscn (a RigidBody2D
+## scene with its collision shape/material) rather than by building
+## a body in code, so the marble can be tweaked in the scene editor.
+
+# TODO packed scene + registered named classes are probably redundant?
+# No it is not redundant
+# Use PackedScene.instantiate() when you need the complete scene,
+# including its child nodes and resources;
+# class_name does not make the scene itself constructible with .new(). Use MyClass.new() to create only an instance of the script’s class and its base type,
+# without the scene’s children—then add the node to the tree with 
+
+const MARBLE_SCENE: PackedScene = preload("res://marble.tscn")
+#const MARBLE_SCENE: PackedScene = MarbleBody
 
 const CELL := 16.0
+# TODO This can probably be computed from the collision shape and is redundant.
 const RADIUS := CELL / 2.0
 const ROW_HEIGHT := 14.0
 
@@ -22,11 +31,11 @@ const THROW := 450.0
 ## falling, and even the interim 0.6/0.65/0.55 values still read as
 ## too bouncy. These lower values keep a visible ricochet off pins
 ## (enough to travel sideways) without marbles pinging around the
-## pile. The marble's own material uses FLOOR_BOUNCE, so marble-on-
-## marble (pile) collisions are capped by that low value too.
+## pile. The marble scene (marble.tscn) carries its own material with
+## bounce 0.3, so marble-on-marble (pile) collisions are capped by
+## that low value too.
 const PIN_BOUNCE := 0.35
 const WALL_BOUNCE := 0.4
-const FLOOR_BOUNCE := 0.3
 const PILE_BOUNCE := 0.25
 const STOP_SPEED := 100.0
 ## A marble only settles after spending a full second below
@@ -34,7 +43,15 @@ const STOP_SPEED := 100.0
 ## 0.15s of merely slowing down.
 const STOP_TIME := 1.0
 const NEXT_DELAY := 0.4
-const GIVE_UP_TIME := 30.0
+## Marbles allowed in flight at once: at least 1 and at most 50,
+## matching the cap rust/marbles applies to its '.' key
+## (rust/marbles/app/src/main.rs). The Godot port previously capped
+## this at 16 in both the CLI parser and the ,/. keys.
+@export var MIN_CONCURRENT := 1
+@export var MAX_CONCURRENT := 50
+@export var GIVE_UP_TIME := 30.0
+@export var max_concurrent: int = 1
+
 const KNOCK_THRESHOLD := 120.0
 
 const COLORS: Array[Color] = [
@@ -68,7 +85,6 @@ const SNAP_RADIUS := 24.0
 
 var pin_count: int = 2 # Many
 var pin_size: int = 2 # Big
-var max_concurrent: int = 1
 var drop_delay: float = NEXT_DELAY
 var paused: bool = false
 var pending_fullscreen: bool = false
@@ -83,9 +99,9 @@ var pin_radius: float = 24.0
 
 var hud_counts: Label
 var hud_help: Label
-var pins_node: Node2D
+@onready var pins_node: Node2D = $PinNode
 var bounds_node: StaticBody2D
-var marbles_node: Node2D
+@onready var marbles_node: Node2D = $MarblesNode
 
 
 func _ready() -> void:
@@ -97,14 +113,6 @@ func _ready() -> void:
 	hud_help.add_theme_color_override("font_color", Color(1, 1, 1, 0.55))
 	hud_help.add_theme_font_size_override("font_size", 13)
 
-	pins_node = Node2D.new()
-	pins_node.name = "Pins"
-	add_child(pins_node)
-	marbles_node = Node2D.new()
-	marbles_node.name = "Marbles"
-	add_child(marbles_node)
-
-	_parse_cli_args()
 	_build_bounds()
 	_rebuild_pins()
 	_update_hud()
@@ -114,56 +122,15 @@ func _ready() -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 
-func _parse_cli_args() -> void:
-	var args := OS.get_cmdline_user_args()
-	var i := 0
-	while i < args.size():
-		var a := args[i]
-		var val := ""
-		if i + 1 < args.size():
-			val = args[i + 1]
-		match a:
-			"--pins":
-				match val:
-					"none": pin_count = 0
-					"few": pin_count = 1
-					"many": pin_count = 2
-					"lots": pin_count = 3
-				i += 1
-			"--pin-size":
-				match val:
-					"xsmall": pin_size = 0
-					"medium": pin_size = 1
-					"big": pin_size = 2
-				i += 1
-			"--speed":
-				# Startup-only Engine.time_scale; deliberately not shown in
-				# the HUD, since there is no on-screen key to change it.
-				match val:
-					"slow":
-						Engine.time_scale = 0.5
-					"medium":
-						Engine.time_scale = 1.0
-					"fast":
-						Engine.time_scale = 2.0
-				i += 1
-			"--delay":
-				drop_delay = clampf(val.to_float(), 0.0, 10.0)
-				i += 1
-			"--max-concurrent":
-				max_concurrent = clampi(val.to_int(), 1, 16)
-				i += 1
-			"--fullscreen":
-				pending_fullscreen = true
-		i += 1
-	spawn_timer = drop_delay
-
 
 func _viewport_size() -> Vector2:
 	return get_viewport_rect().size
 
 
 func _build_bounds() -> void:
+	# TODO this all better handled by just adding a new static body 2d within the main
+	# scene. This doesn't have to be in code. This does show the flexibility of using code in this way
+	# though.
 	if bounds_node != null:
 		bounds_node.queue_free()
 	var size := _viewport_size()
@@ -255,6 +222,8 @@ func _pin_spacing_ok(pos: Vector2) -> bool:
 
 
 func _on_size_changed() -> void:
+	# TODO so the size of the window is impacting the playing area
+	# pins get resized but marbles stay in place which doesn't make a lot of sense.
 	_build_bounds()
 	_rebuild_pins()
 	_update_hud()
@@ -291,25 +260,40 @@ func _physics_process(delta: float) -> void:
 			# bottom instead of freezing mid-air.
 			var slot := _find_supported_slot(m.position)
 			if not slot.is_empty():
-				done.append([m, slot])
+				_queue_settle(done, m, slot)
 			else:
 				m.slow_time = 0.0
 		elif m.age >= GIVE_UP_TIME:
 			# Safety valve: settle wherever it ended up.
-			done.append([m, _find_supported_slot(m.position)])
+			_queue_settle(done, m, _find_supported_slot(m.position))
 	for pair in done:
 		_settle(pair[0], pair[1])
 
 
+## Queue `marble` to settle onto `slot` this tick, reserving the slot
+## immediately. Settling itself happens after the scan (see
+## _physics_process), so without the reservation several marbles that
+## stop on the same tick — increasingly likely with up to
+## MAX_CONCURRENT in flight — would all be handed the same slot by
+## _find_supported_slot and frozen on top of each other. Reserving
+## also makes a just-settling marble count as support for the slot
+## above it in the same tick.
+func _queue_settle(done: Array, marble, slot: Dictionary) -> void:
+	if not slot.is_empty():
+		occupied[slot["key"]] = true
+	done.append([marble, slot])
+
+
 func _spawn_marble() -> void:
 	var size := _viewport_size()
-	var body = MARBLE_SCRIPT.new()
-	var mat := PhysicsMaterial.new()
-	mat.friction = 0.25
-	mat.bounce = FLOOR_BOUNCE # Godot combines materials (max); pins/walls raise theirs too
-	# Marble-on-marble (pile) bounces therefore use this same low value,
-	# close to the nominal PILE_BOUNCE, instead of a separate material.
-	body.setup(randi() % 9, mat)
+	# Instantiate the marble scene: its RigidBody2D already carries the
+	# collision shape, physics material (friction 0.25, bounce 0.3 —
+	# Godot combines materials by max, so pins/walls raise theirs too,
+	# and marble-on-marble pile bounces stay close to the nominal
+	# PILE_BOUNCE), contact monitoring and the "marble" group.
+	var body = MARBLE_SCENE.instantiate() as MarbleBody
+	#var body = MarbleBody.new()
+	body.setup(randi() % MarbleBody.NUM_TYPES)
 	body.position = Vector2(randf_range(RADIUS, maxf(RADIUS + 1.0, size.x - RADIUS)), -RADIUS - 2.0)
 	marbles_node.add_child(body)
 	body.linear_velocity = Vector2(randf_range(-THROW, THROW), DROP_SPEED)
@@ -328,9 +312,9 @@ func _on_marble_body_entered(other: Node2D, marble) -> void:
 	var rel = (marble.linear_velocity - other_vel).length()
 	if rel > KNOCK_THRESHOLD:
 		if marble.sensitive:
-			marble.oh_timer = MARBLE_SCRIPT.OH_DURATION
+			marble.oh_timer = MarbleBody.OH_DURATION
 		if other.has_method("display_type") and other.get("sensitive") == true:
-			other.set("oh_timer", MARBLE_SCRIPT.OH_DURATION)
+			other.set("oh_timer", MarbleBody.OH_DURATION)
 
 
 func _settle(marble, slot: Dictionary) -> void:
@@ -437,9 +421,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_rebuild_pins()
 			_update_hud()
 		KEY_COMMA:
-			max_concurrent = clampi(max_concurrent - 1, 1, 16); _update_hud()
+			max_concurrent = clampi(max_concurrent - 1, MIN_CONCURRENT, MAX_CONCURRENT); _update_hud()
 		KEY_PERIOD:
-			max_concurrent = clampi(max_concurrent + 1, 1, 16); _update_hud()
+			max_concurrent = clampi(max_concurrent + 1, MIN_CONCURRENT, MAX_CONCURRENT); _update_hud()
 		KEY_BRACKETLEFT:
 			drop_delay = clampf(drop_delay - 0.1, 0.0, 10.0)
 			spawn_timer = drop_delay; _update_hud()

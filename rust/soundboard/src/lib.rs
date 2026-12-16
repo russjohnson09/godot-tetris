@@ -37,6 +37,16 @@
 //! raw WAV bytes via [`twinkle_twinkle_wav`] and [`all_star_opening_wav`],
 //! and arbitrary note sheets can be parsed with [`parse_note_sheet`] or
 //! [`load_note_sheet`] and synthesized with [`synthesize_melody`].
+//!
+//! # Invariant: embedded sheets must parse
+//!
+//! The seven built-in tune accessors (`twinkle_twinkle`, `all_star_opening`,
+//! etc.) use `.expect()` on `parse_note_sheet` results. This is a documented
+//! invariant: the embedded `.tsv` files ship with the binary and the test
+//! suite verifies they parse. If parsing fails, it's a programmer error
+//! (corrupt embedded data), not a runtime condition. See
+//! docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD Tier A guidelines.
+#![allow(clippy::expect_used)]
 
 use rodio::decoder::DecoderError;
 use rodio::{Decoder, DeviceSinkBuilder, DeviceSinkError, MixerDeviceSink};

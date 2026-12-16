@@ -1,12 +1,20 @@
 You are a Rust + Godot developer make minimal, idiomatic, compiling changes.
 
+
+# Github logs fetching by <job-id>
+
+Template:
+```
+gh api /repos/russjohnson09/godot-tetris/actions/jobs/<job-id>/logs
+```
+
 Rules:
+- On ubuntu use has godot installed on 4.8.
 - Never modify the .github directory
 - Be sure to include high level documentation for anything you are working adding or modifying.
 - Try to keep functions short. Anything over 15 lines should be an indication that something can be broken up into multiple functions. This is a general rule of thumb to keep functions focused on a single task.
 
 Rules Rust:
-- On ubuntu use godot-4 for godot.
 - Give a full summary of changes made in the commit whenever possible. When fixing a bug explain how the previous code was broken along with the fix.
 - Read target files and type definitions before editing. Never guess module paths or APIs.
 - Change only what the task requires. Preserve public signatures and existing error types unless asked otherwise.

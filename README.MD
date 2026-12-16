@@ -224,6 +224,7 @@ open/run the project with Godot.
 | `godot_crt_warp_shader/` | Demo for the `CrtWarpRect` node: CRT barrel distortion, scanlines, and vignette over child content | [godot_crt_warp_shader/README.MD](godot_crt_warp_shader/README.MD), [rust/crt_warp_shader/README.MD](rust/crt_warp_shader/README.MD) |
 | `godot_tv_static_shader/` | Demo for the `TvStaticRect` node: animated TV static with configurable intensity and three variations | [godot_tv_static_shader/README.MD](godot_tv_static_shader/README.MD), [rust/tv_static_shader/README.MD](rust/tv_static_shader/README.MD) |
 | `godot_example_extension/` | Minimal host project for the bare-minimum example extension (`ExampleGreeter` node) — a starting point for new extensions | [godot_example_extension/README.MD](godot_example_extension/README.MD), [rust/example_godot_extension/README.MD](rust/example_godot_extension/README.MD) |
+| `godot/bpm/` | BPM tapper: a single TAP button (or Space) whose taps in the last 5 seconds × 12 are shown as BPM on screen; pure GDScript with a headless-tested `BeatTracker`, no GDExtension | [godot/bpm/README.MD](godot/bpm/README.MD) |
 
 ## Rust libraries & experiments
 

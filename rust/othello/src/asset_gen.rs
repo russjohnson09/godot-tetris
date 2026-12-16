@@ -1,3 +1,9 @@
+// Asset generation utility: panicking on failure to write assets is correct
+// behavior (similar to build scripts). This is a documented exception per
+// docs/CODE_COVERAGE_LINTING_AND_BEST_PRACTICES_PLAN.MD - asset_gen.rs is
+// excluded from coverage floors as generation code.
+#![allow(clippy::unwrap_used)]
+
 use image::{Rgba, RgbaImage};
 use std::fs;
 
@@ -114,7 +120,8 @@ pub fn generate_sounds() {
 
     for i in 0..num_samples {
         let t = i as f32 / sample_rate as f32;
-        let sample = (32767.0 * (t * 400.0 * std::f32::consts::PI).sin() * (1.0 - t / duration_secs)) as i16;
+        let sample =
+            (32767.0 * (t * 400.0 * std::f32::consts::PI).sin() * (1.0 - t / duration_secs)) as i16;
         buffer.extend_from_slice(&sample.to_le_bytes());
     }
 
@@ -157,7 +164,9 @@ fn generate_jingle() -> Vec<u8> {
         let note_index = ((t / note_duration_secs) as usize).min(note_freqs.len() - 1);
         let note_t = t - note_index as f32 * note_duration_secs;
         let freq = note_freqs[note_index];
-        let sample = (32767.0 * (2.0 * std::f32::consts::PI * freq * note_t).sin() * (1.0 - note_t / note_duration_secs)) as i16;
+        let sample = (32767.0
+            * (2.0 * std::f32::consts::PI * freq * note_t).sin()
+            * (1.0 - note_t / note_duration_secs)) as i16;
         buffer.extend_from_slice(&sample.to_le_bytes());
     }
 

@@ -1,7 +1,10 @@
 pub struct Ai;
 
 impl Ai {
-    pub fn get_best_move(board: &crate::game::Board, player: crate::game::Player) -> Option<(usize, usize)> {
+    pub fn get_best_move(
+        board: &crate::game::Board,
+        player: crate::game::Player,
+    ) -> Option<(usize, usize)> {
         let valid_moves = board.get_valid_moves(player);
         if valid_moves.is_empty() {
             return None;

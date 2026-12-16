@@ -36,7 +36,7 @@ pub enum AiAction {
 /// hand/match is over.
 pub fn decide_action(game: &CanastaGame) -> Option<AiAction> {
     match game.phase {
-        Phase::HandOver | Phase::MatchOver => return None,
+        Phase::HandOver | Phase::MatchOver => None,
         Phase::Draw => Some(decide_draw(game)),
         Phase::Meld => match best_meld(game, game.current_player) {
             Some(cards) => Some(AiAction::Meld(cards)),
@@ -140,14 +140,12 @@ fn best_meld(game: &CanastaGame, player: usize) -> Option<Vec<Card>> {
 
     // 2) Wilds onto a nearly-complete meld (5+ cards), if spare.
     let biggest = game.melds[team].iter().max_by_key(|m| m.cards.len());
-    if let Some(meld) = biggest {
-        if meld.cards.len() >= 5 {
-            let room = meld.natural_count().saturating_sub(meld.wild_count());
-            let mut add = wilds_in_preference_order(hand);
-            add.truncate(room);
-            if !add.is_empty() && !leaves_hand_stuck(game, hand.len(), add.len()) {
-                return Some(add);
-            }
+    if let Some(meld) = biggest.filter(|m| m.cards.len() >= 5) {
+        let room = meld.natural_count().saturating_sub(meld.wild_count());
+        let mut add = wilds_in_preference_order(hand);
+        add.truncate(room);
+        if !add.is_empty() && !leaves_hand_stuck(game, hand.len(), add.len()) {
+            return Some(add);
         }
     }
 

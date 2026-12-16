@@ -1,3 +1,8 @@
+// The `#[godot_api]` macro generates registration closures returning
+// `Result<_, godot::meta::error::CallError>`; that error type is large
+// but generated code we cannot shrink, so allow the lint.
+#![allow(clippy::result_large_err)]
+
 use godot::classes::ConfigFile;
 use godot::prelude::*;
 use openrouter_chat_core::{
@@ -191,12 +196,12 @@ impl OpenRouterChatCore {
             }
         }
 
-        if let Some(key) = load_config_key(&provider_name) {
-            if let Some(slot) = self.api_key_slot(&provider_name) {
-                *slot = non_empty(key);
-                self.last_error = "".into();
-                return true;
-            }
+        if let Some(key) = load_config_key(&provider_name)
+            && let Some(slot) = self.api_key_slot(&provider_name)
+        {
+            *slot = non_empty(key);
+            self.last_error = "".into();
+            return true;
         }
 
         false

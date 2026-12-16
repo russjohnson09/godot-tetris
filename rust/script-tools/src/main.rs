@@ -132,7 +132,7 @@ fn cmd_send_slack_file(args: &[String]) -> Result<(), String> {
         }
         if !file::is_supported_file(f) {
             exit_usage(&format!(
-                "Unsupported file type (want an image, video, or zip): {}",
+                "Unsupported file type (want an image, video, zip, or text (.txt) file): {}",
                 f.display()
             ));
         }

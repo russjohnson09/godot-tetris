@@ -1,3 +1,8 @@
+// The `#[godot_api]` macro generates registration closures returning
+// `Result<_, godot::meta::error::CallError>`; that error type is large
+// but generated code we cannot shrink, so allow the lint.
+#![allow(clippy::result_large_err)]
+
 use godot::classes::{INode, Node, ProjectSettings};
 use godot::prelude::*;
 use secure_password_store_core as core;

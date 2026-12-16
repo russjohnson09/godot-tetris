@@ -3,6 +3,9 @@ name = "tetris_core"
 version = "0.1.0"
 edition = "2021"
 
+[lints]
+workspace = true
+
 [[bin]]
 name = "hello"
 path = "src/bin/hello.rs"

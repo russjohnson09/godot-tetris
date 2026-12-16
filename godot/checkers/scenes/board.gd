@@ -1,7 +1,7 @@
 extends Node2D
 ## The checkers board as its own configurable scene object
-## (scenes/board.tscn): draws the 8x8 squares, destination /
-## selection / hover highlights, and one CheckerPiece instance
+## (scenes/board.tscn): draws the 8x8 squares, last-move /
+## destination / selection / hover highlights, and one CheckerPiece instance
 ## (scenes/piece.tscn) per occupied square. All colours and the
 ## cell size are @exports; the board's position is set by the
 ## parent scene (Main places it at (184, 96), as the old Rust
@@ -34,6 +34,14 @@ signal square_clicked(file: int, rank: int)
 	set(value):
 		dark_square_color = value
 		queue_redraw()
+## Last-move highlight: a translucent teal fill + border on the
+## source and destination squares of the most recent hop, so it
+## reads on both light and dark squares and stays distinct from
+## the gold selection ring and the destination dots/rings.
+@export var last_move_color: Color = Color(0.15, 0.75, 0.85, 0.35)
+@export var last_move_border_color: Color = Color(0.08, 0.62, 0.72, 0.95)
+@export var last_move_border_width: float = 3.0
+@export var last_move_inset: float = 3.0
 @export var selected_color: Color = Color(1.0, 0.784, 0.157)
 @export var destination_color: Color = Color(1.0, 0.863, 0.353)
 @export var jump_color: Color = Color(1.0, 0.353, 0.196)
@@ -126,9 +134,39 @@ func _draw() -> void:
 	_draw_squares()
 	if core == null:
 		return
+	# Last move first, so destination dots, the selection ring
+	# and hover (all transient, about-to-change states) draw on
+	# top of it; mid-multi-jump the source square is also the
+	# selected square, and the selection ring must win there.
+	_draw_last_move()
 	_draw_destinations()
 	_draw_selection()
 	_draw_hover()
+
+
+## Highlight the source and destination squares of the most
+## recent hop (logical squares from the core, flipped for a
+## Black-side view like every other board drawing here).
+func _draw_last_move() -> void:
+	if not bool(core.has_last_move()):
+		return
+	var from := Vector2i(int(core.get_last_move_from_file()), int(core.get_last_move_from_rank()))
+	var to := Vector2i(int(core.get_last_move_to_file()), int(core.get_last_move_to_rank()))
+	_draw_last_move_square(from)
+	if to != from:
+		_draw_last_move_square(to)
+
+
+func _draw_last_move_square(logical: Vector2i) -> void:
+	if logical.x < 0 or logical.y < 0 or logical.x >= BOARD_SIZE or logical.y >= BOARD_SIZE:
+		return
+	var display := _display_from_logical(logical)
+	var inset := Vector2(last_move_inset, last_move_inset)
+	var rect := Rect2(
+		Vector2(display.x * cell_size, display.y * cell_size) + inset,
+		Vector2(cell_size, cell_size) - inset * 2.0)
+	draw_rect(rect, last_move_color)
+	draw_rect(rect, last_move_border_color, false, last_move_border_width)
 
 
 func _draw_squares() -> void:
@@ -228,9 +266,25 @@ func _handle_key(key_event: InputEventKey) -> void:
 			if bool(core.is_network_game()):
 				core.quit_game()
 			else:
-				core.return_to_menu()
+				var ok: bool = bool(core.return_to_menu())
+				if not ok or String(core.get_app_state()) != "menu":
+					_show_return_error()
 		KEY_SPACE:
 			if not bool(core.is_network_game()):
 				core.start_local_game()
 		KEY_U:
 			core.undo_move()
+
+
+func _show_return_error() -> void:
+	var msg := "Error: failed to return to menu"
+	push_error(msg)
+	# Try to surface the error in the HUD if it is reachable;
+	# otherwise fall back to a native alert.
+	var hud_path := "../UiLayer/Hud"
+	if has_node(hud_path):
+		var hud := get_node(hud_path)
+		if hud != null and hud.has_method("_show_error"):
+			hud.call("_show_error", msg)
+			return
+	OS.alert(msg, "Checkers")

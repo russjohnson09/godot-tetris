@@ -140,9 +140,9 @@ impl ScrabbleApp {
         if self.tentative.is_empty() {
             return Err("Click a rack tile, then a board cell first".to_string());
         }
-        let horizontal = if self.tentative.len() == 1 {
-            true
-        } else if self.tentative.iter().all(|t| t.y == self.tentative[0].y) {
+        let horizontal = if self.tentative.len() == 1
+            || self.tentative.iter().all(|t| t.y == self.tentative[0].y)
+        {
             true
         } else if self.tentative.iter().all(|t| t.x == self.tentative[0].x) {
             false
@@ -524,10 +524,8 @@ impl EventHandler for ScrabbleApp {
                 Key::Character(ref s) if s == "r" || s == "R" || s == " " => self.start_game(),
                 Key::Character(ref s) if s == "m" || s == "M" => self.go_to_menu(),
                 Key::Named(NamedKey::Escape) => self.go_to_menu(),
-                Key::Character(ref s) if s == "u" || s == "U" => {
-                    if self.game.undo() {
-                        self.app_state = AppState::Playing;
-                    }
+                Key::Character(ref s) if (s == "u" || s == "U") && self.game.undo() => {
+                    self.app_state = AppState::Playing;
                 }
                 _ => {}
             },

@@ -13,11 +13,23 @@
 members = [".", "ui", "gui", "a4_virtual_mic", "a4_virtual_mic/gui"]
 resolver = "2"
 
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+
 [package]
 name = "microphone"
 version = "0.1.0"
 edition = "2021"
 description = "A small sharable library that detects microphone inputs: enumerates input devices, captures mono f32 audio from the default microphone, and measures level / voice activity. Built on cpal (ALSA on Ubuntu/Linux, WASAPI on Windows)"
+
+[lints]
+workspace = true
 
 [features]
 # `pulseaudio` is on by default: cpal 0.18's PulseAudio backend is a

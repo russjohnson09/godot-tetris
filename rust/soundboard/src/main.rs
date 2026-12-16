@@ -33,12 +33,20 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let is_all_star_flag =
         |arg: &String| matches!(arg.as_str(), "allstar" | "all-star" | "--all-star");
-    let is_mary_flag =
-        |arg: &String| matches!(arg.as_str(), "mary" | "mary-had-a-little-lamb" | "lamb" | "--mary");
+    let is_mary_flag = |arg: &String| {
+        matches!(
+            arg.as_str(),
+            "mary" | "mary-had-a-little-lamb" | "lamb" | "--mary"
+        )
+    };
     let is_ode_flag =
         |arg: &String| matches!(arg.as_str(), "ode" | "ode-to-joy" | "beethoven" | "--ode");
-    let is_freak_flag =
-        |arg: &String| matches!(arg.as_str(), "freak" | "freak-on-a-leash" | "korn" | "--freak");
+    let is_freak_flag = |arg: &String| {
+        matches!(
+            arg.as_str(),
+            "freak" | "freak-on-a-leash" | "korn" | "--freak"
+        )
+    };
     let is_funky_flag = |arg: &String| {
         matches!(
             arg.as_str(),
@@ -101,11 +109,7 @@ fn main() {
                 mary_had_a_little_lamb_wav(),
             )
         } else if play_ode {
-            (
-                "Ode to Joy".to_string(),
-                ode_to_joy(),
-                ode_to_joy_wav(),
-            )
+            ("Ode to Joy".to_string(), ode_to_joy(), ode_to_joy_wav())
         } else if play_freak {
             (
                 "Freak on a Leash".to_string(),

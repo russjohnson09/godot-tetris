@@ -1,0 +1,13 @@
+[package]
+name = "math_quiz_app"
+version = "0.1.0"
+edition = "2021"
+default-run = "math_quiz"
+
+[dependencies]
+ggez.workspace = true
+math_quiz_core = { path = "../core" }
+
+[[bin]]
+name = "math_quiz"
+path = "src/main.rs"

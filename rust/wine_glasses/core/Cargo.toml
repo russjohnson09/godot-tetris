@@ -1,0 +1,7 @@
+[package]
+name = "wine_glasses_core"
+version = "0.1.0"
+edition = "2021"
+description = "Wine glasses puzzle core game logic"
+
+[dependencies]

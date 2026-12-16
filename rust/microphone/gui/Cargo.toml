@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2021"
 description = "egui GUI for the microphone library: lists input devices and shows a live peak/RMS level meter with speech detection, built on eframe/egui plus the microphone library"
 
+[lints]
+workspace = true
+
 [dependencies]
 microphone = { path = ".." }
 # eframe is the egui framework crate: it provides the native window/event

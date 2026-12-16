@@ -5,12 +5,12 @@ edition = "2024"
 default-run = "chess"
 
 [dependencies]
-ggez = "0.10.0"
+ggez.workspace = true
 chess_core = { path = "../core" }
 # Decodes the embedded window-icon JPEG (assets/chess_set.jpg,
 # CC BY-SA 3.0 — see assets/ATTRIBUTION.MD) into the RGBA pixels
 # winit wants for the taskbar/window icon. Same version ggez uses.
-image = "0.25"
+image.workspace = true
 
 [[bin]]
 name = "chess"

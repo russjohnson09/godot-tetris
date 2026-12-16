@@ -21,16 +21,30 @@
 //! join) and reacts to the `#[signal]`s (`state_changed`,
 //! `board_changed`, `step_applied`, `message_changed`,
 //! `net_status_changed`, `auth_changed`, `games_list_changed`,
-//! `game_over`, plus the original `open_online_popup` /
+//! `rematch_changed`, `game_over`, plus the original
+//! `open_online_popup` /
 //! `network_game_started`). Coordinates exchanged with GDScript
 //! are always logical `(file, rank)` squares (see
 //! `checkers_core`); display flipping for a networked Black
 //! player is a board-scene concern (`is_board_flipped`).
 
+// The `#[godot_api]` macro generates registration closures returning
+// `Result<_, godot::meta::error::CallError>`; that error type is large
+// (176 bytes) but is generated code we cannot shrink, so allow the lint.
+#![allow(clippy::result_large_err)]
+
 use std::collections::VecDeque;
+use std::time::{Duration, Instant};
 
 use godot::classes::{INode, Node};
 use godot::prelude::*;
+
+// Option A: on Android, lazily initialize `ndk-context` from inside
+// the extension so the secure store's SharedPreferences backend
+// works in a stock Godot export (which never initializes it).
+// See src/android_context_init.rs.
+#[cfg(target_os = "android")]
+mod android_context_init;
 
 use checkers_core::{CheckersGame, Color, Piece, StepOutcome, best_turn};
 use checkers_network::{HostedGame, Network};
@@ -50,6 +64,36 @@ const MESSAGE_DURATION: f32 = 2.5;
 const MIN_SIGNUP_PASSWORD_CHARS: usize = 6;
 /// Board width/height in squares (`checkers_core::BOARD_SIZE`).
 const BOARD_SIZE: usize = checkers_core::BOARD_SIZE;
+
+/// OS-secure-store location of the saved Firebase session: the
+/// service name both entries live under, and the entry names for
+/// the long-lived refresh token and (non-secret context) the
+/// signed-in email, so the popup/menu can show whose saved
+/// session is being restored. Only these two values are ever
+/// written to disk — never the password, never the ~1h ID token
+/// (on startup the refresh token is exchanged for a fresh ID
+/// token first). Storage goes through `secure_password_store_core`
+/// (Windows Credential Manager / Android Keystore-encrypted
+/// SharedPreferences / Linux keyutils), so a stolen app-private
+/// file does not by itself yield the token. See
+/// `docs/CHECKERS_FIREBASE_STAY_LOGGED_IN.MD`.
+const SESSION_SERVICE: &str = "godot_checkers";
+const REFRESH_TOKEN_ENTRY: &str = "firebase_refresh_token";
+const SESSION_EMAIL_ENTRY: &str = "firebase_email";
+/// Refresh the ID token in the background once it is within this
+/// many seconds of expiring (mirrors `chat_firebase_gui`'s
+/// 15-minutes-remaining rule), so a host/join/list started after
+/// a long idle spell in the menu does not hit an expired token.
+const TOKEN_REFRESH_MARGIN: Duration = Duration::from_secs(15 * 60);
+/// Minimum gap between two background refresh attempts, so a
+/// transient network failure retries with a pause instead of
+/// hammering the Secure Token endpoint every frame.
+const REFRESH_RETRY_THROTTLE: Duration = Duration::from_secs(30);
+/// One completed sign-in/refresh, handed from the worker thread
+/// to `poll_*`: ID token, refresh token (when the response
+/// carried one — it may rotate, and the caller stores the new
+/// one), the email to display, and the ID token's lifetime.
+type SessionOutcome = (String, Option<String>, String, u64);
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PlayerType {
@@ -79,6 +123,28 @@ impl AppState {
             AppState::StartMenu => "menu",
             AppState::Playing => "playing",
             AppState::GameOverSummary => "game_over",
+        }
+    }
+}
+
+/// Where a post-game rematch handshake over the *existing*
+/// networked connection stands, from this side's point of view.
+/// `Requested` means we offered and await the peer's answer;
+/// `Incoming` means the peer offered and we have not answered yet.
+/// Exchanged with GDScript as the lowercase strings below.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RematchStatus {
+    None,
+    Requested,
+    Incoming,
+}
+
+impl RematchStatus {
+    fn as_str(self) -> &'static str {
+        match self {
+            RematchStatus::None => "none",
+            RematchStatus::Requested => "requested",
+            RematchStatus::Incoming => "incoming",
         }
     }
 }
@@ -170,21 +236,55 @@ pub struct CheckersCore {
     red_type: PlayerType,
     black_type: PlayerType,
     selected: Option<(usize, usize)>,
+    /// The most recent hop actually applied (local click, AI hop
+    /// or a move received from the peer), as `(from, to)` logical
+    /// squares — the board scene highlights these two squares so
+    /// the last move stays visible. Cleared when a game starts,
+    /// (re)starts for a rematch, or is undone; each hop of a
+    /// multi-jump replaces it, so it always names the latest hop.
+    last_move: Option<((usize, usize), (usize, usize))>,
     message: Option<String>,
     message_timer: f32,
     ai_hops: VecDeque<((usize, usize), (usize, usize))>,
     ai_timer: f32,
     net: Option<Network>,
     net_status: Option<String>,
+    /// True once the peer's data channel has opened
+    /// (`__connected__`) and until it drops; rematch offers are
+    /// only meaningful (and only enable-able in the UI) while set.
+    peer_connected: bool,
+    /// Rematch handshake state over the existing connection (see
+    /// [`RematchStatus`]); reset on every new game/round.
+    rematch_status: RematchStatus,
     // Online-popup state, driven by GDScript (online_popup.tscn)
     // through the #[func]s at the bottom of this file.
     popup_open: bool,
     id_token: Option<String>,
+    /// Long-lived Firebase refresh token from the last successful
+    /// sign-in/refresh; persisted in the OS secure store so the
+    /// sign-in survives an app restart (see `SESSION_SERVICE`).
+    /// Never logged or printed.
+    refresh_token: Option<String>,
+    /// When the current ID token expires (mint time + its
+    /// `expiresIn`); `None` until the first sign-in/refresh.
+    /// Across restarts this is meaningless — startup always
+    /// refreshes first — so it is kept in memory only.
+    token_expires_at: Option<Instant>,
     signed_in_email: Option<String>,
     signing_in: bool,
     popup_status: Option<String>,
     pending_auth_signup: bool,
-    auth_rx: Option<std::sync::mpsc::Receiver<Result<(String, String, u64), String>>>,
+    auth_rx: Option<std::sync::mpsc::Receiver<Result<SessionOutcome, String>>>,
+    /// In-flight background refresh (startup restore or the
+    /// 15-minutes-to-expiry renewal), sharing `signing_in` for UI
+    /// disabling but polled separately from `auth_rx`.
+    refresh_rx: Option<std::sync::mpsc::Receiver<Result<SessionOutcome, String>>>,
+    /// Whether the in-flight `refresh_rx` request is the
+    /// startup restore (for its status wording).
+    pending_refresh_restore: bool,
+    /// When the last background refresh attempt started, for the
+    /// `REFRESH_RETRY_THROTTLE` retry pause.
+    last_refresh_attempt: Option<Instant>,
     games_rx: Option<std::sync::mpsc::Receiver<Result<Vec<HostedGame>, String>>>,
     hosted_games: Vec<HostedGame>,
     games_version: i32,
@@ -202,19 +302,27 @@ impl INode for CheckersCore {
             red_type: PlayerType::Human,
             black_type: PlayerType::Human,
             selected: None,
+            last_move: None,
             message: None,
             message_timer: 0.0,
             ai_hops: VecDeque::new(),
             ai_timer: 0.0,
             net: None,
             net_status: None,
+            peer_connected: false,
+            rematch_status: RematchStatus::None,
             popup_open: false,
             id_token: None,
+            refresh_token: None,
+            token_expires_at: None,
             signed_in_email: None,
             signing_in: false,
             popup_status: None,
             pending_auth_signup: false,
             auth_rx: None,
+            refresh_rx: None,
+            pending_refresh_restore: false,
+            last_refresh_attempt: None,
             games_rx: None,
             hosted_games: Vec::new(),
             games_version: 0,
@@ -228,6 +336,19 @@ impl INode for CheckersCore {
         // scenes own both. Process only drives AI pacing, the
         // message timer and the network/auth/games polling.
         self.base_mut().set_process(true);
+        // On Android the secure store needs an initialized
+        // ndk-context first; failure just means the saved session
+        // (if any) cannot be restored on this launch — the core
+        // crate surfaces that as a normal error, never a panic.
+        #[cfg(target_os = "android")]
+        if let Err(e) = android_context_init::ensure_android_context() {
+            godot_print!("CheckersCore: ndk-context init failed: {e}");
+        }
+        // Reuse a sign-in saved by a previous run: exchange the
+        // stored refresh token for a fresh ID token in the
+        // background. No-op when nothing was ever saved (or the
+        // secure store is unavailable on this platform).
+        self.restore_saved_session();
         godot_print!("CheckersCore ready");
     }
 
@@ -245,7 +366,9 @@ impl INode for CheckersCore {
         }
         self.poll_network();
         self.poll_auth();
+        self.poll_refresh();
         self.poll_games();
+        self.check_token_expiry();
     }
 }
 
@@ -291,6 +414,87 @@ impl CheckersCore {
     fn emit_games_list_changed(&mut self) {
         let listing = self.listing_games.to_variant();
         self.emit("games_list_changed", &[listing]);
+    }
+
+    fn set_rematch_status(&mut self, status: RematchStatus) {
+        if self.rematch_status != status {
+            self.rematch_status = status;
+            let text = status.as_str().to_variant();
+            self.emit("rematch_changed", &[text]);
+        }
+    }
+
+    /// Whether a rematch can be offered/answered right now: a
+    /// networked game, finished, with the peer still connected.
+    fn rematch_available(&self) -> bool {
+        self.net.is_some() && self.peer_connected && self.app_state == AppState::GameOverSummary
+    }
+
+    /// Queue one rematch-control string on the existing
+    /// connection; `false` when there is no live channel to send
+    /// it on (the caller then leaves its UI state unchanged).
+    fn send_rematch(&self, message: checkers_network::RematchMessage) -> bool {
+        match &self.net {
+            Some(n) => {
+                n.tx.send(checkers_network::format_rematch(message).to_string())
+                    .is_ok()
+            }
+            None => false,
+        }
+    }
+
+    /// Both sides agreed to a rematch: reset the board and play
+    /// again *on the same connection* — `self.net` (and with it
+    /// the session and each side's colour) is deliberately kept,
+    /// unlike `start_local_game` which drops it. Red moves first,
+    /// so the host (Red) opens every rematch round, exactly as in
+    /// the first game.
+    fn start_rematch_game(&mut self) {
+        self.rematch_status = RematchStatus::None;
+        self.start_game();
+        self.set_net_status(Some(
+            "Rematch started on the same connection — Red to move".to_string(),
+        ));
+        let text = RematchStatus::None.as_str().to_variant();
+        self.emit("rematch_changed", &[text]);
+    }
+
+    /// One rematch-control message arrived from the peer. Only
+    /// meaningful on the finished-game screen; anything arriving
+    /// after a rematch already started (e.g. the two offers
+    /// crossing in flight, each side having started from the
+    /// other's `Request`) is ignored, so a round can never be
+    /// reset twice.
+    fn handle_rematch(&mut self, message: checkers_network::RematchMessage) {
+        if self.net.is_none() || self.app_state != AppState::GameOverSummary {
+            return;
+        }
+        use checkers_network::RematchMessage;
+        match message {
+            RematchMessage::Request => match self.rematch_status {
+                RematchStatus::None => {
+                    self.set_rematch_status(RematchStatus::Incoming);
+                    self.message_timer = MESSAGE_DURATION;
+                    self.set_message(Some("Opponent wants a rematch!".to_string()));
+                }
+                // We had already offered too: the offers crossed,
+                // which is mutual agreement — start the rematch.
+                RematchStatus::Requested => self.start_rematch_game(),
+                RematchStatus::Incoming => {}
+            },
+            RematchMessage::Accept => {
+                if self.rematch_status == RematchStatus::Requested {
+                    self.start_rematch_game();
+                }
+            }
+            RematchMessage::Decline => {
+                if self.rematch_status == RematchStatus::Requested {
+                    self.set_rematch_status(RematchStatus::None);
+                    self.message_timer = MESSAGE_DURATION;
+                    self.set_message(Some("Opponent declined the rematch".to_string()));
+                }
+            }
+        }
     }
 
     fn quit(&mut self) {
@@ -342,6 +546,7 @@ impl CheckersCore {
     fn start_game(&mut self) {
         self.game = CheckersGame::new();
         self.selected = None;
+        self.last_move = None;
         self.message_timer = 0.0;
         self.ai_hops.clear();
         self.ai_timer = 0.0;
@@ -419,10 +624,10 @@ impl CheckersCore {
             Err(_) => return false,
         };
         self.report_step(mover, outcome);
-        if let Some(n) = &self.net {
-            if mover == n.local_color {
-                let _ = n.tx.send(checkers_network::format_move(from, to));
-            }
+        if let Some(n) = &self.net
+            && mover == n.local_color
+        {
+            let _ = n.tx.send(checkers_network::format_move(from, to));
         }
         true
     }
@@ -431,6 +636,7 @@ impl CheckersCore {
     /// (the sound player's cue), `game_over` on a finish, and a
     /// final `board_changed` so every visual scene refreshes.
     fn report_step(&mut self, mover: Color, outcome: StepOutcome) {
+        self.last_move = Some((outcome.from, outcome.to));
         self.set_message(outcome_message(mover, outcome));
         self.message_timer = if self.message.is_some() {
             MESSAGE_DURATION
@@ -514,6 +720,11 @@ impl CheckersCore {
             return false;
         }
         self.selected = None;
+        // Undo rewinds the position, so the undone hop is no
+        // longer "the last move made" — clear the highlight
+        // rather than pointing at a square pair that was taken
+        // back.
+        self.last_move = None;
         self.message_timer = 0.0;
         self.set_message(None);
         self.ai_hops.clear();
@@ -551,6 +762,7 @@ impl CheckersCore {
 
     fn handle_network_text(&mut self, text: &str) {
         if let Some(peer) = text.strip_prefix("__connected__:") {
+            self.peer_connected = true;
             self.set_net_status(Some(format!(
                 "Connected to {peer} — {} to move",
                 self.game.current_player.name()
@@ -558,9 +770,16 @@ impl CheckersCore {
             self.message_timer = MESSAGE_DURATION;
             self.set_message(Some(format!("Connected to {peer}!")));
         } else if text == "__disconnected__" {
+            self.peer_connected = false;
+            // A pending offer dies with the connection: the
+            // game-over panel must not keep offering to rematch
+            // against a peer that is gone.
+            self.set_rematch_status(RematchStatus::None);
             self.set_net_status(Some("Opponent disconnected — [Esc] to quit".to_string()));
         } else if let Some(err) = text.strip_prefix("__error__:") {
             self.set_net_status(Some(format!("Connection error: {err}")));
+        } else if let Some(rematch) = checkers_network::parse_rematch(text) {
+            self.handle_rematch(rematch);
         } else if let Some((from, to)) = checkers_network::parse_move(text) {
             let mover = self.game.current_player;
             match self.game.make_step(from, to) {
@@ -587,6 +806,11 @@ impl CheckersCore {
             net.local_color.name()
         );
         self.net = Some(net);
+        // Not connected until the channel actually opens (the
+        // `__connected__` sentinel); a fresh session has no
+        // rematch history either.
+        self.peer_connected = false;
+        self.rematch_status = RematchStatus::None;
         self.set_net_status(Some(status));
         self.popup_open = false;
         self.start_game();
@@ -599,20 +823,292 @@ impl CheckersCore {
 }
 
 impl CheckersCore {
+    /// Write the current refresh token (+ email) to the OS
+    /// secure store, replacing any previously saved session.
+    /// Errors never contain token material (the store crate's
+    /// contract); a failure here only means "don't survive a
+    /// restart on this device", never a failed sign-in.
+    fn persist_saved_session(&self) -> Result<(), String> {
+        let Some(token) = &self.refresh_token else {
+            return Ok(());
+        };
+        secure_password_store_core::store_password(SESSION_SERVICE, REFRESH_TOKEN_ENTRY, token)?;
+        if let Some(email) = &self.signed_in_email
+            && !email.trim().is_empty()
+        {
+            secure_password_store_core::store_password(
+                SESSION_SERVICE,
+                SESSION_EMAIL_ENTRY,
+                email,
+            )?;
+        }
+        Ok(())
+    }
+
+    /// Delete the saved session (sign-out, or a terminally
+    /// invalid refresh token). Deleting when nothing is stored
+    /// is not an error.
+    fn delete_saved_session() {
+        let _ = secure_password_store_core::delete_password(SESSION_SERVICE, REFRESH_TOKEN_ENTRY);
+        let _ = secure_password_store_core::delete_password(SESSION_SERVICE, SESSION_EMAIL_ENTRY);
+    }
+
+    /// Load a previously saved `(refresh_token, email)` pair, if
+    /// the secure store has one. Any store error (unsupported
+    /// platform, missing Android context, locked keyring) reads
+    /// as "nothing saved" — the user just signs in fresh.
+    fn load_saved_session() -> Option<(String, Option<String>)> {
+        let token = secure_password_store_core::load_password(SESSION_SERVICE, REFRESH_TOKEN_ENTRY)
+            .ok()
+            .flatten()
+            .filter(|t| !t.trim().is_empty())?;
+        let email = secure_password_store_core::load_password(SESSION_SERVICE, SESSION_EMAIL_ENTRY)
+            .ok()
+            .flatten()
+            .filter(|e| !e.trim().is_empty());
+        Some((token, email))
+    }
+
+    /// Adopt one freshly minted session (sign-in, sign-up,
+    /// startup restore, background renewal): ID token, the
+    /// (possibly rotated) refresh token, display email and new
+    /// expiry replace the old ones, and the refresh token is
+    /// persisted for the next launch. Returns the persistence
+    /// result so callers can word their status line honestly;
+    /// the in-memory session is adopted either way.
+    fn adopt_session(
+        &mut self,
+        id_token: String,
+        refresh_token: Option<String>,
+        email: String,
+        expires_in_secs: u64,
+    ) -> Result<(), String> {
+        self.id_token = Some(id_token);
+        if let Some(token) = refresh_token.filter(|t| !t.trim().is_empty()) {
+            self.refresh_token = Some(token);
+        }
+        if !email.trim().is_empty() {
+            self.signed_in_email = Some(email);
+        }
+        self.token_expires_at = Some(Instant::now() + Duration::from_secs(expires_in_secs.max(1)));
+        self.signing_in = false;
+        self.persist_saved_session()
+    }
+
+    /// What `adopt_session`'s persistence outcome adds to a
+    /// status line.
+    fn persist_note(result: &Result<(), String>) -> &'static str {
+        match result {
+            Ok(()) => " — saved on this device for next launch",
+            Err(_) => {
+                " (could not save this session on this device; you will need to sign in again next launch)"
+            }
+        }
+    }
+
+    /// Start a background refresh-token exchange (startup
+    /// restore or expiry renewal). `email_hint` is the address
+    /// to display afterwards (the refresh response carries
+    /// none). Returns `false` when another auth/refresh request
+    /// is already in flight.
+    fn start_session_refresh(
+        &mut self,
+        refresh_token: String,
+        email_hint: String,
+        is_restore: bool,
+    ) -> bool {
+        if self.refresh_rx.is_some() || self.auth_rx.is_some() {
+            return false;
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.refresh_rx = Some(rx);
+        self.pending_refresh_restore = is_restore;
+        self.last_refresh_attempt = Some(Instant::now());
+        self.signing_in = true;
+        self.emit_auth_changed();
+        std::thread::spawn(move || {
+            let mapped = checkers_network::refresh_with_token_blocking(&refresh_token)
+                .map(|s| {
+                    (
+                        s.id_token,
+                        s.refresh_token,
+                        s.email.unwrap_or(email_hint.clone()),
+                        s.expires_in_secs,
+                    )
+                })
+                .map_err(|e| format!("{e:#}"));
+            let _ = tx.send(mapped);
+        });
+        true
+    }
+
+    /// Startup: if a previous run saved a refresh token, put it
+    /// to work immediately (and show the saved email as "being
+    /// restored" in the menu/popup via `signing_in`).
+    fn restore_saved_session(&mut self) {
+        let Some((token, email)) = Self::load_saved_session() else {
+            return;
+        };
+        if let Some(email) = &email {
+            self.signed_in_email = Some(email.clone());
+        }
+        self.refresh_token = Some(token.clone());
+        let started = self.start_session_refresh(token, email.unwrap_or_default(), true);
+        if !started {
+            // Nothing can be in flight this early; keep the
+            // loaded token either way — `check_token_expiry`
+            // will retry it once the channel frees up.
+            self.signing_in = false;
+        }
+    }
+
+    /// Poll the background refresh. Success adopts (and
+    /// re-persists) the rotated session; a *terminal* failure
+    /// (revoked/expired refresh token) clears the in-memory and
+    /// stored session; a transient failure keeps the stored
+    /// token for the throttled retry in `check_token_expiry`.
+    fn poll_refresh(&mut self) {
+        let Some(rx) = self.refresh_rx.take() else {
+            return;
+        };
+        let is_restore = self.pending_refresh_restore;
+        match rx.try_recv() {
+            Ok(Ok((id_token, refresh_token, email, expires_in_secs))) => {
+                let persisted = self.adopt_session(id_token, refresh_token, email, expires_in_secs);
+                let who = self.signed_in_email.clone().unwrap_or_default();
+                self.popup_status = Some(format!(
+                    "{} as {who} — token refreshed{}",
+                    if is_restore {
+                        "Restored saved sign-in"
+                    } else {
+                        "Session refreshed"
+                    },
+                    Self::persist_note(&persisted)
+                ));
+            }
+            Ok(Err(error)) => {
+                self.signing_in = false;
+                if checkers_network::refresh_token_error_is_terminal(&error) {
+                    self.id_token = None;
+                    self.refresh_token = None;
+                    self.signed_in_email = None;
+                    self.token_expires_at = None;
+                    Self::delete_saved_session();
+                    self.popup_status = Some(format!(
+                        "Saved sign-in is no longer valid ({error}) — please sign in again."
+                    ));
+                } else {
+                    self.popup_status = Some(format!(
+                        "Couldn't refresh the saved sign-in yet: {error} — will retry shortly, or sign in again."
+                    ));
+                }
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {
+                self.refresh_rx = Some(rx);
+                return;
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.signing_in = false;
+                self.popup_status = Some(
+                    "Session refresh failed: the refresh thread ended without a result".to_string(),
+                );
+            }
+        }
+        self.emit_auth_changed();
+    }
+
+    /// ID token still comfortably valid? Having no ID token at
+    /// all counts as "nothing to refresh" (callers may proceed
+    /// signed-out where the Firestore rules allow it) — unless a
+    /// refresh token *is* held (e.g. the startup restore hit a
+    /// transient failure before any ID token was minted), in
+    /// which case there is something to refresh and the throttled
+    /// retry in `check_token_expiry` must keep running.
+    fn id_token_usable(&self) -> bool {
+        if self.id_token.is_none() {
+            return self.refresh_token.is_none();
+        }
+        match self.token_expires_at {
+            Some(expires) => expires > Instant::now() + TOKEN_REFRESH_MARGIN,
+            None => true,
+        }
+    }
+
+    /// Background renewal: once the ID token is within
+    /// `TOKEN_REFRESH_MARGIN` of expiry (or past it), refresh it
+    /// from the stored refresh token — throttled so failures
+    /// retry at most every `REFRESH_RETRY_THROTTLE`. No-ops while
+    /// signed out or while any auth request is in flight.
+    fn check_token_expiry(&mut self) {
+        if self.signing_in || self.refresh_rx.is_some() || self.auth_rx.is_some() {
+            return;
+        }
+        if self.id_token_usable() {
+            return;
+        }
+        if let Some(attempt) = self.last_refresh_attempt
+            && attempt.elapsed() < REFRESH_RETRY_THROTTLE
+        {
+            return;
+        }
+        let Some(token) = self.refresh_token.clone() else {
+            return;
+        };
+        let email = self.signed_in_email.clone().unwrap_or_default();
+        // Failure to start only happens if a channel raced us;
+        // the next frame retries (subject to the throttle above).
+        let _ = self.start_session_refresh(token, email, false);
+    }
+
+    /// Gate a Firestore-bound action (host/join/list) on a usable
+    /// token: proceed signed-in when the ID token is fresh,
+    /// kick a background refresh and refuse (for now) when it is
+    /// expiring and a refresh token exists, and proceed
+    /// signed-out when there is no session at all (existing
+    /// behaviour). `action` words the popup status.
+    fn ensure_token_for_signalling(&mut self, action: &str) -> bool {
+        if self.refresh_rx.is_some() || self.auth_rx.is_some() {
+            self.popup_status = Some(format!(
+                "Refreshing your sign-in… — try to {action} again in a moment."
+            ));
+            return false;
+        }
+        if self.id_token_usable() {
+            return true;
+        }
+        if let Some(token) = self.refresh_token.clone() {
+            let email = self.signed_in_email.clone().unwrap_or_default();
+            let throttled = self
+                .last_refresh_attempt
+                .is_some_and(|at| at.elapsed() < REFRESH_RETRY_THROTTLE);
+            if !throttled && self.start_session_refresh(token, email, false) {
+                self.popup_status = Some(format!(
+                    "Refreshing your sign-in… — try to {action} again in a moment."
+                ));
+                return false;
+            }
+        }
+        // No refresh token to renew with (or throttled retry):
+        // let the call go out with whatever token state exists;
+        // Firestore will answer UNAUTHENTICATED if it is stale,
+        // and the popup already told the user to sign in again.
+        true
+    }
+
     fn poll_auth(&mut self) {
         let Some(rx) = self.auth_rx.take() else {
             return;
         };
         match rx.try_recv() {
-            Ok(Ok((id_token, who, expires_in_secs))) => {
+            Ok(Ok((id_token, refresh_token, who, expires_in_secs))) => {
                 let signup = self.pending_auth_signup;
-                self.id_token = Some(id_token);
-                self.signed_in_email = Some(who.clone());
-                self.signing_in = false;
+                let persisted =
+                    self.adopt_session(id_token, refresh_token, who.clone(), expires_in_secs);
                 self.popup_status = Some(format!(
-                    "{} as {who} — token ready (expires in ~{} min); host or join now",
+                    "{} as {who} — token ready (expires in ~{} min){}; host or join now",
                     if signup { "Signed up" } else { "Signed in" },
-                    expires_in_secs / 60
+                    expires_in_secs / 60,
+                    Self::persist_note(&persisted)
                 ));
             }
             Ok(Err(error)) => {
@@ -730,6 +1226,12 @@ impl CheckersCore {
     #[signal]
     fn games_list_changed(listing: bool);
 
+    /// GDScript signal: the rematch handshake state changed
+    /// ("none" / "requested" / "incoming"); the game-over panel
+    /// re-labels its Rematch/Decline buttons from it.
+    #[signal]
+    fn rematch_changed(status: GString);
+
     /// Tell the node the GDScript popup is open/closed, so board
     /// clicks stay out of the way while it is.
     #[func]
@@ -752,15 +1254,31 @@ impl CheckersCore {
     #[func]
     fn start_local_game(&mut self) {
         self.net = None;
+        self.peer_connected = false;
+        self.set_rematch_status(RematchStatus::None);
         self.set_net_status(None);
         self.start_game();
     }
 
+    /// Return to the start menu, ending any network session in
+    /// the process. This is the game-over screen's Menu action:
+    /// the game is finished, so dropping the connection (the
+    /// peer sees a disconnect and any pending rematch offer
+    /// dies with it) is safe — unlike leaving mid-game, which
+    /// the HUD/board scenes still handle by quitting instead.
+    /// Previously this was a no-op while `net` was live, so a
+    /// networked game-over screen could never get back to the
+    /// menu (its Menu button quit the app instead).
+    /// Returns `true` if the app state transitioned to the menu,
+    /// otherwise `false` so Godot callers can display an error.
     #[func]
-    fn return_to_menu(&mut self) {
-        if self.net.is_none() {
-            self.go_to_menu();
-        }
+    fn return_to_menu(&mut self) -> bool {
+        self.net = None;
+        self.peer_connected = false;
+        self.set_rematch_status(RematchStatus::None);
+        self.set_net_status(None);
+        self.go_to_menu();
+        matches!(self.app_state, AppState::StartMenu)
     }
 
     /// Quit the application (networked-game Esc / menu quit).
@@ -777,6 +1295,71 @@ impl CheckersCore {
     #[func]
     fn get_net_status(&self) -> GString {
         self.net_status.clone().unwrap_or_default().into()
+    }
+
+    // -- Rematch over the existing connection --------------------
+
+    /// Whether the game-over panel may offer/accept a rematch:
+    /// networked, finished, peer still connected.
+    #[func]
+    fn is_rematch_available(&self) -> bool {
+        self.rematch_available()
+    }
+
+    /// Rematch handshake state: "none", "requested" (we offered,
+    /// waiting) or "incoming" (the peer offered, unanswered).
+    #[func]
+    fn get_rematch_status(&self) -> GString {
+        self.rematch_status.as_str().into()
+    }
+
+    /// Offer a rematch on the existing connection — or, when the
+    /// peer has already offered (`incoming`), accept theirs. On
+    /// agreement both sides reset their board and play again
+    /// without any new session/host/join; the side that accepts
+    /// starts immediately and the side that offered starts when
+    /// the accept arrives. Returns `false` when unavailable or
+    /// already waiting on the peer.
+    #[func]
+    fn request_rematch(&mut self) -> bool {
+        if !self.rematch_available() {
+            return false;
+        }
+        use checkers_network::RematchMessage;
+        match self.rematch_status {
+            RematchStatus::Requested => false,
+            RematchStatus::Incoming => {
+                if self.send_rematch(RematchMessage::Accept) {
+                    self.start_rematch_game();
+                    true
+                } else {
+                    false
+                }
+            }
+            RematchStatus::None => {
+                if self.send_rematch(RematchMessage::Request) {
+                    self.set_rematch_status(RematchStatus::Requested);
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+    }
+
+    /// Decline the peer's pending rematch offer. Returns `false`
+    /// when no offer is incoming.
+    #[func]
+    fn decline_rematch(&mut self) -> bool {
+        if !self.rematch_available() || self.rematch_status != RematchStatus::Incoming {
+            return false;
+        }
+        if self.send_rematch(checkers_network::RematchMessage::Decline) {
+            self.set_rematch_status(RematchStatus::None);
+            true
+        } else {
+            false
+        }
     }
 
     // -- Board queries for the Godot board/HUD scenes -----------
@@ -862,6 +1445,37 @@ impl CheckersCore {
     #[func]
     fn get_selected_rank(&self) -> i32 {
         self.selected.map_or(-1, |(_, r)| r as i32)
+    }
+
+    /// Whether any hop has been applied in the current game (the
+    /// board scene only highlights the last move when it has).
+    #[func]
+    fn has_last_move(&self) -> bool {
+        self.last_move.is_some()
+    }
+
+    /// Last move's source file (logical), or -1 when none.
+    #[func]
+    fn get_last_move_from_file(&self) -> i32 {
+        self.last_move.map_or(-1, |((f, _), _)| f as i32)
+    }
+
+    /// Last move's source rank (logical), or -1 when none.
+    #[func]
+    fn get_last_move_from_rank(&self) -> i32 {
+        self.last_move.map_or(-1, |((_, r), _)| r as i32)
+    }
+
+    /// Last move's destination file (logical), or -1 when none.
+    #[func]
+    fn get_last_move_to_file(&self) -> i32 {
+        self.last_move.map_or(-1, |(_, (f, _))| f as i32)
+    }
+
+    /// Last move's destination rank (logical), or -1 when none.
+    #[func]
+    fn get_last_move_to_rank(&self) -> i32 {
+        self.last_move.map_or(-1, |(_, (_, r))| r as i32)
     }
 
     /// Number of legal destinations for the selected piece.
@@ -962,7 +1576,9 @@ impl CheckersCore {
         confirm: GString,
         sign_up: bool,
     ) -> bool {
-        if self.auth_rx.is_some() {
+        if self.signing_in || self.auth_rx.is_some() || self.refresh_rx.is_some() {
+            self.popup_status =
+                Some("Please wait for the current sign-in/refresh to finish.".to_string());
             return false;
         }
         let email_str = email.to_string();
@@ -992,6 +1608,7 @@ impl CheckersCore {
                 .map(|s| {
                     (
                         s.id_token,
+                        s.refresh_token,
                         s.email.clone().unwrap_or_else(|| trimmed_email.clone()),
                         s.expires_in_secs,
                     )
@@ -1011,6 +1628,9 @@ impl CheckersCore {
     fn start_host(&mut self, name: GString, game_name: GString) -> bool {
         if self.signing_in {
             self.popup_status = Some("Wait for sign-in to finish, then host.".to_string());
+            return false;
+        }
+        if !self.ensure_token_for_signalling("host") {
             return false;
         }
         let who = effective_name(&name.to_string(), "Red");
@@ -1038,6 +1658,9 @@ impl CheckersCore {
     fn start_join(&mut self, name: GString, session: GString) -> bool {
         if self.signing_in {
             self.popup_status = Some("Wait for sign-in to finish, then join.".to_string());
+            return false;
+        }
+        if !self.ensure_token_for_signalling("join") {
             return false;
         }
         let session_str = session.to_string();
@@ -1069,6 +1692,11 @@ impl CheckersCore {
     #[func]
     fn refresh_hosted_games(&mut self) {
         if self.games_rx.is_some() {
+            return;
+        }
+        if !self.ensure_token_for_signalling("refresh the list") {
+            self.list_status =
+                Some("Refreshing your sign-in… — try Refresh list again in a moment.".to_string());
             return;
         }
         let (tx, rx) = std::sync::mpsc::channel();
@@ -1114,6 +1742,30 @@ impl CheckersCore {
     #[func]
     fn get_signed_in_email(&self) -> GString {
         self.signed_in_email.clone().unwrap_or_default().into()
+    }
+
+    /// Sign out on this device: drop the in-memory session,
+    /// cancel any in-flight sign-in/refresh (its result is
+    /// discarded when the dropped receiver's sender fails), and
+    /// delete the saved refresh token from the secure store so
+    /// the next launch starts signed-out. Local only — Firebase
+    /// refresh-token revocation server-side remains an Admin SDK
+    /// action by the project owner (see
+    /// `docs/CHECKERS_FIREBASE_STAY_LOGGED_IN.MD`).
+    #[func]
+    fn sign_out(&mut self) {
+        self.id_token = None;
+        self.refresh_token = None;
+        self.signed_in_email = None;
+        self.token_expires_at = None;
+        self.last_refresh_attempt = None;
+        self.auth_rx = None;
+        self.refresh_rx = None;
+        self.signing_in = false;
+        Self::delete_saved_session();
+        self.popup_status =
+            Some("Signed out — the saved sign-in was removed from this device.".to_string());
+        self.emit_auth_changed();
     }
 
     /// Bumped every time the hosted-games list is replaced, so

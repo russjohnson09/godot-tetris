@@ -2,3 +2,14 @@
 .godot/
 android/
 build/
+
+# Mobile screenshots are generated on demand by
+# tools/capture-mobile-screenshots.sh (locally, or in CI via
+# example_workflows/capture-godot-checkers-mobile-screenshots.yml,
+# which uploads them as a workflow artifact and posts the
+# artifact link to Slack). They are not committed to the
+# repository, so ignore the whole generated tree -- including
+# the editor import sidecars Godot writes next to the PNGs.
+# The capture script recreates screenshots/mobile-<size>/ with
+# `mkdir -p` on every run, so no placeholder file is needed.
+screenshots/

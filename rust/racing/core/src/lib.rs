@@ -244,12 +244,7 @@ impl Car {
         // drag
         self.speed *= (-DRAG * dt).exp();
         // clamp speed
-        if self.speed > MAX_SPEED {
-            self.speed = MAX_SPEED;
-        }
-        if self.speed < -MAX_REVERSE {
-            self.speed = -MAX_REVERSE;
-        }
+        self.speed = self.speed.clamp(-MAX_REVERSE, MAX_SPEED);
         // steering (only when moving)
         if self.speed.abs() > 1.0 {
             let steer_factor = (self.speed.abs() / 150.0).clamp(0.0, 1.0);

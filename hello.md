@@ -1,3 +1,1 @@
-# Hello
-
-Hello, world!
+Hello World

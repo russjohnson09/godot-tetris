@@ -4,7 +4,12 @@
 
 [node name="Main" type="Node2D" unique_id=1659025026]
 script = ExtResource("1")
+max_concurrent = 50
 
 [node name="HudCounts" type="Label" parent="." unique_id=370629687]
 
 [node name="HudHelp" type="Label" parent="." unique_id=1130859887]
+
+[node name="PinNode" type="Node2D" parent="." unique_id=2024675119]
+
+[node name="MarblesNode" type="Node2D" parent="." unique_id=302705890]

@@ -1,0 +1,23 @@
+[configuration]
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.1
+reloadable = true
+
+[libraries]
+
+; NOTE: paths are res://../../rust/... (repo-root relative): this project
+; lives in godot/othello/, so res://../rust/... would resolve to the
+; non-existent godot/rust/... and Godot would report "Can't open dynamic
+; library" / "Cannot get class 'OthelloCore'" — the previous ../rust/...
+; paths were broken for every platform. The othello workspace root is
+; rust/othello/, so cargo/cargo-ndk output lands in rust/othello/target/.
+windows.debug.x86_64 =   "res://../../rust/othello/target/debug/othello_godot.dll"
+windows.release.x86_64 = "res://../../rust/othello/target/release/othello_godot.dll"
+
+linux.debug.x86_64 = "res://../../rust/othello/target/debug/libothello_godot.so"
+linux.release.x86_64 = "res://../../rust/othello/target/release/libothello_godot.so"
+
+; Android library produced by cargo-ndk (see workflows/opencode-implement.yml;
+; cargo-ndk writes to the workspace target dir, rust/othello/target/).
+android.debug.arm64 = "res://../../rust/othello/target/aarch64-linux-android/debug/libothello_godot.so"
+android.release.arm64 = "res://../../rust/othello/target/aarch64-linux-android/release/libothello_godot.so"

@@ -10,10 +10,31 @@ extends Node2D
 ## script only wires the scenes to the core and switches their
 ## visibility with the core's app state, plus paints the window
 ## background colour the old Rust renderer filled every frame.
+##
+## It also centralizes "back" navigation so touch devices get
+## the same way out as the desktop Esc key: the ui_cancel action
+## (Esc / joypad B / Android back-as-key, handled in _input
+## before the scenes' own Esc handlers can also fire) and the
+## Android NOTIFICATION_WM_GO_BACK_REQUEST both route through
+## _handle_back() -- close the online popup if it is open, else
+## leave to the menu from the game/HUD and game-over scenes
+## (quitting instead only during a networked game still in
+## progress, as Esc always did; a finished networked game
+## returns to the menu from the game-over scene), else quit
+## from the menu. A short debounce guards
+## against platforms that deliver one physical back press as
+## both a ui_cancel key event and a WM notification, which
+## would otherwise skip a screen (e.g. close the popup and
+## then quit).
 
 @export var background_color: Color = Color(0.082, 0.235, 0.157)
 
+## Minimum gap between two handled back presses, in msec.
+const BACK_DEBOUNCE_MSEC := 500
+
 var core: Node = null
+var current_state: String = "menu"
+var last_back_msec: int = -1000000
 
 @onready var board: Node2D = $Board
 @onready var hud: Control = $UiLayer/Hud
@@ -42,7 +63,49 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), background_color)
 
 
+func _input(event: InputEvent) -> void:
+	if core == null:
+		return
+	if event.is_action_pressed("ui_cancel") and _back_press_ready():
+		# Claim the press before the per-scene _unhandled_input
+		# Esc handlers (board, start menu, game over, popup) see
+		# it, so one back press takes exactly one step back.
+		last_back_msec = Time.get_ticks_msec()
+		_handle_back()
+		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST or core == null:
+		return
+	if _back_press_ready():
+		last_back_msec = Time.get_ticks_msec()
+		_handle_back()
+
+
+func _back_press_ready() -> bool:
+	return Time.get_ticks_msec() - last_back_msec >= BACK_DEBOUNCE_MSEC
+
+
+## One step back, matching the old Esc behaviour per screen:
+## popup open -> close it; playing -> HUD's exit button logic
+## (menu locally, quit when networked); game over -> its Menu
+## button logic; menu -> quit.
+func _handle_back() -> void:
+	if online_popup.visible:
+		online_popup.hide_popup()
+	elif current_state == "playing":
+		if not hud.request_exit_to_menu():
+			push_error("Back navigation: failed to return to menu from HUD")
+	elif current_state == "game_over":
+		if not game_over.request_menu():
+			push_error("Back navigation: failed to return to menu from game-over")
+	else:
+		get_tree().quit()
+
+
 func _on_state_changed(state: String) -> void:
+	current_state = state
 	start_menu.visible = state == "menu"
 	board.visible = state != "menu"
 	hud.visible = state == "playing"

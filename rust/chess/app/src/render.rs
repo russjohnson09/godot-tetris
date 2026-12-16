@@ -262,18 +262,19 @@ fn draw_board(
         }
     }
     let turn = game.current_player;
-    if game.in_check(turn) && !game.is_game_over() {
-        if let Some(king) = find_king(game, turn) {
-            let center = layout::square_center(king);
-            stroke_circle(
-                ctx,
-                canvas,
-                center,
-                PIECE_RADIUS + 5.0,
-                5.0,
-                highlight_check(),
-            )?;
-        }
+    if game.in_check(turn)
+        && !game.is_game_over()
+        && let Some(king) = find_king(game, turn)
+    {
+        let center = layout::square_center(king);
+        stroke_circle(
+            ctx,
+            canvas,
+            center,
+            PIECE_RADIUS + 5.0,
+            5.0,
+            highlight_check(),
+        )?;
     }
     for &(square, is_capture) in view.destinations {
         let center = layout::square_center(square);

@@ -34,20 +34,12 @@ pub const PYRAMID_CARDS: usize = 28;
 pub const TARGET_SUM: u8 = 13;
 
 /// Rules configuration for a game.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PyramidConfig {
     /// How many times the exhausted waste may be turned back into a
     /// stock. `0` is the strict single-pass game; some versions allow
     /// one redeal (`1`).
     pub redeals_allowed: usize,
-}
-
-impl Default for PyramidConfig {
-    fn default() -> PyramidConfig {
-        PyramidConfig {
-            redeals_allowed: 0,
-        }
-    }
 }
 
 /// Where a card available for removal sits.

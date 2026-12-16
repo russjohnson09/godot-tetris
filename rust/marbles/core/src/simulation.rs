@@ -56,7 +56,7 @@ impl Speed {
     fn multiplier(&self) -> f32 {
         match self {
             Speed::Slow => 40.0 / 65.0,
-            Speed::Medium => 65.0 / 65.0,
+            Speed::Medium => 1.0,
             Speed::Fast => 100.0 / 65.0,
         }
     }

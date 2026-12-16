@@ -286,7 +286,7 @@ async fn read_json_response(response: reqwest::Response, context: &str) -> Resul
 /// by `checkers`, read by anyone listing open games to join; empty
 /// on documents published without them, e.g. by the plain
 /// `webrtc_firebase` CLI or before the fields existed).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Session {
     /// Document id (`checkers_XXXXXX` for checkers hosts), taken
     /// from the document's resource `name`; empty when the JSON
@@ -305,22 +305,6 @@ pub struct Session {
     /// when unpublished — see [`session_is_expired`] for how a
     /// caller-supplied TTL substitutes for it on old documents.
     pub expires_at: String,
-}
-
-impl Default for Session {
-    fn default() -> Self {
-        Self {
-            session_id: String::new(),
-            offer: String::new(),
-            answer: String::new(),
-            caller_name: String::new(),
-            callee_name: String::new(),
-            state: String::new(),
-            created_at: String::new(),
-            game_name: String::new(),
-            expires_at: String::new(),
-        }
-    }
 }
 
 /// Parse one Firestore `Document` JSON object into a [`Session`].

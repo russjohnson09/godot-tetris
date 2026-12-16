@@ -67,13 +67,61 @@ cargo test --manifest-path rust/script-tools/Cargo.toml
   to 0–60), until the usage counters stop moving. Set attempts to 1
   to disable. See `docs/OPENROUTER_SESSION_COST.MD`.
 
+## Slack token scopes (`send-slack-file` vs `send-slack-message`)
+
+The two Slack senders need different bot scopes on the Slack app
+that issued `SLACK_BOT_TOKEN`:
+
+| Command              | Required bot scope(s) | Slack API methods |
+|----------------------|-----------------------|-------------------|
+| `send-slack-message` | `chat:write`          | `chat.postMessage` |
+| `send-slack-file`    | `files:write` (plus `chat:write` for the companion messages) | `files.getUploadURLExternal`, `files.completeUploadExternal` |
+
+Both file methods list `files:write` as their required bot scope in
+the [Slack API docs](https://api.slack.com/methods/files.getUploadURLExternal)
+and
+[docs](https://api.slack.com/methods/files.completeUploadExternal).
+There is no upload endpoint usable with `chat:write` alone.
+
+If the token only has `chat:write`, `./scripts/send-slack-file`
+fails at the first upload call with Slack's
+`{"ok":false,"error":"missing_scope","needed":"files:write","provided":"chat:write"}`
+response. The script now surfaces that as an actionable error
+naming the missing scope. To fix the token itself:
+
+1. Open the app at <https://api.slack.com/apps>, go to
+   **OAuth & Permissions → Bot Token Scopes**, and add `files:write`
+   (keep `chat:write`).
+2. **Reinstall the app** to the workspace so the new scope is granted.
+3. Update `SLACK_BOT_TOKEN` (environment / CI secret) with the
+   reinstalled bot token, then re-run e.g.
+   `./scripts/send-slack-file hello.txt`.
+
+Verified live with a token carrying both `files:write` and
+`chat:write`: `./scripts/send-slack-file hello.txt` succeeds end
+to end (`files.getUploadURLExternal` returns `ok:true`, the
+raw-bytes POST to `upload_url` returns HTTP 200, and
+`files.completeUploadExternal` returns `ok:true`), including the
+`--comment` and `--title` variants. No code change was needed
+once the token gained `files:write`; the `missing_scope` handling
+above remains for tokens that lack it.
+
+File types accepted locally are images, videos, zips and plain
+text (`.txt`); Slack additionally enforces its own
+`file_type_not_allowed` / `blocked_file_type` rules server-side.
+The upload bytes are POSTed to the pre-signed `upload_url` as raw
+bytes (`curl --data-binary @FILE`), which the
+`files.getUploadURLExternal` docs list alongside multipart form
+encoding.
+
 ## Tests
 
 `cargo test` runs the unit tests in each module:
 
 - `time` — hours/minutes until UTC midnight for fixed timestamps.
 - `file` — supported extensions and file validation.
-- `slack` — JSON payload building, `ok`/`error`/`ts` extraction.
+- `slack` — JSON payload building, `ok`/`error`/`ts` extraction,
+  actionable `missing_scope` errors, escaped-slash `upload_url` parsing.
 - `openrouter` — remaining-quota and key-usage (`usage`/`byok_usage`)
   parsing, and before/after session-cost deltas.
 - `hypothetical` — `opencode stats --json` per-model token parsing,
