@@ -1,1 +1,556 @@
-../../workflows/opencode-implement-checkers-apk.yml
+# Example: opencode-implement, then build the godot/checkers,
+# godot/bpm and godot/marbles Android APKs natively on the runner,
+# upload them as artifacts, and post them to Slack.
+#
+# This file lives in workflows/ and is NOT active. To use
+# it, copy it to .github/workflows/ (same filename). It then runs
+# on the same triggers as .github/workflows/opencode-implement.yml
+# (pushes to feat/** touching BOT_TASKS.MD or the implement
+# plumbing) — i.e. every implement run also produces an APK of
+# the code that run just wrote. (If you only want the APK build
+# on demand, build-godot-checkers-android.yml in this directory
+# is the standalone, workflow_dispatch version of the second
+# half of this file; that one still uses the container recipe.)
+#
+# Starting point: .github/workflows/opencode-implement.yml,
+# copied verbatim (triggers, permissions, toolchain/setup steps,
+# Node setup, and the "Run OpenCode implement" step, including
+# its env). The only changes to the copied part are this
+# workflow's shorter display name (so the two don't show identical
+# names in the Actions tab if both are active) and the APK_* env
+# block below.
+#
+# There is no container build in this workflow. Everything the
+# Android build needs is installed natively on the runner by the
+# steps inserted ahead of "Run OpenCode implement" (see below),
+# mirroring the native examples
+# build-godot-openrouter-chat-android.yml /
+# build-secure-password-store-android.yml and the pinned versions
+# of godot/checkers' container recipe: official non-mono Godot
+# 4.8 + Android export templates, OpenJDK 17, Android SDK
+# (platform 35 / build-tools 35.0.1) + NDK 27.2.12479018,
+# cargo-ndk, a throwaway debug keystore + Godot editor Android
+# settings, and Xvfb for the import/export runs. The pinned
+# versions live in the env block below — keep them in sync with
+# that container recipe (there is no longer a single source of
+# truth; that is the trade-off for dropping the container).
+#
+# Sequencing notes:
+# - The Java/Android/Godot-for-APK installation steps all run
+#   ahead of "Run OpenCode implement". Toolchain problems then
+#   fail fast, before the long implement run, and the install
+#   (SDK/NDK download, cargo-ndk build) does not depend on the
+#   working tree the implement step is about to rewrite. They
+#   are harmless to the implement step: setup-java/setup-android
+#   only add JAVA_HOME/ANDROID_* env vars and tools to the job,
+#   and the APK editor is installed as `godot-apk` under
+#   ~/.local/bin and invoked by absolute path in the export
+#   steps — deliberately NOT as `godot`/`godot-4` on PATH, so it
+#   cannot shadow the snap `godot-4` (the mono build) that the
+#   implement agent uses. The snap build is not used for the APK
+#   export; the templates it would look for were never installed.
+# - The APK build steps come after "Run OpenCode implement" and
+#   build from the working tree as that step left it, i.e. the
+#   commits the implement run just made (already pushed by the
+#   implement script). Do NOT add a fresh actions/checkout here:
+#   a re-checkout would resolve the triggering GITHUB_SHA, which
+#   predates the implement run's own pushes, and would build
+#   stale code.
+# - The host extension build carries if: success(), so the APK is
+#   only built/artifacts/Slack-posted when the implement step
+#   succeeded (later steps are additionally gated by its success
+#   by default).
+# - Everything shares the starter's single job and its
+#   360-minute timeout (the GitHub-hosted maximum).
+#
+# Host/Android library note: the host (x86_64) extension is built
+# first and the project imported under Xvfb, exactly as in the
+# container recipe, so the editor scan finds the
+# linux.debug.x86_64 library that CheckersGodot.gdextension
+# declares. cargo-ndk then writes the Android library straight
+# to the android.debug.arm64 path the .gdextension declares
+# (rust/checkers/checkers_godot/target/aarch64-linux-android/
+# debug/libcheckers_godot.so), so unlike the openrouter-chat
+# example no staging copy is needed; the build step asserts that
+# file exists. Import/export run under Xvfb with opengl3 + Dummy
+# audio (not --headless), mirroring the container recipe, where
+# the bare headless editor aborts in containers.
+#
+# Slack upload note: ./scripts/send-slack-file (script-tools)
+# only accepts image/video/zip/text uploads — a raw .apk is rejected
+# by its extension check (rust/script-tools/src/file.rs). The
+# APK artifact therefore stays the raw Checkers.apk, and the
+# Slack step uploads out/Checkers.zip (the APK at the archive
+# root, created with python3's stdlib zipfile) with a comment
+# saying so. Unzip it to get Checkers.apk.
+#
+# The APK is the debug build (the android.debug.arm64 library +
+# Godot's --export-debug for the "Android" preset), signed with
+# the throwaway debug keystore generated in-job — supply a real
+# release keystore before distributing a release APK.
+#
+# bpm/marbles note: godot/bpm and godot/marbles are pure GDScript
+# (no GDExtension / Rust library), so their builds below skip the
+# host-extension and cargo-ndk steps entirely — import the project
+# under Xvfb, then --export-debug with the "Android" preset in
+# each project's export_presets.cfg (modeled on godot/checkers',
+# with its own package name and output: com.example.godotbpm ->
+# build/Bpm.apk, com.example.godotmarbles -> build/Marbles.apk;
+# neither app uses the network, so their presets set
+# permissions/internet=false, unlike checkers which needs it for
+# Firebase). Both projects also set
+# textures/vram_compression/import_etc2_astc=true like checkers:
+# Godot 4.8 refuses the Android export without it even though
+# neither project ships textures. All three APK builds share this single
+# job and run sequentially after "Run OpenCode implement", so an
+# earlier APK failure stops the later builds and fails the job
+# rather than silently producing partial artifacts.
+# Godot's Android requirements:
+# https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
+name: opencode-implement (with godot/checkers, bpm & marbles APKs)
+
+on:
+  push:
+    branches:
+      - 'feat/**'
+    paths:
+      - 'BOT_TASKS.MD'
+      - 'workflows/opencode-implement-checkers-apk.yml'
+      - 'scripts/opencode-implement.sh'
+      - 'scripts/opencode-common.sh'
+  # pull_request:
+  #   types: [opened, synchronize, reopened, ready_for_review]
+
+# Same names/values as the native examples
+# (example_workflows/build-godot-openrouter-chat-android.yml,
+# build-secure-password-store-android.yml) and the defaults of
+# godot/checkers' container recipe. Harmless to the implement
+# step below (no name collisions with its env).
+env:
+# v4.8.stable.official [6b1d9928d]
+  # GODOT_VERSION: "4.7.2"
+  # https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+  GODOT_VERSION: "4.8-stable"
+  ANDROID_TARGET: aarch64-linux-android
+  ANDROID_ABI: arm64-v8a
+  NDK_VERSION: "27.2.12479018"
+  ANDROID_BUILD_TOOLS_VERSION: "35.0.1"
+  ANDROID_PLATFORM_VERSION: "35"
+  APK_NAME: Checkers.apk
+  BPM_APK_NAME: Bpm.apk
+  MARBLES_APK_NAME: Marbles.apk
+  OUT_DIR: out
+
+jobs:
+  implement:
+    timeout-minutes: 360 # 6 hour timeout (starter value; shared with the APK build below)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # required for push to work.
+      # pull-requests: read
+      # issues: write
+      # id-token: write
+    steps:
+
+      - uses: actions/checkout@v6
+        with:
+            # include token to allow commits
+            token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js from .nvmrc
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+      
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+
+      - name: Install sound
+        run: |
+          sudo apt update
+          sudo apt install libudev-dev libasound2-dev pkg-config -y
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Official non-mono editor (GODOT_VERSION) + matching
+      # Android export templates, unpacked where a regular Godot
+      # install looks for them
+      # (~/.local/share/godot/export_templates/<version>.stable/).
+      # Installed as `godot-apk` and invoked by absolute path
+      # below so the PATH-visible snap `godot-4` used by the
+      # implement agent is never shadowed (the snap is the mono
+      # build and is NOT used for this export). Xvfb is installed
+      # here too: the import/export steps below run the editor
+      # under a virtual display, as in the container recipe.
+      - name: Install Godot editor and export templates for APK export
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb
+          base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          tmp_dir="$(mktemp -d)"
+          curl -fL -o "${tmp_dir}/godot.zip" "${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
+          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot-apk"
+          curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$templates_dir"
+          unzip -q "${tmp_dir}/templates.tpz" "templates/android_*.apk" "templates/version.txt" -d "${tmp_dir}/templates"
+          cp "${tmp_dir}"/templates/templates/android_*.apk "${tmp_dir}/templates/templates/version.txt" "$templates_dir/"
+          test -f "$templates_dir/android_debug.apk"
+          test -f "$templates_dir/android_release.apk"
+          "$HOME/.local/bin/godot-apk" --version
+
+      - name: Check godot version
+        run: |
+          which godot
+          which godot-4
+          godot-4 --version
+          # sudo snap install godot-4
+          # godot-4 --version
+      # cargo-ndk cross-compiles to the Android target triple.
+      - name: Add Android Rust target
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup target add "${ANDROID_TARGET}"
+          cargo --version
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v4
+
+      # setup-android alone does not guarantee the SDK
+      # platform/build-tools versions Godot's export validates,
+      # nor the pinned NDK cargo-ndk points the Rust Android
+      # targets at ("Missing 'platform-tools'/'build-tools'
+      # directory", "Unable to find ... adb/apksigner command",
+      # "Unable to open Android 'build-tools' directory" in
+      # ANDROID_BUILD_ERRORS.MD) — hence the explicit sdkmanager
+      # line, with licenses pre-accepted by setup-android.
+      - name: Install NDK and cargo-ndk
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platform-tools" "build-tools;${ANDROID_BUILD_TOOLS_VERSION}" "platforms;android-${ANDROID_PLATFORM_VERSION}" "ndk;${NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          cargo install cargo-ndk --locked
+          cargo ndk --version
+
+      # Point the editor at the JDK/Android SDK installed
+      # above and provide the debug keystore it signs debug APKs
+      # with. This is the user editor settings file Godot
+      # otherwise only writes/auto-detects on an interactive first
+      # run, which is why the export failed with empty/invalid SDK
+      # paths. Keys verified against Godot 4.8's generated
+      # editor_settings-4.8.tres; shutdown_adb_on_exit=false stops
+      # the editor killing the adb server (started here, also a
+      # platform-tools sanity check) on its way out of the
+      # ephemeral runner.
+      - name: Configure Godot editor Android settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "${JAVA_HOME}/bin"
+          test -x "${ANDROID_SDK_ROOT}/platform-tools/adb"
+          test -x "${ANDROID_SDK_ROOT}/build-tools/${ANDROID_BUILD_TOOLS_VERSION}/apksigner"
+          "${ANDROID_SDK_ROOT}/platform-tools/adb" start-server
+          keystore_dir="$HOME/.local/share/godot/keystores"
+          mkdir -p "$keystore_dir" "$HOME/.config/godot"
+          if [ ! -f "$keystore_dir/debug.keystore" ]; then
+            "${JAVA_HOME}/bin/keytool" -genkeypair -keystore "$keystore_dir/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          printf '%s\n' \
+            '[gd_resource type="EditorSettings" format=3]' \
+            '' \
+            '[resource]' \
+            "export/android/debug_keystore = \"${keystore_dir}/debug.keystore\"" \
+            'export/android/debug_keystore_pass = "android"' \
+            "export/android/java_sdk_path = \"${JAVA_HOME}\"" \
+            "export/android/android_sdk_path = \"${ANDROID_SDK_ROOT}\"" \
+            'export/android/shutdown_adb_on_exit = false' \
+            > "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
+          cat "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
+
+      - name: Run OpenCode implement
+        # https://coderuss.slack.com/archives/G4NKS3G3D
+        run: bash ./scripts/opencode-implement.sh
+        env:
+          SLACK_CHANNEL_ID: G4NKS3G3D
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+          GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
+          MODEL: openrouter/openrouter/free
+
+      # ---- Added: build the godot/checkers APK natively from
+      # the tree the implement step just produced, using only
+      # the toolchain installed ahead of that step (see header).
+      # No fresh checkout here — it would build stale code.
+
+      # The editor running on this x86_64 Linux runner resolves
+      # linux.debug.x86_64 in CheckersGodot.gdextension, which
+      # points at rust/checkers/checkers_godot/target/debug/
+      # libcheckers_godot.so. Without a host build there, the
+      # import scan fails with "Can't open dynamic library" (see
+      # ANDROID_BUILD_ERRORS.MD). cargo-ndk's output (below) goes
+      # to the aarch64 target subdirectory instead, so this file
+      # stays valid for the export scan.
+      - name: Build host extension (debug)
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build \
+            --manifest-path rust/checkers/checkers_godot/Cargo.toml \
+            -p checkers_godot
+          ls -lh rust/checkers/checkers_godot/target/debug/libcheckers_godot.so
+
+      # Under Xvfb (not --headless), with opengl3 + Dummy audio,
+      # mirroring the container recipe: in a bare container the
+      # headless editor aborts (SIGABRT) while loading the editor
+      # layout and instantiating the scene's extension node.
+      - name: Import godot/checkers project
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+            --rendering-driver opengl3 --audio-driver Dummy \
+            --import --path godot/checkers
+
+      # Run from inside the crate directory: cargo-ndk resolves
+      # the workspace via `cargo metadata` in the current
+      # directory (there is no Cargo.toml at the repository root
+      # for this standalone crate). Debug is the default profile;
+      # CheckersGodot.gdextension's android.debug.arm64 entry
+      # points at exactly where cargo-ndk writes the library.
+      - name: Build Android arm64 extension (debug)
+        shell: bash
+        working-directory: rust/checkers/checkers_godot
+        run: |
+          set -euo pipefail
+          cargo ndk -t "${ANDROID_ABI}" build -p checkers_godot
+          built="target/${ANDROID_TARGET}/debug/libcheckers_godot.so"
+          test -f "${built}"
+          ls -lh "${built}"
+          file "${built}"
+
+      # Run from inside the project directory so the relative
+      # output path lands at godot/checkers/build/Checkers.apk,
+      # matching the preset's export_path. Signing uses the
+      # throwaway debug keystore generated ahead of the implement
+      # step, via the editor settings written there and the
+      # GODOT_ANDROID_KEYSTORE_DEBUG_* env vars below (the same
+      # arrangement as the native examples).
+      - name: Build APK with Godot editor (debug)
+        shell: bash
+        working-directory: godot/checkers
+        run: |
+          set -euo pipefail
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/godot/keystores/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+          mkdir -p build
+          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+            --rendering-driver opengl3 --audio-driver Dummy \
+            --export-debug Android "build/${APK_NAME}"
+          test -s "build/${APK_NAME}"
+          ls -lh "build/${APK_NAME}"
+
+      - name: Stage APK for upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          cp "godot/checkers/build/${APK_NAME}" "$OUT_DIR/${APK_NAME}"
+          test -s "$OUT_DIR/$APK_NAME"
+          ls -lh "$OUT_DIR/$APK_NAME"
+          file "$OUT_DIR/$APK_NAME"
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-checkers-android-apk-debug
+          path: ${{ env.OUT_DIR }}/${{ env.APK_NAME }}
+          if-no-files-found: error
+
+      # send-slack-file only accepts image/video/zip/text uploads
+      # (rust/script-tools/src/file.rs), so zip the APK (at the
+      # archive root) for the Slack post; the artifact above
+      # remains the raw APK.
+      - name: Zip APK for Slack upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd "$OUT_DIR" && python3 -m zipfile -c "${APK_NAME%.apk}.zip" "$APK_NAME")
+          test -s "$OUT_DIR/${APK_NAME%.apk}.zip"
+          ls -lh "$OUT_DIR/${APK_NAME%.apk}.zip"
+          python3 -m zipfile -l "$OUT_DIR/${APK_NAME%.apk}.zip"
+
+      - name: Upload APK to Slack
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/send-slack-file \
+            --title "Checkers.apk (zipped)" \
+            --comment "godot/checkers debug APK built after the OpenCode implement run ${GITHUB_RUN_ID} (${GITHUB_SHA}). Uploaded as a zip because send-slack-file only accepts image/video/zip/text files; unzip Checkers.zip to get Checkers.apk. The raw APK is also in this run's godot-checkers-android-apk-debug artifact." \
+            "$OUT_DIR/${APK_NAME%.apk}.zip"
+        env:
+          SLACK_CHANNEL_ID: G4NKS3G3D
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+
+      # ---- Added: build the godot/bpm and godot/marbles APKs
+      # after the checkers APK above, from the same tree the
+      # implement step produced. Both projects are pure GDScript
+      # (no GDExtension), so there is no host or cargo-ndk
+      # extension build for them: import the project under Xvfb
+      # (as for checkers) and export the "Android" preset from
+      # each project's export_presets.cfg, signed with the same
+      # throwaway debug keystore. Like the checkers steps these
+      # are gated on everything before them succeeding, so an
+      # earlier failure stops the later builds and fails the job
+      # rather than silently producing partial artifacts.
+
+      - name: Import godot/bpm project
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+            --rendering-driver opengl3 --audio-driver Dummy \
+            --import --path godot/bpm
+
+      - name: Build godot/bpm APK with Godot editor (debug)
+        shell: bash
+        working-directory: godot/bpm
+        run: |
+          set -euo pipefail
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/godot/keystores/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+          mkdir -p build
+          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+            --rendering-driver opengl3 --audio-driver Dummy \
+            --export-debug Android "build/${BPM_APK_NAME}"
+          test -s "build/${BPM_APK_NAME}"
+          ls -lh "build/${BPM_APK_NAME}"
+
+      - name: Stage godot/bpm APK for upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          cp "godot/bpm/build/${BPM_APK_NAME}" "$OUT_DIR/${BPM_APK_NAME}"
+          test -s "$OUT_DIR/$BPM_APK_NAME"
+          ls -lh "$OUT_DIR/$BPM_APK_NAME"
+          file "$OUT_DIR/$BPM_APK_NAME"
+
+      - name: Upload godot/bpm Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-bpm-android-apk-debug
+          path: ${{ env.OUT_DIR }}/${{ env.BPM_APK_NAME }}
+          if-no-files-found: error
+
+      # As with checkers above, send-slack-file only accepts
+      # image/video/zip/text uploads, so zip the APK (at the
+      # archive root) for the Slack post; the artifact above
+      # remains the raw APK.
+      - name: Zip godot/bpm APK for Slack upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd "$OUT_DIR" && python3 -m zipfile -c "${BPM_APK_NAME%.apk}.zip" "$BPM_APK_NAME")
+          test -s "$OUT_DIR/${BPM_APK_NAME%.apk}.zip"
+          ls -lh "$OUT_DIR/${BPM_APK_NAME%.apk}.zip"
+          python3 -m zipfile -l "$OUT_DIR/${BPM_APK_NAME%.apk}.zip"
+
+      - name: Upload godot/bpm APK to Slack
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/send-slack-file \
+            --title "Bpm.apk (zipped)" \
+            --comment "godot/bpm debug APK built after the OpenCode implement run ${GITHUB_RUN_ID} (${GITHUB_SHA}). Uploaded as a zip because send-slack-file only accepts image/video/zip/text files; unzip Bpm.zip to get Bpm.apk. The raw APK is also in this run's godot-bpm-android-apk-debug artifact." \
+            "$OUT_DIR/${BPM_APK_NAME%.apk}.zip"
+        env:
+          SLACK_CHANNEL_ID: G4NKS3G3D
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+
+      - name: Import godot/marbles project
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+            --rendering-driver opengl3 --audio-driver Dummy \
+            --import --path godot/marbles
+
+      - name: Build godot/marbles APK with Godot editor (debug)
+        shell: bash
+        working-directory: godot/marbles
+        run: |
+          set -euo pipefail
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/godot/keystores/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+          mkdir -p build
+          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+            --rendering-driver opengl3 --audio-driver Dummy \
+            --export-debug Android "build/${MARBLES_APK_NAME}"
+          test -s "build/${MARBLES_APK_NAME}"
+          ls -lh "build/${MARBLES_APK_NAME}"
+
+      - name: Stage godot/marbles APK for upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          cp "godot/marbles/build/${MARBLES_APK_NAME}" "$OUT_DIR/${MARBLES_APK_NAME}"
+          test -s "$OUT_DIR/$MARBLES_APK_NAME"
+          ls -lh "$OUT_DIR/$MARBLES_APK_NAME"
+          file "$OUT_DIR/$MARBLES_APK_NAME"
+
+      - name: Upload godot/marbles Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-marbles-android-apk-debug
+          path: ${{ env.OUT_DIR }}/${{ env.MARBLES_APK_NAME }}
+          if-no-files-found: error
+
+      - name: Zip godot/marbles APK for Slack upload
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd "$OUT_DIR" && python3 -m zipfile -c "${MARBLES_APK_NAME%.apk}.zip" "$MARBLES_APK_NAME")
+          test -s "$OUT_DIR/${MARBLES_APK_NAME%.apk}.zip"
+          ls -lh "$OUT_DIR/${MARBLES_APK_NAME%.apk}.zip"
+          python3 -m zipfile -l "$OUT_DIR/${MARBLES_APK_NAME%.apk}.zip"
+
+      - name: Upload godot/marbles APK to Slack
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./scripts/send-slack-file \
+            --title "Marbles.apk (zipped)" \
+            --comment "godot/marbles debug APK built after the OpenCode implement run ${GITHUB_RUN_ID} (${GITHUB_SHA}). Uploaded as a zip because send-slack-file only accepts image/video/zip/text files; unzip Marbles.zip to get Marbles.apk. The raw APK is also in this run's godot-marbles-android-apk-debug artifact." \
+            "$OUT_DIR/${MARBLES_APK_NAME%.apk}.zip"
+        env:
+          SLACK_CHANNEL_ID: G4NKS3G3D
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+
+      - name: Summary
+        shell: bash
+        run: |
+          {
+            echo "### godot/checkers APK after opencode-implement"
+            echo ""
+            echo "The implement step succeeded, so the debug APK was built natively on the runner (host extension build + Xvfb import, arm64-v8a \`cargo ndk\` build, Godot \`--export-debug\`) from the working tree that step left, using the Java 17 / Android SDK+NDK / non-mono Godot 4.8 toolchain installed ahead of it, and staged at \`$OUT_DIR/$APK_NAME\`."
+            echo "It is attached to this run as the \`godot-checkers-android-apk-debug\` artifact and was also posted to Slack as \`$OUT_DIR/${APK_NAME%.apk}.zip\` (send-slack-file accepts only image/video/zip/text; unzip to get \`$APK_NAME\`)."
+            echo "Install it with \`adb install $APK_NAME\`. Signed with the throwaway debug keystore generated in-job -- supply a real release keystore before distributing a release APK."
+            echo "The same run also built the godot/bpm and godot/marbles debug APKs after the checkers one (pure GDScript, so no host/extension build — just the Xvfb import + Godot \`--export-debug\` steps, same keystore). They are attached as the \`godot-bpm-android-apk-debug\` and \`godot-marbles-android-apk-debug\` artifacts, staged at \`$OUT_DIR/$BPM_APK_NAME\` and \`$OUT_DIR/$MARBLES_APK_NAME\`, and were also posted to Slack as \`$OUT_DIR/${BPM_APK_NAME%.apk}.zip\` / \`$OUT_DIR/${MARBLES_APK_NAME%.apk}.zip\` (unzip to get \`$BPM_APK_NAME\` / \`$MARBLES_APK_NAME\`)."
+          } >> "$GITHUB_STEP_SUMMARY"
