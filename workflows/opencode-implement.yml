@@ -254,10 +254,19 @@ jobs:
           curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$templates_dir"
-          unzip -q "${tmp_dir}/templates.tpz" "templates/android_*.apk" "templates/version.txt" -d "${tmp_dir}/templates"
+          # Extract Android templates (for APK builds) and Linux templates (for Linux builds)
+          unzip -q "${tmp_dir}/templates.tpz" \
+            "templates/android_*.apk" \
+            "templates/linux_debug.x86_64" \
+            "templates/linux_release.x86_64" \
+            "templates/version.txt" -d "${tmp_dir}/templates"
           cp "${tmp_dir}"/templates/templates/android_*.apk "${tmp_dir}/templates/templates/version.txt" "$templates_dir/"
+          cp "${tmp_dir}"/templates/templates/linux_debug.x86_64 "${tmp_dir}/templates/templates/linux_release.x86_64" "$templates_dir/"
+          chmod +x "$templates_dir/linux_debug.x86_64" "$templates_dir/linux_release.x86_64"
           test -f "$templates_dir/android_debug.apk"
           test -f "$templates_dir/android_release.apk"
+          test -f "$templates_dir/linux_debug.x86_64"
+          test -f "$templates_dir/linux_release.x86_64"
           "$HOME/.local/bin/godot" --version
 
           # add to path
