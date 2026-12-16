@@ -1,3 +1,10 @@
+To https://github.com/russjohnson09/godot-tetris
+ ! [remote rejected] HEAD -> feat/build-apk (refusing to allow a Personal Access Token to create or update workflow `.github/workflows/opencode-implement.yml` without `workflow` scope)
+
+
+- [ ] .github/workflows/opencode-implement.yml "Run OpenCode implement" sometimes incorrectly commits as the author from environment variable GH_TOKEN which is the personal access token for r
+
+
 - [ ] Only one instance of .github/workflows/opencode-implement.yml should be running at a time per branch. The old run should be allowed to finish and the new run should be canceled.
 - [ ] .github/workflows/opencode-implement.yml is failing on Build APK with Godot editor. See run https://github.com/russjohnson09/godot-tetris/actions/runs/49892213336/job/153758450760 for an example of this
 
