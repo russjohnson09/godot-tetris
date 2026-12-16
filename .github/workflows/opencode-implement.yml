@@ -134,6 +134,7 @@ jobs:
         # https://coderuss.slack.com/archives/G4NKS3G3D
         run: bash ./scripts/opencode-implement.sh
         env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SLACK_CHANNEL_ID: G4NKS3G3D
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
           GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
