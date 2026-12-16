@@ -98,6 +98,13 @@ env:
   ANDROID_PLATFORM_VERSION: "35"
   OUT_DIR: out
 
+# One run of this workflow per branch at a time: an in-progress run is
+# allowed to finish, newer runs wait (pending), and anything older than
+# the most recent pending run is canceled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   implement:
     timeout-minutes: 360 # 6 hour timeout (starter value)
