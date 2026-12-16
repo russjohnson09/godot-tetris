@@ -139,6 +139,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check commit message starts with "action:"
+        if: github.event_name == 'push'
+        run: |
+          if [[ ! "${{ github.event.head_commit.message }}" =~ ^action: ]]; then
+            echo "Commit message does not start with 'action:' - aborting workflow"
+            exit 1
+          fi
+        shell: bash
+
       - name: Run OpenCode implement
         # https://coderuss.slack.com/archives/G4NKS3G3D
         run: bash ./scripts/opencode-implement.sh
