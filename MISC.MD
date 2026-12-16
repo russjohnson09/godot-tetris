@@ -1,5 +1,6 @@
 
 
+- [ ] Only one instance of .github/workflows/opencode-implement.yml should be running at a time per branch. The old run should be allowed to finish and the new run should be canceled.
 
 - [ ] docs/GODOT_AGENT_RULES.MD Split this file up into the actual rules that should be followed generally and the migration tasks required on the existing projects.  The actual rules should be under docs/GODOT_GUIDELINES.MD and the migration tasks should be docs/GODOT_MIGRATION_TASKS using a checklist. The AGENTS.MD file should point to docs/GODOT_GUIDELINES.MD. The agent should only read these guidelines when actually working on godot specific tasks to keep the context small when working on rust libraries that are not godot extensions
 
