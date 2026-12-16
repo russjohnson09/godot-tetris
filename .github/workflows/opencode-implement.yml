@@ -43,7 +43,7 @@
 #   working tree the implement step is about to rewrite. They
 #   are harmless to the implement step: setup-java/setup-android
 #   only add JAVA_HOME/ANDROID_* env vars and tools to the job,
-#   and the APK editor is installed as `godot-apk` under
+#   and the APK editor is installed as `godot` under
 #   ~/.local/bin and invoked by absolute path in the export
 #   steps — deliberately NOT as `godot`/`godot-4` on PATH, so it
 #   cannot shadow the snap `godot-4` (the mono build) that the
@@ -184,7 +184,7 @@ jobs:
       # Android export templates, unpacked where a regular Godot
       # install looks for them
       # (~/.local/share/godot/export_templates/<version>.stable/).
-      # Installed as `godot-apk` and invoked by absolute path
+      # Installed as `godot` and invoked by absolute path
       # below so the PATH-visible snap `godot-4` used by the
       # implement agent is never shadowed (the snap is the mono
       # build and is NOT used for this export). Xvfb is installed
@@ -205,7 +205,7 @@ jobs:
           tmp_dir="$(mktemp -d)"
           curl -fL -o "${tmp_dir}/godot.zip" "$full_url"
           unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
-          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot-apk"
+          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
           curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$templates_dir"
@@ -213,15 +213,16 @@ jobs:
           cp "${tmp_dir}"/templates/templates/android_*.apk "${tmp_dir}/templates/templates/version.txt" "$templates_dir/"
           test -f "$templates_dir/android_debug.apk"
           test -f "$templates_dir/android_release.apk"
-          "$HOME/.local/bin/godot-apk" --version
+          "$HOME/.local/bin/godot" --version
+
+          # add to path
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Check godot version
         run: |
           which godot
-          which godot-4
-          godot-4 --version
-          # sudo snap install godot-4
-          # godot-4 --version
+          godot --version
+        
       # cargo-ndk cross-compiles to the Android target triple.
       - name: Add Android Rust target
         shell: bash
@@ -326,7 +327,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+          xvfb-run -a "$HOME/.local/bin/godot" \
             --rendering-driver opengl3 --audio-driver Dummy \
             --import --path godot/checkers
 
@@ -363,7 +364,7 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
           mkdir -p build
-          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+          xvfb-run -a "$HOME/.local/bin/godot" \
             --rendering-driver opengl3 --audio-driver Dummy \
             --export-debug Android "build/${APK_NAME}"
           test -s "build/${APK_NAME}"
@@ -427,7 +428,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+          xvfb-run -a "$HOME/.local/bin/godot" \
             --rendering-driver opengl3 --audio-driver Dummy \
             --import --path godot/bpm
 
@@ -440,7 +441,7 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
           mkdir -p build
-          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+          xvfb-run -a "$HOME/.local/bin/godot" \
             --rendering-driver opengl3 --audio-driver Dummy \
             --export-debug Android "build/${BPM_APK_NAME}"
           test -s "build/${BPM_APK_NAME}"
@@ -492,7 +493,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+          xvfb-run -a "$HOME/.local/bin/godot" \
             --rendering-driver opengl3 --audio-driver Dummy \
             --import --path godot/marbles
 
@@ -505,7 +506,7 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
           mkdir -p build
-          xvfb-run -a "$HOME/.local/bin/godot-apk" \
+          xvfb-run -a "$HOME/.local/bin/godot" \
             --rendering-driver opengl3 --audio-driver Dummy \
             --export-debug Android "build/${MARBLES_APK_NAME}"
           test -s "build/${MARBLES_APK_NAME}"

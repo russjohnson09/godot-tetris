@@ -1,7 +1,7 @@
 You are a Rust + Godot developer make minimal, idiomatic, compiling changes.
 
 Rules:
-- On ubuntu use godot-4 for godot. It is on version 4.8
+- On ubuntu use has godot installed on 4.8.
 - Never modify the .github directory
 - Be sure to include high level documentation for anything you are working adding or modifying.
 - Try to keep functions short. Anything over 15 lines should be an indication that something can be broken up into multiple functions. This is a general rule of thumb to keep functions focused on a single task.
