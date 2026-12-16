@@ -1,5 +1,6 @@
 - [x] Only one instance of .github/workflows/opencode-implement.yml should be running at a time per branch. The old run should be allowed to finish and the newest should wait. Anything other than the current running job and the most recent job is canceled
 - [x] .github/workflows/opencode-implement.yml cp: explicit file copying avoids glob issues
 - [x] .github/workflows/opencode-implement.yml should stop if the commit doesn't start with "action: 
-- [ ] .github/workflows/opencode-implement.yml stopping from an invalid commit (not starting with "action:") should not result in the run being marked as failed.
+- [ ] I want to make a virtual microphone input that is available for google meetings in a browser. It should have a gui that displays a simple amplitude wave that is currently sent as output. For input it should allow for another microphone and also a soundboard. It should all be written in rust. A lot of work has already been done for this. Document everything that is already in place and identify gaps. Come up with a list of tasks that need to be finished before this is ready for use. Place findings under docs/
 - [ ] .github/workflows/opencode-implement.yml should include the linux build in the artifacts
+- [ ] .github/workflows/opencode-implement.yml stopping from an invalid commit (not starting with "action:") should not result in the run being marked as failed.
