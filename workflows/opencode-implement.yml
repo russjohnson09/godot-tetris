@@ -379,6 +379,7 @@ jobs:
         working-directory: ${{ matrix.project_dir }}
         env:
           MATRIX_APK_NAME: ${{ matrix.apk_name }}
+          MATRIX_LINUX_NAME: ${{ matrix.linux_name }}
         run: |
           set -euo pipefail
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/godot/keystores/debug.keystore"
