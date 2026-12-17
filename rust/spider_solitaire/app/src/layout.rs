@@ -1,6 +1,12 @@
+//! Window geometry and hit testing for the Spider Solitaire app.
+//!
+//! Zones are identified by a mouse press; a tableau column is hit
+//! when the point lies within the column's card area.
+
+use spider_solitaire_core::{Card, NUM_TABLEAU, SpiderGame};
+
 /// Zones that can be clicked in the app.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-#[allow(dead_code)]
 pub enum Zone {
     Stock,
     Waste,
@@ -14,11 +20,52 @@ pub const WINDOW_HEIGHT: f32 = 700.0;
 pub const CARD_WIDTH: f32 = 78.0;
 pub const CARD_HEIGHT: f32 = 106.0;
 const PILE_Y: f32 = 532.0;
+/// Top edge of the tableau columns row.
+pub const TABLEAU_Y: f32 = 24.0;
+/// Horizontal distance between neighbouring tableau column x positions.
+const PILE_STEP_X: f32 = 80.0;
+/// Vertical step between successive cards of a column: each card
+/// above overlaps the one below it by this amount.
+const FACE_UP_OFFSET: f32 = 30.0;
+const FACE_DOWN_OFFSET: f32 = 10.0;
 pub const STOCK_POS: (f32, f32) = (WINDOW_WIDTH / 2.0 - CARD_WIDTH - 16.0, PILE_Y);
 pub const WASTE_POS: (f32, f32) = (WINDOW_WIDTH / 2.0 + 16.0, PILE_Y);
 
+/// Left edge of the column's card area for column `col`.
+pub fn column_x(col: usize) -> f32 {
+    let total_width = (NUM_TABLEAU - 1) as f32 * PILE_STEP_X + CARD_WIDTH;
+    (WINDOW_WIDTH - total_width) / 2.0 + col as f32 * PILE_STEP_X
+}
+
+/// Vertical offset of a card relative to the card below it in the
+/// same column.
+fn card_offset(card: &Card) -> f32 {
+    if card.face_up {
+        FACE_UP_OFFSET
+    } else {
+        FACE_DOWN_OFFSET
+    }
+}
+
+/// Top edge of the topmost card of column `col`.
+///
+/// The top card sits the sum of the offsets of the cards below it
+/// below [`TABLEAU_Y`].
+fn column_top_y(game: &SpiderGame, col: usize) -> f32 {
+    let cards = &game.tableau[col];
+    let mut y = TABLEAU_Y;
+    for card in cards.iter().take(cards.len().saturating_sub(1)) {
+        y += card_offset(card);
+    }
+    y
+}
+
 /// Returns the zone at the given point (if any).
-pub fn hit_test(point: (f32, f32)) -> Option<Zone> {
+///
+/// The stock and waste zones are checked first; then the tableau
+/// columns are hit when the point lies within the column's card
+/// area.
+pub fn hit_test(game: &SpiderGame, point: (f32, f32)) -> Option<Zone> {
     let (x, y) = point;
     // Stock zone
     let (sx, sy) = STOCK_POS;
@@ -29,6 +76,17 @@ pub fn hit_test(point: (f32, f32)) -> Option<Zone> {
     let (wx, wy) = WASTE_POS;
     if x >= wx && x < wx + CARD_WIDTH && y >= wy && y < wy + CARD_HEIGHT {
         return Some(Zone::Waste);
+    }
+    // Tableau columns
+    for col in 0..NUM_TABLEAU {
+        let cx = column_x(col);
+        if x < cx || x >= cx + CARD_WIDTH {
+            continue;
+        }
+        let top_y = column_top_y(game, col);
+        if y >= TABLEAU_Y && y < top_y + CARD_HEIGHT {
+            return Some(Zone::Tableau { col });
+        }
     }
     None
 }
