@@ -47,12 +47,12 @@ jobs:
       # id-token: write
     steps:
 
-      # - uses: actions/checkout@v6
-      #   with:
-      #       # include token to allow commits
-      #       # token: ${{ secrets.GITHUB_TOKEN }}
-      #       # https://github.com/settings/tokens/new
-      #       token: ${{ secrets.WORKFLOW_TOKEN }}
+      - uses: actions/checkout@v6
+        with:
+            # include token to allow commits
+            # token: ${{ secrets.GITHUB_TOKEN }}
+            # https://github.com/settings/tokens/new
+            token: ${{ secrets.WORKFLOW_TOKEN }}
 
 
 
@@ -62,10 +62,27 @@ jobs:
       #   run: |
       #     sudo apt update
       #     sudo apt install libudev-dev libasound2-dev pkg-config -y
+      - name: Install and cache sound dependencies
+        uses: awalsh128/cache-apt-pkgs-action@v2
+        with:
+          packages: libudev-dev libasound2-dev pkg-config
+          version: 1
 
+      # - name: Install OpenCode
+      #   run: curl -fsSL https://opencode.ai/install | bash
+      - name: Cache OpenCode
+        id: opencode-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.opencode/bin
+          key: opencode-${{ runner.os }}-${{ runner.arch }}-v1
 
       - name: Install OpenCode
+        if: steps.opencode-cache.outputs.cache-hit != 'true'
         run: curl -fsSL https://opencode.ai/install | bash
+
+
+
       - name: Implement code
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -74,8 +91,14 @@ jobs:
           SLACK_CHANNEL_ID: G4NKS3G3D
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
           GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENCODE_MODEL: openrouter/openrouter/free
+
         run: |
-          opencode run --model openrouter/openrouter/free "print hello and exit"
+          opencode run \
+            "Review the repository instructions and implement the task in BOT_TASKS.MD.
+
+            Make the smallest appropriate code changes.
+            Run relevant checks and summarize what you changed."
 
       # - name: Implement code
       #   uses: anomalyco/opencode/github@latest
