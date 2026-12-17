@@ -1,75 +1,5 @@
-# Example: opencode-implement, then build the godot/checkers, godot/bpm,
-# godot/marbles and godot/othello Android APKs and post them to Slack.
-#
-# This file lives in workflows/ and is NOT active. To use it, copy it to
-# .github/workflows/opencode-implement.yml (the .github copy is untouched
-# by this file's creation). Runs on the same triggers as the .github
-# implement workflow (pushes to feat/** touching BOT_TASKS.MD or the
-# implement plumbing).
-#
-# Starting point: .github/workflows/opencode-implement.yml — triggers,
-# permissions, the "Run OpenCode implement" step (with its env) and the
-# pinned Android toolchain versions are copied from it. Differences:
-#
-# 1. Split into two jobs (this is what makes the matrix possible — a
-#    matrix is job-level, so the four per-project APK builds could not
-#    be de-duplicated inside the old single job):
-#    - `implement`: the original starter shape only (checkout, Node,
-#      Rust, sound/ALSA deps, npm deps, Run OpenCode implement). The
-#      Java/Godot/Android toolchain installs that used to run ahead of
-#      the implement step are gone from here.
-#    - `build-apks` (`needs: implement`): installs that toolchain once,
-#      then runs one matrix leg per Godot project in parallel.
-#    Trade-off: toolchain problems now fail the APK job after the long
-#    implement run instead of failing fast before it. In exchange the
-#    four APKs build in parallel (per-leg timeout below instead of one
-#    shared 360-minute job) and the per-project step blocks collapse
-#    into one parameterised set of steps driven by the matrix.
-# 2. Matrix (`strategy.matrix.include`, `fail-fast: false`): one entry
-#    per APK project. `checkers` and `othello` have GDExtensions
-#    (`has_extension: "true"` — host build + cargo-ndk steps run, from
-#    the matrix's manifest/workdir/package fields); `bpm` and `marbles`
-#    are pure GDScript (those steps are skipped). All legs then share
-#    the import → export-debug → stage → artifact → zip → Slack steps.
-#    `fail-fast: false` means one leg's failure does not cancel the
-#    others; the workflow still fails if any leg fails.
-# 3. godot/othello added: `host_package`/`android_workdir` point at the
-#    othello workspace (`rust/othello`, package `othello_godot`); its
-#    preset is godot/othello/export_presets.cfg (com.example.godotothello
-#    → build/Othello.apk, no network permission, local-only game).
-#
-# Sequencing / checkout note (important): the old single-job file warned
-# "do NOT add a fresh actions/checkout here — it would resolve the
-# triggering GITHUB_SHA, which predates the implement run's own pushes".
-# The matrix job is a separate job, so it must check out — but with
-# `ref: ${{ github.ref }}` (the branch), which resolves the branch head
-# *now*, i.e. including the commits the implement job just pushed. This
-# relies on the push trigger (the commented-out pull_request trigger
-# below would not have a pushed branch head to resolve).
-#
-# Toolchain (unchanged from the source file, still installed natively —
-# no container build): official non-mono Godot 4.8 (`$HOME/.local/bin/godot`,
-# invoked by absolute path so it never shadows the snap `godot-4` the
-# implement agent uses) + Android export templates, OpenJDK 17, Android
-# SDK (platform 35 / build-tools 35.0.1) + NDK 27.2.12479018, cargo-ndk,
-# a throwaway debug keystore + Godot editor Android settings, and Xvfb
-# for import/export. The Android build is the debug build, signed with
-# that throwaway keystore — supply a real release keystore before
-# distributing a release APK. Host (x86_64) extension builds are needed
-# so the editor import scan finds the `linux.debug.x86_64` library each
-# .gdextension declares; cargo-ndk writes the arm64 library to the
-# `android.debug.arm64` path each .gdextension declares (asserted in the
-# build step). Import/export run under Xvfb with opengl3 + Dummy audio
-# (not --headless), mirroring the container recipes this replaced.
-#
-# Slack upload note: ./scripts/send-slack-file only accepts
-# image/video/zip/text uploads, so each leg uploads out/<Apk>.zip (the
-# APK at the archive root, made with python3's stdlib zipfile); the
-# workflow artifact stays the raw .apk.
-#
-# Godot's Android requirements:
-# https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
-name: opencode-implement (with godot APKs)
+
+name: opencode-implement
 
 on:
   push:
@@ -107,6 +37,7 @@ concurrency:
 
 jobs:
   implement:
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'action:')
     timeout-minutes: 360 # 6 hour timeout (starter value)
     runs-on: ubuntu-latest
     permissions:
@@ -116,38 +47,51 @@ jobs:
       # id-token: write
     steps:
 
-      - uses: actions/checkout@v6
-        with:
-            # include token to allow commits
-            # token: ${{ secrets.GITHUB_TOKEN }}
-            # https://github.com/settings/tokens/new
-            token: ${{ secrets.WORKFLOW_TOKEN }}
+      # - uses: actions/checkout@v6
+      #   with:
+      #       # include token to allow commits
+      #       # token: ${{ secrets.GITHUB_TOKEN }}
+      #       # https://github.com/settings/tokens/new
+      #       token: ${{ secrets.WORKFLOW_TOKEN }}
 
 
 
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      # - uses: actions-rust-lang/setup-rust-toolchain@v2
 
-      - name: Install sound
-        run: |
-          sudo apt update
-          sudo apt install libudev-dev libasound2-dev pkg-config -y
+      # - name: Install sound
+      #   run: |
+      #     sudo apt update
+      #     sudo apt install libudev-dev libasound2-dev pkg-config -y
 
 
+      - name: Install OpenCode
+        run: curl -fsSL https://opencode.ai/install | bash
       - name: Implement code
-        uses: anomalyco/opencode/github@latest
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # OPENCODE_CONFIG: .github/opencode.json # change to your config path
           GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
           SLACK_CHANNEL_ID: G4NKS3G3D
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
           GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          # OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
-          # MODEL: openrouter/openrouter/free
-        with:
-          # TODO better model restrictions on openrouter
-          model: openrouter/openrouter/free
-          promt: |
-            print hello and exit
+        run: |
+          opencode run --model openrouter/openrouter/free "print hello and exit"
+
+      # - name: Implement code
+      #   uses: anomalyco/opencode/github@latest
+      #   env:
+      #     OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      #     GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+      #     SLACK_CHANNEL_ID: G4NKS3G3D
+      #     SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+      #     GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      #     # OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
+      #     # MODEL: openrouter/openrouter/free
+      #   with:
+      #     # TODO better model restrictions on openrouter
+      #     model: openrouter/openrouter/free
+      #     promt: |
+      #       print hello and exit
           # TODO find and work off of issues in the list. create a new branch and create a PR for these if one doesn't already exist
           # prompt: |
           #   Process unchecked tasks in order from BOT_TASKS.MD.
