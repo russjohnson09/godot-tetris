@@ -1,4 +1,8 @@
 
+- [ ] Whenever a temporary script is created include this in the github artifacts with a retention of 7 days?
+
+- [ ] Also look for any open issues that can be fixed with the current repos branch in the title
+
 - [ ] implement rust/spider_solitaire.
 
 - [ ] .github\workflows\opencode-implement.yml is too complex. Keep the environment setup

@@ -104,14 +104,18 @@ jobs:
         #   echo ""
         #   opencode run --model "$OPENCODE_MODEL" \
         #     "hello and exit" 
+
         run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
           opencode run --model "$OPENCODE_MODEL" \
             "
-            Implement the first unchecked task in BOT_TASKS.MD.
+            Implement the any unchecked task in BOT_TASKS.MD in sequential order.
+
+            Post an update when beginning a task and ending a task to ./scripts/send-slack-message "<message>"
 
             git commit and push changes frequently so that work is not lost.
-
-            Also post updates frequently to ./scripts/send-slack-message.
             
             " 
 
