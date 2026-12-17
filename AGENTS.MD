@@ -1,2 +1,3 @@
+- git commit all changes made.
 - Don't use git history or logs to guess at requirements, everything you need is provided in the current checked out code.
 - Line endings being preserved are not important. You are on a linux system with \n line endings but you may see \r\n in some places 
