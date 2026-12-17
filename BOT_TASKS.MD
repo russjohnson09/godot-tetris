@@ -1,5 +1,6 @@
 - [x] remove ./hello2.md
 - [x] Add ./hello.md with "hello".
 - [x] Add documentation for how the game spider solitaire is played and add it to rust/spider_solitaire. Be sure to search the internet for actual sources and include those.
+- [ ] Add ./hello2.md
 - [ ] Check that the implementation of rust\spider_solitaire\docs\SPIRAL_SOLITAIRE_RULES.MD is complete.
 - [ ] Fix the nameing of rust\spider_solitaire\docs\SPIRAL_SOLITAIRE_RULES.MD it should be rust\spider_solitaire\docs\SPIDER_SOLITAIRE_RULES.MD
