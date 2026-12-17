@@ -1,11 +1,10 @@
-
 name: opencode-implement
 
 on:
   workflow_dispatch:
     inputs:
       prompt:
-        description: "Instructions for Pi"
+        description: "Instructions for OpenCode"
         type: string
         required: true
         default: "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion."
@@ -13,34 +12,28 @@ on:
         description: "OpenCode model"
         type: choice
         required: true
-        # default: openrouter/recursive/flint-v1.1:free
         default: openrouter/openrouter/free
         options:
           - openrouter/recursive/flint-v1.1:free
           - openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
           - openrouter/nvidia/nemotron-3.5-lightning:free
           - openrouter/openrouter/free
+
 # Pinned toolchain versions (same names/values as the source workflow).
 # Harmless to the implement job (no name collisions with its env).
 env:
-# v4.8.stable.official [6b1d9928d]
+  # v4.8.stable.official [6b1d9928d]
   GODOT_VERSION: "4.8"
   SLACK_CHANNEL_ID: G4NKS3G3D
-  SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+  SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
   GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
   OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-  # OPENCODE_CONFIG: .github/opencode.json # change to your config path
-  # OPENCODE_MODEL: openrouter/openrouter/free
-  # OPENCODE_MODEL: openrouter/z-ai/glm-5.3:free
+  GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+  # OPENCODE_CONFIG: .github/opencode.json
+  OPENCODE_CONFIG: ${{ runner.temp }}/opencode.json
   PROMPT: ${{ inputs.prompt }}
-
-  # https://openrouter.ai/nvidia/nemotron-3-ultra-550b-a55b:free
-  # OPENCODE_MODEL: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
-
-  # https://openrouter.ai/recursive/flint-v1.1:free
   OPENCODE_MODEL: ${{ inputs.opencode_model }}
-
-
+  FALLBACK_MODEL: "google/gemini-3.5-flash-lite"
 
 # One run of this workflow per branch at a time: an in-progress run is
 # allowed to finish, newer runs wait (pending), and anything older than
@@ -55,33 +48,15 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # required for push to work.
-      # pull-requests: read
-      # issues: write
-      # id-token: write
     steps:
-
       - name: Check openrouter user
         run: |
           curl -sS https://openrouter.ai/api/v1/key -H "Authorization: Bearer $OPENROUTER_API_KEY" | jq
 
       - uses: actions/checkout@v6
         with:
-            # include token to allow commits
-            # token: ${{ secrets.GITHUB_TOKEN }}
-            # https://github.com/settings/tokens/new
-            token: ${{ secrets.WORKFLOW_TOKEN }}
-            lfs: true
-
-
-      # - name: Install sound
-      #   run: |
-      #     sudo apt update
-      #     sudo apt install libudev-dev libasound2-dev pkg-config -y
-      # - name: Install and cache sound dependencies
-      #   uses: awalsh128/cache-apt-pkgs-action@v2
-      #   with:
-      #     packages: libudev-dev libasound2-dev pkg-config
-      #     version: 1
+          token: ${{ secrets.WORKFLOW_TOKEN }}
+          lfs: true
 
       - name: Set up virtual ALSA sound device
         run: |
@@ -90,44 +65,54 @@ jobs:
           sudo modprobe snd-dummy || true
           aplay -l || true
 
-
-      # pi install
       - uses: actions/setup-node@v4
         with:
           node-version: "22.19"
 
-      - name: Install Pi and extensions
+      - name: Install OpenCode and fallback plugin
         run: |
-          npm install -g --ignore-scripts @earendil-works/pi-coding-agent
-          pi --version
-          #
-          # pi install npm:pi-web-access
-          pi install npm:pi-fallback-provider
-      - name: Configure Pi fallback chains
-        run: |
-          mkdir -p "$HOME/.pi"
-          cp .github/pi-fallback-chains.json "$HOME/.pi/fallback-chains.json"
+          npm install -g opencode-ai opencode-runtime-fallback
+          opencode --version
 
+      - name: Configure OpenCode fallback
+        run: |
+          jq -n \
+            --arg primary "$OPENCODE_MODEL" \
+            --arg fallback "$FALLBACK_MODEL" \
+            '{
+              plugins: [
+                {
+                  package: "opencode-runtime-fallback",
+                  options: {
+                    fallback_models: [$fallback],
+                    timeout_seconds: 30
+                  }
+                }
+              ],
+              agent: {
+                build: {
+                  model: $primary,
+                  fallback_models: [$fallback]
+                }
+              }
+            }' > "$OPENCODE_CONFIG"
+          cat "$OPENCODE_CONFIG"
 
       - name: Start slack thread
         run: |
           ./scripts/send-slack-message "start"
 
-      
-      # opencode-runtime-fallback
-      - name: Run Pi
+      - name: Run OpenCode
         env:
-            OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-            GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-            PI_MODEL: "fallback/default"
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           set -x
           set -o pipefail
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config core.hooksPath .githooks
-          pi --mode json --no-session --model "$OPENCODE_MODEL" "$PROMPT" 2>&1
-
+          opencode run --model "$OPENCODE_MODEL" --format json "$PROMPT" 2>&1
 
       - name: Package repository backup zip
         if: always()
