@@ -48,7 +48,11 @@ openrouter_hypothetical_cost() {
 
 check_openrouter_quota() {
     local remaining
-    remaining=$(run_script_tools openrouter-remaining)
+    # Best-effort: do not abort the run when OpenRouter API key is unset.
+    if ! remaining=$(run_script_tools openrouter-remaining 2>/dev/null); then
+        send_slack_message "OpenRouter quota check skipped (key not configured)"
+        return 0
+    fi
     if (( remaining > 0 )); then
         send_slack_message "Open router has $remaining requests left today"
     else

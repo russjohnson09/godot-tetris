@@ -139,17 +139,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Check commit message starts with "action:"
-        if: github.event_name == 'push'
-        run: |
-          if [[ ! "${{ github.event.head_commit.message }}" =~ ^action: ]]; then
-            echo "Commit message does not start with 'action:' - aborting workflow"
-            exit 1
-          fi
-        shell: bash
-
       - name: Run OpenCode implement
         # https://coderuss.slack.com/archives/G4NKS3G3D
+        # Only runs when the triggering push's commit message starts
+        # with "action:"; for other push events (or invalid commit
+        # messages) the step is skipped so the run is not marked as
+        # failed (task: stopping from an invalid commit should not
+        # result in the run being marked as failed).
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'action:')
         run: bash ./scripts/opencode-implement.sh
         env:
           GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
@@ -461,6 +458,26 @@ jobs:
           test -s "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
           ls -lh "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
           python3 -m zipfile -l "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
+
+      - name: Zip Linux build for artifact
+        shell: bash
+        env:
+          MATRIX_LINUX_NAME: ${{ matrix.linux_name }}
+        run: |
+          set -euo pipefail
+          test -s "$OUT_DIR/${MATRIX_LINUX_NAME}"
+          cp "$OUT_DIR/${MATRIX_LINUX_NAME}" "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
+          echo "Linux build: $OUT_DIR/${MATRIX_LINUX_NAME}.zip"
+          test -s "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
+          ls -lh "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
+          python3 -m zipfile -l "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
+
+      - name: Upload Linux build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}-linux
+          path: ${{ env.OUT_DIR }}/${{ matrix.linux_name }}.zip
+          if-no-files-found: error
 
       - name: Upload APK to Slack
         shell: bash
