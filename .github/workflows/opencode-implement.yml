@@ -93,16 +93,16 @@ jobs:
           # GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # OPENCODE_MODEL: openrouter/openrouter/free
           OPENCODE_MODEL: openrouter/recursive/flint-v1.1:free
-        run: |
-          echo ""
-          opencode run --model "$OPENCODE_MODEL" \
-            "hello and exit" 
         # run: |
-        #   opencode run \
-        #     "Review the repository instructions and implement the task in BOT_TASKS.MD.
+        #   echo ""
+        #   opencode run --model "$OPENCODE_MODEL" \
+        #     "hello and exit" 
+        run: |
+          opencode run \
+            "Review the repository instructions and implement the task in BOT_TASKS.MD.
 
-        #     Make the smallest appropriate code changes.
-        #     Run relevant checks and summarize what you changed."
+            Make the smallest appropriate code changes.
+            Run relevant checks and summarize what you changed."
 
       # - name: Implement code
       #   uses: anomalyco/opencode/github@latest
