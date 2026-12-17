@@ -141,7 +141,7 @@ jobs:
           SLACK_CHANNEL_ID: G4NKS3G3D
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
           GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
+          # OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
           # MODEL: openrouter/openrouter/free
         with:
           # TODO better model restrictions on openrouter
