@@ -76,7 +76,7 @@ jobs:
 
       - name: Configure OpenCode fallback
         run: |
-          opencode plugin add opencode-runtime-fallback
+          opencode plugin opencode-runtime-fallback
 
           OPENCODE_CONFIG="$RUNNER_TEMP/opencode.json"
           echo "OPENCODE_CONFIG=$OPENCODE_CONFIG" >> "$GITHUB_ENV"
@@ -98,7 +98,10 @@ jobs:
 
       - name: Start slack thread
         run: |
-          ./scripts/send-slack-message "start"
+          LATEST_COMMIT=$(git log -1 --pretty=format:"%h %s")
+          OPENCODE_VERSION=$(opencode --version)
+          ./scripts/send-slack-message "$LATEST_COMMIT"
+          ./scripts/send-slack-message "OPENCODE_VERSION: $OPENCODE_VERSION"
 
       - name: Run OpenCode
         env:
@@ -110,6 +113,8 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config core.hooksPath .githooks
+
+          opencode --version
           # opencode run --model "$OPENCODE_MODEL" --format json "$PROMPT" 2>&1
           opencode run --model "$OPENCODE_MODEL" --print-logs --log-level DEBUG "$PROMPT" 2>&1
 
