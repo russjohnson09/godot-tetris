@@ -4874,6 +4874,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "spider_solitaire_app"
+version = "0.1.0"
+dependencies = [
+ "ggez",
+ "spider_solitaire_core",
+]
+
+[[package]]
+name = "spider_solitaire_core"
+version = "0.1.0"
+
+[[package]]
 name = "spirv"
 version = "0.4.0+sdk-1.4.341.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
