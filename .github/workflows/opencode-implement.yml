@@ -76,21 +76,17 @@ jobs:
 
       - name: Configure OpenCode fallback
         run: |
+          opencode plugin add opencode-runtime-fallback
+
           OPENCODE_CONFIG="$RUNNER_TEMP/opencode.json"
           echo "OPENCODE_CONFIG=$OPENCODE_CONFIG" >> "$GITHUB_ENV"
           jq -n \
             --arg primary "$OPENCODE_MODEL" \
             --arg fallback "$FALLBACK_MODEL" \
             '{
-              plugins: [
-                {
-                  package: "opencode-runtime-fallback",
-                  options: {
-                    fallback_models: [$fallback],
-                    timeout_seconds: 30
-                  }
-                }
-              ],
+              "plugin": [
+                  "opencode-runtime-fallback"
+                ],
               agent: {
                 build: {
                   model: $primary,
@@ -115,7 +111,7 @@ jobs:
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config core.hooksPath .githooks
           # opencode run --model "$OPENCODE_MODEL" --format json "$PROMPT" 2>&1
-          opencode run --model "$OPENCODE_MODEL" --print-logs --log-level INFO "$PROMPT" 2>&1
+          opencode run --model "$OPENCODE_MODEL" --print-logs --log-level DEBUG "$PROMPT" 2>&1
 
       - name: Package repository backup zip
         if: always()
