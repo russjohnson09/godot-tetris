@@ -21,3 +21,4 @@ out
 *.wav
 *.db
 opencode.log
+pi.jsonl
