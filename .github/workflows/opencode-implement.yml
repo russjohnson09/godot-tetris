@@ -98,8 +98,8 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           # OPENCODE_CONFIG: .github/opencode.json # change to your config path
           GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
-          OPENCODE_MODEL: openrouter/openrouter/free
-          # OPENCODE_MODEL: openrouter/recursive/flint-v1.1:free
+          # OPENCODE_MODEL: openrouter/openrouter/free
+          OPENCODE_MODEL: openrouter/recursive/flint-v1.1:free
         # run: |
         #   echo ""
         #   opencode run --model "$OPENCODE_MODEL" \
