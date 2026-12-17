@@ -1,0 +1,354 @@
+# Build Android APKs and Linux exports for Godot projects on demand
+# Triggered manually via workflow_dispatch
+#
+# This workflow builds debug APKs and Linux exports for four Godot projects:
+# - godot/checkers (GDExtension: checkers_godot)
+# - godot/othello (GDExtension: othello_godot)
+# - godot/bpm (pure GDScript)
+# - godot/marbles (pure GDScript)
+#
+# It uses the same toolchain as opencode-implement.yml: Godot 4.8, JDK 17,
+# Android SDK 35 / NDK 27.2.12479018, cargo-ndk, Xvfb for import/export.
+
+name: Build APKs (Dispatch)
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: 'Which project to build (empty = all)'
+        type: choice
+        required: false
+        options:
+          - ''
+          - 'checkers'
+          - 'othello'
+          - 'bpm'
+          - 'marbles'
+      upload_slack:
+        description: 'Also upload to Slack'
+        type: boolean
+        required: false
+        default: false
+
+# Only one run per branch at a time; newer runs wait, older pending runs canceled
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.8"
+  ANDROID_TARGET: aarch64-linux-android
+  ANDROID_ABI: arm64-v8a
+  NDK_VERSION: "27.2.12479018"
+  ANDROID_BUILD_TOOLS_VERSION: "35.0.1"
+  ANDROID_PLATFORM_VERSION: "35"
+  OUT_DIR: out
+
+jobs:
+  build-apks:
+    name: Build godot/${{ matrix.project }} APK
+    timeout-minutes: 120
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: checkers
+            project_dir: godot/checkers
+            apk_name: Checkers.apk
+            artifact_name: godot-checkers-android-apk-debug
+            has_extension: "true"
+            host_manifest: rust/checkers/checkers_godot/Cargo.toml
+            host_package: checkers_godot
+            host_lib: rust/checkers/checkers_godot/target/debug/libcheckers_godot.so
+            android_workdir: rust/checkers/checkers_godot
+            android_lib: target/aarch64-linux-android/debug/libcheckers_godot.so
+            linux_name: CheckersLinux.zip
+          - project: othello
+            project_dir: godot/othello
+            apk_name: Othello.apk
+            artifact_name: godot-othello-android-apk-debug
+            has_extension: "true"
+            host_manifest: rust/othello/Cargo.toml
+            host_package: othello_godot
+            host_lib: rust/othello/target/debug/libothello_godot.so
+            android_workdir: rust/othello
+            android_lib: target/aarch64-linux-android/debug/libothello_godot.so
+            linux_name: OthelloLinux.zip
+          - project: bpm
+            project_dir: godot/bpm
+            apk_name: Bpm.apk
+            artifact_name: godot-bpm-android-apk-debug
+            has_extension: "false"
+            host_manifest: ""
+            host_package: ""
+            host_lib: ""
+            android_workdir: "."
+            android_lib: ""
+            linux_name: BpmLinux.zip
+          - project: marbles
+            project_dir: godot/marbles
+            apk_name: Marbles.apk
+            artifact_name: godot-marbles-android-apk-debug
+            has_extension: "false"
+            host_manifest: ""
+            host_package: ""
+            host_lib: ""
+            android_workdir: "."
+            android_lib: ""
+            linux_name: MarblesLinux.zip
+    steps:
+      # Filter matrix based on workflow_dispatch input
+      - name: Filter matrix
+        if: github.event.inputs.project != '' && matrix.project != github.event.inputs.project
+        run: |
+          echo "Skipping ${{ matrix.project }} (not selected)"
+          exit 0
+
+      # Branch ref checkout: resolves the branch head including any recent commits
+      - uses: actions/checkout@v6
+        with:
+            ref: ${{ github.ref }}
+            token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+
+      - name: Install sound
+        run: |
+          sudo apt update
+          sudo apt install libudev-dev libasound2-dev pkg-config -y
+
+      - name: Install Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Godot editor and export templates for APK export
+        shell: bash
+        run: |
+          set -x
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb
+          base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          full_url="${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+
+          echo $base_url
+          echo $full_url
+          tmp_dir="$(mktemp -d)"
+          curl -fL -o "${tmp_dir}/godot.zip" "$full_url"
+          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
+          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
+          curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$templates_dir"
+          # Extract all templates and copy known files explicitly to avoid glob issues
+          unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"
+          find "${tmp_dir}/templates" -name 'android_debug.apk' -exec cp {} "$templates_dir/" \;
+          find "${tmp_dir}/templates" -name 'android_release.apk' -exec cp {} "$templates_dir/" \;
+          find "${tmp_dir}/templates" -name 'linux_debug.x86_64' -exec cp {} "$templates_dir/" \;
+          find "${tmp_dir}/templates" -name 'linux_release.x86_64' -exec cp {} "$templates_dir/" \;
+          find "${tmp_dir}/templates" -name 'version.txt' -exec cp {} "$templates_dir/" \;
+          test -f "$templates_dir/android_debug.apk"
+          test -f "$templates_dir/android_release.apk"
+          test -f "$templates_dir/linux_debug.x86_64"
+          test -f "$templates_dir/linux_release.x86_64"
+          "$HOME/.local/bin/godot" --version
+
+          # add to path
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check godot version
+        run: |
+          which godot
+          godot --version
+
+      - name: Add Android Rust target
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup target add "${ANDROID_TARGET}"
+          cargo --version
+
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install NDK and cargo-ndk
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "platform-tools" "build-tools;${ANDROID_BUILD_TOOLS_VERSION}" "platforms;android-${ANDROID_PLATFORM_VERSION}" "ndk;${NDK_VERSION}"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
+          cargo install cargo-ndk --locked
+          cargo ndk --version
+
+      - name: Configure Godot editor Android settings
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "${JAVA_HOME}/bin"
+          test -x "${ANDROID_SDK_ROOT}/platform-tools/adb"
+          test -x "${ANDROID_SDK_ROOT}/build-tools/${ANDROID_BUILD_TOOLS_VERSION}/apksigner"
+          "${ANDROID_SDK_ROOT}/platform-tools/adb" start-server
+          keystore_dir="$HOME/.local/share/godot/keystores"
+          mkdir -p "$keystore_dir" "$HOME/.config/godot"
+          if [ ! -f "$keystore_dir/debug.keystore" ]; then
+            "${JAVA_HOME}/bin/keytool" -genkeypair -keystore "$keystore_dir/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          printf '%s\n' \
+            '[gd_resource type="EditorSettings" format=3]' \
+            '' \
+            '[resource]' \
+            "export/android/debug_keystore = \"${keystore_dir}/debug.keystore\"" \
+            'export/android/debug_keystore_pass = "android"' \
+            "export/android/java_sdk_path = \"${JAVA_HOME}\"" \
+            "export/android/android_sdk_path = \"${ANDROID_SDK_ROOT}\"" \
+            'export/android/shutdown_adb_on_exit = false' \
+            > "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
+          cat "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
+
+      - name: Build host extension (debug)
+        if: matrix.has_extension == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build \
+            --manifest-path "${{ matrix.host_manifest }}" \
+            -p "${{ matrix.host_package }}"
+          ls -lh "${{ matrix.host_lib }}"
+
+      - name: Import project
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run -a "$HOME/.local/bin/godot" \
+            --rendering-driver opengl3 --audio-driver Dummy \
+            --import --path "${{ matrix.project_dir }}"
+
+      - name: Build Android arm64 extension (debug)
+        if: matrix.has_extension == 'true'
+        shell: bash
+        working-directory: ${{ matrix.android_workdir }}
+        run: |
+          set -euo pipefail
+          cargo ndk -t "${ANDROID_ABI}" build -p "${{ matrix.host_package }}"
+          built="${{ matrix.android_lib }}"
+          test -f "${built}"
+          ls -lh "${built}"
+          file "${built}"
+
+      - name: Build APK with Godot editor (debug)
+        shell: bash
+        working-directory: ${{ matrix.project_dir }}
+        env:
+          MATRIX_APK_NAME: ${{ matrix.apk_name }}
+          MATRIX_LINUX_NAME: ${{ matrix.linux_name }}
+        run: |
+          set -euo pipefail
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/godot/keystores/debug.keystore"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+          mkdir -p build
+          xvfb-run -a "$HOME/.local/bin/godot" \
+            --rendering-driver opengl3 --audio-driver Dummy \
+            --export-debug Android "build/${MATRIX_APK_NAME}"
+          test -s "build/${MATRIX_APK_NAME}"
+          ls -lh "build/${MATRIX_APK_NAME}"
+
+          # Build Linux export (debug)
+          xvfb-run -a "$HOME/.local/bin/godot" \
+            --rendering-driver opengl3 --audio-driver Dummy \
+            --export-debug Linux "build/${MATRIX_LINUX_NAME}"
+          test -s "build/${MATRIX_LINUX_NAME}"
+          ls -lh "build/${MATRIX_LINUX_NAME}"
+
+      - name: Stage APK for upload
+        shell: bash
+        env:
+          MATRIX_PROJECT_DIR: ${{ matrix.project_dir }}
+          MATRIX_APK_NAME: ${{ matrix.apk_name }}
+          MATRIX_LINUX_NAME: ${{ matrix.linux_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          cp "${MATRIX_PROJECT_DIR}/build/${MATRIX_APK_NAME}" "$OUT_DIR/${MATRIX_APK_NAME}"
+          cp "${MATRIX_PROJECT_DIR}/build/${MATRIX_LINUX_NAME}" "$OUT_DIR/${MATRIX_LINUX_NAME}"
+          test -s "$OUT_DIR/$MATRIX_APK_NAME"
+          ls -lh "$OUT_DIR/$MATRIX_APK_NAME"
+          file "$OUT_DIR/$MATRIX_APK_NAME"
+          file "$OUT_DIR/${MATRIX_LINUX_NAME}"
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ env.OUT_DIR }}/${{ matrix.apk_name }}
+          if-no-files-found: error
+
+      - name: Zip APK for Slack upload
+        if: github.event.inputs.upload_slack == 'true'
+        shell: bash
+        env:
+          MATRIX_APK_NAME: ${{ matrix.apk_name }}
+        run: |
+          set -euo pipefail
+          (cd "$OUT_DIR" && python3 -m zipfile -c "${MATRIX_APK_NAME%.apk}.zip" "$MATRIX_APK_NAME")
+          test -s "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
+          ls -lh "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
+          python3 -m zipfile -l "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
+
+      - name: Zip Linux build for artifact
+        shell: bash
+        env:
+          MATRIX_LINUX_NAME: ${{ matrix.linux_name }}
+        run: |
+          set -euo pipefail
+          test -s "$OUT_DIR/${MATRIX_LINUX_NAME}"
+          cp "$OUT_DIR/${MATRIX_LINUX_NAME}" "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
+          echo "Linux build: $OUT_DIR/${MATRIX_LINUX_NAME}.zip"
+          test -s "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
+          ls -lh "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
+          python3 -m zipfile -l "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
+
+      - name: Upload Linux build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}-linux
+          path: ${{ env.OUT_DIR }}/${{ matrix.linux_name }}.zip
+          if-no-files-found: error
+
+      - name: Upload APK to Slack
+        if: github.event.inputs.upload_slack == 'true'
+        shell: bash
+        env:
+          SLACK_CHANNEL_ID: G4NKS3G3D
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+          MATRIX_APK_NAME: ${{ matrix.apk_name }}
+          MATRIX_ARTIFACT_NAME: ${{ matrix.artifact_name }}
+          MATRIX_PROJECT_DIR: ${{ matrix.project_dir }}
+        run: |
+          set -euo pipefail
+          ./scripts/send-slack-file \
+            --title "${MATRIX_APK_NAME} (zipped)" \
+            --comment "${MATRIX_PROJECT_DIR} debug APK built from workflow_dispatch (${GITHUB_RUN_ID}). Uploaded as a zip because send-slack-file only accepts image/video/zip/text files; unzip ${MATRIX_APK_NAME%.apk}.zip to get ${MATRIX_APK_NAME}. The raw APK is also in this run's ${MATRIX_ARTIFACT_NAME} artifact." \
+            "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
+
+      - name: Summary
+        shell: bash
+        env:
+          MATRIX_PROJECT_DIR: ${{ matrix.project_dir }}
+          MATRIX_APK_NAME: ${{ matrix.apk_name }}
+          MATRIX_LINUX_NAME: ${{ matrix.linux_name }}
+          MATRIX_ARTIFACT_NAME: ${{ matrix.artifact_name }}
+        run: |
+          {
+            echo "### ${MATRIX_PROJECT_DIR} APK from workflow_dispatch"
+            echo ""
+            echo "This matrix leg built the debug APK and Linux export natively on the runner (host extension build when the project has a GDExtension + Xvfb import, arm64-v8a \`cargo ndk\` build when applicable, Godot \`--export-debug\`) from the branch head, using the Java 17 / Android SDK+NDK / non-mono Godot 4.8 toolchain installed in this job, and staged it at \`$OUT_DIR/$MATRIX_APK_NAME\`. It also built a Linux export at \`$OUT_DIR/${MATRIX_LINUX_NAME}\`."
+            echo "It is attached to this run as the \`$MATRIX_ARTIFACT_NAME\` artifact${{ github.event.inputs.upload_slack == 'true' && ' and was also posted to Slack' || '' }}. The linux zip is also included in this slack post."
+            echo "Install it with \`adb install $MATRIX_APK_NAME\`. Signed with the throwaway debug keystore generated in-job -- supply a real release keystore before distributing a release APK. To ship an update over an installed APK, bump \`version/code\` in ${MATRIX_PROJECT_DIR}/export_presets.cfg first (Android refuses same/lower version codes)."
+          } >> "$GITHUB_STEP_SUMMARY"
