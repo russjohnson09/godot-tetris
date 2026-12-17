@@ -21,12 +21,14 @@ env:
   # GODOT_VERSION: "4.7.2"
   # https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
   GODOT_VERSION: "4.8"
-  ANDROID_TARGET: aarch64-linux-android
-  ANDROID_ABI: arm64-v8a
-  NDK_VERSION: "27.2.12479018"
-  ANDROID_BUILD_TOOLS_VERSION: "35.0.1"
-  ANDROID_PLATFORM_VERSION: "35"
-  OUT_DIR: out
+  # ANDROID_TARGET: aarch64-linux-android
+  # ANDROID_ABI: arm64-v8a
+  # NDK_VERSION: "27.2.12479018"
+  # ANDROID_BUILD_TOOLS_VERSION: "35.0.1"
+  # ANDROID_PLATFORM_VERSION: "35"
+  # OUT_DIR: out
+  SLACK_CHANNEL_ID: G4NKS3G3D
+  SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
 
 # One run of this workflow per branch at a time: an in-progress run is
 # allowed to finish, newer runs wait (pending), and anything older than
@@ -96,8 +98,6 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           # OPENCODE_CONFIG: .github/opencode.json # change to your config path
           GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
-          SLACK_CHANNEL_ID: G4NKS3G3D
-          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
           # OPENCODE_MODEL: openrouter/openrouter/free
           OPENCODE_MODEL: openrouter/recursive/flint-v1.1:free
         # run: |
