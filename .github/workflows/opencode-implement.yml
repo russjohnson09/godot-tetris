@@ -30,7 +30,7 @@ env:
   OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
   GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   # OPENCODE_CONFIG: .github/opencode.json
-  OPENCODE_CONFIG: ${{ runner.temp }}/opencode.json
+  # OPENCODE_CONFIG: ${{ runner.temp }}/opencode.json
   PROMPT: ${{ inputs.prompt }}
   OPENCODE_MODEL: ${{ inputs.opencode_model }}
   FALLBACK_MODEL: "google/gemini-3.5-flash-lite"
@@ -76,6 +76,8 @@ jobs:
 
       - name: Configure OpenCode fallback
         run: |
+          OPENCODE_CONFIG="$RUNNER_TEMP/opencode.json"
+          echo "OPENCODE_CONFIG=$OPENCODE_CONFIG" >> "$GITHUB_ENV"
           jq -n \
             --arg primary "$OPENCODE_MODEL" \
             --arg fallback "$FALLBACK_MODEL" \
@@ -112,7 +114,8 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config core.hooksPath .githooks
-          opencode run --model "$OPENCODE_MODEL" --format json "$PROMPT" 2>&1
+          # opencode run --model "$OPENCODE_MODEL" --format json "$PROMPT" 2>&1
+          opencode run --model "$OPENCODE_MODEL" --print-logs --log-level INFO "$PROMPT" 2>&1
 
       - name: Package repository backup zip
         if: always()
