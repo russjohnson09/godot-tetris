@@ -8,8 +8,15 @@ on:
         description: "Instructions for Pi"
         type: string
         required: true
-        default: "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion. Commit changes frequently."
-
+        default: "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion."
+      opencode_model:
+        description: "OpenCode model"
+        type: choice
+        required: true
+        default: openrouter/recursive/flint-v1.1:free
+        options:
+          - openrouter/recursive/flint-v1.1:free
+          - openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
 # Pinned toolchain versions (same names/values as the source workflow).
 # Harmless to the implement job (no name collisions with its env).
 env:
@@ -28,7 +35,9 @@ env:
   # OPENCODE_MODEL: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
 
   # https://openrouter.ai/recursive/flint-v1.1:free
-  OPENCODE_MODEL: openrouter/recursive/flint-v1.1:free
+  OPENCODE_MODEL: ${{ inputs.opencode_model }}
+
+
 
 # One run of this workflow per branch at a time: an in-progress run is
 # allowed to finish, newer runs wait (pending), and anything older than
