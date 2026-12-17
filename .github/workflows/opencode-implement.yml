@@ -123,11 +123,7 @@ jobs:
             # https://github.com/settings/tokens/new
             token: ${{ secrets.WORKFLOW_TOKEN }}
 
-      - name: Set up Node.js from .nvmrc
-        uses: actions/setup-node@v4
-        with:
-          node-version-file: '.nvmrc'
-          cache: 'npm'
+
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
@@ -136,8 +132,38 @@ jobs:
           sudo apt update
           sudo apt install libudev-dev libasound2-dev pkg-config -y
 
-      - name: Install dependencies
-        run: npm ci
+
+      - name: Implement code
+        uses: anomalyco/opencode/github@latest
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+          SLACK_CHANNEL_ID: G4NKS3G3D
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+          GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
+          # MODEL: openrouter/openrouter/free
+        with:
+          # TODO better model restrictions on openrouter
+          model: openrouter/openrouter/free
+          # TODO find and work off of issues in the list. create a new branch and create a PR for these if one doesn't already exist
+          prompt: |
+            Process unchecked tasks in order from BOT_TASKS.MD.
+
+            After each task is complete add all modified files (`git add -Av`) and commit them with a summary (`git commit -m "<SUMMARY_OF_CHANGE>"`).
+
+            Update the checklist itself as a separate commit only after the first commit succeeds.
+
+            Use scripts/send-slack-message to communicate steps you are about to take and steps completed.
+
+      # - name: Install dependencies
+      #   run: npm ci
+      # - name: Set up Node.js from .nvmrc
+      #   uses: actions/setup-node@v4
+      #   with:
+      #     node-version-file: '.nvmrc'
+      #     cache: 'npm'
+
 
       # - name: Run OpenCode implement
       #   # https://coderuss.slack.com/archives/G4NKS3G3D
@@ -156,19 +182,36 @@ jobs:
       #     MODEL: openrouter/openrouter/free
       
       # https://github.com/marketplace/actions/opencode-github-action
-      - name: Run OpenCode
-        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'action:')
-        uses: dceoy/opencode-action@cda16d479232f0998a3046425dc43747f1c4c66e  # v1.1.0
-        env:
-          # OPENCODE_CONFIG: ./opencode-configs/implement.json
-          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
-          GITHUB_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
-          GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
-          SLACK_CHANNEL_ID: G4NKS3G3D
-          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
-          GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
-          # MODEL: openrouter/openrouter/free
-        with:
-          model: openrouter/openrouter/free
-          prompt: "print hello and exit"
+      # - name: Run OpenCode
+      #   if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'action:')
+      #   uses: dceoy/opencode-action@cda16d479232f0998a3046425dc43747f1c4c66e  # v1.1.0
+      #   env:
+      #     # OPENCODE_CONFIG: ./opencode-configs/implement.json
+      #     OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+      #     GITHUB_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+      #     GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+      #     SLACK_CHANNEL_ID: G4NKS3G3D
+      #     SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+      #     GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      #     OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
+      #     # MODEL: openrouter/openrouter/free
+      #   with:
+      #     model: openrouter/openrouter/free
+      #     prompt: "print hello and exit"
+
+      # - name: Run OpenCode implement
+      #   # https://coderuss.slack.com/archives/G4NKS3G3D
+      #   # Only runs when the triggering push's commit message starts
+      #   # with "action:"; for other push events (or invalid commit
+      #   # messages) the step is skipped so the run is not marked as
+      #   # failed (task: stopping from an invalid commit should not
+      #   # result in the run being marked as failed).
+      #   run: |
+      #     bash ./scripts/opencode-implement.sh
+      #   env:
+      #     GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+      #     SLACK_CHANNEL_ID: G4NKS3G3D
+      #     SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+      #     GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      #     OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
+      #     MODEL: openrouter/openrouter/free
