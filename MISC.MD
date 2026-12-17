@@ -1,6 +1,6 @@
 
 
-
+- [ ] increase default logging on opencode to verbose
 
 - [ ] .github/workflows/opencode-implement.yml should include the linux build in the artifacts
 - [ ] .github/workflows/opencode-implement.yml stopping from an invalid commit (not starting with "action:") should not result in the run being marked as failed
