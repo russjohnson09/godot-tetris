@@ -29,6 +29,17 @@ env:
   # OUT_DIR: out
   SLACK_CHANNEL_ID: G4NKS3G3D
   SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+  GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+  OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+  # OPENCODE_CONFIG: .github/opencode.json # change to your config path
+  # OPENCODE_MODEL: openrouter/openrouter/free
+  # OPENCODE_MODEL: openrouter/z-ai/glm-5.3:free
+
+  # https://openrouter.ai/nvidia/nemotron-3-ultra-550b-a55b:free
+  # OPENCODE_MODEL: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+
+  # https://openrouter.ai/recursive/flint-v1.1:free
+  OPENCODE_MODEL: openrouter/recursive/flint-v1.1:free
 
 # One run of this workflow per branch at a time: an in-progress run is
 # allowed to finish, newer runs wait (pending), and anything older than
@@ -55,7 +66,12 @@ jobs:
             # token: ${{ secrets.GITHUB_TOKEN }}
             # https://github.com/settings/tokens/new
             token: ${{ secrets.WORKFLOW_TOKEN }}
-
+            lfs: true
+      # - name: Install Git LFS
+      #   run: |
+      #     sudo apt-get update
+      #     sudo apt-get install -y git-lfs
+      #     git lfs install
 
 
       # - uses: actions-rust-lang/setup-rust-toolchain@v2
@@ -88,24 +104,25 @@ jobs:
           "$HOME/.opencode/bin/opencode" --version
 
 
+      # pi install
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19"
+
+      - name: Install Pi
+        run: |
+          npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+          pi --version
+
+
       - name: Start slack thread
         run: |
           ./scripts/send-slack-message "start"
 
 
-      - name: Implement code
-        env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          # OPENCODE_CONFIG: .github/opencode.json # change to your config path
-          GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
-          # OPENCODE_MODEL: openrouter/openrouter/free
-          # OPENCODE_MODEL: openrouter/z-ai/glm-5.3:free
-
-          # https://openrouter.ai/nvidia/nemotron-3-ultra-550b-a55b:free
-          # OPENCODE_MODEL: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
-
-          # https://openrouter.ai/recursive/flint-v1.1:free
-          OPENCODE_MODEL: openrouter/recursive/flint-v1.1:free
+      - name: Implement code opencode
+        if: false
+        # env:
 
         # run: |
         #   echo ""
@@ -128,7 +145,18 @@ jobs:
           Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion. Commit changes frequently.
           PROMPT
           )" 2>&1 | tee opencode.log
+      
+      - name: Run Pi
+        shell: bash
+        run: |
+          set -o pipefail
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config core.hooksPath .githooks
 
+          pi --print --verbose --no-session --model "$OPENCODE_MODEL" \
+            "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion. Commit changes frequently." \
+            2>&1 | tee pi.log
       # - name: Implement code
       #   uses: anomalyco/opencode/github@latest
       #   env:

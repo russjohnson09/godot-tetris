@@ -1,2 +1,1 @@
 - [ ] remove hello2.md
-- [ ] add any missing documentation to the rules of spider solidaire under rus/spider_solitaire.
