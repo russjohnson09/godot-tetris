@@ -1,0 +1,13 @@
+{
+  "plugin": [
+    "opencode-runtime-fallback"
+  ],
+  "agent": {
+    "build": {
+      "model": "openrouter/openrouter/free",
+      "fallback_models": [
+        "google/gemini-3.5-flash-lite"
+      ]
+    }
+  }
+}
