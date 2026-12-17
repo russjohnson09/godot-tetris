@@ -1,4 +1,5 @@
 - Communicate each step taken to ./scripts/send-slack-file. This creates a preserves a slack thread and you should be using it as often as possible.
+- Before doing anything else call `./scripts/send-slack-file "ping"`
 - Don't look through the git history for old files.
 - Don't use git history or logs to guess at requirements, everything you need is provided in the current checked out code.
 - If requirements are vague, use your first best guess and don't spend additional steps to try and guess at what was meant.
