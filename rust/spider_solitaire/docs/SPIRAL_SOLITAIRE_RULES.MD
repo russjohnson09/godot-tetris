@@ -93,7 +93,10 @@ Suit" variants.
 - Implementation notes:
   - `new_deck()` returns a single 52-card pack. A complete game needs two
     decks, so build it with `SpiderGame::new_from_deck` from a doubled
-    deck (e.g. `new_deck()` twice).
+    deck (e.g. `new_deck()` twice). `SpiderGame::new_game` builds the
+    doubled deck itself.
+  - Dealing from an explicit deck (and from the stock) takes cards from
+    the end of the vector, so the vector's last element is dealt first.
   - Scoring is not implemented.
 
 ## 7. Sources

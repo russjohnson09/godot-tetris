@@ -69,15 +69,19 @@ pub struct SpiderGame {
 }
 
 impl SpiderGame {
-    /// A new shuffled game using a fresh deck and the given configuration.
+    /// A new shuffled game using a fresh (double) deck and the given
+    /// configuration. A complete game needs two decks (104 cards):
+    /// 54 cards go to the tableau and 50 to the stock.
     pub fn new_game(config: SpiderConfig, seed: u64) -> SpiderGame {
         let mut deck = new_deck();
+        deck.extend(new_deck());
         shuffle_deck(&mut deck, seed);
         SpiderGame::new_from_deck(config, deck)
     }
 
-    /// A new game dealt from an explicit deck (bottom of the vector is
-    /// the first card dealt). The deal follows the standard Spider rules:
+    /// A new game dealt from an explicit deck (cards are dealt from
+    /// the end of the vector, so the vector's last element is dealt
+    /// first). The deal follows the standard Spider rules:
     /// - Columns 0‑3 receive 6 cards each; columns 4‑9 receive 5 cards each.
     /// - The remaining cards become the stock (face-down).
     pub fn new_from_deck(config: SpiderConfig, deck: Vec<Card>) -> SpiderGame {
@@ -178,7 +182,7 @@ impl SpiderGame {
     /// empty, or its top card must be one rank higher than the run's
     /// bottom card.
     pub fn can_place(&self, src: usize, start: usize, dest: usize) -> bool {
-        if dest >= NUM_TABLEAU || dest == src {
+        if src >= NUM_TABLEAU || dest >= NUM_TABLEAU || dest == src {
             return false;
         }
         if start >= self.tableau[src].len() {
@@ -203,24 +207,12 @@ impl SpiderGame {
     }
 
     /// Apply a move (stock deal or tableau run move) if legal.
+    /// The underlying [`Self::deal_stock`] and [`Self::move_run`]
+    /// validate the move and record it in the undo history.
     pub fn apply_move(&mut self, mv: SpiderMove) -> bool {
         match mv {
-            SpiderMove::DealStock => {
-                if !self.can_deal_stock() {
-                    return false;
-                }
-                self.push_history();
-                self.deal_stock();
-                true
-            }
-            SpiderMove::MoveRun { src, start, dest } => {
-                if !self.is_valid_run(src, start) || !self.can_place(src, start, dest) {
-                    return false;
-                }
-                self.push_history();
-                self.move_run(src, start, dest);
-                true
-            }
+            SpiderMove::DealStock => self.deal_stock(),
+            SpiderMove::MoveRun { src, start, dest } => self.move_run(src, start, dest),
         }
     }
 
@@ -231,12 +223,18 @@ impl SpiderGame {
         if !self.can_deal_stock() {
             return false;
         }
+        // Record the state before the deal so the move is undoable
+        // (apply_move and the app both funnel through here).
+        self.push_history();
         for col in 0..NUM_TABLEAU {
             let card = self.stock.pop().expect("can_deal_stock guarantees enough cards");
             self.tableau[col].push(card);
             // Cards dealt from stock go face-up.
             self.tableau[col].last_mut().expect("pushed card").face_up = true;
         }
+        // One applied move; a stock deal also consumes one pass.
+        self.moves_made += 1;
+        self.passes_used += 1;
         true
     }
 
@@ -246,6 +244,8 @@ impl SpiderGame {
         if !self.is_valid_run(src, start) || !self.can_place(src, start, dest) {
             return false;
         }
+        // Record the state before the move so it is undoable.
+        self.push_history();
         // Take the run cards out of the source.
         let run: Vec<Card> = self.tableau[src][start..].to_vec();
         self.tableau[src].truncate(start);
@@ -255,6 +255,7 @@ impl SpiderGame {
         self.tableau[dest].extend(run);
         // Auto-remove any completed suit sequences.
         self.process_completions();
+        self.moves_made += 1;
         true
     }
 
@@ -286,22 +287,30 @@ impl SpiderGame {
 
     /// Flip the top card of a tableau column if it is face-down.
     fn flip_exposed(&mut self, pile: usize) {
-        if let Some(top) = self.tableau[pile].last_mut() {
+        if let Some(top) = self.tableau[pile].last_mut() && !top.face_up {
             top.face_up = true;
         }
     }
 
     /// Remove any completed suit sequences from the tableau.
+    ///
+    /// A column may hold several complete sequences stacked on top
+    /// of each other; each one is removed until the top of the
+    /// column is no longer a complete sequence.
     fn process_completions(&mut self) {
         for col in 0..NUM_TABLEAU {
-            let len = self.tableau[col].len();
-            if len >= SEQ_LEN {
-                let start = len - SEQ_LEN;
-                if self.is_valid_run(col, start) && self.tableau[col][start].rank == 13 {
-                    // Remove the completed sequence (King down to Ace).
-                    self.tableau[col].truncate(start);
-                    self.flip_exposed(col);
+            loop {
+                let len = self.tableau[col].len();
+                if len < SEQ_LEN {
+                    break;
                 }
+                let start = len - SEQ_LEN;
+                if !(self.is_valid_run(col, start) && self.tableau[col][start].rank == 13) {
+                    break;
+                }
+                // Remove the completed sequence (King down to Ace).
+                self.tableau[col].truncate(start);
+                self.flip_exposed(col);
             }
         }
     }
@@ -335,13 +344,13 @@ impl SpiderGame {
 /// - The remaining cards become the stock (face-down).
 fn deal(mut deck: Vec<Card>) -> ([Vec<Card>; NUM_TABLEAU], Vec<Card>) {
     let mut tableau: [Vec<Card>; NUM_TABLEAU] = Default::default();
-    for col in 0..NUM_TABLEAU {
+    for (col, pile) in tableau.iter_mut().enumerate() {
         let count = if col < 4 { 6 } else { 5 };
         for _ in 0..count {
             let card = deck.pop().expect("deck should have enough cards");
-            tableau[col].push(card);
+            pile.push(card);
         }
-        if let Some(top) = tableau[col].last_mut() {
+        if let Some(top) = pile.last_mut() {
             top.face_up = true;
         }
     }

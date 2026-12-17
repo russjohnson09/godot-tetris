@@ -58,7 +58,6 @@ fn handle_column_click(
         return ClickOutcome::Ignored;
     }
     // Find the face-up suffix start for this column.
-    let col = col;
     let top_idx = game.tableau[col].len() - 1;
     let mut start = top_idx;
     while start > 0 && game.tableau[col][start - 1].face_up {
@@ -80,7 +79,7 @@ fn handle_column_click(
             }
             app.selected = Some(col);
             app.selected_start = clicked;
-            return ClickOutcome::Selected;
+            ClickOutcome::Selected
         }
         Some(prev_col) => {
             // Attempt to move the selected run onto `col`.
@@ -264,7 +263,7 @@ impl EventHandler for SpiderApp {
         y: f32,
     ) -> GameResult {
         if button == MouseButton::Left
-            && let Some(zone) = layout::hit_test((x, y))
+            && let Some(zone) = layout::hit_test(&self.game, (x, y))
         {
             self.click_zone(zone);
         }
@@ -279,7 +278,7 @@ impl EventHandler for SpiderApp {
         _dx: f32,
         _dy: f32,
     ) -> GameResult {
-        self.hover = layout::hit_test((x, y));
+        self.hover = layout::hit_test(&self.game, (x, y));
         Ok(())
     }
 }
@@ -301,8 +300,8 @@ mod tests {
     use super::*;
     use spider_solitaire_core::Suit;
 
-    fn card(suit: Suit, rank: u8) -> spider_solitaire_core::Card {
-        spider_solitaire_core::Card::new(suit, rank)
+    fn card(suit: Suit, rank: u8, face_up: bool) -> spider_solitaire_core::Card {
+        spider_solitaire_core::Card::new(suit, rank, face_up)
     }
 
     fn empty_game() -> SpiderGame {
