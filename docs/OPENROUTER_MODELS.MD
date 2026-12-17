@@ -1,4 +1,11 @@
 
+I think no routing is required but the guardrails will restrict use?
+
+
+https://openrouter.ai/workspaces/default/guardrails
+
+
+
 https://openrouter.ai/workspaces/default/routing
 openrouter/free
 
