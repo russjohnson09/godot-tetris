@@ -1,3 +1,15 @@
+
+
+It doesn't like my design at all. Fair enough.
+
+https://openrouter.ai/logs?session_id=01a284fc-87e0-76cc-8101-bddcfb0ee167&from=2026-12-17T17:02:25.221Z&to=2026-12-17T17:17:25.221Z&model_slug=recursive/flint-v1.1-20261202:free&date_preset=past_15_minutes&transaction=gen-1797527837-PuK9J0syeEnR746iYYeU
+
+Hmm interesting. So on main, BOT_TASKS.MD is the consolidated task list, and many tasks from MISC.md were moved there. So the design: BOT_TASKS.MD is the master task list; tasks get moved from MISC.md into BOT_TASKS.MD when done? Actually the pattern: when a task is done, it's moved into BOT_TASKS.MD as checked? Hmm.
+
+Wait, actually maybe the design is: BOT_TASKS.MD is where the "unified" task list accumulates. The tasks in MISC.md etc. are the backlog. The workflow "Implement the unchecked tasks in BOT_TASKS.MD" — so only tasks listed in BOT_TASKS.MD are to be processed. On this branch, BOT_TASKS.md has only "- [ ] remove hello2.md".
+
+
+
 - [ ] add any missing documentation to the rules of spider solidaire under rus/spider_solitaire.
 
 - [ ] implement whatever else is needed for rust/spider_solitaire 

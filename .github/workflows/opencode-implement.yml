@@ -2,31 +2,19 @@
 name: opencode-implement
 
 on:
-  push:
-    branches:
-      - 'feat/**'
-    paths:
-      - 'BOT_TASKS.MD'
-      - '.github/workflows/opencode-implement.yml'
-      - 'workflows/opencode-implement.yml'
-      - 'scripts/opencode-implement.sh'
-      - 'scripts/opencode-common.sh'
-  # pull_request:
-  #   types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Instructions for Pi"
+        type: string
+        required: true
+        default: "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion. Commit changes frequently."
 
 # Pinned toolchain versions (same names/values as the source workflow).
 # Harmless to the implement job (no name collisions with its env).
 env:
 # v4.8.stable.official [6b1d9928d]
-  # GODOT_VERSION: "4.7.2"
-  # https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
   GODOT_VERSION: "4.8"
-  # ANDROID_TARGET: aarch64-linux-android
-  # ANDROID_ABI: arm64-v8a
-  # NDK_VERSION: "27.2.12479018"
-  # ANDROID_BUILD_TOOLS_VERSION: "35.0.1"
-  # ANDROID_PLATFORM_VERSION: "35"
-  # OUT_DIR: out
   SLACK_CHANNEL_ID: G4NKS3G3D
   SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
   GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
@@ -109,10 +97,13 @@ jobs:
         with:
           node-version: "22.19"
 
-      - name: Install Pi
+      - name: Install Pi and extensions
         run: |
           npm install -g --ignore-scripts @earendil-works/pi-coding-agent
           pi --version
+          #
+          # pi install npm:pi-web-access
+
 
 
       - name: Start slack thread
@@ -149,14 +140,17 @@ jobs:
       - name: Run Pi
         shell: bash
         run: |
+          set -x
           set -o pipefail
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config core.hooksPath .githooks
-
-          pi --print --verbose --no-session --model "$OPENCODE_MODEL" \
-            "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion. Commit changes frequently." \
+          pi --mode json --no-session --model "$OPENCODE_MODEL" \
+            "$PROMPT" \
             2>&1 | tee pi.log
+          # pi --print --verbose --no-session --model "$OPENCODE_MODEL" \
+          #   "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion. Commit changes frequently." \
+          #   2>&1 | tee pi.log
       # - name: Implement code
       #   uses: anomalyco/opencode/github@latest
       #   env:
