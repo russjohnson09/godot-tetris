@@ -1,3 +1,24 @@
+# Slack communication
+
+```
+scripts\send-slack-message "message"
+```
+
+# Github 
+
+## Create issue
+```
+gh issue create --title "Issue title" --body "Describe the issue here."
+```
+
+## logs fetching by <job-id>
+
+Template:
+```
+gh api /repos/russjohnson09/godot-tetris/actions/jobs/<job-id>/logs
+```
+
+
 - [ ] create a github issue called placeholder
 
 - [ ] Allow a model change by commit message on .github\workflows\opencode-implement.yml
