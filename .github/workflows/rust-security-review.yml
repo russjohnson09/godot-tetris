@@ -11,8 +11,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read   # checkout
+  contents: write   # checkout
   issues: write    # create issues for findings
+
+  # https://github.com/nektos/act/issues/2500
+  id-token: write # required for push to work.
 
 jobs:
   review:
@@ -38,6 +41,7 @@ jobs:
         uses: anomalyco/opencode/github@latest
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
         with:
           model: openrouter/openrouter/free
           prompt: |
