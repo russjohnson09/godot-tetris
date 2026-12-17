@@ -90,11 +90,11 @@ jobs:
           GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
           SLACK_CHANNEL_ID: G4NKS3G3D
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
-          GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          # GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # OPENCODE_MODEL: openrouter/openrouter/free
-          OPENCODE_MODEL: recursive/flint-v1.1:free
+          OPENCODE_MODEL: opencode/recursive/flint-v1.1:free
         run: |
-          opencode run \
+          opencode run --model "$OPENCODE_MODEL" \
             "hello and exit"
         # run: |
         #   opencode run \
