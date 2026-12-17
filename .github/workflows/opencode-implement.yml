@@ -99,7 +99,14 @@ jobs:
           # OPENCODE_CONFIG: .github/opencode.json # change to your config path
           GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
           # OPENCODE_MODEL: openrouter/openrouter/free
+          # OPENCODE_MODEL: openrouter/z-ai/glm-5.3:free
+
+          # https://openrouter.ai/nvidia/nemotron-3-ultra-550b-a55b:free
+          # OPENCODE_MODEL: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+
+          # https://openrouter.ai/recursive/flint-v1.1:free
           OPENCODE_MODEL: openrouter/recursive/flint-v1.1:free
+
         # run: |
         #   echo ""
         #   opencode run --model "$OPENCODE_MODEL" \
@@ -109,6 +116,7 @@ jobs:
 
         # It commits frequently enough but it isn't pushing like I'm asking so I'll just use a hooksPath for that.
         run: |
+          set -x
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config core.hooksPath .githooks
@@ -117,10 +125,7 @@ jobs:
           opencode --print-logs --log-level DEBUG run \
             --model "$OPENCODE_MODEL" \
             "$(cat <<'PROMPT'
-          Implement the unchecked tasks in BOT_TASKS.MD in sequential order.
-
-          For each task:
-          - Commit changes frequently if the task requires multiple steps/iterations.
+          Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion. Commit changes frequently.
           PROMPT
           )" 2>&1 | tee opencode.log
 

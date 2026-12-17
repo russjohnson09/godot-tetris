@@ -1,3 +1,5 @@
+- [ ] implement whatever else is needed for rust/spider_solitaire 
+
 # Slack communication
 
 ```
