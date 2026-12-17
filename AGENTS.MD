@@ -1,10 +1,2 @@
-- Communicate each step taken to ./scripts/send-slack-file. This creates a preserves a slack thread and you should be using it as often as possible.
-- Before doing anything else call `./scripts/send-slack-file "ping"`
-- Don't look through the git history for old files.
 - Don't use git history or logs to guess at requirements, everything you need is provided in the current checked out code.
-- If requirements are vague, use your first best guess and don't spend additional steps to try and guess at what was meant.
-- Line endings being preserved are not important. You are on a linux system with \n line endings but you may see \r\n in some places
-- ./scripts/send-slack-file should be used to send messages on completion status.
-- If there is a vauge requirement, be sure to send a message explaining what is unclear to ./scripts/send-slack-file
-- Be sure to commit even small changes as you make them, don't wait until the very end of a task to commit them.
-- Any temporary scripts ran should be added to the gihub action's artifacts with a retention period of 7 days.
+- Line endings being preserved are not important. You are on a linux system with \n line endings but you may see \r\n in some places 

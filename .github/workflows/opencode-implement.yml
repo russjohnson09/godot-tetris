@@ -17,6 +17,8 @@ on:
         options:
           - openrouter/recursive/flint-v1.1:free
           - openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+          - openrouter/nvidia/nemotron-3.5-lightning:free
+          - openrouter/openrouter/free
 # Pinned toolchain versions (same names/values as the source workflow).
 # Harmless to the implement job (no name collisions with its env).
 env:
