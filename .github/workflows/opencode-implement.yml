@@ -106,9 +106,12 @@ jobs:
         #     "hello and exit" 
 
         # For issues I'll have some action on a loop and each issue should have its own branch and PR created off of main.
+
+        # It commits frequently enough but it isn't pushing like I'm asking so I'll just use a hooksPath for that.
         run: |
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config core.hooksPath .githooks
 
           set -o pipefail
           opencode --print-logs --log-level DEBUG run \
@@ -117,9 +120,7 @@ jobs:
           Implement the unchecked tasks in BOT_TASKS.MD in sequential order.
 
           For each task:
-          - Post a Slack update when starting and finishing it using.
-          - Log a concise summary of the change and checks performed.
-          - Commit and push changes frequently so that work is not lost.
+          - Commit changes frequently if the task requires multiple steps/iterations.
           PROMPT
           )" 2>&1 | tee opencode.log
 
