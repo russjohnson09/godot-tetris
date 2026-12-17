@@ -1,1 +1,1 @@
-- [ ] remove hello2.md
+- [x] remove hello2.md
