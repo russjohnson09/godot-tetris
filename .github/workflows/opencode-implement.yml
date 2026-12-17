@@ -1,102 +1,33 @@
-# Example: opencode-implement, then build the godot/checkers, godot/bpm,
-# godot/marbles and godot/othello Android APKs and post them to Slack.
-#
-# This file lives in workflows/ and is NOT active. To use it, copy it to
-# .github/workflows/opencode-implement.yml (the .github copy is untouched
-# by this file's creation). Runs on the same triggers as the .github
-# implement workflow (pushes to feat/** touching BOT_TASKS.MD or the
-# implement plumbing).
-#
-# Starting point: .github/workflows/opencode-implement.yml — triggers,
-# permissions, the "Run OpenCode implement" step (with its env) and the
-# pinned Android toolchain versions are copied from it. Differences:
-#
-# 1. Split into two jobs (this is what makes the matrix possible — a
-#    matrix is job-level, so the four per-project APK builds could not
-#    be de-duplicated inside the old single job):
-#    - `implement`: the original starter shape only (checkout, Node,
-#      Rust, sound/ALSA deps, npm deps, Run OpenCode implement). The
-#      Java/Godot/Android toolchain installs that used to run ahead of
-#      the implement step are gone from here.
-#    - `build-apks` (`needs: implement`): installs that toolchain once,
-#      then runs one matrix leg per Godot project in parallel.
-#    Trade-off: toolchain problems now fail the APK job after the long
-#    implement run instead of failing fast before it. In exchange the
-#    four APKs build in parallel (per-leg timeout below instead of one
-#    shared 360-minute job) and the per-project step blocks collapse
-#    into one parameterised set of steps driven by the matrix.
-# 2. Matrix (`strategy.matrix.include`, `fail-fast: false`): one entry
-#    per APK project. `checkers` and `othello` have GDExtensions
-#    (`has_extension: "true"` — host build + cargo-ndk steps run, from
-#    the matrix's manifest/workdir/package fields); `bpm` and `marbles`
-#    are pure GDScript (those steps are skipped). All legs then share
-#    the import → export-debug → stage → artifact → zip → Slack steps.
-#    `fail-fast: false` means one leg's failure does not cancel the
-#    others; the workflow still fails if any leg fails.
-# 3. godot/othello added: `host_package`/`android_workdir` point at the
-#    othello workspace (`rust/othello`, package `othello_godot`); its
-#    preset is godot/othello/export_presets.cfg (com.example.godotothello
-#    → build/Othello.apk, no network permission, local-only game).
-#
-# Sequencing / checkout note (important): the old single-job file warned
-# "do NOT add a fresh actions/checkout here — it would resolve the
-# triggering GITHUB_SHA, which predates the implement run's own pushes".
-# The matrix job is a separate job, so it must check out — but with
-# `ref: ${{ github.ref }}` (the branch), which resolves the branch head
-# *now*, i.e. including the commits the implement job just pushed. This
-# relies on the push trigger (the commented-out pull_request trigger
-# below would not have a pushed branch head to resolve).
-#
-# Toolchain (unchanged from the source file, still installed natively —
-# no container build): official non-mono Godot 4.8 (`$HOME/.local/bin/godot`,
-# invoked by absolute path so it never shadows the snap `godot-4` the
-# implement agent uses) + Android export templates, OpenJDK 17, Android
-# SDK (platform 35 / build-tools 35.0.1) + NDK 27.2.12479018, cargo-ndk,
-# a throwaway debug keystore + Godot editor Android settings, and Xvfb
-# for import/export. The Android build is the debug build, signed with
-# that throwaway keystore — supply a real release keystore before
-# distributing a release APK. Host (x86_64) extension builds are needed
-# so the editor import scan finds the `linux.debug.x86_64` library each
-# .gdextension declares; cargo-ndk writes the arm64 library to the
-# `android.debug.arm64` path each .gdextension declares (asserted in the
-# build step). Import/export run under Xvfb with opengl3 + Dummy audio
-# (not --headless), mirroring the container recipes this replaced.
-#
-# Slack upload note: ./scripts/send-slack-file only accepts
-# image/video/zip/text uploads, so each leg uploads out/<Apk>.zip (the
-# APK at the archive root, made with python3's stdlib zipfile); the
-# workflow artifact stays the raw .apk.
-#
-# Godot's Android requirements:
-# https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_android.html
-name: opencode-implement (with godot APKs)
+
+name: opencode-implement
 
 on:
-  push:
-    branches:
-      - 'feat/**'
-    paths:
-      - 'BOT_TASKS.MD'
-      - '.github/workflows/opencode-implement.yml'
-      - 'workflows/opencode-implement.yml'
-      - 'scripts/opencode-implement.sh'
-      - 'scripts/opencode-common.sh'
-  # pull_request:
-  #   types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Instructions for Pi"
+        type: string
+        required: true
+        default: "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion. Commit changes frequently."
 
 # Pinned toolchain versions (same names/values as the source workflow).
 # Harmless to the implement job (no name collisions with its env).
 env:
 # v4.8.stable.official [6b1d9928d]
-  # GODOT_VERSION: "4.7.2"
-  # https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
   GODOT_VERSION: "4.8"
-  ANDROID_TARGET: aarch64-linux-android
-  ANDROID_ABI: arm64-v8a
-  NDK_VERSION: "27.2.12479018"
-  ANDROID_BUILD_TOOLS_VERSION: "35.0.1"
-  ANDROID_PLATFORM_VERSION: "35"
-  OUT_DIR: out
+  SLACK_CHANNEL_ID: G4NKS3G3D
+  SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+  GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+  OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+  # OPENCODE_CONFIG: .github/opencode.json # change to your config path
+  # OPENCODE_MODEL: openrouter/openrouter/free
+  # OPENCODE_MODEL: openrouter/z-ai/glm-5.3:free
+
+  # https://openrouter.ai/nvidia/nemotron-3-ultra-550b-a55b:free
+  # OPENCODE_MODEL: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
+
+  # https://openrouter.ai/recursive/flint-v1.1:free
+  OPENCODE_MODEL: openrouter/recursive/flint-v1.1:free
 
 # One run of this workflow per branch at a time: an in-progress run is
 # allowed to finish, newer runs wait (pending), and anything older than
@@ -107,6 +38,7 @@ concurrency:
 
 jobs:
   implement:
+    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'action:')
     timeout-minutes: 360 # 6 hour timeout (starter value)
     runs-on: ubuntu-latest
     permissions:
@@ -122,390 +54,184 @@ jobs:
             # token: ${{ secrets.GITHUB_TOKEN }}
             # https://github.com/settings/tokens/new
             token: ${{ secrets.WORKFLOW_TOKEN }}
+            lfs: true
+      # - name: Install Git LFS
+      #   run: |
+      #     sudo apt-get update
+      #     sudo apt-get install -y git-lfs
+      #     git lfs install
 
-      - name: Set up Node.js from .nvmrc
-        uses: actions/setup-node@v4
+
+      # - uses: actions-rust-lang/setup-rust-toolchain@v2
+
+      # - name: Install sound
+      #   run: |
+      #     sudo apt update
+      #     sudo apt install libudev-dev libasound2-dev pkg-config -y
+      - name: Install and cache sound dependencies
+        uses: awalsh128/cache-apt-pkgs-action@v2
         with:
-          node-version-file: '.nvmrc'
-          cache: 'npm'
+          packages: libudev-dev libasound2-dev pkg-config
+          version: 1
 
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      # - name: Install OpenCode
+      #   run: curl -fsSL https://opencode.ai/install | bash
+      - name: Cache OpenCode
+        uses: actions/cache@v4
+        with:
+          path: ~/.opencode/bin
+          key: opencode-${{ runner.os }}-${{ runner.arch }}-v1
 
-      - name: Install sound
+      - name: Ensure OpenCode is installed
+        shell: bash
         run: |
-          sudo apt update
-          sudo apt install libudev-dev libasound2-dev pkg-config -y
+          if [ ! -x "$HOME/.opencode/bin/opencode" ]; then
+            curl -fsSL https://opencode.ai/install | bash
+          fi
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+          "$HOME/.opencode/bin/opencode" --version
 
-      - name: Install dependencies
-        run: npm ci
 
-      - name: Run OpenCode implement
-        # https://coderuss.slack.com/archives/G4NKS3G3D
-        # Only runs when the triggering push's commit message starts
-        # with "action:"; for other push events (or invalid commit
-        # messages) the step is skipped so the run is not marked as
-        # failed (task: stopping from an invalid commit should not
-        # result in the run being marked as failed).
-        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'action:')
-        run: bash ./scripts/opencode-implement.sh
-        env:
-          GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
-          SLACK_CHANNEL_ID: G4NKS3G3D
-          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
-          GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
-          MODEL: openrouter/openrouter/free
-
-  build-apks:
-    name: Build godot/${{ matrix.project }} APK
-    needs: implement
-    timeout-minutes: 120 # per leg; legs run in parallel in this job
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read # read-only: this job builds, never pushes
-    strategy:
-      fail-fast: false # one leg failing must not cancel the other APKs
-      matrix:
-        include:
-          # GDExtension project: host build is
-          # `cargo build --manifest-path <host_manifest> -p <host_package>`,
-          # cargo-ndk runs in <android_workdir> and must produce
-          # <android_lib> (relative to that directory) — the exact path
-          # the project's .gdextension declares for android.debug.arm64.
-          - project: checkers
-            project_dir: godot/checkers
-            apk_name: Checkers.apk
-            artifact_name: godot-checkers-android-apk-debug
-            has_extension: "true"
-            host_manifest: rust/checkers/checkers_godot/Cargo.toml
-            host_package: checkers_godot
-            host_lib: rust/checkers/checkers_godot/target/debug/libcheckers_godot.so
-            android_workdir: rust/checkers/checkers_godot
-            android_lib: target/aarch64-linux-android/debug/libcheckers_godot.so
-            linux_name: CheckersLinux.zip
-          - project: othello
-            project_dir: godot/othello
-            apk_name: Othello.apk
-            artifact_name: godot-othello-android-apk-debug
-            has_extension: "true"
-            host_manifest: rust/othello/Cargo.toml
-            host_package: othello_godot
-            host_lib: rust/othello/target/debug/libothello_godot.so
-            android_workdir: rust/othello
-            android_lib: target/aarch64-linux-android/debug/libothello_godot.so
-            linux_name: OthelloLinux.zip
-          # Pure-GDScript projects (no GDExtension): extension fields are
-          # empty and the host/cargo-ndk steps are skipped via `if:`.
-          - project: bpm
-            project_dir: godot/bpm
-            apk_name: Bpm.apk
-            artifact_name: godot-bpm-android-apk-debug
-            has_extension: "false"
-            host_manifest: ""
-            host_package: ""
-            host_lib: ""
-            android_workdir: "."
-            android_lib: ""
-            linux_name: BpmLinux.zip
-          - project: marbles
-            project_dir: godot/marbles
-            apk_name: Marbles.apk
-            artifact_name: godot-marbles-android-apk-debug
-            has_extension: "false"
-            host_manifest: ""
-            host_package: ""
-            host_lib: ""
-            android_workdir: "."
-            android_lib: ""
-            linux_name: MarblesLinux.zip
-    steps:
-
-      # Branch ref, NOT the default GITHUB_SHA checkout: the implement
-      # job pushed new commits to this branch after the triggering
-      # commit; the APKs must be built from that newer tree (see the
-      # header's sequencing note).
-      - uses: actions/checkout@v6
+      # pi install
+      - uses: actions/setup-node@v4
         with:
-            ref: ${{ github.ref }}
-            token: ${{ secrets.GITHUB_TOKEN }}
+          node-version: "22.19"
 
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
-
-      # ALSA headers for host extension builds that link cpal via
-      # rodio/soundboard (othello_godot on desktop).
-      - name: Install sound
+      - name: Install Pi and extensions
         run: |
-          sudo apt update
-          sudo apt install libudev-dev libasound2-dev pkg-config -y
+          npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+          pi --version
+          #
+          # pi install npm:pi-web-access
 
-      - name: Install Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
 
-      # Official non-mono editor (GODOT_VERSION) + matching Android
-      # export templates, unpacked where a regular Godot install looks
-      # for them (~/.local/share/godot/export_templates/<version>.stable/).
-      # Installed as `godot` and invoked by absolute path below so the
-      # snapshot `godot-4` used by the implement agent is never shadowed
-      # (the snap build is not used for APK export). Xvfb runs the
-      # import/export steps under a virtual display.
-      - name: Install Godot editor and export templates for APK export
+
+      - name: Start slack thread
+        run: |
+          ./scripts/send-slack-message "start"
+
+
+      - name: Implement code opencode
+        if: false
+        # env:
+
+        # run: |
+        #   echo ""
+        #   opencode run --model "$OPENCODE_MODEL" \
+        #     "hello and exit" 
+
+        # For issues I'll have some action on a loop and each issue should have its own branch and PR created off of main.
+
+        # It commits frequently enough but it isn't pushing like I'm asking so I'll just use a hooksPath for that.
+        run: |
+          set -x
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config core.hooksPath .githooks
+
+          set -o pipefail
+          opencode --print-logs --log-level DEBUG run \
+            --model "$OPENCODE_MODEL" \
+            "$(cat <<'PROMPT'
+          Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion. Commit changes frequently.
+          PROMPT
+          )" 2>&1 | tee opencode.log
+      
+      - name: Run Pi
         shell: bash
         run: |
           set -x
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb
-          base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
-          full_url="${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          set -o pipefail
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config core.hooksPath .githooks
+          pi --mode json --no-session --model "$OPENCODE_MODEL" \
+            "$PROMPT" \
+            2>&1 | tee pi.log
+          # pi --print --verbose --no-session --model "$OPENCODE_MODEL" \
+          #   "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion. Commit changes frequently." \
+          #   2>&1 | tee pi.log
+      # - name: Implement code
+      #   uses: anomalyco/opencode/github@latest
+      #   env:
+      #     OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      #     GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+      #     SLACK_CHANNEL_ID: G4NKS3G3D
+      #     SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+      #     GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      #     # OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
+      #     # MODEL: openrouter/openrouter/free
+      #   with:
+      #     # TODO better model restrictions on openrouter
+      #     model: openrouter/openrouter/free
+      #     promt: |
+      #       print hello and exit
+          # TODO find and work off of issues in the list. create a new branch and create a PR for these if one doesn't already exist
+          # prompt: |
+          #   Process unchecked tasks in order from BOT_TASKS.MD.
 
-          echo $base_url
-          echo $full_url
-          tmp_dir="$(mktemp -d)"
-          curl -fL -o "${tmp_dir}/godot.zip" "$full_url"
-          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
-          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
-          curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-          mkdir -p "$templates_dir"
-          # Extract all templates and copy known files explicitly to avoid glob issues
-          unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"
-          find "${tmp_dir}/templates" -name 'android_debug.apk' -exec cp {} "$templates_dir/" \;
-          find "${tmp_dir}/templates" -name 'android_release.apk' -exec cp {} "$templates_dir/" \;
-          find "${tmp_dir}/templates" -name 'linux_debug.x86_64' -exec cp {} "$templates_dir/" \;
-          find "${tmp_dir}/templates" -name 'linux_release.x86_64' -exec cp {} "$templates_dir/" \;
-          find "${tmp_dir}/templates" -name 'version.txt' -exec cp {} "$templates_dir/" \;
-          test -f "$templates_dir/android_debug.apk"
-          test -f "$templates_dir/android_release.apk"
-          test -f "$templates_dir/linux_debug.x86_64"
-          test -f "$templates_dir/linux_release.x86_64"
-          "$HOME/.local/bin/godot" --version
+          #   After each task is complete add all modified files (`git add -Av`) and commit them with a summary (`git commit -m "<SUMMARY_OF_CHANGE>"`).
 
-          # add to path
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          #   Update the checklist itself as a separate commit only after the first commit succeeds.
 
-      - name: Check godot version
-        run: |
-          which godot
-          godot --version
+          #   Use scripts/send-slack-message to communicate steps you are about to take and steps completed.
 
-      # cargo-ndk cross-compiles to the Android target triple.
-      - name: Add Android Rust target
-        shell: bash
-        run: |
-          set -euo pipefail
-          rustup target add "${ANDROID_TARGET}"
-          cargo --version
+      # - name: Install dependencies
+      #   run: npm ci
+      # - name: Set up Node.js from .nvmrc
+      #   uses: actions/setup-node@v4
+      #   with:
+      #     node-version-file: '.nvmrc'
+      #     cache: 'npm'
 
-      - name: Install Android SDK
-        uses: android-actions/setup-android@v4
 
-      # setup-android alone does not guarantee the SDK platform/build-tools
-      # versions Godot's export validates, nor the pinned NDK cargo-ndk
-      # points the Rust Android targets at — hence the explicit
-      # sdkmanager line, with licenses pre-accepted by setup-android.
-      - name: Install NDK and cargo-ndk
-        shell: bash
-        run: |
-          set -euo pipefail
-          sdkmanager "platform-tools" "build-tools;${ANDROID_BUILD_TOOLS_VERSION}" "platforms;android-${ANDROID_PLATFORM_VERSION}" "ndk;${NDK_VERSION}"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
-          cargo install cargo-ndk --locked
-          cargo ndk --version
+      # - name: Run OpenCode implement
+      #   # https://coderuss.slack.com/archives/G4NKS3G3D
+      #   # Only runs when the triggering push's commit message starts
+      #   # with "action:"; for other push events (or invalid commit
+      #   # messages) the step is skipped so the run is not marked as
+      #   # failed (task: stopping from an invalid commit should not
+      #   # result in the run being marked as failed).
+      #   run: bash ./scripts/opencode-implement.sh
+      #   env:
+      #     GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+      #     SLACK_CHANNEL_ID: G4NKS3G3D
+      #     SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+      #     GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      #     OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
+      #     MODEL: openrouter/openrouter/free
+      
+      # https://github.com/marketplace/actions/opencode-github-action
+      # - name: Run OpenCode
+      #   if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'action:')
+      #   uses: dceoy/opencode-action@cda16d479232f0998a3046425dc43747f1c4c66e  # v1.1.0
+      #   env:
+      #     # OPENCODE_CONFIG: ./opencode-configs/implement.json
+      #     OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+      #     GITHUB_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+      #     GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+      #     SLACK_CHANNEL_ID: G4NKS3G3D
+      #     SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+      #     GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      #     OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
+      #     # MODEL: openrouter/openrouter/free
+      #   with:
+      #     model: openrouter/openrouter/free
+      #     prompt: "print hello and exit"
 
-      # Point the editor at the JDK/Android SDK installed above and
-      # provide the debug keystore it signs debug APKs with. Keys
-      # verified against Godot 4.8's generated
-      # editor_settings-4.8.tres; shutdown_adb_on_exit=false stops the
-      # editor killing the adb server (started here, also a
-      # platform-tools sanity check) on its way out.
-      - name: Configure Godot editor Android settings
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -d "${JAVA_HOME}/bin"
-          test -x "${ANDROID_SDK_ROOT}/platform-tools/adb"
-          test -x "${ANDROID_SDK_ROOT}/build-tools/${ANDROID_BUILD_TOOLS_VERSION}/apksigner"
-          "${ANDROID_SDK_ROOT}/platform-tools/adb" start-server
-          keystore_dir="$HOME/.local/share/godot/keystores"
-          mkdir -p "$keystore_dir" "$HOME/.config/godot"
-          if [ ! -f "$keystore_dir/debug.keystore" ]; then
-            "${JAVA_HOME}/bin/keytool" -genkeypair -keystore "$keystore_dir/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          printf '%s\n' \
-            '[gd_resource type="EditorSettings" format=3]' \
-            '' \
-            '[resource]' \
-            "export/android/debug_keystore = \"${keystore_dir}/debug.keystore\"" \
-            'export/android/debug_keystore_pass = "android"' \
-            "export/android/java_sdk_path = \"${JAVA_HOME}\"" \
-            "export/android/android_sdk_path = \"${ANDROID_SDK_ROOT}\"" \
-            'export/android/shutdown_adb_on_exit = false' \
-            > "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
-          cat "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
-
-      # ---- Per-project build (matrix-driven) ----
-
-      # Extension projects only: the editor running on this x86_64 Linux
-      # runner resolves linux.debug.x86_64 in the project's .gdextension.
-      # Without a host build there, the import scan fails with "Can't
-      # open dynamic library". cargo-ndk writes a different directory,
-      # so this file also stays valid for the export scan.
-      - name: Build host extension (debug)
-        if: matrix.has_extension == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo build \
-            --manifest-path "${{ matrix.host_manifest }}" \
-            -p "${{ matrix.host_package }}"
-          ls -lh "${{ matrix.host_lib }}"
-
-      # Under Xvfb (not --headless), with opengl3 + Dummy audio: in a
-      # bare container the headless editor aborts (SIGABRT) while
-      # loading the editor layout and instantiating the scene.
-      - name: Import project
-        shell: bash
-        run: |
-          set -euo pipefail
-          xvfb-run -a "$HOME/.local/bin/godot" \
-            --rendering-driver opengl3 --audio-driver Dummy \
-            --import --path "${{ matrix.project_dir }}"
-
-      # Extension projects only. Run from inside the crate/workspace
-      # directory: cargo-ndk resolves the workspace via `cargo metadata`
-      # in the current directory (there is no Cargo.toml at the
-      # repository root). Debug is the default profile;
-      # <android_lib> is exactly where cargo-ndk writes the library and
-      # where the project's .gdextension points android.debug.arm64.
-      - name: Build Android arm64 extension (debug)
-        if: matrix.has_extension == 'true'
-        shell: bash
-        working-directory: ${{ matrix.android_workdir }}
-        run: |
-          set -euo pipefail
-          cargo ndk -t "${ANDROID_ABI}" build -p "${{ matrix.host_package }}"
-          built="${{ matrix.android_lib }}"
-          test -f "${built}"
-          ls -lh "${built}"
-          file "${built}"
-
-      # Run from inside the project directory so the relative output
-      # path lands at <project_dir>/build/<apk_name>, matching the
-      # preset's export_path. Signing uses the throwaway debug keystore
-      # generated above, via the editor settings and the
-      # GODOT_ANDROID_KEYSTORE_DEBUG_* env vars below.
-      - name: Build APK with Godot editor (debug)
-        shell: bash
-        working-directory: ${{ matrix.project_dir }}
-        env:
-          MATRIX_APK_NAME: ${{ matrix.apk_name }}
-          MATRIX_LINUX_NAME: ${{ matrix.linux_name }}
-        run: |
-          set -euo pipefail
-          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/godot/keystores/debug.keystore"
-          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
-          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
-          mkdir -p build
-          xvfb-run -a "$HOME/.local/bin/godot" \
-            --rendering-driver opengl3 --audio-driver Dummy \
-            --export-debug Android "build/${MATRIX_APK_NAME}"
-          test -s "build/${MATRIX_APK_NAME}"
-          ls -lh "build/${MATRIX_APK_NAME}"
-          
-          # Build Linux export (debug)
-          xvfb-run -a "$HOME/.local/bin/godot" \
-            --rendering-driver opengl3 --audio-driver Dummy \
-            --export-debug Linux "build/${MATRIX_LINUX_NAME}"
-          test -s "build/${MATRIX_LINUX_NAME}"
-          ls -lh "build/${MATRIX_LINUX_NAME}"
-
-      - name: Stage APK for upload
-        shell: bash
-        env:
-          MATRIX_PROJECT_DIR: ${{ matrix.project_dir }}
-          MATRIX_APK_NAME: ${{ matrix.apk_name }}
-          MATRIX_LINUX_NAME: ${{ matrix.linux_name }}
-        run: |
-          set -euo pipefail
-          mkdir -p "$OUT_DIR"
-          cp "${MATRIX_PROJECT_DIR}/build/${MATRIX_APK_NAME}" "$OUT_DIR/${MATRIX_APK_NAME}"
-          cp "${MATRIX_PROJECT_DIR}/build/${MATRIX_LINUX_NAME}" "$OUT_DIR/${MATRIX_LINUX_NAME}"
-          test -s "$OUT_DIR/$MATRIX_APK_NAME"
-          ls -lh "$OUT_DIR/$MATRIX_APK_NAME"
-          file "$OUT_DIR/$MATRIX_APK_NAME"
-          file "$OUT_DIR/${MATRIX_LINUX_NAME}"
-
-      - name: Upload Android APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.artifact_name }}
-          path: ${{ env.OUT_DIR }}/${{ matrix.apk_name }}
-          if-no-files-found: error
-
-      # send-slack-file only accepts image/video/zip/text uploads, so
-      # zip the APK (at the archive root) for the Slack post; the
-      # artifact above remains the raw APK.
-      - name: Zip APK for Slack upload
-        shell: bash
-        env:
-          MATRIX_APK_NAME: ${{ matrix.apk_name }}
-        run: |
-          set -euo pipefail
-          (cd "$OUT_DIR" && python3 -m zipfile -c "${MATRIX_APK_NAME%.apk}.zip" "$MATRIX_APK_NAME")
-          test -s "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
-          ls -lh "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
-          python3 -m zipfile -l "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
-
-      - name: Zip Linux build for artifact
-        shell: bash
-        env:
-          MATRIX_LINUX_NAME: ${{ matrix.linux_name }}
-        run: |
-          set -euo pipefail
-          test -s "$OUT_DIR/${MATRIX_LINUX_NAME}"
-          cp "$OUT_DIR/${MATRIX_LINUX_NAME}" "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
-          echo "Linux build: $OUT_DIR/${MATRIX_LINUX_NAME}.zip"
-          test -s "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
-          ls -lh "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
-          python3 -m zipfile -l "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
-
-      - name: Upload Linux build
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.artifact_name }}-linux
-          path: ${{ env.OUT_DIR }}/${{ matrix.linux_name }}.zip
-          if-no-files-found: error
-
-      - name: Upload APK to Slack
-        shell: bash
-        env:
-          SLACK_CHANNEL_ID: G4NKS3G3D
-          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
-          MATRIX_APK_NAME: ${{ matrix.apk_name }}
-          MATRIX_ARTIFACT_NAME: ${{ matrix.artifact_name }}
-          MATRIX_PROJECT_DIR: ${{ matrix.project_dir }}
-        run: |
-          set -euo pipefail
-          ./scripts/send-slack-file \
-            --title "${MATRIX_APK_NAME} (zipped)" \
-            --comment "${MATRIX_PROJECT_DIR} debug APK built after the OpenCode implement run ${GITHUB_RUN_ID} (${GITHUB_SHA}). Uploaded as a zip because send-slack-file only accepts image/video/zip/text files; unzip ${MATRIX_APK_NAME%.apk}.zip to get ${MATRIX_APK_NAME}. The raw APK is also in this run's ${MATRIX_ARTIFACT_NAME} artifact." \
-            "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
-
-      - name: Summary
-        shell: bash
-        env:
-          MATRIX_PROJECT_DIR: ${{ matrix.project_dir }}
-          MATRIX_APK_NAME: ${{ matrix.apk_name }}
-          MATRIX_LINUX_NAME: ${{ matrix.linux_name }}
-          MATRIX_ARTIFACT_NAME: ${{ matrix.artifact_name }}
-        run: |
-          {
-            echo "### ${MATRIX_PROJECT_DIR} APK after opencode-implement"
-            echo ""
-            echo "The implement step succeeded, so this matrix leg built the debug APK and Linux export natively on the runner (host extension build when the project has a GDExtension + Xvfb import, arm64-v8a \`cargo ndk\` build when applicable, Godot \`--export-debug\`) from the branch head the implement job pushed, using the Java 17 / Android SDK+NDK / non-mono Godot 4.8 toolchain installed in this job, and staged it at \`$OUT_DIR/$MATRIX_APK_NAME\`. It also built a Linux export at \`$OUT_DIR/${MATRIX_LINUX_NAME}\`."
-            echo "It is attached to this run as the \`$MATRIX_ARTIFACT_NAME\` artifact and was also posted to Slack as \`$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip\` (send-slack-file accepts only image/video/zip/text; unzip to get \`$MATRIX_APK_NAME\`). The linux zip is also included in this slack post."
-            echo "Install it with \`adb install $MATRIX_APK_NAME\`. Signed with the throwaway debug keystore generated in-job -- supply a real release keystore before distributing a release APK. To ship an update over an installed APK, bump \`version/code\` in ${MATRIX_PROJECT_DIR}/export_presets.cfg first (Android refuses same/lower version codes)."
-          } >> "$GITHUB_STEP_SUMMARY"
+      # - name: Run OpenCode implement
+      #   # https://coderuss.slack.com/archives/G4NKS3G3D
+      #   # Only runs when the triggering push's commit message starts
+      #   # with "action:"; for other push events (or invalid commit
+      #   # messages) the step is skipped so the run is not marked as
+      #   # failed (task: stopping from an invalid commit should not
+      #   # result in the run being marked as failed).
+      #   run: |
+      #     bash ./scripts/opencode-implement.sh
+      #   env:
+      #     GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+      #     SLACK_CHANNEL_ID: G4NKS3G3D
+      #     SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
+      #     GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      #     OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY  }}
+      #     MODEL: openrouter/openrouter/free

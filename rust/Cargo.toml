@@ -59,6 +59,8 @@ members = [
     "tower_of_hanoi/app",
     "wine_glasses/core",
     "wine_glasses/app",
+    "spider_solitaire/core",
+    "spider_solitaire/app",
     "tripeaks/core",
     "tripeaks/app",
 ]
