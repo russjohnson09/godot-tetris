@@ -71,15 +71,19 @@ jobs:
       # - name: Install OpenCode
       #   run: curl -fsSL https://opencode.ai/install | bash
       - name: Cache OpenCode
-        id: opencode-cache
         uses: actions/cache@v4
         with:
           path: ~/.opencode/bin
           key: opencode-${{ runner.os }}-${{ runner.arch }}-v1
 
-      - name: Install OpenCode
-        if: steps.opencode-cache.outputs.cache-hit != 'true'
-        run: curl -fsSL https://opencode.ai/install | bash
+      - name: Ensure OpenCode is installed
+        shell: bash
+        run: |
+          if [ ! -x "$HOME/.opencode/bin/opencode" ]; then
+            curl -fsSL https://opencode.ai/install | bash
+          fi
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+          "$HOME/.opencode/bin/opencode" --version
 
 
 
@@ -90,9 +94,8 @@ jobs:
           GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
           SLACK_CHANNEL_ID: G4NKS3G3D
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
-          # GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          # OPENCODE_MODEL: openrouter/openrouter/free
-          OPENCODE_MODEL: openrouter/recursive/flint-v1.1:free
+          OPENCODE_MODEL: openrouter/openrouter/free
+          # OPENCODE_MODEL: openrouter/recursive/flint-v1.1:free
         # run: |
         #   echo ""
         #   opencode run --model "$OPENCODE_MODEL" \
