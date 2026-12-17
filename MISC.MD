@@ -1,4 +1,7 @@
 
+- [ ] implement rust/spider_solitaire.
+
+- [ ] .github\workflows\opencode-implement.yml is too complex. Keep the environment setup
 
 - [ ] increase default logging on opencode to verbose
 
