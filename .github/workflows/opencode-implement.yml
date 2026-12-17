@@ -60,6 +60,10 @@ jobs:
       # id-token: write
     steps:
 
+      - name: Check openrouter user
+        run: |
+        curl -sS https://openrouter.ai/api/v1/key -H "Authorization: Bearer $OPENROUTER_API_KEY" | jq '.data'
+
       - uses: actions/checkout@v6
         with:
             # include token to allow commits
@@ -139,3 +143,4 @@ jobs:
             uncommitted.patch
             git-status.txt
           if-no-files-found: ignore
+          retention-days: 3
