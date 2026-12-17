@@ -163,6 +163,8 @@ jobs:
               elif .type == "agent_end" then "Pi finished this run."
               else empty
               end
+            '
+
       # - name: Implement code
       #   uses: anomalyco/opencode/github@latest
       #   env:
