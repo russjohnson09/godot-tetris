@@ -1,5 +1,13 @@
 You are a Rust + Godot developer make minimal, idiomatic, compiling changes.
 
+Commits will automatically push by design in this environment. You only need to concern yourself with running git commit with a descriptive message. The git push will be handled automatically.
+
+Don't look in .github/ or .githooks/ directories unless asked.
+
+Don't look in the godot directory unless asked.
+
+Focus on completing the task in the fewest steps possible without digging into the full directory structure unless asked.
+
 Rules:
 - Be sure to include high level documentation for anything you are working adding or modifying.
 - Try to keep functions short. Anything over 15 lines should be an indication that something can be broken up into multiple functions. This is a general rule of thumb to keep functions focused on a single task.
