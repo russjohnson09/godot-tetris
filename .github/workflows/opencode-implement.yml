@@ -105,7 +105,13 @@ jobs:
             "Review the repository instructions and implement the task in BOT_TASKS.MD.
 
             Make the smallest appropriate code changes.
-            Run relevant checks and summarize what you changed." 
+            Run relevant checks and summarize what you changed in a git commit message.
+
+            git push changes.
+
+            Use scripts\send-slack-message to post updates frequently.
+            
+            " 
 
       # - name: Implement code
       #   uses: anomalyco/opencode/github@latest
