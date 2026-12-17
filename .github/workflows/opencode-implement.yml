@@ -62,7 +62,7 @@ jobs:
 
       - name: Check openrouter user
         run: |
-        curl -sS https://openrouter.ai/api/v1/key -H "Authorization: Bearer $OPENROUTER_API_KEY" | jq
+          curl -sS https://openrouter.ai/api/v1/key -H "Authorization: Bearer $OPENROUTER_API_KEY" | jq
 
       - uses: actions/checkout@v6
         with:
