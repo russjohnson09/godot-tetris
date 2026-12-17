@@ -146,7 +146,7 @@ jobs:
         # messages) the step is skipped so the run is not marked as
         # failed (task: stopping from an invalid commit should not
         # result in the run being marked as failed).
-        if: github.event_name != 'push' || startsWith(github.event.head_commit.message, 'action:')
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'action:')
         run: bash ./scripts/opencode-implement.sh
         env:
           GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
