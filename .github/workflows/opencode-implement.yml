@@ -160,7 +160,7 @@ jobs:
         if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'action:')
         uses: dceoy/opencode-action@cda16d479232f0998a3046425dc43747f1c4c66e  # v1.1.0
         env:
-          OPENCODE_CONFIG: ./opencode-configs/implement.json
+          # OPENCODE_CONFIG: ./opencode-configs/implement.json
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
           GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
@@ -171,3 +171,4 @@ jobs:
           # MODEL: openrouter/openrouter/free
         with:
           model: openrouter/openrouter/free
+          prompt: "print hello and exit"
