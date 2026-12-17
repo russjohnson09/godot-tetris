@@ -5,3 +5,4 @@
 - ./scripts/send-slack-file should be used to send messages on completion status.
 - If there is a vauge requirement, be sure to send a message explaining what is unclear to ./scripts/send-slack-file
 - Be sure to commit even small changes as you make them, don't wait until the very end of a task to commit them.
+- Any temporary scripts ran should be added to the gihub action's artifacts with a retention period of 7 days.
