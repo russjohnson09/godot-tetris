@@ -1,0 +1,59 @@
+# Review every crate under rust/ for bugs and security vulnerabilities and
+# report each finding as a GitHub issue.
+#
+# Runs daily at 07:00 EST (12:00 UTC) and on demand via workflow_dispatch.
+name: Rust Security Review
+
+on:
+  schedule:
+    # 07:00 EST = 12:00 UTC (EST = UTC-5), daily.
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read   # checkout
+  issues: write    # create issues for findings
+
+jobs:
+  review:
+    timeout-minutes: 120
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+
+      # clippy surfaces likely bugs; cargo-audit surfaces known
+      # dependency vulnerabilities (RustSec advisory database).
+      - name: Install clippy
+        run: rustup component add clippy
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit
+
+      - name: Review rust/ libraries for bugs and vulnerabilities
+        uses: anomalyco/opencode/github@latest
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        with:
+          model: openrouter/anthropic/claude-sonnet-5-5
+          prompt: |
+            Review every crate under rust/ for bugs and security vulnerabilities.
+
+            For each crate:
+            - Summarize what the crate does and its public API surface.
+            - Run `cargo clippy --workspace` (or per-crate `cargo clippy` where
+              there is no workspace) and report every real bug clippy flags.
+            - Run `cargo audit` wherever a Cargo.lock exists and report every
+              advisory (advisory ID, crate, affected version range, severity)
+              as a vulnerability.
+
+            For each confirmed bug or vulnerability, open a separate GitHub issue.
+            Issue body must include: crate path, severity, description of the
+            problem, evidence (clippy warning text or advisory ID), and a
+            suggested fix. Label bug issues `bug, rust` and vulnerability
+            issues `security, rust`. Do not create duplicate issues for the
+            same finding reported for multiple crates.
