@@ -8,16 +8,6 @@ on:
         type: string
         required: true
         default: "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion."
-      opencode_model: # todo not in use. the .github/opencode.json takes call of this.
-        description: "OpenCode model"
-        type: choice
-        required: true
-        default: openrouter/openrouter/free
-        options:
-          - openrouter/recursive/flint-v1.1:free
-          - openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
-          - openrouter/nvidia/nemotron-3.5-lightning:free
-          - openrouter/openrouter/free
 
 # Pinned toolchain versions (same names/values as the source workflow).
 # Harmless to the implement job (no name collisions with its env).
@@ -31,9 +21,7 @@ env:
   # GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   # OPENCODE_CONFIG: .github/opencode.json
-  # OPENCODE_CONFIG: ${{ runner.temp }}/opencode.json
   PROMPT: ${{ inputs.prompt }}
-  OPENCODE_MODEL: ${{ inputs.opencode_model }}
   GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
   FALLBACK_MODELS: google/gemini-3.5-flash-lite,groq/qwen/qwen3.8-27b # TODO not in use
 
@@ -120,8 +108,6 @@ jobs:
           git config core.hooksPath .githooks
 
           opencode --version
-          # opencode run --model "$OPENCODE_MODEL" --format json "$PROMPT" 2>&1
-          # --model "$OPENCODE_MODEL"
           opencode run --print-logs --log-level debug "$PROMPT" 2>&1
 
       - name: Package repository backup zip
