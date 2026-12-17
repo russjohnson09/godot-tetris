@@ -8,7 +8,7 @@ on:
         description: "Instructions for Pi"
         type: string
         required: true
-        default: "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion. Commit changes frequently."
+        default: "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion."
 
 # Pinned toolchain versions (same names/values as the source workflow).
 # Harmless to the implement job (no name collisions with its env).
