@@ -94,14 +94,14 @@ jobs:
           GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
           SLACK_CHANNEL_ID: G4NKS3G3D
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
-          OPENCODE_MODEL: openrouter/openrouter/free
-          # OPENCODE_MODEL: openrouter/recursive/flint-v1.1:free
+          # OPENCODE_MODEL: openrouter/openrouter/free
+          OPENCODE_MODEL: openrouter/recursive/flint-v1.1:free
         # run: |
         #   echo ""
         #   opencode run --model "$OPENCODE_MODEL" \
         #     "hello and exit" 
         run: |
-          opencode run \
+          opencode run --model "$OPENCODE_MODEL" \
             "Review the repository instructions and implement the task in BOT_TASKS.MD.
 
             Make the smallest appropriate code changes.
