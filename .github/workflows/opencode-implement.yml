@@ -33,7 +33,8 @@ env:
   # OPENCODE_CONFIG: ${{ runner.temp }}/opencode.json
   PROMPT: ${{ inputs.prompt }}
   OPENCODE_MODEL: ${{ inputs.opencode_model }}
-  FALLBACK_MODEL: "google/gemini-3.5-flash-lite"
+  GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+  FALLBACK_MODELS: google/gemini-3.5-flash-lite,groq/qwen/qwen3.8-27b 
 
 # One run of this workflow per branch at a time: an in-progress run is
 # allowed to finish, newer runs wait (pending), and anything older than
@@ -82,19 +83,20 @@ jobs:
           echo "OPENCODE_CONFIG=$OPENCODE_CONFIG" >> "$GITHUB_ENV"
           jq -n \
             --arg primary "$OPENCODE_MODEL" \
-            --arg fallback "$FALLBACK_MODEL" \
-            '{
+            --arg fallbacks "$FALLBACK_MODELS" \
+            '($fallbacks | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0))) as $chain |
+            {
               "plugin": [
-                  "opencode-runtime-fallback"
-                ],
+                "opencode-runtime-fallback"
+              ],
               agent: {
                 build: {
                   model: $primary,
-                  fallback_models: [$fallback]
+                  fallback_models: $chain
                 }
               }
             }' > "$OPENCODE_CONFIG"
-          cat "$OPENCODE_CONFIG"
+            cat "$OPENCODE_CONFIG"
 
       - name: Start slack thread
         run: |
