@@ -22,6 +22,7 @@ env:
   # OPENCODE_CONFIG: .github/opencode.json # change to your config path
   # OPENCODE_MODEL: openrouter/openrouter/free
   # OPENCODE_MODEL: openrouter/z-ai/glm-5.3:free
+  PROMPT: ${{ inputs.prompt }}
 
   # https://openrouter.ai/nvidia/nemotron-3-ultra-550b-a55b:free
   # OPENCODE_MODEL: openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
