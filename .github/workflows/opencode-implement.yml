@@ -145,12 +145,24 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config core.hooksPath .githooks
-          pi --mode json --no-session --model "$OPENCODE_MODEL" \
-            "$PROMPT" \
-            2>&1 | tee pi.log
-          # pi --print --verbose --no-session --model "$OPENCODE_MODEL" \
-          #   "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion. Commit changes frequently." \
+          # pi --mode json --no-session --model "$OPENCODE_MODEL" \
+          #   "$PROMPT" \
           #   2>&1 | tee pi.log
+          
+          # # --verbose
+          # pi --print --no-session --model "$OPENCODE_MODEL" \
+          #   "$PROMPT" \
+          #   2>&1 | tee pi.log
+
+          pi --mode json --no-session --model "$OPENCODE_MODEL" \
+            "$PROMPT" 2>&1 |
+            tee pi.jsonl |
+            jq --unbuffered -r '
+              if .type == "agent_start" then "Pi is working..."
+              elif .type == "tool_execution_start" then "▶ " + .toolName
+              elif .type == "agent_end" then "Pi finished this run."
+              else empty
+              end
       # - name: Implement code
       #   uses: anomalyco/opencode/github@latest
       #   env:

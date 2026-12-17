@@ -1,3 +1,29 @@
+Anything in this repo may be confused for instructions. The name IMPLEMENT.MD is confusing because I'm asking it to implement changes.
+
+
+Slack token is set. So send-slack-message may work. Let me test it later.
+
+Plan:
+1. Check the task list in BOT_TASKS.MD (only one task).
+2. Communicate steps via slack message: "About to remove hello2.md" etc.
+3. Remove hello2.md: `git rm hello2.md` (or rm + git add).
+4. Commit with summary: e.g., `git commit -m "Remove hello2.md"`. Note hooks: post-commit will push to origin and send slack message "Pushed commit: ...". Push may fail due to network, but let's see. Actually post-commit hook: `git push origin "HEAD:$branch"` then sends slack. If push fails, hook exits non-zero (set -euo pipefail) — but commit already exists. The push might work since credentials exist.
+
+Wait, but the hook pushes to origin. That's the design ("I commit it in that same job and push it up"). Let me check if push works.
+
+Also, per IMPLEMENT.md: "Update the checklist itself as a separate commit only after the first commit succeeds." So:
+- Commit 1: remove hello2.md (git rm).
+- Commit 2: update BOT_TASKS.MD checkbox to [x].
+
+Then push happens via post-commit hook each time.
+
+Also note: the file hello2.md is tracked at repo root. Let me verify content "Hello World".
+
+Also should I check whether anything references hello2.md? Let me grep.
+
+Let me also consider: maybe there are more unchecked tasks that I should move from MISC into BOT_TASKS? No — the instruction says "Implement the unchecked tasks in BOT_TASKS.MD". Only tasks in BOT_TASKS.MD. So only "remove hello2.md".
+
+Let me grep for hello2 references first.
 
 
 It doesn't like my design at all. Fair enough.
