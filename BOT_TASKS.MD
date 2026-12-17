@@ -1,2 +1,2 @@
 - [x] remove ./hello2.md
-- [ ] add ./hello.md
+- [ ] Add ./hello.md with "hello".

@@ -159,6 +159,8 @@ jobs:
             tee pi.jsonl |
             jq --unbuffered -r '
               if .type == "agent_start" then "Pi is working..."
+              elif .type == "tool_execution_start" and .toolName == "bash" then
+                "▶ bash: " + .args.command
               elif .type == "tool_execution_start" then "▶ " + .toolName
               elif .type == "agent_end" then "Pi finished this run."
               else empty
