@@ -86,6 +86,10 @@ jobs:
           "$HOME/.opencode/bin/opencode" --version
 
 
+      - name: Start slack thread
+        run: |
+          ./scripts/send-slack-message "start"
+
 
       - name: Implement code
         env:
@@ -102,14 +106,12 @@ jobs:
         #     "hello and exit" 
         run: |
           opencode run --model "$OPENCODE_MODEL" \
-            "Review the repository instructions and implement the task in BOT_TASKS.MD.
+            "
+            Implement the first unchecked task in BOT_TASKS.MD.
 
-            Make the smallest appropriate code changes.
-            Run relevant checks and summarize what you changed in a git commit message.
+            git commit and push changes frequently so that work is not lost.
 
-            git push changes.
-
-            Use scripts\send-slack-message to post updates frequently.
+            Also post updates frequently to ./scripts/send-slack-message.
             
             " 
 
