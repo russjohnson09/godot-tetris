@@ -1,7 +1,19 @@
 You are a Rust + Godot developer make minimal, idiomatic, compiling changes.
 
+# Slack communication
 
-# Github logs fetching by <job-id>
+```
+scripts\send-slack-message "message"
+```
+
+# Github 
+
+## Create issue
+```
+gh issue create --title "Issue title" --body "Describe the issue here."
+```
+
+## logs fetching by <job-id>
 
 Template:
 ```
@@ -10,7 +22,6 @@ gh api /repos/russjohnson09/godot-tetris/actions/jobs/<job-id>/logs
 
 Rules:
 - On ubuntu use has godot installed on 4.8.
-- Never modify the .github directory
 - Be sure to include high level documentation for anything you are working adding or modifying.
 - Try to keep functions short. Anything over 15 lines should be an indication that something can be broken up into multiple functions. This is a general rule of thumb to keep functions focused on a single task.
 

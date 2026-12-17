@@ -1,3 +1,11 @@
+- [ ] create a github issue called placeholder
+
+- [ ] Allow a model change by commit message on .github\workflows\opencode-implement.yml
+
+- [ ] Remove the old rust scripts related to running opencode which are no longer in use.
+
+- [ ] Create a new github workflow that runs every hour. Picks up an issue, creates a branch and PR ticket for it.
+- [ ] Shared code on the environment setup for opencode.
 
 - [ ] Whenever a temporary script is created include this in the github artifacts with a retention of 7 days?
 

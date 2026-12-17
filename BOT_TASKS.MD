@@ -8,4 +8,3 @@
 - [x] remove hello2.md
 - [x] add hello3.md
 - [ ] remove hello.md
-- [ ] create a github issue called placeholder
