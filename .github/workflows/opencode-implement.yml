@@ -91,14 +91,17 @@ jobs:
           SLACK_CHANNEL_ID: G4NKS3G3D
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
           GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          OPENCODE_MODEL: openrouter/openrouter/free
-
+          # OPENCODE_MODEL: openrouter/openrouter/free
+          OPENCODE_MODEL: recursive/flint-v1.1:free
         run: |
           opencode run \
-            "Review the repository instructions and implement the task in BOT_TASKS.MD.
+            "hello and exit"
+        # run: |
+        #   opencode run \
+        #     "Review the repository instructions and implement the task in BOT_TASKS.MD.
 
-            Make the smallest appropriate code changes.
-            Run relevant checks and summarize what you changed."
+        #     Make the smallest appropriate code changes.
+        #     Run relevant checks and summarize what you changed."
 
       # - name: Implement code
       #   uses: anomalyco/opencode/github@latest
