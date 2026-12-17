@@ -39,7 +39,6 @@ concurrency:
 
 jobs:
   implement:
-    if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'action:')
     timeout-minutes: 360 # 6 hour timeout (starter value)
     runs-on: ubuntu-latest
     permissions:
