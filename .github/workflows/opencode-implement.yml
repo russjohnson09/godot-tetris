@@ -102,7 +102,11 @@ jobs:
           pi --version
           #
           # pi install npm:pi-web-access
-
+          pi install npm:pi-fallback-provider
+      - name: Configure Pi fallback chains
+        run: |
+          mkdir -p "$HOME/.pi"
+          cp .github/pi-fallback-chains.json "$HOME/.pi/fallback-chains.json"
 
 
       - name: Start slack thread
@@ -110,8 +114,12 @@ jobs:
           ./scripts/send-slack-message "start"
 
       
+      # opencode-runtime-fallback
       - name: Run Pi
-        shell: bash
+        env:
+            OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+            GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+            PI_MODEL: "fallback/default"
         run: |
           set -x
           set -o pipefail
