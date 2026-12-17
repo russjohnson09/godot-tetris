@@ -13,7 +13,8 @@ on:
         description: "OpenCode model"
         type: choice
         required: true
-        default: openrouter/recursive/flint-v1.1:free
+        # default: openrouter/recursive/flint-v1.1:free
+        default: openrouter/openrouter/free
         options:
           - openrouter/recursive/flint-v1.1:free
           - openrouter/nvidia/nemotron-3-ultra-550b-a55b:free
