@@ -39,7 +39,7 @@ jobs:
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         with:
-          model: openrouter/anthropic/claude-sonnet-5-5
+          model: openrouter/openrouter/free
           prompt: |
             Review every crate under rust/ for bugs and security vulnerabilities.
 
