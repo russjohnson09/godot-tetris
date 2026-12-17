@@ -95,7 +95,7 @@ jobs:
           OPENCODE_MODEL: opencode/recursive/flint-v1.1:free
         run: |
           opencode run --model "$OPENCODE_MODEL" \
-            "hello and exit"
+            "hello and exit" 
         # run: |
         #   opencode run \
         #     "Review the repository instructions and implement the task in BOT_TASKS.MD.
