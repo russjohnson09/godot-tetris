@@ -15,7 +15,6 @@ for tasks across the codebase.
 - **`docs/`** – design documents and reference pages (e.g., SCREENSHOTS.MD, SOLITAIRE.MD, AI_LIBRARIES.MD). Markdown notes for developers and contributors.
 - **`scripts/`** – shell helpers for OpenCode automation: `opencode-implement.sh`, `opencode-review.sh`, `check.sh`, `pull-github-job-logs.sh`, and Slack senders (`send-slack-message`, `send-slack-file`). Source `opencode-common.sh` to get shared bulk logic.
 - **`build-scripts/`** – Dockerfiles and build tooling for Rust workspaces and Godot projects (screenshots, video capture, Android APK).
-- **`example_workflows/`** – sample GitHub Actions workflows (inactive until copied into `.github/workflows/`).
 - **`godot/`** – Godot 4 projects (e.g., `godot-tetris/`, `godot_othello/`, `godot_openrouter_chat/`). Each is a Godot editor folder containing `.gd` files and a GDExtension built from a matching Rust core crate.
 - **`rust/`** – Rust workspace crates. Typical layout per project:
   ```

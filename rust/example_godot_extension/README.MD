@@ -80,7 +80,7 @@ JDK or Android SDK packages are needed for this step, so the image stays
 much smaller than `build-scripts/Dockerfile`. The resulting `.so` is what a
 Godot Android export embeds; building/signing the APK itself is described in
 `build-scripts/README.MD` ("Export the Android APK") and
-`example_workflows/build-godot-openrouter-chat-android.yml`.
+`build-godot-openrouter-chat-android.yml`.
 
 ```bash
 # From the repository root; the build context is the extension directory.

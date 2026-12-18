@@ -15,7 +15,7 @@ This document records known Android build failures and their workarounds, refere
 
 ## Sync Policy
 
-Dockerfile, `example_workflows/build-godot-openrouter-chat-android.yml`, and `.github/workflows/build-extensions.yml` must keep versions in sync:
+`build-scripts/Dockerfile` and `.github/workflows/build-extensions.yml` must keep versions in sync:
 
 - Godot 4.7.2
 - JDK 17
@@ -27,5 +27,4 @@ Dockerfile, `example_workflows/build-godot-openrouter-chat-android.yml`, and `.g
 ## References
 
 - `build-scripts/Dockerfile`
-- `example_workflows/build-godot-openrouter-chat-android.yml`
 - `.github/workflows/build-extensions.yml`

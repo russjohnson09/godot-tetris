@@ -5,17 +5,14 @@
 #     (including the ggez/SDL2 apps and the GDExtension cdylibs), and
 #   * import and export the Godot projects (godot-tetris/,
 #     godot_othello/, godot_openrouter_chat/) with the headless
-#     `godot` client, including the Android export used by
-#     example_workflows/build-godot-openrouter-chat-android.yml.
+#     `godot` client, including the Android export.
 #
 # See build-scripts/README.MD for how to build the image and use it.
 #
 # Useful build args (all optional):
 #   GODOT_VERSION            Godot "<major.minor.patch>" stable release to
 #                            install (editor + matching export templates).
-#                            Default 4.7.2, as pinned by
-#                            example_workflows/build-godot-openrouter-chat-android.yml
-#                            and matching config/features ("4.7") in
+#                            Default 4.7.2, matching config/features ("4.7") in
 #                            godot_openrouter_chat/project.godot /
 #                            godot_othello/project.godot. Override to the
 #                            patch release matching a project's
@@ -143,7 +140,7 @@ RUN set -eux; \
 # Android SDK/NDK + cargo-ndk (skipped when INCLUDE_ANDROID_SDK=false).
 #
 # sdkmanager itself needs a JDK, hence OpenJDK above. The packages and
-# versions mirror example_workflows/build-godot-openrouter-chat-android.yml
+# versions mirror build-scripts/Dockerfile
 # (platform-tools, the exact build-tools/platform Godot's export validates,
 # and the pinned NDK cargo-ndk points the Rust Android targets at). Licenses
 # are accepted non-interactively so `sdkmanager` works in image builds and

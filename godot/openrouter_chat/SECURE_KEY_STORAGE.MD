@@ -70,7 +70,7 @@ arm64 libraries (`android.debug.arm64` and `android.release.arm64`) at
 `rust/openrouter_chat/target/debug/libopenrouter_chat_godot.so`
 (`res://../rust/openrouter_chat/target/debug/libopenrouter_chat_godot.so`).
 An Android build uses `cargo-ndk` (see
-`example_workflows/build-godot-openrouter-chat-android.yml`). `reqwest` is
+`build-godot-openrouter-chat-android.yml`). `reqwest` is
 configured with `default-features = false` plus the `rustls-tls-webpki-roots`
 feature in both `core/Cargo.toml` and
 `openrouter_chat_godot/Cargo.toml`, so TLS is provided by rustls instead of

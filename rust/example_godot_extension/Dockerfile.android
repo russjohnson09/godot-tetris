@@ -8,7 +8,7 @@
 # building the `.so` needs neither. (For the full Android APK export,
 # including the Godot editor, export templates and signing, see
 # build-scripts/Dockerfile and
-# example_workflows/build-godot-openrouter-chat-android.yml.)
+# .github/workflows/build-extensions.yml.)
 #
 # Build and run (from the repository root):
 #

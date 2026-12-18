@@ -46,7 +46,6 @@ every example adapts.
 
 ## Trying it on mobile
 
-Export with an Android preset (see `godot/checkers/Dockerfile` / the
-`example_workflows/` Android examples for the toolchain) or run via
+Export with an Android preset (see `godot/checkers/Dockerfile`) or run via
 Godot's remote-debug to a device. The examples need no assets and no
 GDExtension — pure GDScript scenes.

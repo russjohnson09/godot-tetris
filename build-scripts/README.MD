@@ -35,11 +35,9 @@ below.
 | Godot | Official **non-mono** Godot `4.7.2.stable` Linux editor at `/usr/local/bin/godot` (also symlinked as `godot-4`), plus the matching export templates for **all** platforms unzipped to `/root/.local/share/godot/export_templates/4.7.2.stable/` |
 | Android SDK/NDK (default) | Google command-line tools + `sdkmanager` packages: `platform-tools`, `build-tools;35.0.1`, `platforms;android-35`, `ndk;27.2.12479018` under `/opt/android-sdk`, with licenses pre-accepted (`ANDROID_SDK_ROOT`, `ANDROID_NDK_HOME`). The headless editor is preconfigured (`/root/.config/godot/editor_settings-4.7.tres`) with the JDK/SDK paths and a generated throwaway debug keystore; `GODOT_ANDROID_KEYSTORE_DEBUG_*`/`_RELEASE_*` env vars point at it |
 
-The Godot/Android versions deliberately mirror
-`example_workflows/build-godot-openrouter-chat-android.yml` (Godot 4.7.2,
-JDK 17, build-tools 35.0.1, platform android-35, NDK 27.2.12479018,
-`cargo-ndk`), which in turn matches `.github/workflows/build-extensions.yml`
-(stable Rust + `aarch64-linux-android` + pinned NDK). Keep them in sync when
+The Godot/Android versions are pinned in
+`.github/workflows/build-extensions.yml` (stable Rust +
+`aarch64-linux-android` + pinned NDK). Keep them in sync when
 bumping versions. The editor is the official non-mono build on purpose: the
 snap/distro mono build is what produced the export-template errors recorded
 in `../ANDROID_BUILD_ERRORS.MD`.
@@ -137,7 +135,7 @@ docker run --rm -v "$PWD:/workspace" godot-tetris/build-env:latest \
 #### Export the Android APK
 
 This is the verified end-to-end path (the same steps as
-`example_workflows/build-godot-openrouter-chat-android.yml`). The
+`build-godot-openrouter-chat-android.yml`). The
 `android.debug.arm64`/`android.release.arm64` entries in
 `godot_openrouter_chat/OpenRouterChatGodot.gdextension` point at
 `rust/openrouter_chat/target/debug/libopenrouter_chat_godot.so`, so the
