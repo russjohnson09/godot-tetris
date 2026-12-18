@@ -60,3 +60,5 @@ cargo test --manifest-path rust/Cargo.toml -p <crate>
 - **Notifications**: pipe results through `scripts/send-slack-message` / `send-slack-file` for key usage counters, remaining requests, and free-model exhaustion.
 - **Git hygiene**: never rely on git log/commit history to infer requirements; always inspect the current checked-out code.
 - **Line endings**: on Linux `\n` is standard; some legacy files still carry `\r\n` — normalize if cross-platform matters.
+
+- *Line endings cleanup*: CRLF (`\r\n`) line endings have been normalized to LF (`\n`) across the repository using `scripts/clean_crlf.py` (Dec 2026).
