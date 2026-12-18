@@ -98,8 +98,9 @@ jobs:
           opencode --version
           opencode plugin add opencode-runtime-fallback
           opencode plugin add @cognitionai/opencode-devin
-          # npm install -g devin
-          # devin --version
+          npm install -g devin
+          devin --version
+          devin -p "say hello"
 
       - name: Start slack thread
         run: |
