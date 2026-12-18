@@ -72,6 +72,8 @@ jobs:
           OPENCODE_VERSION=$(opencode --version)
           ./scripts/send-slack-message "$LATEST_COMMIT"
           ./scripts/send-slack-message "OPENCODE_VERSION: $OPENCODE_VERSION"
+          ./scripts/send-slack-message "$PROMPT"
+
 
       - name: Run OpenCode
         env:
