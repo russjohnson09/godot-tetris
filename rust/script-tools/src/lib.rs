@@ -11,5 +11,6 @@ pub mod git_helpers;
 pub mod hypothetical;
 pub mod opencode;
 pub mod openrouter;
+pub mod pretty_json;
 pub mod slack;
 pub mod time;
