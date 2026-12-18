@@ -1,5 +1,4 @@
 //! Spider Solitaire ggez front-end.
-//!
 //! All rules decisions live in `spider_solitaire_core`; this file only
 //! turns mouse and key input into core API calls and asks `render` to
 //! draw the resulting state.

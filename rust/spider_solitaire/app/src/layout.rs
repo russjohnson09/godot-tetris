@@ -39,7 +39,7 @@ pub fn column_x(col: usize) -> f32 {
 
 /// Vertical offset of a card relative to the card below it in the
 /// same column.
-fn card_offset(card: &Card) -> f32 {
+pub fn card_offset(card: &Card) -> f32 {
     if card.face_up {
         FACE_UP_OFFSET
     } else {
@@ -51,7 +51,7 @@ fn card_offset(card: &Card) -> f32 {
 ///
 /// The top card sits the sum of the offsets of the cards below it
 /// below [`TABLEAU_Y`].
-fn column_top_y(game: &SpiderGame, col: usize) -> f32 {
+pub fn column_top_y(game: &SpiderGame, col: usize) -> f32 {
     let cards = &game.tableau[col];
     let mut y = TABLEAU_Y;
     for card in cards.iter().take(cards.len().saturating_sub(1)) {
