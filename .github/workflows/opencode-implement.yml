@@ -66,29 +66,6 @@ jobs:
           opencode --version
           opencode plugin add opencode-runtime-fallback
 
-      # - name: Configure OpenCode fallback
-      #   run: |
-      #     opencode plugin opencode-runtime-fallback
-
-      #     # OPENCODE_CONFIG="$RUNNER_TEMP/opencode.json"
-      #     # echo "OPENCODE_CONFIG=$OPENCODE_CONFIG" >> "$GITHUB_ENV"
-      #     # jq -n \
-      #     #   --arg primary "$OPENCODE_MODEL" \
-      #     #   --arg fallbacks "$FALLBACK_MODELS" \
-      #     #   '($fallbacks | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0))) as $chain |
-      #     #   {
-      #     #     "plugin": [
-      #     #       "opencode-runtime-fallback"
-      #     #     ],
-      #     #     agent: {
-      #     #       build: {
-      #     #         model: $primary,
-      #     #         fallback_models: $chain
-      #     #       }
-      #     #     }
-      #     #   }' > "$OPENCODE_CONFIG"
-      #     #   cat "$OPENCODE_CONFIG"
-
       - name: Start slack thread
         run: |
           LATEST_COMMIT=$(git log -1 --pretty=format:"%h %s")
