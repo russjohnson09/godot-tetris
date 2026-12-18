@@ -1,6 +1,6 @@
 # OpenRouter Billing Tag
 
-This document describes the **OpenRouter billing tag** used by the OpenCode integration (`opencode-implement.sh`, `opencode-review.sh`, and the `opencode` Rust binary).
+This document describes the **OpenRouter billing tag** used by the OpenCode integration (`opencode-review.sh`, and the `opencode` Rust binary).
 
 ## Purpose
 
@@ -12,7 +12,7 @@ The OpenRouter billing tag is a unique identifier that maps each OpenCode run to
 
 ## How It Is Set
 
-The tag is defined in `scripts/opencode-implement.sh` and `opencode-review.sh` as:
+The tag is defined in `scripts/opencode-review.sh` and `opencode` Rust binary.
 
 ```bash
 OPENROUTER_API_KEY="${OPENROUTER_API_KEY:-}"
@@ -57,10 +57,10 @@ OpenCode run started:
    ```
 3. **Check Slack messages** for the tag in the start notification.
 
-## Example in `opencode-implement.sh`
+## Example in `opencode-review.sh`
 
 ```bash
-# In opencode-implement.sh
+# In opencode-review.sh
 export OPENROUTER_TAG="openrouter_session"
 # ... later ...
 echo "OpenCode run started:" >> "$SLACK_MESSAGE_FILE"
@@ -69,7 +69,7 @@ echo "  OpenRouter Tag: $OPENROUTER_TAG" >> "$SLACK_MESSAGE_FILE"
 
 ## References
 
-- `scripts/opencode-implement.sh` — sets and exports `OPENROUTER_TAG`
+- `scripts/opencode-review.sh` — sets and exports `OPENROUTER_TAG`
 - `scripts/opencode-review.sh` — sets and exports `OPENROUTER_TAG`
 - `rust/script-tools/README.md` — references `docs/OPENROUTER_BILLING_TAG.MD`
 - `rust/openrouter.rs` — uses `OPENROUTER_TAG` for session cost calculation

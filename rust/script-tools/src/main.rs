@@ -258,7 +258,7 @@ fn cmd_run_opencode_safely(args: &[String]) -> Result<i32, String> {
 }
 
 fn cmd_setup_git_config() -> Result<(), String> {
-    // Mirrors the setup in opencode-implement.sh / opencode-review.sh:
+    // Mirrors the setup in opencode-review.sh:
     // safe.directory for CI checkouts, hooks path, then bot identity.
     let _ = git_helpers::mark_safe_directory();
     git_helpers::git(&["config", "core.hooksPath", ".githooks"])?;

@@ -56,7 +56,7 @@ is_available, message = quota_status(remaining)
 - If `remaining > 0`: `(true, Some("Open router has {} requests left today", remaining))`
 - Else: `(false, Some("Openrouter free model exhausted"))`
 
-Used by `opencode-review.sh` and `opencode-implement.sh` to print remaining free-model requests or report exhaustion.
+Used by `opencode-review.sh` to print remaining free-model requests or report exhaustion.
 
 ## Billing Tag
 
