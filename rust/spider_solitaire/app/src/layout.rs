@@ -54,7 +54,7 @@ pub fn card_offset(card: &Card) -> f32 {
 pub fn column_top_y(game: &SpiderGame, col: usize) -> f32 {
     let cards = &game.tableau[col];
     let mut y = TABLEAU_Y;
-    for card in cards.iter().take(cards.len().saturating_sub(1)) {
+    for card in cards.iter().skip(1) {
         y += card_offset(card);
     }
     y
