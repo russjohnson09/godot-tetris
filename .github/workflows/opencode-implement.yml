@@ -91,15 +91,15 @@ jobs:
         with:
           node-version: "22.19"
 
-      # - name: Install OpenCode and fallback plugin
-      #   run: |
-      #     # npm install -g opencode-ai opencode-runtime-fallback
-      #     npm install -g @opencode/cli@latest
-      #     opencode --version
-      #     opencode plugin add opencode-runtime-fallback
-      #     opencode plugin add @cognitionai/opencode-devin
-      #     npm install -g devin
-      #     devin --version
+      - name: Install OpenCode and fallback plugin
+        run: |
+          # npm install -g opencode-ai opencode-runtime-fallback
+          npm install -g @opencode/cli@latest
+          opencode --version
+          opencode plugin add opencode-runtime-fallback
+          opencode plugin add @cognitionai/opencode-devin
+          # npm install -g devin
+          # devin --version
 
       - name: Start slack thread
         run: |
