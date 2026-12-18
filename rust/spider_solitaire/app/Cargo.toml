@@ -12,3 +12,7 @@ resvg = "0.41.0"
 [[bin]]
 name = "spider_solitaire"
 path = "src/main.rs"
+
+[[bin]]
+name = "spider_solitaire_tui"
+path = "src/tui_main.rs"
