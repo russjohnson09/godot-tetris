@@ -118,7 +118,40 @@ jobs:
           git config core.hooksPath .githooks
 
           opencode --version
-          opencode run --print-logs --log-level debug "$PROMPT" 2>&1
+          run_with_retry() {
+            local max_attempts="${RETRY_MAX_ATTEMPTS:-5}"
+            local base_delay="${RETRY_BASE_DELAY:-5}"
+            local max_delay="${RETRY_MAX_DELAY:-60}"
+
+            local attempt=1
+            local exit_code=0
+
+            while (( attempt <= max_attempts )); do
+              "$@"
+              exit_code=$?
+
+              if (( exit_code == 0 )); then
+                return 0
+              fi
+
+              if (( attempt == max_attempts )); then
+                echo "[retry] Exhausted all $max_attempts attempts." >&2
+                return "$exit_code"
+              fi
+
+              local exp_delay=$(( base_delay * (1 << (attempt - 1)) ))
+              (( exp_delay > max_delay )) && exp_delay=$max_delay
+              local sleep_time=$(( exp_delay + (RANDOM % 4) ))
+
+              echo "[retry] Attempt $attempt/$max_attempts failed (exit=$exit_code). Retrying in ${sleep_time}s..." >&2
+              sleep "$sleep_time"
+              (( attempt++ ))
+            done
+
+            return "$exit_code"
+          }
+
+          run_with_retry opencode run --print-logs --log-level debug "$PROMPT" 2>&1
 
 
       # This includes target which is too much.
