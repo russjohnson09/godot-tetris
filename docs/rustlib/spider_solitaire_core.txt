@@ -1,0 +1,299 @@
+pub mod spider_solitaire_core
+pub enum spider_solitaire_core::SpiderMove
+pub spider_solitaire_core::SpiderMove::DealStock
+pub spider_solitaire_core::SpiderMove::MoveRun
+pub spider_solitaire_core::SpiderMove::MoveRun::dest: usize
+pub spider_solitaire_core::SpiderMove::MoveRun::src: usize
+pub spider_solitaire_core::SpiderMove::MoveRun::start: usize
+impl core::clone::Clone for spider_solitaire_core::SpiderMove
+pub fn spider_solitaire_core::SpiderMove::clone(&self) -> Self
+impl core::cmp::Eq for spider_solitaire_core::SpiderMove
+impl core::cmp::PartialEq for spider_solitaire_core::SpiderMove
+pub fn spider_solitaire_core::SpiderMove::eq(&self, &Self) -> bool
+impl core::fmt::Debug for spider_solitaire_core::SpiderMove
+pub fn spider_solitaire_core::SpiderMove::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for spider_solitaire_core::SpiderMove
+impl core::marker::StructuralPartialEq for spider_solitaire_core::SpiderMove
+impl core::marker::Forget for spider_solitaire_core::SpiderMove
+impl core::marker::Freeze for spider_solitaire_core::SpiderMove
+impl core::marker::Move for spider_solitaire_core::SpiderMove
+impl core::marker::Send for spider_solitaire_core::SpiderMove
+impl core::marker::Sync for spider_solitaire_core::SpiderMove
+impl core::marker::Unpin for spider_solitaire_core::SpiderMove
+impl core::marker::UnsafeUnpin for spider_solitaire_core::SpiderMove
+impl core::panic::unwind_safe::RefUnwindSafe for spider_solitaire_core::SpiderMove
+impl core::panic::unwind_safe::UnwindSafe for spider_solitaire_core::SpiderMove
+impl<T, U> core::convert::Into<U> for spider_solitaire_core::SpiderMove where U: core::convert::From<T>
+pub fn spider_solitaire_core::SpiderMove::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for spider_solitaire_core::SpiderMove where U: core::convert::Into<T>
+pub type spider_solitaire_core::SpiderMove::Error = never
+pub fn spider_solitaire_core::SpiderMove::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for spider_solitaire_core::SpiderMove where U: core::convert::TryFrom<T>
+pub type spider_solitaire_core::SpiderMove::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn spider_solitaire_core::SpiderMove::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for spider_solitaire_core::SpiderMove where T: core::clone::Clone
+pub type spider_solitaire_core::SpiderMove::Owned = T
+pub fn spider_solitaire_core::SpiderMove::clone_into(&self, &mut T)
+pub fn spider_solitaire_core::SpiderMove::to_owned(&self) -> T
+impl<T> core::any::Any for spider_solitaire_core::SpiderMove where T: 'static + ?core::marker::Sized
+pub fn spider_solitaire_core::SpiderMove::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for spider_solitaire_core::SpiderMove where T: ?core::marker::Sized
+pub fn spider_solitaire_core::SpiderMove::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for spider_solitaire_core::SpiderMove where T: ?core::marker::Sized
+pub fn spider_solitaire_core::SpiderMove::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for spider_solitaire_core::SpiderMove where T: core::clone::Clone
+pub unsafe fn spider_solitaire_core::SpiderMove::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for spider_solitaire_core::SpiderMove
+pub fn spider_solitaire_core::SpiderMove::from(T) -> T
+pub enum spider_solitaire_core::Suit
+pub spider_solitaire_core::Suit::Clubs
+pub spider_solitaire_core::Suit::Diamonds
+pub spider_solitaire_core::Suit::Hearts
+pub spider_solitaire_core::Suit::Spades
+impl spider_solitaire_core::Suit
+pub const spider_solitaire_core::Suit::ALL: [spider_solitaire_core::Suit; 4]
+pub fn spider_solitaire_core::Suit::index(self) -> usize
+pub fn spider_solitaire_core::Suit::is_red(self) -> bool
+pub fn spider_solitaire_core::Suit::letter(self) -> char
+pub fn spider_solitaire_core::Suit::name(self) -> &'static str
+impl core::clone::Clone for spider_solitaire_core::Suit
+pub fn spider_solitaire_core::Suit::clone(&self) -> Self
+impl core::cmp::Eq for spider_solitaire_core::Suit
+impl core::cmp::PartialEq for spider_solitaire_core::Suit
+pub fn spider_solitaire_core::Suit::eq(&self, &Self) -> bool
+impl core::fmt::Debug for spider_solitaire_core::Suit
+pub fn spider_solitaire_core::Suit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for spider_solitaire_core::Suit
+pub fn spider_solitaire_core::Suit::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for spider_solitaire_core::Suit
+impl core::marker::StructuralPartialEq for spider_solitaire_core::Suit
+impl core::marker::Forget for spider_solitaire_core::Suit
+impl core::marker::Freeze for spider_solitaire_core::Suit
+impl core::marker::Move for spider_solitaire_core::Suit
+impl core::marker::Send for spider_solitaire_core::Suit
+impl core::marker::Sync for spider_solitaire_core::Suit
+impl core::marker::Unpin for spider_solitaire_core::Suit
+impl core::marker::UnsafeUnpin for spider_solitaire_core::Suit
+impl core::panic::unwind_safe::RefUnwindSafe for spider_solitaire_core::Suit
+impl core::panic::unwind_safe::UnwindSafe for spider_solitaire_core::Suit
+impl<T, U> core::convert::Into<U> for spider_solitaire_core::Suit where U: core::convert::From<T>
+pub fn spider_solitaire_core::Suit::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for spider_solitaire_core::Suit where U: core::convert::Into<T>
+pub type spider_solitaire_core::Suit::Error = never
+pub fn spider_solitaire_core::Suit::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for spider_solitaire_core::Suit where U: core::convert::TryFrom<T>
+pub type spider_solitaire_core::Suit::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn spider_solitaire_core::Suit::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for spider_solitaire_core::Suit where T: core::clone::Clone
+pub type spider_solitaire_core::Suit::Owned = T
+pub fn spider_solitaire_core::Suit::clone_into(&self, &mut T)
+pub fn spider_solitaire_core::Suit::to_owned(&self) -> T
+impl<T> core::any::Any for spider_solitaire_core::Suit where T: 'static + ?core::marker::Sized
+pub fn spider_solitaire_core::Suit::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for spider_solitaire_core::Suit where T: ?core::marker::Sized
+pub fn spider_solitaire_core::Suit::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for spider_solitaire_core::Suit where T: ?core::marker::Sized
+pub fn spider_solitaire_core::Suit::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for spider_solitaire_core::Suit where T: core::clone::Clone
+pub unsafe fn spider_solitaire_core::Suit::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for spider_solitaire_core::Suit
+pub fn spider_solitaire_core::Suit::from(T) -> T
+pub enum spider_solitaire_core::SuitGrouping
+pub spider_solitaire_core::SuitGrouping::Four
+pub spider_solitaire_core::SuitGrouping::One
+pub spider_solitaire_core::SuitGrouping::Two
+impl spider_solitaire_core::SuitGrouping
+pub fn spider_solitaire_core::SuitGrouping::group_key(self, spider_solitaire_core::Card) -> u8
+impl core::clone::Clone for spider_solitaire_core::SuitGrouping
+pub fn spider_solitaire_core::SuitGrouping::clone(&self) -> Self
+impl core::cmp::Eq for spider_solitaire_core::SuitGrouping
+impl core::cmp::PartialEq for spider_solitaire_core::SuitGrouping
+pub fn spider_solitaire_core::SuitGrouping::eq(&self, &Self) -> bool
+impl core::default::Default for spider_solitaire_core::SuitGrouping
+pub fn spider_solitaire_core::SuitGrouping::default() -> Self
+impl core::fmt::Debug for spider_solitaire_core::SuitGrouping
+pub fn spider_solitaire_core::SuitGrouping::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for spider_solitaire_core::SuitGrouping
+impl core::marker::StructuralPartialEq for spider_solitaire_core::SuitGrouping
+impl core::marker::Forget for spider_solitaire_core::SuitGrouping
+impl core::marker::Freeze for spider_solitaire_core::SuitGrouping
+impl core::marker::Move for spider_solitaire_core::SuitGrouping
+impl core::marker::Send for spider_solitaire_core::SuitGrouping
+impl core::marker::Sync for spider_solitaire_core::SuitGrouping
+impl core::marker::Unpin for spider_solitaire_core::SuitGrouping
+impl core::marker::UnsafeUnpin for spider_solitaire_core::SuitGrouping
+impl core::panic::unwind_safe::RefUnwindSafe for spider_solitaire_core::SuitGrouping
+impl core::panic::unwind_safe::UnwindSafe for spider_solitaire_core::SuitGrouping
+impl<T, U> core::convert::Into<U> for spider_solitaire_core::SuitGrouping where U: core::convert::From<T>
+pub fn spider_solitaire_core::SuitGrouping::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for spider_solitaire_core::SuitGrouping where U: core::convert::Into<T>
+pub type spider_solitaire_core::SuitGrouping::Error = never
+pub fn spider_solitaire_core::SuitGrouping::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for spider_solitaire_core::SuitGrouping where U: core::convert::TryFrom<T>
+pub type spider_solitaire_core::SuitGrouping::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn spider_solitaire_core::SuitGrouping::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for spider_solitaire_core::SuitGrouping where T: core::clone::Clone
+pub type spider_solitaire_core::SuitGrouping::Owned = T
+pub fn spider_solitaire_core::SuitGrouping::clone_into(&self, &mut T)
+pub fn spider_solitaire_core::SuitGrouping::to_owned(&self) -> T
+impl<T> core::any::Any for spider_solitaire_core::SuitGrouping where T: 'static + ?core::marker::Sized
+pub fn spider_solitaire_core::SuitGrouping::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for spider_solitaire_core::SuitGrouping where T: ?core::marker::Sized
+pub fn spider_solitaire_core::SuitGrouping::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for spider_solitaire_core::SuitGrouping where T: ?core::marker::Sized
+pub fn spider_solitaire_core::SuitGrouping::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for spider_solitaire_core::SuitGrouping where T: core::clone::Clone
+pub unsafe fn spider_solitaire_core::SuitGrouping::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for spider_solitaire_core::SuitGrouping
+pub fn spider_solitaire_core::SuitGrouping::from(T) -> T
+pub struct spider_solitaire_core::Card
+pub spider_solitaire_core::Card::face_up: bool
+pub spider_solitaire_core::Card::rank: u8
+pub spider_solitaire_core::Card::suit: spider_solitaire_core::Suit
+impl spider_solitaire_core::Card
+pub fn spider_solitaire_core::Card::is_ace(&self) -> bool
+pub fn spider_solitaire_core::Card::is_king(&self) -> bool
+pub fn spider_solitaire_core::Card::is_red(&self) -> bool
+pub fn spider_solitaire_core::Card::label(&self) -> alloc::string::String
+pub fn spider_solitaire_core::Card::new(spider_solitaire_core::Suit, u8, bool) -> spider_solitaire_core::Card
+pub fn spider_solitaire_core::Card::rank_label(&self) -> alloc::string::String
+pub fn spider_solitaire_core::Card::svg_filename(&self) -> alloc::string::String
+impl core::clone::Clone for spider_solitaire_core::Card
+pub fn spider_solitaire_core::Card::clone(&self) -> Self
+impl core::cmp::Eq for spider_solitaire_core::Card
+impl core::cmp::PartialEq for spider_solitaire_core::Card
+pub fn spider_solitaire_core::Card::eq(&self, &Self) -> bool
+impl core::fmt::Debug for spider_solitaire_core::Card
+pub fn spider_solitaire_core::Card::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for spider_solitaire_core::Card
+pub fn spider_solitaire_core::Card::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for spider_solitaire_core::Card
+impl core::marker::StructuralPartialEq for spider_solitaire_core::Card
+impl core::marker::Forget for spider_solitaire_core::Card
+impl core::marker::Freeze for spider_solitaire_core::Card
+impl core::marker::Move for spider_solitaire_core::Card
+impl core::marker::Send for spider_solitaire_core::Card
+impl core::marker::Sync for spider_solitaire_core::Card
+impl core::marker::Unpin for spider_solitaire_core::Card
+impl core::marker::UnsafeUnpin for spider_solitaire_core::Card
+impl core::panic::unwind_safe::RefUnwindSafe for spider_solitaire_core::Card
+impl core::panic::unwind_safe::UnwindSafe for spider_solitaire_core::Card
+impl<T, U> core::convert::Into<U> for spider_solitaire_core::Card where U: core::convert::From<T>
+pub fn spider_solitaire_core::Card::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for spider_solitaire_core::Card where U: core::convert::Into<T>
+pub type spider_solitaire_core::Card::Error = never
+pub fn spider_solitaire_core::Card::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for spider_solitaire_core::Card where U: core::convert::TryFrom<T>
+pub type spider_solitaire_core::Card::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn spider_solitaire_core::Card::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for spider_solitaire_core::Card where T: core::clone::Clone
+pub type spider_solitaire_core::Card::Owned = T
+pub fn spider_solitaire_core::Card::clone_into(&self, &mut T)
+pub fn spider_solitaire_core::Card::to_owned(&self) -> T
+impl<T> core::any::Any for spider_solitaire_core::Card where T: 'static + ?core::marker::Sized
+pub fn spider_solitaire_core::Card::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for spider_solitaire_core::Card where T: ?core::marker::Sized
+pub fn spider_solitaire_core::Card::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for spider_solitaire_core::Card where T: ?core::marker::Sized
+pub fn spider_solitaire_core::Card::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for spider_solitaire_core::Card where T: core::clone::Clone
+pub unsafe fn spider_solitaire_core::Card::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for spider_solitaire_core::Card
+pub fn spider_solitaire_core::Card::from(T) -> T
+pub struct spider_solitaire_core::SpiderConfig
+pub spider_solitaire_core::SpiderConfig::suit_grouping: spider_solitaire_core::SuitGrouping
+impl core::clone::Clone for spider_solitaire_core::SpiderConfig
+pub fn spider_solitaire_core::SpiderConfig::clone(&self) -> Self
+impl core::cmp::Eq for spider_solitaire_core::SpiderConfig
+impl core::cmp::PartialEq for spider_solitaire_core::SpiderConfig
+pub fn spider_solitaire_core::SpiderConfig::eq(&self, &Self) -> bool
+impl core::default::Default for spider_solitaire_core::SpiderConfig
+pub fn spider_solitaire_core::SpiderConfig::default() -> Self
+impl core::fmt::Debug for spider_solitaire_core::SpiderConfig
+pub fn spider_solitaire_core::SpiderConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for spider_solitaire_core::SpiderConfig
+impl core::marker::StructuralPartialEq for spider_solitaire_core::SpiderConfig
+impl core::marker::Forget for spider_solitaire_core::SpiderConfig
+impl core::marker::Freeze for spider_solitaire_core::SpiderConfig
+impl core::marker::Move for spider_solitaire_core::SpiderConfig
+impl core::marker::Send for spider_solitaire_core::SpiderConfig
+impl core::marker::Sync for spider_solitaire_core::SpiderConfig
+impl core::marker::Unpin for spider_solitaire_core::SpiderConfig
+impl core::marker::UnsafeUnpin for spider_solitaire_core::SpiderConfig
+impl core::panic::unwind_safe::RefUnwindSafe for spider_solitaire_core::SpiderConfig
+impl core::panic::unwind_safe::UnwindSafe for spider_solitaire_core::SpiderConfig
+impl<T, U> core::convert::Into<U> for spider_solitaire_core::SpiderConfig where U: core::convert::From<T>
+pub fn spider_solitaire_core::SpiderConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for spider_solitaire_core::SpiderConfig where U: core::convert::Into<T>
+pub type spider_solitaire_core::SpiderConfig::Error = never
+pub fn spider_solitaire_core::SpiderConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for spider_solitaire_core::SpiderConfig where U: core::convert::TryFrom<T>
+pub type spider_solitaire_core::SpiderConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn spider_solitaire_core::SpiderConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for spider_solitaire_core::SpiderConfig where T: core::clone::Clone
+pub type spider_solitaire_core::SpiderConfig::Owned = T
+pub fn spider_solitaire_core::SpiderConfig::clone_into(&self, &mut T)
+pub fn spider_solitaire_core::SpiderConfig::to_owned(&self) -> T
+impl<T> core::any::Any for spider_solitaire_core::SpiderConfig where T: 'static + ?core::marker::Sized
+pub fn spider_solitaire_core::SpiderConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for spider_solitaire_core::SpiderConfig where T: ?core::marker::Sized
+pub fn spider_solitaire_core::SpiderConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for spider_solitaire_core::SpiderConfig where T: ?core::marker::Sized
+pub fn spider_solitaire_core::SpiderConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for spider_solitaire_core::SpiderConfig where T: core::clone::Clone
+pub unsafe fn spider_solitaire_core::SpiderConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for spider_solitaire_core::SpiderConfig
+pub fn spider_solitaire_core::SpiderConfig::from(T) -> T
+pub struct spider_solitaire_core::SpiderGame
+pub spider_solitaire_core::SpiderGame::config: spider_solitaire_core::SpiderConfig
+pub spider_solitaire_core::SpiderGame::moves_made: usize
+pub spider_solitaire_core::SpiderGame::passes_used: usize
+pub spider_solitaire_core::SpiderGame::stock: alloc::vec::Vec<spider_solitaire_core::Card>
+pub spider_solitaire_core::SpiderGame::tableau: [alloc::vec::Vec<spider_solitaire_core::Card>; 10]
+impl spider_solitaire_core::SpiderGame
+pub fn spider_solitaire_core::SpiderGame::apply_move(&mut self, spider_solitaire_core::SpiderMove) -> bool
+pub fn spider_solitaire_core::SpiderGame::can_deal_stock(&self) -> bool
+pub fn spider_solitaire_core::SpiderGame::can_place(&self, usize, usize, usize) -> bool
+pub fn spider_solitaire_core::SpiderGame::cards_in_play(&self) -> usize
+pub fn spider_solitaire_core::SpiderGame::deal_stock(&mut self) -> bool
+pub fn spider_solitaire_core::SpiderGame::empty(spider_solitaire_core::SpiderConfig) -> spider_solitaire_core::SpiderGame
+pub fn spider_solitaire_core::SpiderGame::face_up_count(&self) -> usize
+pub fn spider_solitaire_core::SpiderGame::has_legal_moves(&self) -> bool
+pub fn spider_solitaire_core::SpiderGame::is_lost(&self) -> bool
+pub fn spider_solitaire_core::SpiderGame::is_valid_run(&self, usize, usize) -> bool
+pub fn spider_solitaire_core::SpiderGame::is_won(&self) -> bool
+pub fn spider_solitaire_core::SpiderGame::legal_moves(&self) -> alloc::vec::Vec<spider_solitaire_core::SpiderMove>
+pub fn spider_solitaire_core::SpiderGame::move_run(&mut self, usize, usize, usize) -> bool
+pub fn spider_solitaire_core::SpiderGame::new_from_deck(spider_solitaire_core::SpiderConfig, alloc::vec::Vec<spider_solitaire_core::Card>) -> spider_solitaire_core::SpiderGame
+pub fn spider_solitaire_core::SpiderGame::new_game(spider_solitaire_core::SpiderConfig, u64) -> spider_solitaire_core::SpiderGame
+pub fn spider_solitaire_core::SpiderGame::tableau_card_count(&self) -> usize
+pub fn spider_solitaire_core::SpiderGame::undo(&mut self) -> bool
+impl core::marker::Forget for spider_solitaire_core::SpiderGame
+impl core::marker::Freeze for spider_solitaire_core::SpiderGame
+impl core::marker::Move for spider_solitaire_core::SpiderGame
+impl core::marker::Send for spider_solitaire_core::SpiderGame
+impl core::marker::Sync for spider_solitaire_core::SpiderGame
+impl core::marker::Unpin for spider_solitaire_core::SpiderGame
+impl core::marker::UnsafeUnpin for spider_solitaire_core::SpiderGame
+impl core::panic::unwind_safe::RefUnwindSafe for spider_solitaire_core::SpiderGame
+impl core::panic::unwind_safe::UnwindSafe for spider_solitaire_core::SpiderGame
+impl<T, U> core::convert::Into<U> for spider_solitaire_core::SpiderGame where U: core::convert::From<T>
+pub fn spider_solitaire_core::SpiderGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for spider_solitaire_core::SpiderGame where U: core::convert::Into<T>
+pub type spider_solitaire_core::SpiderGame::Error = never
+pub fn spider_solitaire_core::SpiderGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for spider_solitaire_core::SpiderGame where U: core::convert::TryFrom<T>
+pub type spider_solitaire_core::SpiderGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn spider_solitaire_core::SpiderGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for spider_solitaire_core::SpiderGame where T: 'static + ?core::marker::Sized
+pub fn spider_solitaire_core::SpiderGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for spider_solitaire_core::SpiderGame where T: ?core::marker::Sized
+pub fn spider_solitaire_core::SpiderGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for spider_solitaire_core::SpiderGame where T: ?core::marker::Sized
+pub fn spider_solitaire_core::SpiderGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for spider_solitaire_core::SpiderGame
+pub fn spider_solitaire_core::SpiderGame::from(T) -> T
+pub const spider_solitaire_core::NUM_TABLEAU: usize
+pub const spider_solitaire_core::SEQ_LEN: usize
+pub fn spider_solitaire_core::new_deck() -> alloc::vec::Vec<spider_solitaire_core::Card>
+pub fn spider_solitaire_core::shuffle_deck(&mut [spider_solitaire_core::Card], u64)

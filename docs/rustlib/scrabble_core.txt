@@ -1,0 +1,667 @@
+pub mod scrabble_core
+pub mod scrabble_core::ai
+pub fn scrabble_core::ai::best_play(&scrabble_core::game::ScrabbleGame, usize) -> core::option::Option<(scrabble_core::game::Play, u32)>
+pub mod scrabble_core::board
+pub enum scrabble_core::board::Premium
+pub scrabble_core::board::Premium::DoubleLetter
+pub scrabble_core::board::Premium::DoubleWord
+pub scrabble_core::board::Premium::None
+pub scrabble_core::board::Premium::TripleLetter
+pub scrabble_core::board::Premium::TripleWord
+impl core::clone::Clone for scrabble_core::board::Premium
+pub fn scrabble_core::board::Premium::clone(&self) -> Self
+impl core::cmp::Eq for scrabble_core::board::Premium
+impl core::cmp::PartialEq for scrabble_core::board::Premium
+pub fn scrabble_core::board::Premium::eq(&self, &Self) -> bool
+impl core::fmt::Debug for scrabble_core::board::Premium
+pub fn scrabble_core::board::Premium::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for scrabble_core::board::Premium
+impl core::marker::StructuralPartialEq for scrabble_core::board::Premium
+impl core::marker::Forget for scrabble_core::board::Premium
+impl core::marker::Freeze for scrabble_core::board::Premium
+impl core::marker::Move for scrabble_core::board::Premium
+impl core::marker::Send for scrabble_core::board::Premium
+impl core::marker::Sync for scrabble_core::board::Premium
+impl core::marker::Unpin for scrabble_core::board::Premium
+impl core::marker::UnsafeUnpin for scrabble_core::board::Premium
+impl core::panic::unwind_safe::RefUnwindSafe for scrabble_core::board::Premium
+impl core::panic::unwind_safe::UnwindSafe for scrabble_core::board::Premium
+impl<T, U> core::convert::Into<U> for scrabble_core::board::Premium where U: core::convert::From<T>
+pub fn scrabble_core::board::Premium::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for scrabble_core::board::Premium where U: core::convert::Into<T>
+pub type scrabble_core::board::Premium::Error = never
+pub fn scrabble_core::board::Premium::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for scrabble_core::board::Premium where U: core::convert::TryFrom<T>
+pub type scrabble_core::board::Premium::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn scrabble_core::board::Premium::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for scrabble_core::board::Premium where T: core::clone::Clone
+pub type scrabble_core::board::Premium::Owned = T
+pub fn scrabble_core::board::Premium::clone_into(&self, &mut T)
+pub fn scrabble_core::board::Premium::to_owned(&self) -> T
+impl<T> core::any::Any for scrabble_core::board::Premium where T: 'static + ?core::marker::Sized
+pub fn scrabble_core::board::Premium::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for scrabble_core::board::Premium where T: ?core::marker::Sized
+pub fn scrabble_core::board::Premium::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for scrabble_core::board::Premium where T: ?core::marker::Sized
+pub fn scrabble_core::board::Premium::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for scrabble_core::board::Premium where T: core::clone::Clone
+pub unsafe fn scrabble_core::board::Premium::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for scrabble_core::board::Premium
+pub fn scrabble_core::board::Premium::from(T) -> T
+pub struct scrabble_core::board::Rng(_)
+impl scrabble_core::board::Rng
+pub fn scrabble_core::board::Rng::new(u64) -> scrabble_core::board::Rng
+pub fn scrabble_core::board::Rng::next_u64(&mut self) -> u64
+pub fn scrabble_core::board::Rng::shuffle<T>(&mut self, &mut [T])
+impl core::clone::Clone for scrabble_core::board::Rng
+pub fn scrabble_core::board::Rng::clone(&self) -> Self
+impl core::fmt::Debug for scrabble_core::board::Rng
+pub fn scrabble_core::board::Rng::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for scrabble_core::board::Rng
+impl core::marker::Freeze for scrabble_core::board::Rng
+impl core::marker::Move for scrabble_core::board::Rng
+impl core::marker::Send for scrabble_core::board::Rng
+impl core::marker::Sync for scrabble_core::board::Rng
+impl core::marker::Unpin for scrabble_core::board::Rng
+impl core::marker::UnsafeUnpin for scrabble_core::board::Rng
+impl core::panic::unwind_safe::RefUnwindSafe for scrabble_core::board::Rng
+impl core::panic::unwind_safe::UnwindSafe for scrabble_core::board::Rng
+impl<T, U> core::convert::Into<U> for scrabble_core::board::Rng where U: core::convert::From<T>
+pub fn scrabble_core::board::Rng::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for scrabble_core::board::Rng where U: core::convert::Into<T>
+pub type scrabble_core::board::Rng::Error = never
+pub fn scrabble_core::board::Rng::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for scrabble_core::board::Rng where U: core::convert::TryFrom<T>
+pub type scrabble_core::board::Rng::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn scrabble_core::board::Rng::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for scrabble_core::board::Rng where T: core::clone::Clone
+pub type scrabble_core::board::Rng::Owned = T
+pub fn scrabble_core::board::Rng::clone_into(&self, &mut T)
+pub fn scrabble_core::board::Rng::to_owned(&self) -> T
+impl<T> core::any::Any for scrabble_core::board::Rng where T: 'static + ?core::marker::Sized
+pub fn scrabble_core::board::Rng::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for scrabble_core::board::Rng where T: ?core::marker::Sized
+pub fn scrabble_core::board::Rng::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for scrabble_core::board::Rng where T: ?core::marker::Sized
+pub fn scrabble_core::board::Rng::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for scrabble_core::board::Rng where T: core::clone::Clone
+pub unsafe fn scrabble_core::board::Rng::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for scrabble_core::board::Rng
+pub fn scrabble_core::board::Rng::from(T) -> T
+pub const scrabble_core::board::BINGO_BONUS: u32
+pub const scrabble_core::board::BOARD_SIZE: usize
+pub const scrabble_core::board::CENTER: usize
+pub const scrabble_core::board::MAX_SCORLESS_TURNS: u32
+pub const scrabble_core::board::RACK_SIZE: usize
+pub fn scrabble_core::board::letter_value(char) -> u32
+pub fn scrabble_core::board::premium_at(usize, usize) -> scrabble_core::board::Premium
+pub fn scrabble_core::board::tile_distribution() -> [(char, u32); 27]
+pub mod scrabble_core::dictionary
+pub fn scrabble_core::dictionary::all_words() -> impl core::iter::traits::iterator::Iterator<Item = &'static str>
+pub fn scrabble_core::dictionary::is_word(&str) -> bool
+pub fn scrabble_core::dictionary::word_count() -> usize
+pub mod scrabble_core::game
+pub enum scrabble_core::game::MoveError
+pub scrabble_core::game::MoveError::DoesNotCoverCenter
+pub scrabble_core::game::MoveError::EmptyWord
+pub scrabble_core::game::MoveError::ExchangeTooFewInBag
+pub scrabble_core::game::MoveError::GameOver
+pub scrabble_core::game::MoveError::InvalidWord(alloc::string::String)
+pub scrabble_core::game::MoveError::LetterMismatch
+pub scrabble_core::game::MoveError::LetterMismatch::x: usize
+pub scrabble_core::game::MoveError::LetterMismatch::y: usize
+pub scrabble_core::game::MoveError::NoNewTiles
+pub scrabble_core::game::MoveError::NotConnected
+pub scrabble_core::game::MoveError::OutOfBounds
+pub scrabble_core::game::MoveError::TileNotInExchange(char)
+pub scrabble_core::game::MoveError::TileNotOnRack(char)
+impl core::clone::Clone for scrabble_core::game::MoveError
+pub fn scrabble_core::game::MoveError::clone(&self) -> Self
+impl core::cmp::Eq for scrabble_core::game::MoveError
+impl core::cmp::PartialEq for scrabble_core::game::MoveError
+pub fn scrabble_core::game::MoveError::eq(&self, &Self) -> bool
+impl core::error::Error for scrabble_core::game::MoveError
+impl core::fmt::Debug for scrabble_core::game::MoveError
+pub fn scrabble_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for scrabble_core::game::MoveError
+pub fn scrabble_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for scrabble_core::game::MoveError
+impl core::marker::Forget for scrabble_core::game::MoveError
+impl core::marker::Freeze for scrabble_core::game::MoveError
+impl core::marker::Move for scrabble_core::game::MoveError
+impl core::marker::Send for scrabble_core::game::MoveError
+impl core::marker::Sync for scrabble_core::game::MoveError
+impl core::marker::Unpin for scrabble_core::game::MoveError
+impl core::marker::UnsafeUnpin for scrabble_core::game::MoveError
+impl core::panic::unwind_safe::RefUnwindSafe for scrabble_core::game::MoveError
+impl core::panic::unwind_safe::UnwindSafe for scrabble_core::game::MoveError
+impl<T, U> core::convert::Into<U> for scrabble_core::game::MoveError where U: core::convert::From<T>
+pub fn scrabble_core::game::MoveError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for scrabble_core::game::MoveError where U: core::convert::Into<T>
+pub type scrabble_core::game::MoveError::Error = never
+pub fn scrabble_core::game::MoveError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for scrabble_core::game::MoveError where U: core::convert::TryFrom<T>
+pub type scrabble_core::game::MoveError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn scrabble_core::game::MoveError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for scrabble_core::game::MoveError where T: core::clone::Clone
+pub type scrabble_core::game::MoveError::Owned = T
+pub fn scrabble_core::game::MoveError::clone_into(&self, &mut T)
+pub fn scrabble_core::game::MoveError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for scrabble_core::game::MoveError where T: core::fmt::Display + ?core::marker::Sized
+pub fn scrabble_core::game::MoveError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for scrabble_core::game::MoveError where T: 'static + ?core::marker::Sized
+pub fn scrabble_core::game::MoveError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for scrabble_core::game::MoveError where T: ?core::marker::Sized
+pub fn scrabble_core::game::MoveError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for scrabble_core::game::MoveError where T: ?core::marker::Sized
+pub fn scrabble_core::game::MoveError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for scrabble_core::game::MoveError where T: core::clone::Clone
+pub unsafe fn scrabble_core::game::MoveError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for scrabble_core::game::MoveError
+pub fn scrabble_core::game::MoveError::from(T) -> T
+pub struct scrabble_core::game::PlacedTile
+pub scrabble_core::game::PlacedTile::blank: bool
+pub scrabble_core::game::PlacedTile::letter: char
+impl scrabble_core::game::PlacedTile
+pub fn scrabble_core::game::PlacedTile::value(&self) -> u32
+impl core::clone::Clone for scrabble_core::game::PlacedTile
+pub fn scrabble_core::game::PlacedTile::clone(&self) -> Self
+impl core::cmp::Eq for scrabble_core::game::PlacedTile
+impl core::cmp::PartialEq for scrabble_core::game::PlacedTile
+pub fn scrabble_core::game::PlacedTile::eq(&self, &Self) -> bool
+impl core::fmt::Debug for scrabble_core::game::PlacedTile
+pub fn scrabble_core::game::PlacedTile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for scrabble_core::game::PlacedTile
+impl core::marker::StructuralPartialEq for scrabble_core::game::PlacedTile
+impl core::marker::Forget for scrabble_core::game::PlacedTile
+impl core::marker::Freeze for scrabble_core::game::PlacedTile
+impl core::marker::Move for scrabble_core::game::PlacedTile
+impl core::marker::Send for scrabble_core::game::PlacedTile
+impl core::marker::Sync for scrabble_core::game::PlacedTile
+impl core::marker::Unpin for scrabble_core::game::PlacedTile
+impl core::marker::UnsafeUnpin for scrabble_core::game::PlacedTile
+impl core::panic::unwind_safe::RefUnwindSafe for scrabble_core::game::PlacedTile
+impl core::panic::unwind_safe::UnwindSafe for scrabble_core::game::PlacedTile
+impl<T, U> core::convert::Into<U> for scrabble_core::game::PlacedTile where U: core::convert::From<T>
+pub fn scrabble_core::game::PlacedTile::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for scrabble_core::game::PlacedTile where U: core::convert::Into<T>
+pub type scrabble_core::game::PlacedTile::Error = never
+pub fn scrabble_core::game::PlacedTile::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for scrabble_core::game::PlacedTile where U: core::convert::TryFrom<T>
+pub type scrabble_core::game::PlacedTile::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn scrabble_core::game::PlacedTile::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for scrabble_core::game::PlacedTile where T: core::clone::Clone
+pub type scrabble_core::game::PlacedTile::Owned = T
+pub fn scrabble_core::game::PlacedTile::clone_into(&self, &mut T)
+pub fn scrabble_core::game::PlacedTile::to_owned(&self) -> T
+impl<T> core::any::Any for scrabble_core::game::PlacedTile where T: 'static + ?core::marker::Sized
+pub fn scrabble_core::game::PlacedTile::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for scrabble_core::game::PlacedTile where T: ?core::marker::Sized
+pub fn scrabble_core::game::PlacedTile::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for scrabble_core::game::PlacedTile where T: ?core::marker::Sized
+pub fn scrabble_core::game::PlacedTile::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for scrabble_core::game::PlacedTile where T: core::clone::Clone
+pub unsafe fn scrabble_core::game::PlacedTile::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for scrabble_core::game::PlacedTile
+pub fn scrabble_core::game::PlacedTile::from(T) -> T
+pub struct scrabble_core::game::Play
+pub scrabble_core::game::Play::horizontal: bool
+pub scrabble_core::game::Play::word: alloc::string::String
+pub scrabble_core::game::Play::x: usize
+pub scrabble_core::game::Play::y: usize
+impl scrabble_core::game::Play
+pub fn scrabble_core::game::Play::end(&self) -> (usize, usize)
+pub fn scrabble_core::game::Play::horizontal(usize, usize, &str) -> scrabble_core::game::Play
+pub fn scrabble_core::game::Play::vertical(usize, usize, &str) -> scrabble_core::game::Play
+impl core::clone::Clone for scrabble_core::game::Play
+pub fn scrabble_core::game::Play::clone(&self) -> Self
+impl core::cmp::Eq for scrabble_core::game::Play
+impl core::cmp::PartialEq for scrabble_core::game::Play
+pub fn scrabble_core::game::Play::eq(&self, &Self) -> bool
+impl core::fmt::Debug for scrabble_core::game::Play
+pub fn scrabble_core::game::Play::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for scrabble_core::game::Play
+impl core::marker::Forget for scrabble_core::game::Play
+impl core::marker::Freeze for scrabble_core::game::Play
+impl core::marker::Move for scrabble_core::game::Play
+impl core::marker::Send for scrabble_core::game::Play
+impl core::marker::Sync for scrabble_core::game::Play
+impl core::marker::Unpin for scrabble_core::game::Play
+impl core::marker::UnsafeUnpin for scrabble_core::game::Play
+impl core::panic::unwind_safe::RefUnwindSafe for scrabble_core::game::Play
+impl core::panic::unwind_safe::UnwindSafe for scrabble_core::game::Play
+impl<T, U> core::convert::Into<U> for scrabble_core::game::Play where U: core::convert::From<T>
+pub fn scrabble_core::game::Play::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for scrabble_core::game::Play where U: core::convert::Into<T>
+pub type scrabble_core::game::Play::Error = never
+pub fn scrabble_core::game::Play::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for scrabble_core::game::Play where U: core::convert::TryFrom<T>
+pub type scrabble_core::game::Play::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn scrabble_core::game::Play::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for scrabble_core::game::Play where T: core::clone::Clone
+pub type scrabble_core::game::Play::Owned = T
+pub fn scrabble_core::game::Play::clone_into(&self, &mut T)
+pub fn scrabble_core::game::Play::to_owned(&self) -> T
+impl<T> core::any::Any for scrabble_core::game::Play where T: 'static + ?core::marker::Sized
+pub fn scrabble_core::game::Play::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for scrabble_core::game::Play where T: ?core::marker::Sized
+pub fn scrabble_core::game::Play::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for scrabble_core::game::Play where T: ?core::marker::Sized
+pub fn scrabble_core::game::Play::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for scrabble_core::game::Play where T: core::clone::Clone
+pub unsafe fn scrabble_core::game::Play::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for scrabble_core::game::Play
+pub fn scrabble_core::game::Play::from(T) -> T
+pub struct scrabble_core::game::RackTile
+pub scrabble_core::game::RackTile::letter: char
+impl scrabble_core::game::RackTile
+pub fn scrabble_core::game::RackTile::display(&self) -> char
+pub fn scrabble_core::game::RackTile::is_blank(&self) -> bool
+pub fn scrabble_core::game::RackTile::new(char) -> scrabble_core::game::RackTile
+pub fn scrabble_core::game::RackTile::value(&self) -> u32
+impl core::clone::Clone for scrabble_core::game::RackTile
+pub fn scrabble_core::game::RackTile::clone(&self) -> Self
+impl core::cmp::Eq for scrabble_core::game::RackTile
+impl core::cmp::PartialEq for scrabble_core::game::RackTile
+pub fn scrabble_core::game::RackTile::eq(&self, &Self) -> bool
+impl core::fmt::Debug for scrabble_core::game::RackTile
+pub fn scrabble_core::game::RackTile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for scrabble_core::game::RackTile
+pub fn scrabble_core::game::RackTile::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for scrabble_core::game::RackTile
+impl core::marker::StructuralPartialEq for scrabble_core::game::RackTile
+impl core::marker::Forget for scrabble_core::game::RackTile
+impl core::marker::Freeze for scrabble_core::game::RackTile
+impl core::marker::Move for scrabble_core::game::RackTile
+impl core::marker::Send for scrabble_core::game::RackTile
+impl core::marker::Sync for scrabble_core::game::RackTile
+impl core::marker::Unpin for scrabble_core::game::RackTile
+impl core::marker::UnsafeUnpin for scrabble_core::game::RackTile
+impl core::panic::unwind_safe::RefUnwindSafe for scrabble_core::game::RackTile
+impl core::panic::unwind_safe::UnwindSafe for scrabble_core::game::RackTile
+impl<T, U> core::convert::Into<U> for scrabble_core::game::RackTile where U: core::convert::From<T>
+pub fn scrabble_core::game::RackTile::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for scrabble_core::game::RackTile where U: core::convert::Into<T>
+pub type scrabble_core::game::RackTile::Error = never
+pub fn scrabble_core::game::RackTile::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for scrabble_core::game::RackTile where U: core::convert::TryFrom<T>
+pub type scrabble_core::game::RackTile::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn scrabble_core::game::RackTile::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for scrabble_core::game::RackTile where T: core::clone::Clone
+pub type scrabble_core::game::RackTile::Owned = T
+pub fn scrabble_core::game::RackTile::clone_into(&self, &mut T)
+pub fn scrabble_core::game::RackTile::to_owned(&self) -> T
+impl<T> core::any::Any for scrabble_core::game::RackTile where T: 'static + ?core::marker::Sized
+pub fn scrabble_core::game::RackTile::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for scrabble_core::game::RackTile where T: ?core::marker::Sized
+pub fn scrabble_core::game::RackTile::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for scrabble_core::game::RackTile where T: ?core::marker::Sized
+pub fn scrabble_core::game::RackTile::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for scrabble_core::game::RackTile where T: core::clone::Clone
+pub unsafe fn scrabble_core::game::RackTile::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for scrabble_core::game::RackTile
+pub fn scrabble_core::game::RackTile::from(T) -> T
+pub struct scrabble_core::game::ScrabbleGame
+pub scrabble_core::game::ScrabbleGame::current_player: usize
+impl scrabble_core::game::ScrabbleGame
+pub fn scrabble_core::game::ScrabbleGame::exchange(&mut self, &[char]) -> core::result::Result<(), scrabble_core::game::MoveError>
+pub fn scrabble_core::game::ScrabbleGame::from_position(&[(usize, usize, char, bool)], [&[char]; 2], &[char], [i32; 2], usize) -> scrabble_core::game::ScrabbleGame
+pub fn scrabble_core::game::ScrabbleGame::is_board_empty(&self) -> bool
+pub fn scrabble_core::game::ScrabbleGame::is_game_over(&self) -> bool
+pub fn scrabble_core::game::ScrabbleGame::new() -> scrabble_core::game::ScrabbleGame
+pub fn scrabble_core::game::ScrabbleGame::new_with_seed(u64) -> scrabble_core::game::ScrabbleGame
+pub fn scrabble_core::game::ScrabbleGame::pass_turn(&mut self) -> core::result::Result<(), scrabble_core::game::MoveError>
+pub fn scrabble_core::game::ScrabbleGame::play(&mut self, &scrabble_core::game::Play) -> core::result::Result<u32, scrabble_core::game::MoveError>
+pub fn scrabble_core::game::ScrabbleGame::rack(&self, usize) -> &[scrabble_core::game::RackTile]
+pub fn scrabble_core::game::ScrabbleGame::score_play(&self, &scrabble_core::game::Play) -> core::result::Result<u32, scrabble_core::game::MoveError>
+pub fn scrabble_core::game::ScrabbleGame::scoreless_turns(&self) -> u32
+pub fn scrabble_core::game::ScrabbleGame::scores(&self) -> [i32; 2]
+pub fn scrabble_core::game::ScrabbleGame::tile_at(&self, usize, usize) -> core::option::Option<scrabble_core::game::PlacedTile>
+pub fn scrabble_core::game::ScrabbleGame::tiles_in_bag(&self) -> usize
+pub fn scrabble_core::game::ScrabbleGame::undo(&mut self) -> bool
+pub fn scrabble_core::game::ScrabbleGame::winner(&self) -> core::option::Option<usize>
+impl core::clone::Clone for scrabble_core::game::ScrabbleGame
+pub fn scrabble_core::game::ScrabbleGame::clone(&self) -> Self
+impl core::default::Default for scrabble_core::game::ScrabbleGame
+pub fn scrabble_core::game::ScrabbleGame::default() -> Self
+impl core::marker::Forget for scrabble_core::game::ScrabbleGame
+impl core::marker::Freeze for scrabble_core::game::ScrabbleGame
+impl core::marker::Move for scrabble_core::game::ScrabbleGame
+impl core::marker::Send for scrabble_core::game::ScrabbleGame
+impl core::marker::Sync for scrabble_core::game::ScrabbleGame
+impl core::marker::Unpin for scrabble_core::game::ScrabbleGame
+impl core::marker::UnsafeUnpin for scrabble_core::game::ScrabbleGame
+impl core::panic::unwind_safe::RefUnwindSafe for scrabble_core::game::ScrabbleGame
+impl core::panic::unwind_safe::UnwindSafe for scrabble_core::game::ScrabbleGame
+impl<T, U> core::convert::Into<U> for scrabble_core::game::ScrabbleGame where U: core::convert::From<T>
+pub fn scrabble_core::game::ScrabbleGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for scrabble_core::game::ScrabbleGame where U: core::convert::Into<T>
+pub type scrabble_core::game::ScrabbleGame::Error = never
+pub fn scrabble_core::game::ScrabbleGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for scrabble_core::game::ScrabbleGame where U: core::convert::TryFrom<T>
+pub type scrabble_core::game::ScrabbleGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn scrabble_core::game::ScrabbleGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for scrabble_core::game::ScrabbleGame where T: core::clone::Clone
+pub type scrabble_core::game::ScrabbleGame::Owned = T
+pub fn scrabble_core::game::ScrabbleGame::clone_into(&self, &mut T)
+pub fn scrabble_core::game::ScrabbleGame::to_owned(&self) -> T
+impl<T> core::any::Any for scrabble_core::game::ScrabbleGame where T: 'static + ?core::marker::Sized
+pub fn scrabble_core::game::ScrabbleGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for scrabble_core::game::ScrabbleGame where T: ?core::marker::Sized
+pub fn scrabble_core::game::ScrabbleGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for scrabble_core::game::ScrabbleGame where T: ?core::marker::Sized
+pub fn scrabble_core::game::ScrabbleGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for scrabble_core::game::ScrabbleGame where T: core::clone::Clone
+pub unsafe fn scrabble_core::game::ScrabbleGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for scrabble_core::game::ScrabbleGame
+pub fn scrabble_core::game::ScrabbleGame::from(T) -> T
+pub enum scrabble_core::MoveError
+pub scrabble_core::MoveError::DoesNotCoverCenter
+pub scrabble_core::MoveError::EmptyWord
+pub scrabble_core::MoveError::ExchangeTooFewInBag
+pub scrabble_core::MoveError::GameOver
+pub scrabble_core::MoveError::InvalidWord(alloc::string::String)
+pub scrabble_core::MoveError::LetterMismatch
+pub scrabble_core::MoveError::LetterMismatch::x: usize
+pub scrabble_core::MoveError::LetterMismatch::y: usize
+pub scrabble_core::MoveError::NoNewTiles
+pub scrabble_core::MoveError::NotConnected
+pub scrabble_core::MoveError::OutOfBounds
+pub scrabble_core::MoveError::TileNotInExchange(char)
+pub scrabble_core::MoveError::TileNotOnRack(char)
+impl core::clone::Clone for scrabble_core::game::MoveError
+pub fn scrabble_core::game::MoveError::clone(&self) -> Self
+impl core::cmp::Eq for scrabble_core::game::MoveError
+impl core::cmp::PartialEq for scrabble_core::game::MoveError
+pub fn scrabble_core::game::MoveError::eq(&self, &Self) -> bool
+impl core::error::Error for scrabble_core::game::MoveError
+impl core::fmt::Debug for scrabble_core::game::MoveError
+pub fn scrabble_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for scrabble_core::game::MoveError
+pub fn scrabble_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for scrabble_core::game::MoveError
+impl core::marker::Forget for scrabble_core::game::MoveError
+impl core::marker::Freeze for scrabble_core::game::MoveError
+impl core::marker::Move for scrabble_core::game::MoveError
+impl core::marker::Send for scrabble_core::game::MoveError
+impl core::marker::Sync for scrabble_core::game::MoveError
+impl core::marker::Unpin for scrabble_core::game::MoveError
+impl core::marker::UnsafeUnpin for scrabble_core::game::MoveError
+impl core::panic::unwind_safe::RefUnwindSafe for scrabble_core::game::MoveError
+impl core::panic::unwind_safe::UnwindSafe for scrabble_core::game::MoveError
+impl<T, U> core::convert::Into<U> for scrabble_core::game::MoveError where U: core::convert::From<T>
+pub fn scrabble_core::game::MoveError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for scrabble_core::game::MoveError where U: core::convert::Into<T>
+pub type scrabble_core::game::MoveError::Error = never
+pub fn scrabble_core::game::MoveError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for scrabble_core::game::MoveError where U: core::convert::TryFrom<T>
+pub type scrabble_core::game::MoveError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn scrabble_core::game::MoveError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for scrabble_core::game::MoveError where T: core::clone::Clone
+pub type scrabble_core::game::MoveError::Owned = T
+pub fn scrabble_core::game::MoveError::clone_into(&self, &mut T)
+pub fn scrabble_core::game::MoveError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for scrabble_core::game::MoveError where T: core::fmt::Display + ?core::marker::Sized
+pub fn scrabble_core::game::MoveError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for scrabble_core::game::MoveError where T: 'static + ?core::marker::Sized
+pub fn scrabble_core::game::MoveError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for scrabble_core::game::MoveError where T: ?core::marker::Sized
+pub fn scrabble_core::game::MoveError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for scrabble_core::game::MoveError where T: ?core::marker::Sized
+pub fn scrabble_core::game::MoveError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for scrabble_core::game::MoveError where T: core::clone::Clone
+pub unsafe fn scrabble_core::game::MoveError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for scrabble_core::game::MoveError
+pub fn scrabble_core::game::MoveError::from(T) -> T
+pub enum scrabble_core::Premium
+pub scrabble_core::Premium::DoubleLetter
+pub scrabble_core::Premium::DoubleWord
+pub scrabble_core::Premium::None
+pub scrabble_core::Premium::TripleLetter
+pub scrabble_core::Premium::TripleWord
+impl core::clone::Clone for scrabble_core::board::Premium
+pub fn scrabble_core::board::Premium::clone(&self) -> Self
+impl core::cmp::Eq for scrabble_core::board::Premium
+impl core::cmp::PartialEq for scrabble_core::board::Premium
+pub fn scrabble_core::board::Premium::eq(&self, &Self) -> bool
+impl core::fmt::Debug for scrabble_core::board::Premium
+pub fn scrabble_core::board::Premium::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for scrabble_core::board::Premium
+impl core::marker::StructuralPartialEq for scrabble_core::board::Premium
+impl core::marker::Forget for scrabble_core::board::Premium
+impl core::marker::Freeze for scrabble_core::board::Premium
+impl core::marker::Move for scrabble_core::board::Premium
+impl core::marker::Send for scrabble_core::board::Premium
+impl core::marker::Sync for scrabble_core::board::Premium
+impl core::marker::Unpin for scrabble_core::board::Premium
+impl core::marker::UnsafeUnpin for scrabble_core::board::Premium
+impl core::panic::unwind_safe::RefUnwindSafe for scrabble_core::board::Premium
+impl core::panic::unwind_safe::UnwindSafe for scrabble_core::board::Premium
+impl<T, U> core::convert::Into<U> for scrabble_core::board::Premium where U: core::convert::From<T>
+pub fn scrabble_core::board::Premium::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for scrabble_core::board::Premium where U: core::convert::Into<T>
+pub type scrabble_core::board::Premium::Error = never
+pub fn scrabble_core::board::Premium::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for scrabble_core::board::Premium where U: core::convert::TryFrom<T>
+pub type scrabble_core::board::Premium::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn scrabble_core::board::Premium::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for scrabble_core::board::Premium where T: core::clone::Clone
+pub type scrabble_core::board::Premium::Owned = T
+pub fn scrabble_core::board::Premium::clone_into(&self, &mut T)
+pub fn scrabble_core::board::Premium::to_owned(&self) -> T
+impl<T> core::any::Any for scrabble_core::board::Premium where T: 'static + ?core::marker::Sized
+pub fn scrabble_core::board::Premium::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for scrabble_core::board::Premium where T: ?core::marker::Sized
+pub fn scrabble_core::board::Premium::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for scrabble_core::board::Premium where T: ?core::marker::Sized
+pub fn scrabble_core::board::Premium::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for scrabble_core::board::Premium where T: core::clone::Clone
+pub unsafe fn scrabble_core::board::Premium::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for scrabble_core::board::Premium
+pub fn scrabble_core::board::Premium::from(T) -> T
+pub struct scrabble_core::PlacedTile
+pub scrabble_core::PlacedTile::blank: bool
+pub scrabble_core::PlacedTile::letter: char
+impl scrabble_core::game::PlacedTile
+pub fn scrabble_core::game::PlacedTile::value(&self) -> u32
+impl core::clone::Clone for scrabble_core::game::PlacedTile
+pub fn scrabble_core::game::PlacedTile::clone(&self) -> Self
+impl core::cmp::Eq for scrabble_core::game::PlacedTile
+impl core::cmp::PartialEq for scrabble_core::game::PlacedTile
+pub fn scrabble_core::game::PlacedTile::eq(&self, &Self) -> bool
+impl core::fmt::Debug for scrabble_core::game::PlacedTile
+pub fn scrabble_core::game::PlacedTile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for scrabble_core::game::PlacedTile
+impl core::marker::StructuralPartialEq for scrabble_core::game::PlacedTile
+impl core::marker::Forget for scrabble_core::game::PlacedTile
+impl core::marker::Freeze for scrabble_core::game::PlacedTile
+impl core::marker::Move for scrabble_core::game::PlacedTile
+impl core::marker::Send for scrabble_core::game::PlacedTile
+impl core::marker::Sync for scrabble_core::game::PlacedTile
+impl core::marker::Unpin for scrabble_core::game::PlacedTile
+impl core::marker::UnsafeUnpin for scrabble_core::game::PlacedTile
+impl core::panic::unwind_safe::RefUnwindSafe for scrabble_core::game::PlacedTile
+impl core::panic::unwind_safe::UnwindSafe for scrabble_core::game::PlacedTile
+impl<T, U> core::convert::Into<U> for scrabble_core::game::PlacedTile where U: core::convert::From<T>
+pub fn scrabble_core::game::PlacedTile::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for scrabble_core::game::PlacedTile where U: core::convert::Into<T>
+pub type scrabble_core::game::PlacedTile::Error = never
+pub fn scrabble_core::game::PlacedTile::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for scrabble_core::game::PlacedTile where U: core::convert::TryFrom<T>
+pub type scrabble_core::game::PlacedTile::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn scrabble_core::game::PlacedTile::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for scrabble_core::game::PlacedTile where T: core::clone::Clone
+pub type scrabble_core::game::PlacedTile::Owned = T
+pub fn scrabble_core::game::PlacedTile::clone_into(&self, &mut T)
+pub fn scrabble_core::game::PlacedTile::to_owned(&self) -> T
+impl<T> core::any::Any for scrabble_core::game::PlacedTile where T: 'static + ?core::marker::Sized
+pub fn scrabble_core::game::PlacedTile::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for scrabble_core::game::PlacedTile where T: ?core::marker::Sized
+pub fn scrabble_core::game::PlacedTile::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for scrabble_core::game::PlacedTile where T: ?core::marker::Sized
+pub fn scrabble_core::game::PlacedTile::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for scrabble_core::game::PlacedTile where T: core::clone::Clone
+pub unsafe fn scrabble_core::game::PlacedTile::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for scrabble_core::game::PlacedTile
+pub fn scrabble_core::game::PlacedTile::from(T) -> T
+pub struct scrabble_core::Play
+pub scrabble_core::Play::horizontal: bool
+pub scrabble_core::Play::word: alloc::string::String
+pub scrabble_core::Play::x: usize
+pub scrabble_core::Play::y: usize
+impl scrabble_core::game::Play
+pub fn scrabble_core::game::Play::end(&self) -> (usize, usize)
+pub fn scrabble_core::game::Play::horizontal(usize, usize, &str) -> scrabble_core::game::Play
+pub fn scrabble_core::game::Play::vertical(usize, usize, &str) -> scrabble_core::game::Play
+impl core::clone::Clone for scrabble_core::game::Play
+pub fn scrabble_core::game::Play::clone(&self) -> Self
+impl core::cmp::Eq for scrabble_core::game::Play
+impl core::cmp::PartialEq for scrabble_core::game::Play
+pub fn scrabble_core::game::Play::eq(&self, &Self) -> bool
+impl core::fmt::Debug for scrabble_core::game::Play
+pub fn scrabble_core::game::Play::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for scrabble_core::game::Play
+impl core::marker::Forget for scrabble_core::game::Play
+impl core::marker::Freeze for scrabble_core::game::Play
+impl core::marker::Move for scrabble_core::game::Play
+impl core::marker::Send for scrabble_core::game::Play
+impl core::marker::Sync for scrabble_core::game::Play
+impl core::marker::Unpin for scrabble_core::game::Play
+impl core::marker::UnsafeUnpin for scrabble_core::game::Play
+impl core::panic::unwind_safe::RefUnwindSafe for scrabble_core::game::Play
+impl core::panic::unwind_safe::UnwindSafe for scrabble_core::game::Play
+impl<T, U> core::convert::Into<U> for scrabble_core::game::Play where U: core::convert::From<T>
+pub fn scrabble_core::game::Play::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for scrabble_core::game::Play where U: core::convert::Into<T>
+pub type scrabble_core::game::Play::Error = never
+pub fn scrabble_core::game::Play::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for scrabble_core::game::Play where U: core::convert::TryFrom<T>
+pub type scrabble_core::game::Play::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn scrabble_core::game::Play::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for scrabble_core::game::Play where T: core::clone::Clone
+pub type scrabble_core::game::Play::Owned = T
+pub fn scrabble_core::game::Play::clone_into(&self, &mut T)
+pub fn scrabble_core::game::Play::to_owned(&self) -> T
+impl<T> core::any::Any for scrabble_core::game::Play where T: 'static + ?core::marker::Sized
+pub fn scrabble_core::game::Play::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for scrabble_core::game::Play where T: ?core::marker::Sized
+pub fn scrabble_core::game::Play::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for scrabble_core::game::Play where T: ?core::marker::Sized
+pub fn scrabble_core::game::Play::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for scrabble_core::game::Play where T: core::clone::Clone
+pub unsafe fn scrabble_core::game::Play::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for scrabble_core::game::Play
+pub fn scrabble_core::game::Play::from(T) -> T
+pub struct scrabble_core::RackTile
+pub scrabble_core::RackTile::letter: char
+impl scrabble_core::game::RackTile
+pub fn scrabble_core::game::RackTile::display(&self) -> char
+pub fn scrabble_core::game::RackTile::is_blank(&self) -> bool
+pub fn scrabble_core::game::RackTile::new(char) -> scrabble_core::game::RackTile
+pub fn scrabble_core::game::RackTile::value(&self) -> u32
+impl core::clone::Clone for scrabble_core::game::RackTile
+pub fn scrabble_core::game::RackTile::clone(&self) -> Self
+impl core::cmp::Eq for scrabble_core::game::RackTile
+impl core::cmp::PartialEq for scrabble_core::game::RackTile
+pub fn scrabble_core::game::RackTile::eq(&self, &Self) -> bool
+impl core::fmt::Debug for scrabble_core::game::RackTile
+pub fn scrabble_core::game::RackTile::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for scrabble_core::game::RackTile
+pub fn scrabble_core::game::RackTile::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for scrabble_core::game::RackTile
+impl core::marker::StructuralPartialEq for scrabble_core::game::RackTile
+impl core::marker::Forget for scrabble_core::game::RackTile
+impl core::marker::Freeze for scrabble_core::game::RackTile
+impl core::marker::Move for scrabble_core::game::RackTile
+impl core::marker::Send for scrabble_core::game::RackTile
+impl core::marker::Sync for scrabble_core::game::RackTile
+impl core::marker::Unpin for scrabble_core::game::RackTile
+impl core::marker::UnsafeUnpin for scrabble_core::game::RackTile
+impl core::panic::unwind_safe::RefUnwindSafe for scrabble_core::game::RackTile
+impl core::panic::unwind_safe::UnwindSafe for scrabble_core::game::RackTile
+impl<T, U> core::convert::Into<U> for scrabble_core::game::RackTile where U: core::convert::From<T>
+pub fn scrabble_core::game::RackTile::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for scrabble_core::game::RackTile where U: core::convert::Into<T>
+pub type scrabble_core::game::RackTile::Error = never
+pub fn scrabble_core::game::RackTile::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for scrabble_core::game::RackTile where U: core::convert::TryFrom<T>
+pub type scrabble_core::game::RackTile::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn scrabble_core::game::RackTile::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for scrabble_core::game::RackTile where T: core::clone::Clone
+pub type scrabble_core::game::RackTile::Owned = T
+pub fn scrabble_core::game::RackTile::clone_into(&self, &mut T)
+pub fn scrabble_core::game::RackTile::to_owned(&self) -> T
+impl<T> core::any::Any for scrabble_core::game::RackTile where T: 'static + ?core::marker::Sized
+pub fn scrabble_core::game::RackTile::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for scrabble_core::game::RackTile where T: ?core::marker::Sized
+pub fn scrabble_core::game::RackTile::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for scrabble_core::game::RackTile where T: ?core::marker::Sized
+pub fn scrabble_core::game::RackTile::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for scrabble_core::game::RackTile where T: core::clone::Clone
+pub unsafe fn scrabble_core::game::RackTile::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for scrabble_core::game::RackTile
+pub fn scrabble_core::game::RackTile::from(T) -> T
+pub struct scrabble_core::ScrabbleGame
+pub scrabble_core::ScrabbleGame::current_player: usize
+impl scrabble_core::game::ScrabbleGame
+pub fn scrabble_core::game::ScrabbleGame::exchange(&mut self, &[char]) -> core::result::Result<(), scrabble_core::game::MoveError>
+pub fn scrabble_core::game::ScrabbleGame::from_position(&[(usize, usize, char, bool)], [&[char]; 2], &[char], [i32; 2], usize) -> scrabble_core::game::ScrabbleGame
+pub fn scrabble_core::game::ScrabbleGame::is_board_empty(&self) -> bool
+pub fn scrabble_core::game::ScrabbleGame::is_game_over(&self) -> bool
+pub fn scrabble_core::game::ScrabbleGame::new() -> scrabble_core::game::ScrabbleGame
+pub fn scrabble_core::game::ScrabbleGame::new_with_seed(u64) -> scrabble_core::game::ScrabbleGame
+pub fn scrabble_core::game::ScrabbleGame::pass_turn(&mut self) -> core::result::Result<(), scrabble_core::game::MoveError>
+pub fn scrabble_core::game::ScrabbleGame::play(&mut self, &scrabble_core::game::Play) -> core::result::Result<u32, scrabble_core::game::MoveError>
+pub fn scrabble_core::game::ScrabbleGame::rack(&self, usize) -> &[scrabble_core::game::RackTile]
+pub fn scrabble_core::game::ScrabbleGame::score_play(&self, &scrabble_core::game::Play) -> core::result::Result<u32, scrabble_core::game::MoveError>
+pub fn scrabble_core::game::ScrabbleGame::scoreless_turns(&self) -> u32
+pub fn scrabble_core::game::ScrabbleGame::scores(&self) -> [i32; 2]
+pub fn scrabble_core::game::ScrabbleGame::tile_at(&self, usize, usize) -> core::option::Option<scrabble_core::game::PlacedTile>
+pub fn scrabble_core::game::ScrabbleGame::tiles_in_bag(&self) -> usize
+pub fn scrabble_core::game::ScrabbleGame::undo(&mut self) -> bool
+pub fn scrabble_core::game::ScrabbleGame::winner(&self) -> core::option::Option<usize>
+impl core::clone::Clone for scrabble_core::game::ScrabbleGame
+pub fn scrabble_core::game::ScrabbleGame::clone(&self) -> Self
+impl core::default::Default for scrabble_core::game::ScrabbleGame
+pub fn scrabble_core::game::ScrabbleGame::default() -> Self
+impl core::marker::Forget for scrabble_core::game::ScrabbleGame
+impl core::marker::Freeze for scrabble_core::game::ScrabbleGame
+impl core::marker::Move for scrabble_core::game::ScrabbleGame
+impl core::marker::Send for scrabble_core::game::ScrabbleGame
+impl core::marker::Sync for scrabble_core::game::ScrabbleGame
+impl core::marker::Unpin for scrabble_core::game::ScrabbleGame
+impl core::marker::UnsafeUnpin for scrabble_core::game::ScrabbleGame
+impl core::panic::unwind_safe::RefUnwindSafe for scrabble_core::game::ScrabbleGame
+impl core::panic::unwind_safe::UnwindSafe for scrabble_core::game::ScrabbleGame
+impl<T, U> core::convert::Into<U> for scrabble_core::game::ScrabbleGame where U: core::convert::From<T>
+pub fn scrabble_core::game::ScrabbleGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for scrabble_core::game::ScrabbleGame where U: core::convert::Into<T>
+pub type scrabble_core::game::ScrabbleGame::Error = never
+pub fn scrabble_core::game::ScrabbleGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for scrabble_core::game::ScrabbleGame where U: core::convert::TryFrom<T>
+pub type scrabble_core::game::ScrabbleGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn scrabble_core::game::ScrabbleGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for scrabble_core::game::ScrabbleGame where T: core::clone::Clone
+pub type scrabble_core::game::ScrabbleGame::Owned = T
+pub fn scrabble_core::game::ScrabbleGame::clone_into(&self, &mut T)
+pub fn scrabble_core::game::ScrabbleGame::to_owned(&self) -> T
+impl<T> core::any::Any for scrabble_core::game::ScrabbleGame where T: 'static + ?core::marker::Sized
+pub fn scrabble_core::game::ScrabbleGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for scrabble_core::game::ScrabbleGame where T: ?core::marker::Sized
+pub fn scrabble_core::game::ScrabbleGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for scrabble_core::game::ScrabbleGame where T: ?core::marker::Sized
+pub fn scrabble_core::game::ScrabbleGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for scrabble_core::game::ScrabbleGame where T: core::clone::Clone
+pub unsafe fn scrabble_core::game::ScrabbleGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for scrabble_core::game::ScrabbleGame
+pub fn scrabble_core::game::ScrabbleGame::from(T) -> T
+pub const scrabble_core::BINGO_BONUS: u32
+pub const scrabble_core::BOARD_SIZE: usize
+pub const scrabble_core::CENTER: usize
+pub const scrabble_core::MAX_SCORLESS_TURNS: u32
+pub const scrabble_core::RACK_SIZE: usize
+pub fn scrabble_core::best_play(&scrabble_core::game::ScrabbleGame, usize) -> core::option::Option<(scrabble_core::game::Play, u32)>
+pub fn scrabble_core::is_word(&str) -> bool
+pub fn scrabble_core::letter_value(char) -> u32
+pub fn scrabble_core::premium_at(usize, usize) -> scrabble_core::board::Premium
+pub fn scrabble_core::tile_distribution() -> [(char, u32); 27]

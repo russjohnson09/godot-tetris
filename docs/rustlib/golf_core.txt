@@ -1,0 +1,465 @@
+pub mod golf_core
+pub mod golf_core::card
+pub enum golf_core::card::Suit
+pub golf_core::card::Suit::Clubs
+pub golf_core::card::Suit::Diamonds
+pub golf_core::card::Suit::Hearts
+pub golf_core::card::Suit::Spades
+impl golf_core::card::Suit
+pub const golf_core::card::Suit::ALL: [golf_core::card::Suit; 4]
+pub fn golf_core::card::Suit::index(self) -> usize
+pub fn golf_core::card::Suit::letter(self) -> char
+pub fn golf_core::card::Suit::name(self) -> &'static str
+impl core::clone::Clone for golf_core::card::Suit
+pub fn golf_core::card::Suit::clone(&self) -> Self
+impl core::cmp::Eq for golf_core::card::Suit
+impl core::cmp::PartialEq for golf_core::card::Suit
+pub fn golf_core::card::Suit::eq(&self, &Self) -> bool
+impl core::fmt::Debug for golf_core::card::Suit
+pub fn golf_core::card::Suit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for golf_core::card::Suit
+pub fn golf_core::card::Suit::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for golf_core::card::Suit
+impl core::marker::StructuralPartialEq for golf_core::card::Suit
+impl core::marker::Forget for golf_core::card::Suit
+impl core::marker::Freeze for golf_core::card::Suit
+impl core::marker::Move for golf_core::card::Suit
+impl core::marker::Send for golf_core::card::Suit
+impl core::marker::Sync for golf_core::card::Suit
+impl core::marker::Unpin for golf_core::card::Suit
+impl core::marker::UnsafeUnpin for golf_core::card::Suit
+impl core::panic::unwind_safe::RefUnwindSafe for golf_core::card::Suit
+impl core::panic::unwind_safe::UnwindSafe for golf_core::card::Suit
+impl<T, U> core::convert::Into<U> for golf_core::card::Suit where U: core::convert::From<T>
+pub fn golf_core::card::Suit::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for golf_core::card::Suit where U: core::convert::Into<T>
+pub type golf_core::card::Suit::Error = never
+pub fn golf_core::card::Suit::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for golf_core::card::Suit where U: core::convert::TryFrom<T>
+pub type golf_core::card::Suit::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn golf_core::card::Suit::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for golf_core::card::Suit where T: core::clone::Clone
+pub type golf_core::card::Suit::Owned = T
+pub fn golf_core::card::Suit::clone_into(&self, &mut T)
+pub fn golf_core::card::Suit::to_owned(&self) -> T
+impl<T> core::any::Any for golf_core::card::Suit where T: 'static + ?core::marker::Sized
+pub fn golf_core::card::Suit::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for golf_core::card::Suit where T: ?core::marker::Sized
+pub fn golf_core::card::Suit::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for golf_core::card::Suit where T: ?core::marker::Sized
+pub fn golf_core::card::Suit::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for golf_core::card::Suit where T: core::clone::Clone
+pub unsafe fn golf_core::card::Suit::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for golf_core::card::Suit
+pub fn golf_core::card::Suit::from(T) -> T
+pub struct golf_core::card::Card
+pub golf_core::card::Card::rank: u8
+pub golf_core::card::Card::suit: golf_core::card::Suit
+impl golf_core::card::Card
+pub fn golf_core::card::Card::is_face_card(&self) -> bool
+pub fn golf_core::card::Card::is_king(&self) -> bool
+pub fn golf_core::card::Card::label(&self) -> alloc::string::String
+pub fn golf_core::card::Card::new(golf_core::card::Suit, u8) -> golf_core::card::Card
+pub fn golf_core::card::Card::rank_label(&self) -> alloc::string::String
+pub fn golf_core::card::Card::svg_filename(&self) -> alloc::string::String
+impl core::clone::Clone for golf_core::card::Card
+pub fn golf_core::card::Card::clone(&self) -> Self
+impl core::cmp::Eq for golf_core::card::Card
+impl core::cmp::PartialEq for golf_core::card::Card
+pub fn golf_core::card::Card::eq(&self, &Self) -> bool
+impl core::fmt::Debug for golf_core::card::Card
+pub fn golf_core::card::Card::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for golf_core::card::Card
+impl core::marker::StructuralPartialEq for golf_core::card::Card
+impl core::marker::Forget for golf_core::card::Card
+impl core::marker::Freeze for golf_core::card::Card
+impl core::marker::Move for golf_core::card::Card
+impl core::marker::Send for golf_core::card::Card
+impl core::marker::Sync for golf_core::card::Card
+impl core::marker::Unpin for golf_core::card::Card
+impl core::marker::UnsafeUnpin for golf_core::card::Card
+impl core::panic::unwind_safe::RefUnwindSafe for golf_core::card::Card
+impl core::panic::unwind_safe::UnwindSafe for golf_core::card::Card
+impl<T, U> core::convert::Into<U> for golf_core::card::Card where U: core::convert::From<T>
+pub fn golf_core::card::Card::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for golf_core::card::Card where U: core::convert::Into<T>
+pub type golf_core::card::Card::Error = never
+pub fn golf_core::card::Card::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for golf_core::card::Card where U: core::convert::TryFrom<T>
+pub type golf_core::card::Card::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn golf_core::card::Card::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for golf_core::card::Card where T: core::clone::Clone
+pub type golf_core::card::Card::Owned = T
+pub fn golf_core::card::Card::clone_into(&self, &mut T)
+pub fn golf_core::card::Card::to_owned(&self) -> T
+impl<T> core::any::Any for golf_core::card::Card where T: 'static + ?core::marker::Sized
+pub fn golf_core::card::Card::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for golf_core::card::Card where T: ?core::marker::Sized
+pub fn golf_core::card::Card::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for golf_core::card::Card where T: ?core::marker::Sized
+pub fn golf_core::card::Card::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for golf_core::card::Card where T: core::clone::Clone
+pub unsafe fn golf_core::card::Card::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for golf_core::card::Card
+pub fn golf_core::card::Card::from(T) -> T
+pub mod golf_core::game
+pub struct golf_core::game::GolfConfig
+pub golf_core::game::GolfConfig::max_rank: u8
+pub golf_core::game::GolfConfig::redeals_allowed: usize
+pub golf_core::game::GolfConfig::wrap_around: bool
+impl golf_core::game::GolfConfig
+pub fn golf_core::game::GolfConfig::effective_max_rank(&self) -> u8
+pub fn golf_core::game::GolfConfig::kid_friendly() -> golf_core::game::GolfConfig
+impl core::clone::Clone for golf_core::game::GolfConfig
+pub fn golf_core::game::GolfConfig::clone(&self) -> Self
+impl core::cmp::Eq for golf_core::game::GolfConfig
+impl core::cmp::PartialEq for golf_core::game::GolfConfig
+pub fn golf_core::game::GolfConfig::eq(&self, &Self) -> bool
+impl core::default::Default for golf_core::game::GolfConfig
+pub fn golf_core::game::GolfConfig::default() -> golf_core::game::GolfConfig
+impl core::fmt::Debug for golf_core::game::GolfConfig
+pub fn golf_core::game::GolfConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for golf_core::game::GolfConfig
+impl core::marker::StructuralPartialEq for golf_core::game::GolfConfig
+impl core::marker::Forget for golf_core::game::GolfConfig
+impl core::marker::Freeze for golf_core::game::GolfConfig
+impl core::marker::Move for golf_core::game::GolfConfig
+impl core::marker::Send for golf_core::game::GolfConfig
+impl core::marker::Sync for golf_core::game::GolfConfig
+impl core::marker::Unpin for golf_core::game::GolfConfig
+impl core::marker::UnsafeUnpin for golf_core::game::GolfConfig
+impl core::panic::unwind_safe::RefUnwindSafe for golf_core::game::GolfConfig
+impl core::panic::unwind_safe::UnwindSafe for golf_core::game::GolfConfig
+impl<T, U> core::convert::Into<U> for golf_core::game::GolfConfig where U: core::convert::From<T>
+pub fn golf_core::game::GolfConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for golf_core::game::GolfConfig where U: core::convert::Into<T>
+pub type golf_core::game::GolfConfig::Error = never
+pub fn golf_core::game::GolfConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for golf_core::game::GolfConfig where U: core::convert::TryFrom<T>
+pub type golf_core::game::GolfConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn golf_core::game::GolfConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for golf_core::game::GolfConfig where T: core::clone::Clone
+pub type golf_core::game::GolfConfig::Owned = T
+pub fn golf_core::game::GolfConfig::clone_into(&self, &mut T)
+pub fn golf_core::game::GolfConfig::to_owned(&self) -> T
+impl<T> core::any::Any for golf_core::game::GolfConfig where T: 'static + ?core::marker::Sized
+pub fn golf_core::game::GolfConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for golf_core::game::GolfConfig where T: ?core::marker::Sized
+pub fn golf_core::game::GolfConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for golf_core::game::GolfConfig where T: ?core::marker::Sized
+pub fn golf_core::game::GolfConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for golf_core::game::GolfConfig where T: core::clone::Clone
+pub unsafe fn golf_core::game::GolfConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for golf_core::game::GolfConfig
+pub fn golf_core::game::GolfConfig::from(T) -> T
+pub struct golf_core::game::GolfGame
+pub golf_core::game::GolfGame::config: golf_core::game::GolfConfig
+pub golf_core::game::GolfGame::moves_made: usize
+pub golf_core::game::GolfGame::redeals_used: usize
+pub golf_core::game::GolfGame::stock: alloc::vec::Vec<golf_core::card::Card>
+pub golf_core::game::GolfGame::tableau: [alloc::vec::Vec<golf_core::card::Card>; 4]
+pub golf_core::game::GolfGame::waste: alloc::vec::Vec<golf_core::card::Card>
+impl golf_core::game::GolfGame
+pub fn golf_core::game::GolfGame::can_move_to_waste(&self, usize) -> bool
+pub fn golf_core::game::GolfGame::can_redeal(&self) -> bool
+pub fn golf_core::game::GolfGame::draw_from_stock(&mut self) -> bool
+pub fn golf_core::game::GolfGame::empty(golf_core::game::GolfConfig) -> golf_core::game::GolfGame
+pub fn golf_core::game::GolfGame::has_legal_moves(&self) -> bool
+pub fn golf_core::game::GolfGame::is_lost(&self) -> bool
+pub fn golf_core::game::GolfGame::is_won(&self) -> bool
+pub fn golf_core::game::GolfGame::legal_moves(&self) -> alloc::vec::Vec<usize>
+pub fn golf_core::game::GolfGame::move_to_waste(&mut self, usize) -> bool
+pub fn golf_core::game::GolfGame::new_from_deck(golf_core::game::GolfConfig, alloc::vec::Vec<golf_core::card::Card>) -> golf_core::game::GolfGame
+pub fn golf_core::game::GolfGame::new_game(golf_core::game::GolfConfig, u64) -> golf_core::game::GolfGame
+pub fn golf_core::game::GolfGame::redeal(&mut self) -> bool
+pub fn golf_core::game::GolfGame::score(&self) -> usize
+pub fn golf_core::game::GolfGame::tableau_top(&self, usize) -> core::option::Option<golf_core::card::Card>
+pub fn golf_core::game::GolfGame::undo(&mut self) -> bool
+pub fn golf_core::game::GolfGame::waste_top(&self) -> core::option::Option<golf_core::card::Card>
+impl core::clone::Clone for golf_core::game::GolfGame
+pub fn golf_core::game::GolfGame::clone(&self) -> Self
+impl core::fmt::Debug for golf_core::game::GolfGame
+pub fn golf_core::game::GolfGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for golf_core::game::GolfGame
+impl core::marker::Freeze for golf_core::game::GolfGame
+impl core::marker::Move for golf_core::game::GolfGame
+impl core::marker::Send for golf_core::game::GolfGame
+impl core::marker::Sync for golf_core::game::GolfGame
+impl core::marker::Unpin for golf_core::game::GolfGame
+impl core::marker::UnsafeUnpin for golf_core::game::GolfGame
+impl core::panic::unwind_safe::RefUnwindSafe for golf_core::game::GolfGame
+impl core::panic::unwind_safe::UnwindSafe for golf_core::game::GolfGame
+impl<T, U> core::convert::Into<U> for golf_core::game::GolfGame where U: core::convert::From<T>
+pub fn golf_core::game::GolfGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for golf_core::game::GolfGame where U: core::convert::Into<T>
+pub type golf_core::game::GolfGame::Error = never
+pub fn golf_core::game::GolfGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for golf_core::game::GolfGame where U: core::convert::TryFrom<T>
+pub type golf_core::game::GolfGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn golf_core::game::GolfGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for golf_core::game::GolfGame where T: core::clone::Clone
+pub type golf_core::game::GolfGame::Owned = T
+pub fn golf_core::game::GolfGame::clone_into(&self, &mut T)
+pub fn golf_core::game::GolfGame::to_owned(&self) -> T
+impl<T> core::any::Any for golf_core::game::GolfGame where T: 'static + ?core::marker::Sized
+pub fn golf_core::game::GolfGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for golf_core::game::GolfGame where T: ?core::marker::Sized
+pub fn golf_core::game::GolfGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for golf_core::game::GolfGame where T: ?core::marker::Sized
+pub fn golf_core::game::GolfGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for golf_core::game::GolfGame where T: core::clone::Clone
+pub unsafe fn golf_core::game::GolfGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for golf_core::game::GolfGame
+pub fn golf_core::game::GolfGame::from(T) -> T
+pub const golf_core::game::CARDS_PER_PILE: usize
+pub const golf_core::game::NUM_PILES: usize
+pub fn golf_core::game::ranks_are_adjacent(u8, u8, bool) -> bool
+pub fn golf_core::game::ranks_are_adjacent_within(u8, u8, bool, u8) -> bool
+pub mod golf_core::shuffle
+pub struct golf_core::shuffle::SmallRng
+impl golf_core::shuffle::SmallRng
+pub fn golf_core::shuffle::SmallRng::new(u64) -> golf_core::shuffle::SmallRng
+impl core::marker::Forget for golf_core::shuffle::SmallRng
+impl core::marker::Freeze for golf_core::shuffle::SmallRng
+impl core::marker::Move for golf_core::shuffle::SmallRng
+impl core::marker::Send for golf_core::shuffle::SmallRng
+impl core::marker::Sync for golf_core::shuffle::SmallRng
+impl core::marker::Unpin for golf_core::shuffle::SmallRng
+impl core::marker::UnsafeUnpin for golf_core::shuffle::SmallRng
+impl core::panic::unwind_safe::RefUnwindSafe for golf_core::shuffle::SmallRng
+impl core::panic::unwind_safe::UnwindSafe for golf_core::shuffle::SmallRng
+impl<T, U> core::convert::Into<U> for golf_core::shuffle::SmallRng where U: core::convert::From<T>
+pub fn golf_core::shuffle::SmallRng::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for golf_core::shuffle::SmallRng where U: core::convert::Into<T>
+pub type golf_core::shuffle::SmallRng::Error = never
+pub fn golf_core::shuffle::SmallRng::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for golf_core::shuffle::SmallRng where U: core::convert::TryFrom<T>
+pub type golf_core::shuffle::SmallRng::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn golf_core::shuffle::SmallRng::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for golf_core::shuffle::SmallRng where T: 'static + ?core::marker::Sized
+pub fn golf_core::shuffle::SmallRng::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for golf_core::shuffle::SmallRng where T: ?core::marker::Sized
+pub fn golf_core::shuffle::SmallRng::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for golf_core::shuffle::SmallRng where T: ?core::marker::Sized
+pub fn golf_core::shuffle::SmallRng::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for golf_core::shuffle::SmallRng
+pub fn golf_core::shuffle::SmallRng::from(T) -> T
+pub fn golf_core::shuffle::new_deck() -> alloc::vec::Vec<golf_core::card::Card>
+pub fn golf_core::shuffle::new_deck_with_max_rank(u8) -> alloc::vec::Vec<golf_core::card::Card>
+pub fn golf_core::shuffle::shuffle_deck(&mut [golf_core::card::Card], u64)
+pub enum golf_core::Suit
+pub golf_core::Suit::Clubs
+pub golf_core::Suit::Diamonds
+pub golf_core::Suit::Hearts
+pub golf_core::Suit::Spades
+impl golf_core::card::Suit
+pub const golf_core::card::Suit::ALL: [golf_core::card::Suit; 4]
+pub fn golf_core::card::Suit::index(self) -> usize
+pub fn golf_core::card::Suit::letter(self) -> char
+pub fn golf_core::card::Suit::name(self) -> &'static str
+impl core::clone::Clone for golf_core::card::Suit
+pub fn golf_core::card::Suit::clone(&self) -> Self
+impl core::cmp::Eq for golf_core::card::Suit
+impl core::cmp::PartialEq for golf_core::card::Suit
+pub fn golf_core::card::Suit::eq(&self, &Self) -> bool
+impl core::fmt::Debug for golf_core::card::Suit
+pub fn golf_core::card::Suit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for golf_core::card::Suit
+pub fn golf_core::card::Suit::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for golf_core::card::Suit
+impl core::marker::StructuralPartialEq for golf_core::card::Suit
+impl core::marker::Forget for golf_core::card::Suit
+impl core::marker::Freeze for golf_core::card::Suit
+impl core::marker::Move for golf_core::card::Suit
+impl core::marker::Send for golf_core::card::Suit
+impl core::marker::Sync for golf_core::card::Suit
+impl core::marker::Unpin for golf_core::card::Suit
+impl core::marker::UnsafeUnpin for golf_core::card::Suit
+impl core::panic::unwind_safe::RefUnwindSafe for golf_core::card::Suit
+impl core::panic::unwind_safe::UnwindSafe for golf_core::card::Suit
+impl<T, U> core::convert::Into<U> for golf_core::card::Suit where U: core::convert::From<T>
+pub fn golf_core::card::Suit::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for golf_core::card::Suit where U: core::convert::Into<T>
+pub type golf_core::card::Suit::Error = never
+pub fn golf_core::card::Suit::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for golf_core::card::Suit where U: core::convert::TryFrom<T>
+pub type golf_core::card::Suit::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn golf_core::card::Suit::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for golf_core::card::Suit where T: core::clone::Clone
+pub type golf_core::card::Suit::Owned = T
+pub fn golf_core::card::Suit::clone_into(&self, &mut T)
+pub fn golf_core::card::Suit::to_owned(&self) -> T
+impl<T> core::any::Any for golf_core::card::Suit where T: 'static + ?core::marker::Sized
+pub fn golf_core::card::Suit::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for golf_core::card::Suit where T: ?core::marker::Sized
+pub fn golf_core::card::Suit::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for golf_core::card::Suit where T: ?core::marker::Sized
+pub fn golf_core::card::Suit::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for golf_core::card::Suit where T: core::clone::Clone
+pub unsafe fn golf_core::card::Suit::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for golf_core::card::Suit
+pub fn golf_core::card::Suit::from(T) -> T
+pub struct golf_core::Card
+pub golf_core::Card::rank: u8
+pub golf_core::Card::suit: golf_core::card::Suit
+impl golf_core::card::Card
+pub fn golf_core::card::Card::is_face_card(&self) -> bool
+pub fn golf_core::card::Card::is_king(&self) -> bool
+pub fn golf_core::card::Card::label(&self) -> alloc::string::String
+pub fn golf_core::card::Card::new(golf_core::card::Suit, u8) -> golf_core::card::Card
+pub fn golf_core::card::Card::rank_label(&self) -> alloc::string::String
+pub fn golf_core::card::Card::svg_filename(&self) -> alloc::string::String
+impl core::clone::Clone for golf_core::card::Card
+pub fn golf_core::card::Card::clone(&self) -> Self
+impl core::cmp::Eq for golf_core::card::Card
+impl core::cmp::PartialEq for golf_core::card::Card
+pub fn golf_core::card::Card::eq(&self, &Self) -> bool
+impl core::fmt::Debug for golf_core::card::Card
+pub fn golf_core::card::Card::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for golf_core::card::Card
+impl core::marker::StructuralPartialEq for golf_core::card::Card
+impl core::marker::Forget for golf_core::card::Card
+impl core::marker::Freeze for golf_core::card::Card
+impl core::marker::Move for golf_core::card::Card
+impl core::marker::Send for golf_core::card::Card
+impl core::marker::Sync for golf_core::card::Card
+impl core::marker::Unpin for golf_core::card::Card
+impl core::marker::UnsafeUnpin for golf_core::card::Card
+impl core::panic::unwind_safe::RefUnwindSafe for golf_core::card::Card
+impl core::panic::unwind_safe::UnwindSafe for golf_core::card::Card
+impl<T, U> core::convert::Into<U> for golf_core::card::Card where U: core::convert::From<T>
+pub fn golf_core::card::Card::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for golf_core::card::Card where U: core::convert::Into<T>
+pub type golf_core::card::Card::Error = never
+pub fn golf_core::card::Card::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for golf_core::card::Card where U: core::convert::TryFrom<T>
+pub type golf_core::card::Card::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn golf_core::card::Card::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for golf_core::card::Card where T: core::clone::Clone
+pub type golf_core::card::Card::Owned = T
+pub fn golf_core::card::Card::clone_into(&self, &mut T)
+pub fn golf_core::card::Card::to_owned(&self) -> T
+impl<T> core::any::Any for golf_core::card::Card where T: 'static + ?core::marker::Sized
+pub fn golf_core::card::Card::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for golf_core::card::Card where T: ?core::marker::Sized
+pub fn golf_core::card::Card::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for golf_core::card::Card where T: ?core::marker::Sized
+pub fn golf_core::card::Card::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for golf_core::card::Card where T: core::clone::Clone
+pub unsafe fn golf_core::card::Card::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for golf_core::card::Card
+pub fn golf_core::card::Card::from(T) -> T
+pub struct golf_core::GolfConfig
+pub golf_core::GolfConfig::max_rank: u8
+pub golf_core::GolfConfig::redeals_allowed: usize
+pub golf_core::GolfConfig::wrap_around: bool
+impl golf_core::game::GolfConfig
+pub fn golf_core::game::GolfConfig::effective_max_rank(&self) -> u8
+pub fn golf_core::game::GolfConfig::kid_friendly() -> golf_core::game::GolfConfig
+impl core::clone::Clone for golf_core::game::GolfConfig
+pub fn golf_core::game::GolfConfig::clone(&self) -> Self
+impl core::cmp::Eq for golf_core::game::GolfConfig
+impl core::cmp::PartialEq for golf_core::game::GolfConfig
+pub fn golf_core::game::GolfConfig::eq(&self, &Self) -> bool
+impl core::default::Default for golf_core::game::GolfConfig
+pub fn golf_core::game::GolfConfig::default() -> golf_core::game::GolfConfig
+impl core::fmt::Debug for golf_core::game::GolfConfig
+pub fn golf_core::game::GolfConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for golf_core::game::GolfConfig
+impl core::marker::StructuralPartialEq for golf_core::game::GolfConfig
+impl core::marker::Forget for golf_core::game::GolfConfig
+impl core::marker::Freeze for golf_core::game::GolfConfig
+impl core::marker::Move for golf_core::game::GolfConfig
+impl core::marker::Send for golf_core::game::GolfConfig
+impl core::marker::Sync for golf_core::game::GolfConfig
+impl core::marker::Unpin for golf_core::game::GolfConfig
+impl core::marker::UnsafeUnpin for golf_core::game::GolfConfig
+impl core::panic::unwind_safe::RefUnwindSafe for golf_core::game::GolfConfig
+impl core::panic::unwind_safe::UnwindSafe for golf_core::game::GolfConfig
+impl<T, U> core::convert::Into<U> for golf_core::game::GolfConfig where U: core::convert::From<T>
+pub fn golf_core::game::GolfConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for golf_core::game::GolfConfig where U: core::convert::Into<T>
+pub type golf_core::game::GolfConfig::Error = never
+pub fn golf_core::game::GolfConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for golf_core::game::GolfConfig where U: core::convert::TryFrom<T>
+pub type golf_core::game::GolfConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn golf_core::game::GolfConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for golf_core::game::GolfConfig where T: core::clone::Clone
+pub type golf_core::game::GolfConfig::Owned = T
+pub fn golf_core::game::GolfConfig::clone_into(&self, &mut T)
+pub fn golf_core::game::GolfConfig::to_owned(&self) -> T
+impl<T> core::any::Any for golf_core::game::GolfConfig where T: 'static + ?core::marker::Sized
+pub fn golf_core::game::GolfConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for golf_core::game::GolfConfig where T: ?core::marker::Sized
+pub fn golf_core::game::GolfConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for golf_core::game::GolfConfig where T: ?core::marker::Sized
+pub fn golf_core::game::GolfConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for golf_core::game::GolfConfig where T: core::clone::Clone
+pub unsafe fn golf_core::game::GolfConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for golf_core::game::GolfConfig
+pub fn golf_core::game::GolfConfig::from(T) -> T
+pub struct golf_core::GolfGame
+pub golf_core::GolfGame::config: golf_core::game::GolfConfig
+pub golf_core::GolfGame::moves_made: usize
+pub golf_core::GolfGame::redeals_used: usize
+pub golf_core::GolfGame::stock: alloc::vec::Vec<golf_core::card::Card>
+pub golf_core::GolfGame::tableau: [alloc::vec::Vec<golf_core::card::Card>; 4]
+pub golf_core::GolfGame::waste: alloc::vec::Vec<golf_core::card::Card>
+impl golf_core::game::GolfGame
+pub fn golf_core::game::GolfGame::can_move_to_waste(&self, usize) -> bool
+pub fn golf_core::game::GolfGame::can_redeal(&self) -> bool
+pub fn golf_core::game::GolfGame::draw_from_stock(&mut self) -> bool
+pub fn golf_core::game::GolfGame::empty(golf_core::game::GolfConfig) -> golf_core::game::GolfGame
+pub fn golf_core::game::GolfGame::has_legal_moves(&self) -> bool
+pub fn golf_core::game::GolfGame::is_lost(&self) -> bool
+pub fn golf_core::game::GolfGame::is_won(&self) -> bool
+pub fn golf_core::game::GolfGame::legal_moves(&self) -> alloc::vec::Vec<usize>
+pub fn golf_core::game::GolfGame::move_to_waste(&mut self, usize) -> bool
+pub fn golf_core::game::GolfGame::new_from_deck(golf_core::game::GolfConfig, alloc::vec::Vec<golf_core::card::Card>) -> golf_core::game::GolfGame
+pub fn golf_core::game::GolfGame::new_game(golf_core::game::GolfConfig, u64) -> golf_core::game::GolfGame
+pub fn golf_core::game::GolfGame::redeal(&mut self) -> bool
+pub fn golf_core::game::GolfGame::score(&self) -> usize
+pub fn golf_core::game::GolfGame::tableau_top(&self, usize) -> core::option::Option<golf_core::card::Card>
+pub fn golf_core::game::GolfGame::undo(&mut self) -> bool
+pub fn golf_core::game::GolfGame::waste_top(&self) -> core::option::Option<golf_core::card::Card>
+impl core::clone::Clone for golf_core::game::GolfGame
+pub fn golf_core::game::GolfGame::clone(&self) -> Self
+impl core::fmt::Debug for golf_core::game::GolfGame
+pub fn golf_core::game::GolfGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for golf_core::game::GolfGame
+impl core::marker::Freeze for golf_core::game::GolfGame
+impl core::marker::Move for golf_core::game::GolfGame
+impl core::marker::Send for golf_core::game::GolfGame
+impl core::marker::Sync for golf_core::game::GolfGame
+impl core::marker::Unpin for golf_core::game::GolfGame
+impl core::marker::UnsafeUnpin for golf_core::game::GolfGame
+impl core::panic::unwind_safe::RefUnwindSafe for golf_core::game::GolfGame
+impl core::panic::unwind_safe::UnwindSafe for golf_core::game::GolfGame
+impl<T, U> core::convert::Into<U> for golf_core::game::GolfGame where U: core::convert::From<T>
+pub fn golf_core::game::GolfGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for golf_core::game::GolfGame where U: core::convert::Into<T>
+pub type golf_core::game::GolfGame::Error = never
+pub fn golf_core::game::GolfGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for golf_core::game::GolfGame where U: core::convert::TryFrom<T>
+pub type golf_core::game::GolfGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn golf_core::game::GolfGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for golf_core::game::GolfGame where T: core::clone::Clone
+pub type golf_core::game::GolfGame::Owned = T
+pub fn golf_core::game::GolfGame::clone_into(&self, &mut T)
+pub fn golf_core::game::GolfGame::to_owned(&self) -> T
+impl<T> core::any::Any for golf_core::game::GolfGame where T: 'static + ?core::marker::Sized
+pub fn golf_core::game::GolfGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for golf_core::game::GolfGame where T: ?core::marker::Sized
+pub fn golf_core::game::GolfGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for golf_core::game::GolfGame where T: ?core::marker::Sized
+pub fn golf_core::game::GolfGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for golf_core::game::GolfGame where T: core::clone::Clone
+pub unsafe fn golf_core::game::GolfGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for golf_core::game::GolfGame
+pub fn golf_core::game::GolfGame::from(T) -> T
+pub const golf_core::CARDS_PER_PILE: usize
+pub const golf_core::NUM_PILES: usize
+pub fn golf_core::new_deck() -> alloc::vec::Vec<golf_core::card::Card>
+pub fn golf_core::new_deck_with_max_rank(u8) -> alloc::vec::Vec<golf_core::card::Card>
+pub fn golf_core::ranks_are_adjacent(u8, u8, bool) -> bool
+pub fn golf_core::ranks_are_adjacent_within(u8, u8, bool, u8) -> bool

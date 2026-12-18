@@ -1,0 +1,809 @@
+pub mod chinese_checkers_core
+pub mod chinese_checkers_core::ai
+pub fn chinese_checkers_core::ai::best_turn(&chinese_checkers_core::game::ChineseCheckersGame, usize) -> core::option::Option<chinese_checkers_core::game::Turn>
+pub fn chinese_checkers_core::ai::distance_to_target(&chinese_checkers_core::game::ChineseCheckersGame, usize, chinese_checkers_core::board::Cube) -> u32
+pub mod chinese_checkers_core::board
+pub enum chinese_checkers_core::board::Corner
+pub chinese_checkers_core::board::Corner::XMinus
+pub chinese_checkers_core::board::Corner::XPlus
+pub chinese_checkers_core::board::Corner::YMinus
+pub chinese_checkers_core::board::Corner::YPlus
+pub chinese_checkers_core::board::Corner::ZMinus
+pub chinese_checkers_core::board::Corner::ZPlus
+impl chinese_checkers_core::board::Corner
+pub const chinese_checkers_core::board::Corner::ALL: [chinese_checkers_core::board::Corner; 6]
+pub fn chinese_checkers_core::board::Corner::cells(&self) -> alloc::vec::Vec<chinese_checkers_core::board::Cube>
+pub fn chinese_checkers_core::board::Corner::contains(&self, chinese_checkers_core::board::Cube) -> bool
+pub fn chinese_checkers_core::board::Corner::name(&self) -> &'static str
+pub fn chinese_checkers_core::board::Corner::opposite(&self) -> chinese_checkers_core::board::Corner
+impl core::clone::Clone for chinese_checkers_core::board::Corner
+pub fn chinese_checkers_core::board::Corner::clone(&self) -> Self
+impl core::cmp::Eq for chinese_checkers_core::board::Corner
+impl core::cmp::PartialEq for chinese_checkers_core::board::Corner
+pub fn chinese_checkers_core::board::Corner::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chinese_checkers_core::board::Corner
+pub fn chinese_checkers_core::board::Corner::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for chinese_checkers_core::board::Corner
+pub fn chinese_checkers_core::board::Corner::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for chinese_checkers_core::board::Corner
+impl core::marker::StructuralPartialEq for chinese_checkers_core::board::Corner
+impl core::marker::Forget for chinese_checkers_core::board::Corner
+impl core::marker::Freeze for chinese_checkers_core::board::Corner
+impl core::marker::Move for chinese_checkers_core::board::Corner
+impl core::marker::Send for chinese_checkers_core::board::Corner
+impl core::marker::Sync for chinese_checkers_core::board::Corner
+impl core::marker::Unpin for chinese_checkers_core::board::Corner
+impl core::marker::UnsafeUnpin for chinese_checkers_core::board::Corner
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::board::Corner
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::board::Corner
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::board::Corner where U: core::convert::From<T>
+pub fn chinese_checkers_core::board::Corner::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::board::Corner where U: core::convert::Into<T>
+pub type chinese_checkers_core::board::Corner::Error = never
+pub fn chinese_checkers_core::board::Corner::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::board::Corner where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::board::Corner::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::board::Corner::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::board::Corner where T: core::clone::Clone
+pub type chinese_checkers_core::board::Corner::Owned = T
+pub fn chinese_checkers_core::board::Corner::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::board::Corner::to_owned(&self) -> T
+impl<T> core::any::Any for chinese_checkers_core::board::Corner where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::board::Corner::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::board::Corner where T: ?core::marker::Sized
+pub fn chinese_checkers_core::board::Corner::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::board::Corner where T: ?core::marker::Sized
+pub fn chinese_checkers_core::board::Corner::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::board::Corner where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::board::Corner::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::board::Corner
+pub fn chinese_checkers_core::board::Corner::from(T) -> T
+pub struct chinese_checkers_core::board::Cube
+pub chinese_checkers_core::board::Cube::x: i8
+pub chinese_checkers_core::board::Cube::y: i8
+pub chinese_checkers_core::board::Cube::z: i8
+impl chinese_checkers_core::board::Cube
+pub const chinese_checkers_core::board::Cube::DIRECTIONS: [chinese_checkers_core::board::Cube; 6]
+pub fn chinese_checkers_core::board::Cube::distance(&self, chinese_checkers_core::board::Cube) -> u32
+pub fn chinese_checkers_core::board::Cube::is_valid(&self) -> bool
+pub fn chinese_checkers_core::board::Cube::neighbor(&self, chinese_checkers_core::board::Cube) -> chinese_checkers_core::board::Cube
+pub const fn chinese_checkers_core::board::Cube::new(i8, i8, i8) -> chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::to_screen(&self) -> (f32, f32)
+impl core::clone::Clone for chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::clone(&self) -> Self
+impl core::cmp::Eq for chinese_checkers_core::board::Cube
+impl core::cmp::Ord for chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for chinese_checkers_core::board::Cube
+impl core::marker::StructuralPartialEq for chinese_checkers_core::board::Cube
+impl core::marker::Forget for chinese_checkers_core::board::Cube
+impl core::marker::Freeze for chinese_checkers_core::board::Cube
+impl core::marker::Move for chinese_checkers_core::board::Cube
+impl core::marker::Send for chinese_checkers_core::board::Cube
+impl core::marker::Sync for chinese_checkers_core::board::Cube
+impl core::marker::Unpin for chinese_checkers_core::board::Cube
+impl core::marker::UnsafeUnpin for chinese_checkers_core::board::Cube
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::board::Cube
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::board::Cube
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::board::Cube where U: core::convert::From<T>
+pub fn chinese_checkers_core::board::Cube::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::board::Cube where U: core::convert::Into<T>
+pub type chinese_checkers_core::board::Cube::Error = never
+pub fn chinese_checkers_core::board::Cube::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::board::Cube where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::board::Cube::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::board::Cube::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::board::Cube where T: core::clone::Clone
+pub type chinese_checkers_core::board::Cube::Owned = T
+pub fn chinese_checkers_core::board::Cube::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::board::Cube::to_owned(&self) -> T
+impl<T> core::any::Any for chinese_checkers_core::board::Cube where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::board::Cube::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::board::Cube where T: ?core::marker::Sized
+pub fn chinese_checkers_core::board::Cube::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::board::Cube where T: ?core::marker::Sized
+pub fn chinese_checkers_core::board::Cube::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::board::Cube where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::board::Cube::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::from(T) -> T
+pub fn chinese_checkers_core::board::all_holes() -> alloc::vec::Vec<chinese_checkers_core::board::Cube>
+pub mod chinese_checkers_core::game
+pub enum chinese_checkers_core::game::GameStatus
+pub chinese_checkers_core::game::GameStatus::Draw
+pub chinese_checkers_core::game::GameStatus::Playing
+pub chinese_checkers_core::game::GameStatus::Won(usize)
+impl core::clone::Clone for chinese_checkers_core::game::GameStatus
+pub fn chinese_checkers_core::game::GameStatus::clone(&self) -> Self
+impl core::cmp::Eq for chinese_checkers_core::game::GameStatus
+impl core::cmp::PartialEq for chinese_checkers_core::game::GameStatus
+pub fn chinese_checkers_core::game::GameStatus::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chinese_checkers_core::game::GameStatus
+pub fn chinese_checkers_core::game::GameStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for chinese_checkers_core::game::GameStatus
+impl core::marker::StructuralPartialEq for chinese_checkers_core::game::GameStatus
+impl core::marker::Forget for chinese_checkers_core::game::GameStatus
+impl core::marker::Freeze for chinese_checkers_core::game::GameStatus
+impl core::marker::Move for chinese_checkers_core::game::GameStatus
+impl core::marker::Send for chinese_checkers_core::game::GameStatus
+impl core::marker::Sync for chinese_checkers_core::game::GameStatus
+impl core::marker::Unpin for chinese_checkers_core::game::GameStatus
+impl core::marker::UnsafeUnpin for chinese_checkers_core::game::GameStatus
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::game::GameStatus
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::game::GameStatus
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::game::GameStatus where U: core::convert::From<T>
+pub fn chinese_checkers_core::game::GameStatus::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::game::GameStatus where U: core::convert::Into<T>
+pub type chinese_checkers_core::game::GameStatus::Error = never
+pub fn chinese_checkers_core::game::GameStatus::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::game::GameStatus where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::game::GameStatus::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::game::GameStatus::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::game::GameStatus where T: core::clone::Clone
+pub type chinese_checkers_core::game::GameStatus::Owned = T
+pub fn chinese_checkers_core::game::GameStatus::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::game::GameStatus::to_owned(&self) -> T
+impl<T> core::any::Any for chinese_checkers_core::game::GameStatus where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::game::GameStatus::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::game::GameStatus where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::GameStatus::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::game::GameStatus where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::GameStatus::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::game::GameStatus where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::game::GameStatus::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::game::GameStatus
+pub fn chinese_checkers_core::game::GameStatus::from(T) -> T
+pub enum chinese_checkers_core::game::MoveError
+pub chinese_checkers_core::game::MoveError::GameOver
+pub chinese_checkers_core::game::MoveError::IllegalStep
+pub chinese_checkers_core::game::MoveError::InvalidTurn
+pub chinese_checkers_core::game::MoveError::NoPieceAtFrom
+pub chinese_checkers_core::game::MoveError::NotMidJump
+pub chinese_checkers_core::game::MoveError::PassNotAllowed
+pub chinese_checkers_core::game::MoveError::WrongPlayer
+impl core::clone::Clone for chinese_checkers_core::game::MoveError
+pub fn chinese_checkers_core::game::MoveError::clone(&self) -> Self
+impl core::cmp::Eq for chinese_checkers_core::game::MoveError
+impl core::cmp::PartialEq for chinese_checkers_core::game::MoveError
+pub fn chinese_checkers_core::game::MoveError::eq(&self, &Self) -> bool
+impl core::error::Error for chinese_checkers_core::game::MoveError
+impl core::fmt::Debug for chinese_checkers_core::game::MoveError
+pub fn chinese_checkers_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for chinese_checkers_core::game::MoveError
+pub fn chinese_checkers_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for chinese_checkers_core::game::MoveError
+impl core::marker::Forget for chinese_checkers_core::game::MoveError
+impl core::marker::Freeze for chinese_checkers_core::game::MoveError
+impl core::marker::Move for chinese_checkers_core::game::MoveError
+impl core::marker::Send for chinese_checkers_core::game::MoveError
+impl core::marker::Sync for chinese_checkers_core::game::MoveError
+impl core::marker::Unpin for chinese_checkers_core::game::MoveError
+impl core::marker::UnsafeUnpin for chinese_checkers_core::game::MoveError
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::game::MoveError
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::game::MoveError
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::game::MoveError where U: core::convert::From<T>
+pub fn chinese_checkers_core::game::MoveError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::game::MoveError where U: core::convert::Into<T>
+pub type chinese_checkers_core::game::MoveError::Error = never
+pub fn chinese_checkers_core::game::MoveError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::game::MoveError where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::game::MoveError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::game::MoveError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::game::MoveError where T: core::clone::Clone
+pub type chinese_checkers_core::game::MoveError::Owned = T
+pub fn chinese_checkers_core::game::MoveError::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::game::MoveError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for chinese_checkers_core::game::MoveError where T: core::fmt::Display + ?core::marker::Sized
+pub fn chinese_checkers_core::game::MoveError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for chinese_checkers_core::game::MoveError where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::game::MoveError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::game::MoveError where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::MoveError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::game::MoveError where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::MoveError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::game::MoveError where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::game::MoveError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::game::MoveError
+pub fn chinese_checkers_core::game::MoveError::from(T) -> T
+pub struct chinese_checkers_core::game::ChineseCheckersGame
+pub chinese_checkers_core::game::ChineseCheckersGame::current_player: usize
+impl chinese_checkers_core::game::ChineseCheckersGame
+pub fn chinese_checkers_core::game::ChineseCheckersGame::end_turn(&mut self) -> core::result::Result<(), chinese_checkers_core::game::MoveError>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::from_position(&[(chinese_checkers_core::board::Cube, usize)], &[chinese_checkers_core::board::Corner], usize) -> chinese_checkers_core::game::ChineseCheckersGame
+pub fn chinese_checkers_core::game::ChineseCheckersGame::has_legal_moves(&self) -> bool
+pub fn chinese_checkers_core::game::ChineseCheckersGame::is_game_over(&self) -> bool
+pub fn chinese_checkers_core::game::ChineseCheckersGame::is_mid_jump(&self) -> bool
+pub fn chinese_checkers_core::game::ChineseCheckersGame::legal_steps_from(&self, chinese_checkers_core::board::Cube) -> alloc::vec::Vec<chinese_checkers_core::game::Step>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::legal_turns(&self) -> alloc::vec::Vec<chinese_checkers_core::game::Turn>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::make_step(&mut self, chinese_checkers_core::board::Cube, chinese_checkers_core::board::Cube) -> core::result::Result<chinese_checkers_core::game::StepOutcome, chinese_checkers_core::game::MoveError>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::make_turn(&mut self, &chinese_checkers_core::game::Turn) -> core::result::Result<(), chinese_checkers_core::game::MoveError>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::mid_jump_piece(&self) -> core::option::Option<chinese_checkers_core::board::Cube>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::new() -> chinese_checkers_core::game::ChineseCheckersGame
+pub fn chinese_checkers_core::game::ChineseCheckersGame::new_with_player_count(usize) -> core::option::Option<chinese_checkers_core::game::ChineseCheckersGame>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::pass_turn(&mut self) -> core::result::Result<(), chinese_checkers_core::game::MoveError>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::piece_at(&self, chinese_checkers_core::board::Cube) -> core::option::Option<usize>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::pieces_of(&self, usize) -> alloc::vec::Vec<chinese_checkers_core::board::Cube>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::player_count(&self) -> usize
+pub fn chinese_checkers_core::game::ChineseCheckersGame::player_home(&self, usize) -> chinese_checkers_core::board::Corner
+pub fn chinese_checkers_core::game::ChineseCheckersGame::player_target(&self, usize) -> chinese_checkers_core::board::Corner
+pub fn chinese_checkers_core::game::ChineseCheckersGame::status(&self) -> chinese_checkers_core::game::GameStatus
+pub fn chinese_checkers_core::game::ChineseCheckersGame::undo(&mut self) -> bool
+pub fn chinese_checkers_core::game::ChineseCheckersGame::winner(&self) -> core::option::Option<usize>
+impl core::clone::Clone for chinese_checkers_core::game::ChineseCheckersGame
+pub fn chinese_checkers_core::game::ChineseCheckersGame::clone(&self) -> Self
+impl core::default::Default for chinese_checkers_core::game::ChineseCheckersGame
+pub fn chinese_checkers_core::game::ChineseCheckersGame::default() -> Self
+impl core::marker::Forget for chinese_checkers_core::game::ChineseCheckersGame
+impl core::marker::Freeze for chinese_checkers_core::game::ChineseCheckersGame
+impl core::marker::Move for chinese_checkers_core::game::ChineseCheckersGame
+impl core::marker::Send for chinese_checkers_core::game::ChineseCheckersGame
+impl core::marker::Sync for chinese_checkers_core::game::ChineseCheckersGame
+impl core::marker::Unpin for chinese_checkers_core::game::ChineseCheckersGame
+impl core::marker::UnsafeUnpin for chinese_checkers_core::game::ChineseCheckersGame
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::game::ChineseCheckersGame
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::game::ChineseCheckersGame
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::game::ChineseCheckersGame where U: core::convert::From<T>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::game::ChineseCheckersGame where U: core::convert::Into<T>
+pub type chinese_checkers_core::game::ChineseCheckersGame::Error = never
+pub fn chinese_checkers_core::game::ChineseCheckersGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::game::ChineseCheckersGame where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::game::ChineseCheckersGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::game::ChineseCheckersGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::game::ChineseCheckersGame where T: core::clone::Clone
+pub type chinese_checkers_core::game::ChineseCheckersGame::Owned = T
+pub fn chinese_checkers_core::game::ChineseCheckersGame::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::game::ChineseCheckersGame::to_owned(&self) -> T
+impl<T> core::any::Any for chinese_checkers_core::game::ChineseCheckersGame where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::game::ChineseCheckersGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::game::ChineseCheckersGame where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::ChineseCheckersGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::game::ChineseCheckersGame where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::ChineseCheckersGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::game::ChineseCheckersGame where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::game::ChineseCheckersGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::game::ChineseCheckersGame
+pub fn chinese_checkers_core::game::ChineseCheckersGame::from(T) -> T
+pub struct chinese_checkers_core::game::Step
+pub chinese_checkers_core::game::Step::from: chinese_checkers_core::board::Cube
+pub chinese_checkers_core::game::Step::jumped: core::option::Option<chinese_checkers_core::board::Cube>
+pub chinese_checkers_core::game::Step::to: chinese_checkers_core::board::Cube
+impl core::clone::Clone for chinese_checkers_core::game::Step
+pub fn chinese_checkers_core::game::Step::clone(&self) -> Self
+impl core::cmp::Eq for chinese_checkers_core::game::Step
+impl core::cmp::PartialEq for chinese_checkers_core::game::Step
+pub fn chinese_checkers_core::game::Step::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chinese_checkers_core::game::Step
+pub fn chinese_checkers_core::game::Step::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for chinese_checkers_core::game::Step
+impl core::marker::StructuralPartialEq for chinese_checkers_core::game::Step
+impl core::marker::Forget for chinese_checkers_core::game::Step
+impl core::marker::Freeze for chinese_checkers_core::game::Step
+impl core::marker::Move for chinese_checkers_core::game::Step
+impl core::marker::Send for chinese_checkers_core::game::Step
+impl core::marker::Sync for chinese_checkers_core::game::Step
+impl core::marker::Unpin for chinese_checkers_core::game::Step
+impl core::marker::UnsafeUnpin for chinese_checkers_core::game::Step
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::game::Step
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::game::Step
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::game::Step where U: core::convert::From<T>
+pub fn chinese_checkers_core::game::Step::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::game::Step where U: core::convert::Into<T>
+pub type chinese_checkers_core::game::Step::Error = never
+pub fn chinese_checkers_core::game::Step::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::game::Step where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::game::Step::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::game::Step::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::game::Step where T: core::clone::Clone
+pub type chinese_checkers_core::game::Step::Owned = T
+pub fn chinese_checkers_core::game::Step::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::game::Step::to_owned(&self) -> T
+impl<T> core::any::Any for chinese_checkers_core::game::Step where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::game::Step::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::game::Step where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::Step::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::game::Step where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::Step::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::game::Step where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::game::Step::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::game::Step
+pub fn chinese_checkers_core::game::Step::from(T) -> T
+pub struct chinese_checkers_core::game::StepOutcome
+pub chinese_checkers_core::game::StepOutcome::can_jump_again: bool
+pub chinese_checkers_core::game::StepOutcome::from: chinese_checkers_core::board::Cube
+pub chinese_checkers_core::game::StepOutcome::jumped: core::option::Option<chinese_checkers_core::board::Cube>
+pub chinese_checkers_core::game::StepOutcome::to: chinese_checkers_core::board::Cube
+pub chinese_checkers_core::game::StepOutcome::turn_ended: bool
+impl core::clone::Clone for chinese_checkers_core::game::StepOutcome
+pub fn chinese_checkers_core::game::StepOutcome::clone(&self) -> Self
+impl core::cmp::Eq for chinese_checkers_core::game::StepOutcome
+impl core::cmp::PartialEq for chinese_checkers_core::game::StepOutcome
+pub fn chinese_checkers_core::game::StepOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chinese_checkers_core::game::StepOutcome
+pub fn chinese_checkers_core::game::StepOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for chinese_checkers_core::game::StepOutcome
+impl core::marker::StructuralPartialEq for chinese_checkers_core::game::StepOutcome
+impl core::marker::Forget for chinese_checkers_core::game::StepOutcome
+impl core::marker::Freeze for chinese_checkers_core::game::StepOutcome
+impl core::marker::Move for chinese_checkers_core::game::StepOutcome
+impl core::marker::Send for chinese_checkers_core::game::StepOutcome
+impl core::marker::Sync for chinese_checkers_core::game::StepOutcome
+impl core::marker::Unpin for chinese_checkers_core::game::StepOutcome
+impl core::marker::UnsafeUnpin for chinese_checkers_core::game::StepOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::game::StepOutcome
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::game::StepOutcome
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::game::StepOutcome where U: core::convert::From<T>
+pub fn chinese_checkers_core::game::StepOutcome::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::game::StepOutcome where U: core::convert::Into<T>
+pub type chinese_checkers_core::game::StepOutcome::Error = never
+pub fn chinese_checkers_core::game::StepOutcome::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::game::StepOutcome where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::game::StepOutcome::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::game::StepOutcome::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::game::StepOutcome where T: core::clone::Clone
+pub type chinese_checkers_core::game::StepOutcome::Owned = T
+pub fn chinese_checkers_core::game::StepOutcome::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::game::StepOutcome::to_owned(&self) -> T
+impl<T> core::any::Any for chinese_checkers_core::game::StepOutcome where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::game::StepOutcome::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::game::StepOutcome where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::StepOutcome::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::game::StepOutcome where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::StepOutcome::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::game::StepOutcome where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::game::StepOutcome::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::game::StepOutcome
+pub fn chinese_checkers_core::game::StepOutcome::from(T) -> T
+pub struct chinese_checkers_core::game::Turn
+pub chinese_checkers_core::game::Turn::path: alloc::vec::Vec<chinese_checkers_core::board::Cube>
+impl core::clone::Clone for chinese_checkers_core::game::Turn
+pub fn chinese_checkers_core::game::Turn::clone(&self) -> Self
+impl core::cmp::Eq for chinese_checkers_core::game::Turn
+impl core::cmp::PartialEq for chinese_checkers_core::game::Turn
+pub fn chinese_checkers_core::game::Turn::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chinese_checkers_core::game::Turn
+pub fn chinese_checkers_core::game::Turn::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for chinese_checkers_core::game::Turn
+impl core::marker::Forget for chinese_checkers_core::game::Turn
+impl core::marker::Freeze for chinese_checkers_core::game::Turn
+impl core::marker::Move for chinese_checkers_core::game::Turn
+impl core::marker::Send for chinese_checkers_core::game::Turn
+impl core::marker::Sync for chinese_checkers_core::game::Turn
+impl core::marker::Unpin for chinese_checkers_core::game::Turn
+impl core::marker::UnsafeUnpin for chinese_checkers_core::game::Turn
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::game::Turn
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::game::Turn
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::game::Turn where U: core::convert::From<T>
+pub fn chinese_checkers_core::game::Turn::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::game::Turn where U: core::convert::Into<T>
+pub type chinese_checkers_core::game::Turn::Error = never
+pub fn chinese_checkers_core::game::Turn::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::game::Turn where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::game::Turn::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::game::Turn::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::game::Turn where T: core::clone::Clone
+pub type chinese_checkers_core::game::Turn::Owned = T
+pub fn chinese_checkers_core::game::Turn::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::game::Turn::to_owned(&self) -> T
+impl<T> core::any::Any for chinese_checkers_core::game::Turn where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::game::Turn::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::game::Turn where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::Turn::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::game::Turn where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::Turn::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::game::Turn where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::game::Turn::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::game::Turn
+pub fn chinese_checkers_core::game::Turn::from(T) -> T
+pub fn chinese_checkers_core::game::corners_for_count(usize) -> core::option::Option<alloc::vec::Vec<chinese_checkers_core::board::Corner>>
+pub fn chinese_checkers_core::game::holes() -> alloc::vec::Vec<chinese_checkers_core::board::Cube>
+pub enum chinese_checkers_core::Corner
+pub chinese_checkers_core::Corner::XMinus
+pub chinese_checkers_core::Corner::XPlus
+pub chinese_checkers_core::Corner::YMinus
+pub chinese_checkers_core::Corner::YPlus
+pub chinese_checkers_core::Corner::ZMinus
+pub chinese_checkers_core::Corner::ZPlus
+impl chinese_checkers_core::board::Corner
+pub const chinese_checkers_core::board::Corner::ALL: [chinese_checkers_core::board::Corner; 6]
+pub fn chinese_checkers_core::board::Corner::cells(&self) -> alloc::vec::Vec<chinese_checkers_core::board::Cube>
+pub fn chinese_checkers_core::board::Corner::contains(&self, chinese_checkers_core::board::Cube) -> bool
+pub fn chinese_checkers_core::board::Corner::name(&self) -> &'static str
+pub fn chinese_checkers_core::board::Corner::opposite(&self) -> chinese_checkers_core::board::Corner
+impl core::clone::Clone for chinese_checkers_core::board::Corner
+pub fn chinese_checkers_core::board::Corner::clone(&self) -> Self
+impl core::cmp::Eq for chinese_checkers_core::board::Corner
+impl core::cmp::PartialEq for chinese_checkers_core::board::Corner
+pub fn chinese_checkers_core::board::Corner::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chinese_checkers_core::board::Corner
+pub fn chinese_checkers_core::board::Corner::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for chinese_checkers_core::board::Corner
+pub fn chinese_checkers_core::board::Corner::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for chinese_checkers_core::board::Corner
+impl core::marker::StructuralPartialEq for chinese_checkers_core::board::Corner
+impl core::marker::Forget for chinese_checkers_core::board::Corner
+impl core::marker::Freeze for chinese_checkers_core::board::Corner
+impl core::marker::Move for chinese_checkers_core::board::Corner
+impl core::marker::Send for chinese_checkers_core::board::Corner
+impl core::marker::Sync for chinese_checkers_core::board::Corner
+impl core::marker::Unpin for chinese_checkers_core::board::Corner
+impl core::marker::UnsafeUnpin for chinese_checkers_core::board::Corner
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::board::Corner
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::board::Corner
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::board::Corner where U: core::convert::From<T>
+pub fn chinese_checkers_core::board::Corner::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::board::Corner where U: core::convert::Into<T>
+pub type chinese_checkers_core::board::Corner::Error = never
+pub fn chinese_checkers_core::board::Corner::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::board::Corner where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::board::Corner::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::board::Corner::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::board::Corner where T: core::clone::Clone
+pub type chinese_checkers_core::board::Corner::Owned = T
+pub fn chinese_checkers_core::board::Corner::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::board::Corner::to_owned(&self) -> T
+impl<T> core::any::Any for chinese_checkers_core::board::Corner where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::board::Corner::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::board::Corner where T: ?core::marker::Sized
+pub fn chinese_checkers_core::board::Corner::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::board::Corner where T: ?core::marker::Sized
+pub fn chinese_checkers_core::board::Corner::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::board::Corner where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::board::Corner::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::board::Corner
+pub fn chinese_checkers_core::board::Corner::from(T) -> T
+pub enum chinese_checkers_core::GameStatus
+pub chinese_checkers_core::GameStatus::Draw
+pub chinese_checkers_core::GameStatus::Playing
+pub chinese_checkers_core::GameStatus::Won(usize)
+impl core::clone::Clone for chinese_checkers_core::game::GameStatus
+pub fn chinese_checkers_core::game::GameStatus::clone(&self) -> Self
+impl core::cmp::Eq for chinese_checkers_core::game::GameStatus
+impl core::cmp::PartialEq for chinese_checkers_core::game::GameStatus
+pub fn chinese_checkers_core::game::GameStatus::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chinese_checkers_core::game::GameStatus
+pub fn chinese_checkers_core::game::GameStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for chinese_checkers_core::game::GameStatus
+impl core::marker::StructuralPartialEq for chinese_checkers_core::game::GameStatus
+impl core::marker::Forget for chinese_checkers_core::game::GameStatus
+impl core::marker::Freeze for chinese_checkers_core::game::GameStatus
+impl core::marker::Move for chinese_checkers_core::game::GameStatus
+impl core::marker::Send for chinese_checkers_core::game::GameStatus
+impl core::marker::Sync for chinese_checkers_core::game::GameStatus
+impl core::marker::Unpin for chinese_checkers_core::game::GameStatus
+impl core::marker::UnsafeUnpin for chinese_checkers_core::game::GameStatus
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::game::GameStatus
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::game::GameStatus
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::game::GameStatus where U: core::convert::From<T>
+pub fn chinese_checkers_core::game::GameStatus::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::game::GameStatus where U: core::convert::Into<T>
+pub type chinese_checkers_core::game::GameStatus::Error = never
+pub fn chinese_checkers_core::game::GameStatus::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::game::GameStatus where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::game::GameStatus::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::game::GameStatus::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::game::GameStatus where T: core::clone::Clone
+pub type chinese_checkers_core::game::GameStatus::Owned = T
+pub fn chinese_checkers_core::game::GameStatus::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::game::GameStatus::to_owned(&self) -> T
+impl<T> core::any::Any for chinese_checkers_core::game::GameStatus where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::game::GameStatus::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::game::GameStatus where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::GameStatus::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::game::GameStatus where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::GameStatus::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::game::GameStatus where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::game::GameStatus::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::game::GameStatus
+pub fn chinese_checkers_core::game::GameStatus::from(T) -> T
+pub enum chinese_checkers_core::MoveError
+pub chinese_checkers_core::MoveError::GameOver
+pub chinese_checkers_core::MoveError::IllegalStep
+pub chinese_checkers_core::MoveError::InvalidTurn
+pub chinese_checkers_core::MoveError::NoPieceAtFrom
+pub chinese_checkers_core::MoveError::NotMidJump
+pub chinese_checkers_core::MoveError::PassNotAllowed
+pub chinese_checkers_core::MoveError::WrongPlayer
+impl core::clone::Clone for chinese_checkers_core::game::MoveError
+pub fn chinese_checkers_core::game::MoveError::clone(&self) -> Self
+impl core::cmp::Eq for chinese_checkers_core::game::MoveError
+impl core::cmp::PartialEq for chinese_checkers_core::game::MoveError
+pub fn chinese_checkers_core::game::MoveError::eq(&self, &Self) -> bool
+impl core::error::Error for chinese_checkers_core::game::MoveError
+impl core::fmt::Debug for chinese_checkers_core::game::MoveError
+pub fn chinese_checkers_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for chinese_checkers_core::game::MoveError
+pub fn chinese_checkers_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for chinese_checkers_core::game::MoveError
+impl core::marker::Forget for chinese_checkers_core::game::MoveError
+impl core::marker::Freeze for chinese_checkers_core::game::MoveError
+impl core::marker::Move for chinese_checkers_core::game::MoveError
+impl core::marker::Send for chinese_checkers_core::game::MoveError
+impl core::marker::Sync for chinese_checkers_core::game::MoveError
+impl core::marker::Unpin for chinese_checkers_core::game::MoveError
+impl core::marker::UnsafeUnpin for chinese_checkers_core::game::MoveError
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::game::MoveError
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::game::MoveError
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::game::MoveError where U: core::convert::From<T>
+pub fn chinese_checkers_core::game::MoveError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::game::MoveError where U: core::convert::Into<T>
+pub type chinese_checkers_core::game::MoveError::Error = never
+pub fn chinese_checkers_core::game::MoveError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::game::MoveError where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::game::MoveError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::game::MoveError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::game::MoveError where T: core::clone::Clone
+pub type chinese_checkers_core::game::MoveError::Owned = T
+pub fn chinese_checkers_core::game::MoveError::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::game::MoveError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for chinese_checkers_core::game::MoveError where T: core::fmt::Display + ?core::marker::Sized
+pub fn chinese_checkers_core::game::MoveError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for chinese_checkers_core::game::MoveError where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::game::MoveError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::game::MoveError where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::MoveError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::game::MoveError where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::MoveError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::game::MoveError where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::game::MoveError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::game::MoveError
+pub fn chinese_checkers_core::game::MoveError::from(T) -> T
+pub struct chinese_checkers_core::ChineseCheckersGame
+pub chinese_checkers_core::ChineseCheckersGame::current_player: usize
+impl chinese_checkers_core::game::ChineseCheckersGame
+pub fn chinese_checkers_core::game::ChineseCheckersGame::end_turn(&mut self) -> core::result::Result<(), chinese_checkers_core::game::MoveError>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::from_position(&[(chinese_checkers_core::board::Cube, usize)], &[chinese_checkers_core::board::Corner], usize) -> chinese_checkers_core::game::ChineseCheckersGame
+pub fn chinese_checkers_core::game::ChineseCheckersGame::has_legal_moves(&self) -> bool
+pub fn chinese_checkers_core::game::ChineseCheckersGame::is_game_over(&self) -> bool
+pub fn chinese_checkers_core::game::ChineseCheckersGame::is_mid_jump(&self) -> bool
+pub fn chinese_checkers_core::game::ChineseCheckersGame::legal_steps_from(&self, chinese_checkers_core::board::Cube) -> alloc::vec::Vec<chinese_checkers_core::game::Step>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::legal_turns(&self) -> alloc::vec::Vec<chinese_checkers_core::game::Turn>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::make_step(&mut self, chinese_checkers_core::board::Cube, chinese_checkers_core::board::Cube) -> core::result::Result<chinese_checkers_core::game::StepOutcome, chinese_checkers_core::game::MoveError>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::make_turn(&mut self, &chinese_checkers_core::game::Turn) -> core::result::Result<(), chinese_checkers_core::game::MoveError>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::mid_jump_piece(&self) -> core::option::Option<chinese_checkers_core::board::Cube>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::new() -> chinese_checkers_core::game::ChineseCheckersGame
+pub fn chinese_checkers_core::game::ChineseCheckersGame::new_with_player_count(usize) -> core::option::Option<chinese_checkers_core::game::ChineseCheckersGame>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::pass_turn(&mut self) -> core::result::Result<(), chinese_checkers_core::game::MoveError>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::piece_at(&self, chinese_checkers_core::board::Cube) -> core::option::Option<usize>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::pieces_of(&self, usize) -> alloc::vec::Vec<chinese_checkers_core::board::Cube>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::player_count(&self) -> usize
+pub fn chinese_checkers_core::game::ChineseCheckersGame::player_home(&self, usize) -> chinese_checkers_core::board::Corner
+pub fn chinese_checkers_core::game::ChineseCheckersGame::player_target(&self, usize) -> chinese_checkers_core::board::Corner
+pub fn chinese_checkers_core::game::ChineseCheckersGame::status(&self) -> chinese_checkers_core::game::GameStatus
+pub fn chinese_checkers_core::game::ChineseCheckersGame::undo(&mut self) -> bool
+pub fn chinese_checkers_core::game::ChineseCheckersGame::winner(&self) -> core::option::Option<usize>
+impl core::clone::Clone for chinese_checkers_core::game::ChineseCheckersGame
+pub fn chinese_checkers_core::game::ChineseCheckersGame::clone(&self) -> Self
+impl core::default::Default for chinese_checkers_core::game::ChineseCheckersGame
+pub fn chinese_checkers_core::game::ChineseCheckersGame::default() -> Self
+impl core::marker::Forget for chinese_checkers_core::game::ChineseCheckersGame
+impl core::marker::Freeze for chinese_checkers_core::game::ChineseCheckersGame
+impl core::marker::Move for chinese_checkers_core::game::ChineseCheckersGame
+impl core::marker::Send for chinese_checkers_core::game::ChineseCheckersGame
+impl core::marker::Sync for chinese_checkers_core::game::ChineseCheckersGame
+impl core::marker::Unpin for chinese_checkers_core::game::ChineseCheckersGame
+impl core::marker::UnsafeUnpin for chinese_checkers_core::game::ChineseCheckersGame
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::game::ChineseCheckersGame
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::game::ChineseCheckersGame
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::game::ChineseCheckersGame where U: core::convert::From<T>
+pub fn chinese_checkers_core::game::ChineseCheckersGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::game::ChineseCheckersGame where U: core::convert::Into<T>
+pub type chinese_checkers_core::game::ChineseCheckersGame::Error = never
+pub fn chinese_checkers_core::game::ChineseCheckersGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::game::ChineseCheckersGame where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::game::ChineseCheckersGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::game::ChineseCheckersGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::game::ChineseCheckersGame where T: core::clone::Clone
+pub type chinese_checkers_core::game::ChineseCheckersGame::Owned = T
+pub fn chinese_checkers_core::game::ChineseCheckersGame::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::game::ChineseCheckersGame::to_owned(&self) -> T
+impl<T> core::any::Any for chinese_checkers_core::game::ChineseCheckersGame where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::game::ChineseCheckersGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::game::ChineseCheckersGame where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::ChineseCheckersGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::game::ChineseCheckersGame where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::ChineseCheckersGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::game::ChineseCheckersGame where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::game::ChineseCheckersGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::game::ChineseCheckersGame
+pub fn chinese_checkers_core::game::ChineseCheckersGame::from(T) -> T
+pub struct chinese_checkers_core::Cube
+pub chinese_checkers_core::Cube::x: i8
+pub chinese_checkers_core::Cube::y: i8
+pub chinese_checkers_core::Cube::z: i8
+impl chinese_checkers_core::board::Cube
+pub const chinese_checkers_core::board::Cube::DIRECTIONS: [chinese_checkers_core::board::Cube; 6]
+pub fn chinese_checkers_core::board::Cube::distance(&self, chinese_checkers_core::board::Cube) -> u32
+pub fn chinese_checkers_core::board::Cube::is_valid(&self) -> bool
+pub fn chinese_checkers_core::board::Cube::neighbor(&self, chinese_checkers_core::board::Cube) -> chinese_checkers_core::board::Cube
+pub const fn chinese_checkers_core::board::Cube::new(i8, i8, i8) -> chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::to_screen(&self) -> (f32, f32)
+impl core::clone::Clone for chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::clone(&self) -> Self
+impl core::cmp::Eq for chinese_checkers_core::board::Cube
+impl core::cmp::Ord for chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for chinese_checkers_core::board::Cube
+impl core::marker::StructuralPartialEq for chinese_checkers_core::board::Cube
+impl core::marker::Forget for chinese_checkers_core::board::Cube
+impl core::marker::Freeze for chinese_checkers_core::board::Cube
+impl core::marker::Move for chinese_checkers_core::board::Cube
+impl core::marker::Send for chinese_checkers_core::board::Cube
+impl core::marker::Sync for chinese_checkers_core::board::Cube
+impl core::marker::Unpin for chinese_checkers_core::board::Cube
+impl core::marker::UnsafeUnpin for chinese_checkers_core::board::Cube
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::board::Cube
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::board::Cube
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::board::Cube where U: core::convert::From<T>
+pub fn chinese_checkers_core::board::Cube::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::board::Cube where U: core::convert::Into<T>
+pub type chinese_checkers_core::board::Cube::Error = never
+pub fn chinese_checkers_core::board::Cube::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::board::Cube where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::board::Cube::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::board::Cube::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::board::Cube where T: core::clone::Clone
+pub type chinese_checkers_core::board::Cube::Owned = T
+pub fn chinese_checkers_core::board::Cube::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::board::Cube::to_owned(&self) -> T
+impl<T> core::any::Any for chinese_checkers_core::board::Cube where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::board::Cube::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::board::Cube where T: ?core::marker::Sized
+pub fn chinese_checkers_core::board::Cube::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::board::Cube where T: ?core::marker::Sized
+pub fn chinese_checkers_core::board::Cube::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::board::Cube where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::board::Cube::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::board::Cube
+pub fn chinese_checkers_core::board::Cube::from(T) -> T
+pub struct chinese_checkers_core::Step
+pub chinese_checkers_core::Step::from: chinese_checkers_core::board::Cube
+pub chinese_checkers_core::Step::jumped: core::option::Option<chinese_checkers_core::board::Cube>
+pub chinese_checkers_core::Step::to: chinese_checkers_core::board::Cube
+impl core::clone::Clone for chinese_checkers_core::game::Step
+pub fn chinese_checkers_core::game::Step::clone(&self) -> Self
+impl core::cmp::Eq for chinese_checkers_core::game::Step
+impl core::cmp::PartialEq for chinese_checkers_core::game::Step
+pub fn chinese_checkers_core::game::Step::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chinese_checkers_core::game::Step
+pub fn chinese_checkers_core::game::Step::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for chinese_checkers_core::game::Step
+impl core::marker::StructuralPartialEq for chinese_checkers_core::game::Step
+impl core::marker::Forget for chinese_checkers_core::game::Step
+impl core::marker::Freeze for chinese_checkers_core::game::Step
+impl core::marker::Move for chinese_checkers_core::game::Step
+impl core::marker::Send for chinese_checkers_core::game::Step
+impl core::marker::Sync for chinese_checkers_core::game::Step
+impl core::marker::Unpin for chinese_checkers_core::game::Step
+impl core::marker::UnsafeUnpin for chinese_checkers_core::game::Step
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::game::Step
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::game::Step
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::game::Step where U: core::convert::From<T>
+pub fn chinese_checkers_core::game::Step::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::game::Step where U: core::convert::Into<T>
+pub type chinese_checkers_core::game::Step::Error = never
+pub fn chinese_checkers_core::game::Step::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::game::Step where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::game::Step::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::game::Step::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::game::Step where T: core::clone::Clone
+pub type chinese_checkers_core::game::Step::Owned = T
+pub fn chinese_checkers_core::game::Step::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::game::Step::to_owned(&self) -> T
+impl<T> core::any::Any for chinese_checkers_core::game::Step where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::game::Step::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::game::Step where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::Step::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::game::Step where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::Step::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::game::Step where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::game::Step::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::game::Step
+pub fn chinese_checkers_core::game::Step::from(T) -> T
+pub struct chinese_checkers_core::StepOutcome
+pub chinese_checkers_core::StepOutcome::can_jump_again: bool
+pub chinese_checkers_core::StepOutcome::from: chinese_checkers_core::board::Cube
+pub chinese_checkers_core::StepOutcome::jumped: core::option::Option<chinese_checkers_core::board::Cube>
+pub chinese_checkers_core::StepOutcome::to: chinese_checkers_core::board::Cube
+pub chinese_checkers_core::StepOutcome::turn_ended: bool
+impl core::clone::Clone for chinese_checkers_core::game::StepOutcome
+pub fn chinese_checkers_core::game::StepOutcome::clone(&self) -> Self
+impl core::cmp::Eq for chinese_checkers_core::game::StepOutcome
+impl core::cmp::PartialEq for chinese_checkers_core::game::StepOutcome
+pub fn chinese_checkers_core::game::StepOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chinese_checkers_core::game::StepOutcome
+pub fn chinese_checkers_core::game::StepOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for chinese_checkers_core::game::StepOutcome
+impl core::marker::StructuralPartialEq for chinese_checkers_core::game::StepOutcome
+impl core::marker::Forget for chinese_checkers_core::game::StepOutcome
+impl core::marker::Freeze for chinese_checkers_core::game::StepOutcome
+impl core::marker::Move for chinese_checkers_core::game::StepOutcome
+impl core::marker::Send for chinese_checkers_core::game::StepOutcome
+impl core::marker::Sync for chinese_checkers_core::game::StepOutcome
+impl core::marker::Unpin for chinese_checkers_core::game::StepOutcome
+impl core::marker::UnsafeUnpin for chinese_checkers_core::game::StepOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::game::StepOutcome
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::game::StepOutcome
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::game::StepOutcome where U: core::convert::From<T>
+pub fn chinese_checkers_core::game::StepOutcome::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::game::StepOutcome where U: core::convert::Into<T>
+pub type chinese_checkers_core::game::StepOutcome::Error = never
+pub fn chinese_checkers_core::game::StepOutcome::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::game::StepOutcome where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::game::StepOutcome::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::game::StepOutcome::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::game::StepOutcome where T: core::clone::Clone
+pub type chinese_checkers_core::game::StepOutcome::Owned = T
+pub fn chinese_checkers_core::game::StepOutcome::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::game::StepOutcome::to_owned(&self) -> T
+impl<T> core::any::Any for chinese_checkers_core::game::StepOutcome where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::game::StepOutcome::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::game::StepOutcome where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::StepOutcome::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::game::StepOutcome where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::StepOutcome::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::game::StepOutcome where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::game::StepOutcome::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::game::StepOutcome
+pub fn chinese_checkers_core::game::StepOutcome::from(T) -> T
+pub struct chinese_checkers_core::Turn
+pub chinese_checkers_core::Turn::path: alloc::vec::Vec<chinese_checkers_core::board::Cube>
+impl core::clone::Clone for chinese_checkers_core::game::Turn
+pub fn chinese_checkers_core::game::Turn::clone(&self) -> Self
+impl core::cmp::Eq for chinese_checkers_core::game::Turn
+impl core::cmp::PartialEq for chinese_checkers_core::game::Turn
+pub fn chinese_checkers_core::game::Turn::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chinese_checkers_core::game::Turn
+pub fn chinese_checkers_core::game::Turn::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for chinese_checkers_core::game::Turn
+impl core::marker::Forget for chinese_checkers_core::game::Turn
+impl core::marker::Freeze for chinese_checkers_core::game::Turn
+impl core::marker::Move for chinese_checkers_core::game::Turn
+impl core::marker::Send for chinese_checkers_core::game::Turn
+impl core::marker::Sync for chinese_checkers_core::game::Turn
+impl core::marker::Unpin for chinese_checkers_core::game::Turn
+impl core::marker::UnsafeUnpin for chinese_checkers_core::game::Turn
+impl core::panic::unwind_safe::RefUnwindSafe for chinese_checkers_core::game::Turn
+impl core::panic::unwind_safe::UnwindSafe for chinese_checkers_core::game::Turn
+impl<T, U> core::convert::Into<U> for chinese_checkers_core::game::Turn where U: core::convert::From<T>
+pub fn chinese_checkers_core::game::Turn::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chinese_checkers_core::game::Turn where U: core::convert::Into<T>
+pub type chinese_checkers_core::game::Turn::Error = never
+pub fn chinese_checkers_core::game::Turn::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chinese_checkers_core::game::Turn where U: core::convert::TryFrom<T>
+pub type chinese_checkers_core::game::Turn::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chinese_checkers_core::game::Turn::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chinese_checkers_core::game::Turn where T: core::clone::Clone
+pub type chinese_checkers_core::game::Turn::Owned = T
+pub fn chinese_checkers_core::game::Turn::clone_into(&self, &mut T)
+pub fn chinese_checkers_core::game::Turn::to_owned(&self) -> T
+impl<T> core::any::Any for chinese_checkers_core::game::Turn where T: 'static + ?core::marker::Sized
+pub fn chinese_checkers_core::game::Turn::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chinese_checkers_core::game::Turn where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::Turn::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chinese_checkers_core::game::Turn where T: ?core::marker::Sized
+pub fn chinese_checkers_core::game::Turn::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chinese_checkers_core::game::Turn where T: core::clone::Clone
+pub unsafe fn chinese_checkers_core::game::Turn::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chinese_checkers_core::game::Turn
+pub fn chinese_checkers_core::game::Turn::from(T) -> T
+pub fn chinese_checkers_core::all_holes() -> alloc::vec::Vec<chinese_checkers_core::board::Cube>
+pub fn chinese_checkers_core::best_turn(&chinese_checkers_core::game::ChineseCheckersGame, usize) -> core::option::Option<chinese_checkers_core::game::Turn>
+pub fn chinese_checkers_core::corners_for_count(usize) -> core::option::Option<alloc::vec::Vec<chinese_checkers_core::board::Corner>>
+pub fn chinese_checkers_core::holes() -> alloc::vec::Vec<chinese_checkers_core::board::Cube>

@@ -1,0 +1,844 @@
+pub mod klondike_core
+pub mod klondike_core::ai
+pub enum klondike_core::ai::AutoplayMove
+pub klondike_core::ai::AutoplayMove::DrawStock
+pub klondike_core::ai::AutoplayMove::ToFoundation(klondike_core::game::Source)
+pub klondike_core::ai::AutoplayMove::ToTableau
+pub klondike_core::ai::AutoplayMove::ToTableau::dest: klondike_core::game::TableauIndex
+pub klondike_core::ai::AutoplayMove::ToTableau::source: klondike_core::game::Source
+impl core::clone::Clone for klondike_core::ai::AutoplayMove
+pub fn klondike_core::ai::AutoplayMove::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::ai::AutoplayMove
+impl core::cmp::PartialEq for klondike_core::ai::AutoplayMove
+pub fn klondike_core::ai::AutoplayMove::eq(&self, &Self) -> bool
+impl core::fmt::Debug for klondike_core::ai::AutoplayMove
+pub fn klondike_core::ai::AutoplayMove::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for klondike_core::ai::AutoplayMove
+impl core::marker::StructuralPartialEq for klondike_core::ai::AutoplayMove
+impl core::marker::Forget for klondike_core::ai::AutoplayMove
+impl core::marker::Freeze for klondike_core::ai::AutoplayMove
+impl core::marker::Move for klondike_core::ai::AutoplayMove
+impl core::marker::Send for klondike_core::ai::AutoplayMove
+impl core::marker::Sync for klondike_core::ai::AutoplayMove
+impl core::marker::Unpin for klondike_core::ai::AutoplayMove
+impl core::marker::UnsafeUnpin for klondike_core::ai::AutoplayMove
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::ai::AutoplayMove
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::ai::AutoplayMove
+impl<T, U> core::convert::Into<U> for klondike_core::ai::AutoplayMove where U: core::convert::From<T>
+pub fn klondike_core::ai::AutoplayMove::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::ai::AutoplayMove where U: core::convert::Into<T>
+pub type klondike_core::ai::AutoplayMove::Error = never
+pub fn klondike_core::ai::AutoplayMove::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::ai::AutoplayMove where U: core::convert::TryFrom<T>
+pub type klondike_core::ai::AutoplayMove::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::ai::AutoplayMove::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::ai::AutoplayMove where T: core::clone::Clone
+pub type klondike_core::ai::AutoplayMove::Owned = T
+pub fn klondike_core::ai::AutoplayMove::clone_into(&self, &mut T)
+pub fn klondike_core::ai::AutoplayMove::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::ai::AutoplayMove where T: 'static + ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayMove::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::ai::AutoplayMove where T: ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayMove::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::ai::AutoplayMove where T: ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayMove::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::ai::AutoplayMove where T: core::clone::Clone
+pub unsafe fn klondike_core::ai::AutoplayMove::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::ai::AutoplayMove
+pub fn klondike_core::ai::AutoplayMove::from(T) -> T
+pub struct klondike_core::ai::Autoplay
+impl klondike_core::ai::Autoplay
+pub fn klondike_core::ai::Autoplay::new() -> klondike_core::ai::Autoplay
+pub fn klondike_core::ai::Autoplay::next_move(&mut self, &klondike_core::game::KlondikeGame) -> core::option::Option<klondike_core::ai::AutoplayMove>
+pub fn klondike_core::ai::Autoplay::play(&mut self, &mut klondike_core::game::KlondikeGame, usize) -> klondike_core::ai::AutoplayReport
+impl core::clone::Clone for klondike_core::ai::Autoplay
+pub fn klondike_core::ai::Autoplay::clone(&self) -> Self
+impl core::default::Default for klondike_core::ai::Autoplay
+pub fn klondike_core::ai::Autoplay::default() -> Self
+impl core::fmt::Debug for klondike_core::ai::Autoplay
+pub fn klondike_core::ai::Autoplay::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for klondike_core::ai::Autoplay
+impl core::marker::Freeze for klondike_core::ai::Autoplay
+impl core::marker::Move for klondike_core::ai::Autoplay
+impl core::marker::Send for klondike_core::ai::Autoplay
+impl core::marker::Sync for klondike_core::ai::Autoplay
+impl core::marker::Unpin for klondike_core::ai::Autoplay
+impl core::marker::UnsafeUnpin for klondike_core::ai::Autoplay
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::ai::Autoplay
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::ai::Autoplay
+impl<T, U> core::convert::Into<U> for klondike_core::ai::Autoplay where U: core::convert::From<T>
+pub fn klondike_core::ai::Autoplay::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::ai::Autoplay where U: core::convert::Into<T>
+pub type klondike_core::ai::Autoplay::Error = never
+pub fn klondike_core::ai::Autoplay::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::ai::Autoplay where U: core::convert::TryFrom<T>
+pub type klondike_core::ai::Autoplay::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::ai::Autoplay::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::ai::Autoplay where T: core::clone::Clone
+pub type klondike_core::ai::Autoplay::Owned = T
+pub fn klondike_core::ai::Autoplay::clone_into(&self, &mut T)
+pub fn klondike_core::ai::Autoplay::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::ai::Autoplay where T: 'static + ?core::marker::Sized
+pub fn klondike_core::ai::Autoplay::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::ai::Autoplay where T: ?core::marker::Sized
+pub fn klondike_core::ai::Autoplay::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::ai::Autoplay where T: ?core::marker::Sized
+pub fn klondike_core::ai::Autoplay::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::ai::Autoplay where T: core::clone::Clone
+pub unsafe fn klondike_core::ai::Autoplay::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::ai::Autoplay
+pub fn klondike_core::ai::Autoplay::from(T) -> T
+pub struct klondike_core::ai::AutoplayReport
+pub klondike_core::ai::AutoplayReport::hit_step_limit: bool
+pub klondike_core::ai::AutoplayReport::moves: usize
+pub klondike_core::ai::AutoplayReport::won: bool
+impl core::clone::Clone for klondike_core::ai::AutoplayReport
+pub fn klondike_core::ai::AutoplayReport::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::ai::AutoplayReport
+impl core::cmp::PartialEq for klondike_core::ai::AutoplayReport
+pub fn klondike_core::ai::AutoplayReport::eq(&self, &Self) -> bool
+impl core::fmt::Debug for klondike_core::ai::AutoplayReport
+pub fn klondike_core::ai::AutoplayReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for klondike_core::ai::AutoplayReport
+impl core::marker::StructuralPartialEq for klondike_core::ai::AutoplayReport
+impl core::marker::Forget for klondike_core::ai::AutoplayReport
+impl core::marker::Freeze for klondike_core::ai::AutoplayReport
+impl core::marker::Move for klondike_core::ai::AutoplayReport
+impl core::marker::Send for klondike_core::ai::AutoplayReport
+impl core::marker::Sync for klondike_core::ai::AutoplayReport
+impl core::marker::Unpin for klondike_core::ai::AutoplayReport
+impl core::marker::UnsafeUnpin for klondike_core::ai::AutoplayReport
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::ai::AutoplayReport
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::ai::AutoplayReport
+impl<T, U> core::convert::Into<U> for klondike_core::ai::AutoplayReport where U: core::convert::From<T>
+pub fn klondike_core::ai::AutoplayReport::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::ai::AutoplayReport where U: core::convert::Into<T>
+pub type klondike_core::ai::AutoplayReport::Error = never
+pub fn klondike_core::ai::AutoplayReport::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::ai::AutoplayReport where U: core::convert::TryFrom<T>
+pub type klondike_core::ai::AutoplayReport::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::ai::AutoplayReport::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::ai::AutoplayReport where T: core::clone::Clone
+pub type klondike_core::ai::AutoplayReport::Owned = T
+pub fn klondike_core::ai::AutoplayReport::clone_into(&self, &mut T)
+pub fn klondike_core::ai::AutoplayReport::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::ai::AutoplayReport where T: 'static + ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayReport::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::ai::AutoplayReport where T: ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayReport::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::ai::AutoplayReport where T: ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayReport::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::ai::AutoplayReport where T: core::clone::Clone
+pub unsafe fn klondike_core::ai::AutoplayReport::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::ai::AutoplayReport
+pub fn klondike_core::ai::AutoplayReport::from(T) -> T
+pub fn klondike_core::ai::apply_move(&mut klondike_core::game::KlondikeGame, klondike_core::ai::AutoplayMove) -> bool
+pub fn klondike_core::ai::autoplay(&mut klondike_core::game::KlondikeGame, usize) -> klondike_core::ai::AutoplayReport
+pub fn klondike_core::ai::is_winnable(&klondike_core::game::KlondikeGame) -> bool
+pub fn klondike_core::ai::is_winnable_with_budget(&klondike_core::game::KlondikeGame, usize) -> bool
+pub mod klondike_core::card
+pub enum klondike_core::card::Suit
+pub klondike_core::card::Suit::Clubs
+pub klondike_core::card::Suit::Diamonds
+pub klondike_core::card::Suit::Hearts
+pub klondike_core::card::Suit::Spades
+impl klondike_core::card::Suit
+pub const klondike_core::card::Suit::ALL: [klondike_core::card::Suit; 4]
+pub fn klondike_core::card::Suit::index(self) -> usize
+pub fn klondike_core::card::Suit::is_red(self) -> bool
+pub fn klondike_core::card::Suit::letter(self) -> char
+pub fn klondike_core::card::Suit::name(self) -> &'static str
+impl core::clone::Clone for klondike_core::card::Suit
+pub fn klondike_core::card::Suit::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::card::Suit
+impl core::cmp::PartialEq for klondike_core::card::Suit
+pub fn klondike_core::card::Suit::eq(&self, &Self) -> bool
+impl core::fmt::Debug for klondike_core::card::Suit
+pub fn klondike_core::card::Suit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for klondike_core::card::Suit
+pub fn klondike_core::card::Suit::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for klondike_core::card::Suit
+impl core::marker::StructuralPartialEq for klondike_core::card::Suit
+impl core::marker::Forget for klondike_core::card::Suit
+impl core::marker::Freeze for klondike_core::card::Suit
+impl core::marker::Move for klondike_core::card::Suit
+impl core::marker::Send for klondike_core::card::Suit
+impl core::marker::Sync for klondike_core::card::Suit
+impl core::marker::Unpin for klondike_core::card::Suit
+impl core::marker::UnsafeUnpin for klondike_core::card::Suit
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::card::Suit
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::card::Suit
+impl<T, U> core::convert::Into<U> for klondike_core::card::Suit where U: core::convert::From<T>
+pub fn klondike_core::card::Suit::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::card::Suit where U: core::convert::Into<T>
+pub type klondike_core::card::Suit::Error = never
+pub fn klondike_core::card::Suit::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::card::Suit where U: core::convert::TryFrom<T>
+pub type klondike_core::card::Suit::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::card::Suit::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::card::Suit where T: core::clone::Clone
+pub type klondike_core::card::Suit::Owned = T
+pub fn klondike_core::card::Suit::clone_into(&self, &mut T)
+pub fn klondike_core::card::Suit::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::card::Suit where T: 'static + ?core::marker::Sized
+pub fn klondike_core::card::Suit::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::card::Suit where T: ?core::marker::Sized
+pub fn klondike_core::card::Suit::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::card::Suit where T: ?core::marker::Sized
+pub fn klondike_core::card::Suit::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::card::Suit where T: core::clone::Clone
+pub unsafe fn klondike_core::card::Suit::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::card::Suit
+pub fn klondike_core::card::Suit::from(T) -> T
+pub struct klondike_core::card::Card
+pub klondike_core::card::Card::face_up: bool
+pub klondike_core::card::Card::rank: u8
+pub klondike_core::card::Card::suit: klondike_core::card::Suit
+impl klondike_core::card::Card
+pub fn klondike_core::card::Card::is_ace(&self) -> bool
+pub fn klondike_core::card::Card::is_king(&self) -> bool
+pub fn klondike_core::card::Card::is_red(&self) -> bool
+pub fn klondike_core::card::Card::label(&self) -> alloc::string::String
+pub fn klondike_core::card::Card::new(klondike_core::card::Suit, u8, bool) -> klondike_core::card::Card
+pub fn klondike_core::card::Card::rank_label(&self) -> alloc::string::String
+pub fn klondike_core::card::Card::svg_filename(&self) -> alloc::string::String
+impl core::clone::Clone for klondike_core::card::Card
+pub fn klondike_core::card::Card::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::card::Card
+impl core::cmp::PartialEq for klondike_core::card::Card
+pub fn klondike_core::card::Card::eq(&self, &Self) -> bool
+impl core::fmt::Debug for klondike_core::card::Card
+pub fn klondike_core::card::Card::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for klondike_core::card::Card
+impl core::marker::StructuralPartialEq for klondike_core::card::Card
+impl core::marker::Forget for klondike_core::card::Card
+impl core::marker::Freeze for klondike_core::card::Card
+impl core::marker::Move for klondike_core::card::Card
+impl core::marker::Send for klondike_core::card::Card
+impl core::marker::Sync for klondike_core::card::Card
+impl core::marker::Unpin for klondike_core::card::Card
+impl core::marker::UnsafeUnpin for klondike_core::card::Card
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::card::Card
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::card::Card
+impl<T, U> core::convert::Into<U> for klondike_core::card::Card where U: core::convert::From<T>
+pub fn klondike_core::card::Card::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::card::Card where U: core::convert::Into<T>
+pub type klondike_core::card::Card::Error = never
+pub fn klondike_core::card::Card::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::card::Card where U: core::convert::TryFrom<T>
+pub type klondike_core::card::Card::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::card::Card::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::card::Card where T: core::clone::Clone
+pub type klondike_core::card::Card::Owned = T
+pub fn klondike_core::card::Card::clone_into(&self, &mut T)
+pub fn klondike_core::card::Card::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::card::Card where T: 'static + ?core::marker::Sized
+pub fn klondike_core::card::Card::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::card::Card where T: ?core::marker::Sized
+pub fn klondike_core::card::Card::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::card::Card where T: ?core::marker::Sized
+pub fn klondike_core::card::Card::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::card::Card where T: core::clone::Clone
+pub unsafe fn klondike_core::card::Card::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::card::Card
+pub fn klondike_core::card::Card::from(T) -> T
+pub mod klondike_core::fun_facts
+pub const klondike_core::fun_facts::FUN_FACTS: &[&str]
+pub fn klondike_core::fun_facts::random_fun_fact(u64) -> &'static str
+pub mod klondike_core::game
+pub enum klondike_core::game::Source
+pub klondike_core::game::Source::Foundation(klondike_core::game::FoundationIndex)
+pub klondike_core::game::Source::Tableau
+pub klondike_core::game::Source::Tableau::pile: klondike_core::game::TableauIndex
+pub klondike_core::game::Source::Tableau::start: usize
+pub klondike_core::game::Source::Waste
+impl core::clone::Clone for klondike_core::game::Source
+pub fn klondike_core::game::Source::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::game::Source
+impl core::cmp::PartialEq for klondike_core::game::Source
+pub fn klondike_core::game::Source::eq(&self, &Self) -> bool
+impl core::fmt::Debug for klondike_core::game::Source
+pub fn klondike_core::game::Source::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for klondike_core::game::Source
+impl core::marker::StructuralPartialEq for klondike_core::game::Source
+impl core::marker::Forget for klondike_core::game::Source
+impl core::marker::Freeze for klondike_core::game::Source
+impl core::marker::Move for klondike_core::game::Source
+impl core::marker::Send for klondike_core::game::Source
+impl core::marker::Sync for klondike_core::game::Source
+impl core::marker::Unpin for klondike_core::game::Source
+impl core::marker::UnsafeUnpin for klondike_core::game::Source
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::game::Source
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::game::Source
+impl<T, U> core::convert::Into<U> for klondike_core::game::Source where U: core::convert::From<T>
+pub fn klondike_core::game::Source::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::game::Source where U: core::convert::Into<T>
+pub type klondike_core::game::Source::Error = never
+pub fn klondike_core::game::Source::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::game::Source where U: core::convert::TryFrom<T>
+pub type klondike_core::game::Source::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::game::Source::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::game::Source where T: core::clone::Clone
+pub type klondike_core::game::Source::Owned = T
+pub fn klondike_core::game::Source::clone_into(&self, &mut T)
+pub fn klondike_core::game::Source::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::game::Source where T: 'static + ?core::marker::Sized
+pub fn klondike_core::game::Source::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::game::Source where T: ?core::marker::Sized
+pub fn klondike_core::game::Source::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::game::Source where T: ?core::marker::Sized
+pub fn klondike_core::game::Source::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::game::Source where T: core::clone::Clone
+pub unsafe fn klondike_core::game::Source::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::game::Source
+pub fn klondike_core::game::Source::from(T) -> T
+pub struct klondike_core::game::GameConfig
+pub klondike_core::game::GameConfig::allow_foundation_retreat: bool
+pub klondike_core::game::GameConfig::draw_count: usize
+pub klondike_core::game::GameConfig::pass_limit: core::option::Option<usize>
+impl core::clone::Clone for klondike_core::game::GameConfig
+pub fn klondike_core::game::GameConfig::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::game::GameConfig
+impl core::cmp::PartialEq for klondike_core::game::GameConfig
+pub fn klondike_core::game::GameConfig::eq(&self, &Self) -> bool
+impl core::default::Default for klondike_core::game::GameConfig
+pub fn klondike_core::game::GameConfig::default() -> klondike_core::game::GameConfig
+impl core::fmt::Debug for klondike_core::game::GameConfig
+pub fn klondike_core::game::GameConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for klondike_core::game::GameConfig
+impl core::marker::StructuralPartialEq for klondike_core::game::GameConfig
+impl core::marker::Forget for klondike_core::game::GameConfig
+impl core::marker::Freeze for klondike_core::game::GameConfig
+impl core::marker::Move for klondike_core::game::GameConfig
+impl core::marker::Send for klondike_core::game::GameConfig
+impl core::marker::Sync for klondike_core::game::GameConfig
+impl core::marker::Unpin for klondike_core::game::GameConfig
+impl core::marker::UnsafeUnpin for klondike_core::game::GameConfig
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::game::GameConfig
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::game::GameConfig
+impl<T, U> core::convert::Into<U> for klondike_core::game::GameConfig where U: core::convert::From<T>
+pub fn klondike_core::game::GameConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::game::GameConfig where U: core::convert::Into<T>
+pub type klondike_core::game::GameConfig::Error = never
+pub fn klondike_core::game::GameConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::game::GameConfig where U: core::convert::TryFrom<T>
+pub type klondike_core::game::GameConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::game::GameConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::game::GameConfig where T: core::clone::Clone
+pub type klondike_core::game::GameConfig::Owned = T
+pub fn klondike_core::game::GameConfig::clone_into(&self, &mut T)
+pub fn klondike_core::game::GameConfig::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::game::GameConfig where T: 'static + ?core::marker::Sized
+pub fn klondike_core::game::GameConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::game::GameConfig where T: ?core::marker::Sized
+pub fn klondike_core::game::GameConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::game::GameConfig where T: ?core::marker::Sized
+pub fn klondike_core::game::GameConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::game::GameConfig where T: core::clone::Clone
+pub unsafe fn klondike_core::game::GameConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::game::GameConfig
+pub fn klondike_core::game::GameConfig::from(T) -> T
+pub struct klondike_core::game::KlondikeGame
+pub klondike_core::game::KlondikeGame::config: klondike_core::game::GameConfig
+pub klondike_core::game::KlondikeGame::foundations: [alloc::vec::Vec<klondike_core::card::Card>; 4]
+pub klondike_core::game::KlondikeGame::moves_made: usize
+pub klondike_core::game::KlondikeGame::passes_used: usize
+pub klondike_core::game::KlondikeGame::stock: alloc::vec::Vec<klondike_core::card::Card>
+pub klondike_core::game::KlondikeGame::tableau: [alloc::vec::Vec<klondike_core::card::Card>; 7]
+pub klondike_core::game::KlondikeGame::waste: alloc::vec::Vec<klondike_core::card::Card>
+impl klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::auto_to_foundations(&mut self) -> usize
+pub fn klondike_core::game::KlondikeGame::can_redeal(&self) -> bool
+pub fn klondike_core::game::KlondikeGame::debug_one_move_from_win(klondike_core::game::GameConfig) -> klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::draw_from_stock(&mut self) -> bool
+pub fn klondike_core::game::KlondikeGame::empty(klondike_core::game::GameConfig) -> klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::face_down_count(&self) -> usize
+pub fn klondike_core::game::KlondikeGame::foundation_count(&self) -> usize
+pub fn klondike_core::game::KlondikeGame::foundation_for(&self, klondike_core::card::Suit) -> &alloc::vec::Vec<klondike_core::card::Card>
+pub fn klondike_core::game::KlondikeGame::has_legal_moves(&self) -> bool
+pub fn klondike_core::game::KlondikeGame::is_lost(&self) -> bool
+pub fn klondike_core::game::KlondikeGame::is_won(&self) -> bool
+pub fn klondike_core::game::KlondikeGame::move_to_foundation(&mut self, klondike_core::game::Source) -> bool
+pub fn klondike_core::game::KlondikeGame::move_to_tableau(&mut self, klondike_core::game::Source, klondike_core::game::TableauIndex) -> bool
+pub fn klondike_core::game::KlondikeGame::new_from_deck(klondike_core::game::GameConfig, alloc::vec::Vec<klondike_core::card::Card>) -> klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::new_game(klondike_core::game::GameConfig, u64) -> klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::redeal(&mut self) -> bool
+pub fn klondike_core::game::KlondikeGame::set_debug_one_move_from_win(&mut self)
+pub fn klondike_core::game::KlondikeGame::undo(&mut self) -> bool
+impl core::clone::Clone for klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::clone(&self) -> Self
+impl core::fmt::Debug for klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for klondike_core::game::KlondikeGame
+impl core::marker::Freeze for klondike_core::game::KlondikeGame
+impl core::marker::Move for klondike_core::game::KlondikeGame
+impl core::marker::Send for klondike_core::game::KlondikeGame
+impl core::marker::Sync for klondike_core::game::KlondikeGame
+impl core::marker::Unpin for klondike_core::game::KlondikeGame
+impl core::marker::UnsafeUnpin for klondike_core::game::KlondikeGame
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::game::KlondikeGame
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::game::KlondikeGame
+impl<T, U> core::convert::Into<U> for klondike_core::game::KlondikeGame where U: core::convert::From<T>
+pub fn klondike_core::game::KlondikeGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::game::KlondikeGame where U: core::convert::Into<T>
+pub type klondike_core::game::KlondikeGame::Error = never
+pub fn klondike_core::game::KlondikeGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::game::KlondikeGame where U: core::convert::TryFrom<T>
+pub type klondike_core::game::KlondikeGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::game::KlondikeGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::game::KlondikeGame where T: core::clone::Clone
+pub type klondike_core::game::KlondikeGame::Owned = T
+pub fn klondike_core::game::KlondikeGame::clone_into(&self, &mut T)
+pub fn klondike_core::game::KlondikeGame::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::game::KlondikeGame where T: 'static + ?core::marker::Sized
+pub fn klondike_core::game::KlondikeGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::game::KlondikeGame where T: ?core::marker::Sized
+pub fn klondike_core::game::KlondikeGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::game::KlondikeGame where T: ?core::marker::Sized
+pub fn klondike_core::game::KlondikeGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::game::KlondikeGame where T: core::clone::Clone
+pub unsafe fn klondike_core::game::KlondikeGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::from(T) -> T
+pub const klondike_core::game::CARDS_PER_FOUNDATION: usize
+pub const klondike_core::game::NUM_FOUNDATIONS: usize
+pub const klondike_core::game::NUM_TABLEAU_PILES: usize
+pub fn klondike_core::game::can_place_on_foundation(klondike_core::card::Card, &[klondike_core::card::Card]) -> bool
+pub fn klondike_core::game::can_place_on_tableau(klondike_core::card::Card, &[klondike_core::card::Card]) -> bool
+pub fn klondike_core::game::is_valid_sequence(&[klondike_core::card::Card]) -> bool
+pub type klondike_core::game::FoundationIndex = usize
+pub type klondike_core::game::TableauIndex = usize
+pub mod klondike_core::shuffle
+pub struct klondike_core::shuffle::SmallRng
+impl klondike_core::shuffle::SmallRng
+pub fn klondike_core::shuffle::SmallRng::below(&mut self, u64) -> u64
+pub fn klondike_core::shuffle::SmallRng::new(u64) -> klondike_core::shuffle::SmallRng
+impl core::marker::Forget for klondike_core::shuffle::SmallRng
+impl core::marker::Freeze for klondike_core::shuffle::SmallRng
+impl core::marker::Move for klondike_core::shuffle::SmallRng
+impl core::marker::Send for klondike_core::shuffle::SmallRng
+impl core::marker::Sync for klondike_core::shuffle::SmallRng
+impl core::marker::Unpin for klondike_core::shuffle::SmallRng
+impl core::marker::UnsafeUnpin for klondike_core::shuffle::SmallRng
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::shuffle::SmallRng
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::shuffle::SmallRng
+impl<T, U> core::convert::Into<U> for klondike_core::shuffle::SmallRng where U: core::convert::From<T>
+pub fn klondike_core::shuffle::SmallRng::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::shuffle::SmallRng where U: core::convert::Into<T>
+pub type klondike_core::shuffle::SmallRng::Error = never
+pub fn klondike_core::shuffle::SmallRng::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::shuffle::SmallRng where U: core::convert::TryFrom<T>
+pub type klondike_core::shuffle::SmallRng::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::shuffle::SmallRng::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for klondike_core::shuffle::SmallRng where T: 'static + ?core::marker::Sized
+pub fn klondike_core::shuffle::SmallRng::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::shuffle::SmallRng where T: ?core::marker::Sized
+pub fn klondike_core::shuffle::SmallRng::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::shuffle::SmallRng where T: ?core::marker::Sized
+pub fn klondike_core::shuffle::SmallRng::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for klondike_core::shuffle::SmallRng
+pub fn klondike_core::shuffle::SmallRng::from(T) -> T
+pub fn klondike_core::shuffle::new_deck() -> alloc::vec::Vec<klondike_core::card::Card>
+pub fn klondike_core::shuffle::shuffle_deck(&mut [klondike_core::card::Card], u64)
+pub enum klondike_core::AutoplayMove
+pub klondike_core::AutoplayMove::DrawStock
+pub klondike_core::AutoplayMove::ToFoundation(klondike_core::game::Source)
+pub klondike_core::AutoplayMove::ToTableau
+pub klondike_core::AutoplayMove::ToTableau::dest: klondike_core::game::TableauIndex
+pub klondike_core::AutoplayMove::ToTableau::source: klondike_core::game::Source
+impl core::clone::Clone for klondike_core::ai::AutoplayMove
+pub fn klondike_core::ai::AutoplayMove::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::ai::AutoplayMove
+impl core::cmp::PartialEq for klondike_core::ai::AutoplayMove
+pub fn klondike_core::ai::AutoplayMove::eq(&self, &Self) -> bool
+impl core::fmt::Debug for klondike_core::ai::AutoplayMove
+pub fn klondike_core::ai::AutoplayMove::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for klondike_core::ai::AutoplayMove
+impl core::marker::StructuralPartialEq for klondike_core::ai::AutoplayMove
+impl core::marker::Forget for klondike_core::ai::AutoplayMove
+impl core::marker::Freeze for klondike_core::ai::AutoplayMove
+impl core::marker::Move for klondike_core::ai::AutoplayMove
+impl core::marker::Send for klondike_core::ai::AutoplayMove
+impl core::marker::Sync for klondike_core::ai::AutoplayMove
+impl core::marker::Unpin for klondike_core::ai::AutoplayMove
+impl core::marker::UnsafeUnpin for klondike_core::ai::AutoplayMove
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::ai::AutoplayMove
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::ai::AutoplayMove
+impl<T, U> core::convert::Into<U> for klondike_core::ai::AutoplayMove where U: core::convert::From<T>
+pub fn klondike_core::ai::AutoplayMove::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::ai::AutoplayMove where U: core::convert::Into<T>
+pub type klondike_core::ai::AutoplayMove::Error = never
+pub fn klondike_core::ai::AutoplayMove::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::ai::AutoplayMove where U: core::convert::TryFrom<T>
+pub type klondike_core::ai::AutoplayMove::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::ai::AutoplayMove::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::ai::AutoplayMove where T: core::clone::Clone
+pub type klondike_core::ai::AutoplayMove::Owned = T
+pub fn klondike_core::ai::AutoplayMove::clone_into(&self, &mut T)
+pub fn klondike_core::ai::AutoplayMove::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::ai::AutoplayMove where T: 'static + ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayMove::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::ai::AutoplayMove where T: ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayMove::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::ai::AutoplayMove where T: ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayMove::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::ai::AutoplayMove where T: core::clone::Clone
+pub unsafe fn klondike_core::ai::AutoplayMove::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::ai::AutoplayMove
+pub fn klondike_core::ai::AutoplayMove::from(T) -> T
+pub enum klondike_core::Source
+pub klondike_core::Source::Foundation(klondike_core::game::FoundationIndex)
+pub klondike_core::Source::Tableau
+pub klondike_core::Source::Tableau::pile: klondike_core::game::TableauIndex
+pub klondike_core::Source::Tableau::start: usize
+pub klondike_core::Source::Waste
+impl core::clone::Clone for klondike_core::game::Source
+pub fn klondike_core::game::Source::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::game::Source
+impl core::cmp::PartialEq for klondike_core::game::Source
+pub fn klondike_core::game::Source::eq(&self, &Self) -> bool
+impl core::fmt::Debug for klondike_core::game::Source
+pub fn klondike_core::game::Source::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for klondike_core::game::Source
+impl core::marker::StructuralPartialEq for klondike_core::game::Source
+impl core::marker::Forget for klondike_core::game::Source
+impl core::marker::Freeze for klondike_core::game::Source
+impl core::marker::Move for klondike_core::game::Source
+impl core::marker::Send for klondike_core::game::Source
+impl core::marker::Sync for klondike_core::game::Source
+impl core::marker::Unpin for klondike_core::game::Source
+impl core::marker::UnsafeUnpin for klondike_core::game::Source
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::game::Source
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::game::Source
+impl<T, U> core::convert::Into<U> for klondike_core::game::Source where U: core::convert::From<T>
+pub fn klondike_core::game::Source::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::game::Source where U: core::convert::Into<T>
+pub type klondike_core::game::Source::Error = never
+pub fn klondike_core::game::Source::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::game::Source where U: core::convert::TryFrom<T>
+pub type klondike_core::game::Source::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::game::Source::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::game::Source where T: core::clone::Clone
+pub type klondike_core::game::Source::Owned = T
+pub fn klondike_core::game::Source::clone_into(&self, &mut T)
+pub fn klondike_core::game::Source::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::game::Source where T: 'static + ?core::marker::Sized
+pub fn klondike_core::game::Source::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::game::Source where T: ?core::marker::Sized
+pub fn klondike_core::game::Source::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::game::Source where T: ?core::marker::Sized
+pub fn klondike_core::game::Source::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::game::Source where T: core::clone::Clone
+pub unsafe fn klondike_core::game::Source::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::game::Source
+pub fn klondike_core::game::Source::from(T) -> T
+pub enum klondike_core::Suit
+pub klondike_core::Suit::Clubs
+pub klondike_core::Suit::Diamonds
+pub klondike_core::Suit::Hearts
+pub klondike_core::Suit::Spades
+impl klondike_core::card::Suit
+pub const klondike_core::card::Suit::ALL: [klondike_core::card::Suit; 4]
+pub fn klondike_core::card::Suit::index(self) -> usize
+pub fn klondike_core::card::Suit::is_red(self) -> bool
+pub fn klondike_core::card::Suit::letter(self) -> char
+pub fn klondike_core::card::Suit::name(self) -> &'static str
+impl core::clone::Clone for klondike_core::card::Suit
+pub fn klondike_core::card::Suit::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::card::Suit
+impl core::cmp::PartialEq for klondike_core::card::Suit
+pub fn klondike_core::card::Suit::eq(&self, &Self) -> bool
+impl core::fmt::Debug for klondike_core::card::Suit
+pub fn klondike_core::card::Suit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for klondike_core::card::Suit
+pub fn klondike_core::card::Suit::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for klondike_core::card::Suit
+impl core::marker::StructuralPartialEq for klondike_core::card::Suit
+impl core::marker::Forget for klondike_core::card::Suit
+impl core::marker::Freeze for klondike_core::card::Suit
+impl core::marker::Move for klondike_core::card::Suit
+impl core::marker::Send for klondike_core::card::Suit
+impl core::marker::Sync for klondike_core::card::Suit
+impl core::marker::Unpin for klondike_core::card::Suit
+impl core::marker::UnsafeUnpin for klondike_core::card::Suit
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::card::Suit
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::card::Suit
+impl<T, U> core::convert::Into<U> for klondike_core::card::Suit where U: core::convert::From<T>
+pub fn klondike_core::card::Suit::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::card::Suit where U: core::convert::Into<T>
+pub type klondike_core::card::Suit::Error = never
+pub fn klondike_core::card::Suit::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::card::Suit where U: core::convert::TryFrom<T>
+pub type klondike_core::card::Suit::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::card::Suit::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::card::Suit where T: core::clone::Clone
+pub type klondike_core::card::Suit::Owned = T
+pub fn klondike_core::card::Suit::clone_into(&self, &mut T)
+pub fn klondike_core::card::Suit::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::card::Suit where T: 'static + ?core::marker::Sized
+pub fn klondike_core::card::Suit::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::card::Suit where T: ?core::marker::Sized
+pub fn klondike_core::card::Suit::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::card::Suit where T: ?core::marker::Sized
+pub fn klondike_core::card::Suit::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::card::Suit where T: core::clone::Clone
+pub unsafe fn klondike_core::card::Suit::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::card::Suit
+pub fn klondike_core::card::Suit::from(T) -> T
+pub struct klondike_core::Autoplay
+impl klondike_core::ai::Autoplay
+pub fn klondike_core::ai::Autoplay::new() -> klondike_core::ai::Autoplay
+pub fn klondike_core::ai::Autoplay::next_move(&mut self, &klondike_core::game::KlondikeGame) -> core::option::Option<klondike_core::ai::AutoplayMove>
+pub fn klondike_core::ai::Autoplay::play(&mut self, &mut klondike_core::game::KlondikeGame, usize) -> klondike_core::ai::AutoplayReport
+impl core::clone::Clone for klondike_core::ai::Autoplay
+pub fn klondike_core::ai::Autoplay::clone(&self) -> Self
+impl core::default::Default for klondike_core::ai::Autoplay
+pub fn klondike_core::ai::Autoplay::default() -> Self
+impl core::fmt::Debug for klondike_core::ai::Autoplay
+pub fn klondike_core::ai::Autoplay::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for klondike_core::ai::Autoplay
+impl core::marker::Freeze for klondike_core::ai::Autoplay
+impl core::marker::Move for klondike_core::ai::Autoplay
+impl core::marker::Send for klondike_core::ai::Autoplay
+impl core::marker::Sync for klondike_core::ai::Autoplay
+impl core::marker::Unpin for klondike_core::ai::Autoplay
+impl core::marker::UnsafeUnpin for klondike_core::ai::Autoplay
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::ai::Autoplay
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::ai::Autoplay
+impl<T, U> core::convert::Into<U> for klondike_core::ai::Autoplay where U: core::convert::From<T>
+pub fn klondike_core::ai::Autoplay::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::ai::Autoplay where U: core::convert::Into<T>
+pub type klondike_core::ai::Autoplay::Error = never
+pub fn klondike_core::ai::Autoplay::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::ai::Autoplay where U: core::convert::TryFrom<T>
+pub type klondike_core::ai::Autoplay::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::ai::Autoplay::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::ai::Autoplay where T: core::clone::Clone
+pub type klondike_core::ai::Autoplay::Owned = T
+pub fn klondike_core::ai::Autoplay::clone_into(&self, &mut T)
+pub fn klondike_core::ai::Autoplay::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::ai::Autoplay where T: 'static + ?core::marker::Sized
+pub fn klondike_core::ai::Autoplay::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::ai::Autoplay where T: ?core::marker::Sized
+pub fn klondike_core::ai::Autoplay::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::ai::Autoplay where T: ?core::marker::Sized
+pub fn klondike_core::ai::Autoplay::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::ai::Autoplay where T: core::clone::Clone
+pub unsafe fn klondike_core::ai::Autoplay::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::ai::Autoplay
+pub fn klondike_core::ai::Autoplay::from(T) -> T
+pub struct klondike_core::AutoplayReport
+pub klondike_core::AutoplayReport::hit_step_limit: bool
+pub klondike_core::AutoplayReport::moves: usize
+pub klondike_core::AutoplayReport::won: bool
+impl core::clone::Clone for klondike_core::ai::AutoplayReport
+pub fn klondike_core::ai::AutoplayReport::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::ai::AutoplayReport
+impl core::cmp::PartialEq for klondike_core::ai::AutoplayReport
+pub fn klondike_core::ai::AutoplayReport::eq(&self, &Self) -> bool
+impl core::fmt::Debug for klondike_core::ai::AutoplayReport
+pub fn klondike_core::ai::AutoplayReport::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for klondike_core::ai::AutoplayReport
+impl core::marker::StructuralPartialEq for klondike_core::ai::AutoplayReport
+impl core::marker::Forget for klondike_core::ai::AutoplayReport
+impl core::marker::Freeze for klondike_core::ai::AutoplayReport
+impl core::marker::Move for klondike_core::ai::AutoplayReport
+impl core::marker::Send for klondike_core::ai::AutoplayReport
+impl core::marker::Sync for klondike_core::ai::AutoplayReport
+impl core::marker::Unpin for klondike_core::ai::AutoplayReport
+impl core::marker::UnsafeUnpin for klondike_core::ai::AutoplayReport
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::ai::AutoplayReport
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::ai::AutoplayReport
+impl<T, U> core::convert::Into<U> for klondike_core::ai::AutoplayReport where U: core::convert::From<T>
+pub fn klondike_core::ai::AutoplayReport::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::ai::AutoplayReport where U: core::convert::Into<T>
+pub type klondike_core::ai::AutoplayReport::Error = never
+pub fn klondike_core::ai::AutoplayReport::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::ai::AutoplayReport where U: core::convert::TryFrom<T>
+pub type klondike_core::ai::AutoplayReport::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::ai::AutoplayReport::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::ai::AutoplayReport where T: core::clone::Clone
+pub type klondike_core::ai::AutoplayReport::Owned = T
+pub fn klondike_core::ai::AutoplayReport::clone_into(&self, &mut T)
+pub fn klondike_core::ai::AutoplayReport::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::ai::AutoplayReport where T: 'static + ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayReport::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::ai::AutoplayReport where T: ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayReport::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::ai::AutoplayReport where T: ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayReport::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::ai::AutoplayReport where T: core::clone::Clone
+pub unsafe fn klondike_core::ai::AutoplayReport::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::ai::AutoplayReport
+pub fn klondike_core::ai::AutoplayReport::from(T) -> T
+pub struct klondike_core::Card
+pub klondike_core::Card::face_up: bool
+pub klondike_core::Card::rank: u8
+pub klondike_core::Card::suit: klondike_core::card::Suit
+impl klondike_core::card::Card
+pub fn klondike_core::card::Card::is_ace(&self) -> bool
+pub fn klondike_core::card::Card::is_king(&self) -> bool
+pub fn klondike_core::card::Card::is_red(&self) -> bool
+pub fn klondike_core::card::Card::label(&self) -> alloc::string::String
+pub fn klondike_core::card::Card::new(klondike_core::card::Suit, u8, bool) -> klondike_core::card::Card
+pub fn klondike_core::card::Card::rank_label(&self) -> alloc::string::String
+pub fn klondike_core::card::Card::svg_filename(&self) -> alloc::string::String
+impl core::clone::Clone for klondike_core::card::Card
+pub fn klondike_core::card::Card::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::card::Card
+impl core::cmp::PartialEq for klondike_core::card::Card
+pub fn klondike_core::card::Card::eq(&self, &Self) -> bool
+impl core::fmt::Debug for klondike_core::card::Card
+pub fn klondike_core::card::Card::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for klondike_core::card::Card
+impl core::marker::StructuralPartialEq for klondike_core::card::Card
+impl core::marker::Forget for klondike_core::card::Card
+impl core::marker::Freeze for klondike_core::card::Card
+impl core::marker::Move for klondike_core::card::Card
+impl core::marker::Send for klondike_core::card::Card
+impl core::marker::Sync for klondike_core::card::Card
+impl core::marker::Unpin for klondike_core::card::Card
+impl core::marker::UnsafeUnpin for klondike_core::card::Card
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::card::Card
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::card::Card
+impl<T, U> core::convert::Into<U> for klondike_core::card::Card where U: core::convert::From<T>
+pub fn klondike_core::card::Card::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::card::Card where U: core::convert::Into<T>
+pub type klondike_core::card::Card::Error = never
+pub fn klondike_core::card::Card::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::card::Card where U: core::convert::TryFrom<T>
+pub type klondike_core::card::Card::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::card::Card::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::card::Card where T: core::clone::Clone
+pub type klondike_core::card::Card::Owned = T
+pub fn klondike_core::card::Card::clone_into(&self, &mut T)
+pub fn klondike_core::card::Card::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::card::Card where T: 'static + ?core::marker::Sized
+pub fn klondike_core::card::Card::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::card::Card where T: ?core::marker::Sized
+pub fn klondike_core::card::Card::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::card::Card where T: ?core::marker::Sized
+pub fn klondike_core::card::Card::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::card::Card where T: core::clone::Clone
+pub unsafe fn klondike_core::card::Card::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::card::Card
+pub fn klondike_core::card::Card::from(T) -> T
+pub struct klondike_core::GameConfig
+pub klondike_core::GameConfig::allow_foundation_retreat: bool
+pub klondike_core::GameConfig::draw_count: usize
+pub klondike_core::GameConfig::pass_limit: core::option::Option<usize>
+impl core::clone::Clone for klondike_core::game::GameConfig
+pub fn klondike_core::game::GameConfig::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::game::GameConfig
+impl core::cmp::PartialEq for klondike_core::game::GameConfig
+pub fn klondike_core::game::GameConfig::eq(&self, &Self) -> bool
+impl core::default::Default for klondike_core::game::GameConfig
+pub fn klondike_core::game::GameConfig::default() -> klondike_core::game::GameConfig
+impl core::fmt::Debug for klondike_core::game::GameConfig
+pub fn klondike_core::game::GameConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for klondike_core::game::GameConfig
+impl core::marker::StructuralPartialEq for klondike_core::game::GameConfig
+impl core::marker::Forget for klondike_core::game::GameConfig
+impl core::marker::Freeze for klondike_core::game::GameConfig
+impl core::marker::Move for klondike_core::game::GameConfig
+impl core::marker::Send for klondike_core::game::GameConfig
+impl core::marker::Sync for klondike_core::game::GameConfig
+impl core::marker::Unpin for klondike_core::game::GameConfig
+impl core::marker::UnsafeUnpin for klondike_core::game::GameConfig
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::game::GameConfig
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::game::GameConfig
+impl<T, U> core::convert::Into<U> for klondike_core::game::GameConfig where U: core::convert::From<T>
+pub fn klondike_core::game::GameConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::game::GameConfig where U: core::convert::Into<T>
+pub type klondike_core::game::GameConfig::Error = never
+pub fn klondike_core::game::GameConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::game::GameConfig where U: core::convert::TryFrom<T>
+pub type klondike_core::game::GameConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::game::GameConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::game::GameConfig where T: core::clone::Clone
+pub type klondike_core::game::GameConfig::Owned = T
+pub fn klondike_core::game::GameConfig::clone_into(&self, &mut T)
+pub fn klondike_core::game::GameConfig::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::game::GameConfig where T: 'static + ?core::marker::Sized
+pub fn klondike_core::game::GameConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::game::GameConfig where T: ?core::marker::Sized
+pub fn klondike_core::game::GameConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::game::GameConfig where T: ?core::marker::Sized
+pub fn klondike_core::game::GameConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::game::GameConfig where T: core::clone::Clone
+pub unsafe fn klondike_core::game::GameConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::game::GameConfig
+pub fn klondike_core::game::GameConfig::from(T) -> T
+pub struct klondike_core::KlondikeGame
+pub klondike_core::KlondikeGame::config: klondike_core::game::GameConfig
+pub klondike_core::KlondikeGame::foundations: [alloc::vec::Vec<klondike_core::card::Card>; 4]
+pub klondike_core::KlondikeGame::moves_made: usize
+pub klondike_core::KlondikeGame::passes_used: usize
+pub klondike_core::KlondikeGame::stock: alloc::vec::Vec<klondike_core::card::Card>
+pub klondike_core::KlondikeGame::tableau: [alloc::vec::Vec<klondike_core::card::Card>; 7]
+pub klondike_core::KlondikeGame::waste: alloc::vec::Vec<klondike_core::card::Card>
+impl klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::auto_to_foundations(&mut self) -> usize
+pub fn klondike_core::game::KlondikeGame::can_redeal(&self) -> bool
+pub fn klondike_core::game::KlondikeGame::debug_one_move_from_win(klondike_core::game::GameConfig) -> klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::draw_from_stock(&mut self) -> bool
+pub fn klondike_core::game::KlondikeGame::empty(klondike_core::game::GameConfig) -> klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::face_down_count(&self) -> usize
+pub fn klondike_core::game::KlondikeGame::foundation_count(&self) -> usize
+pub fn klondike_core::game::KlondikeGame::foundation_for(&self, klondike_core::card::Suit) -> &alloc::vec::Vec<klondike_core::card::Card>
+pub fn klondike_core::game::KlondikeGame::has_legal_moves(&self) -> bool
+pub fn klondike_core::game::KlondikeGame::is_lost(&self) -> bool
+pub fn klondike_core::game::KlondikeGame::is_won(&self) -> bool
+pub fn klondike_core::game::KlondikeGame::move_to_foundation(&mut self, klondike_core::game::Source) -> bool
+pub fn klondike_core::game::KlondikeGame::move_to_tableau(&mut self, klondike_core::game::Source, klondike_core::game::TableauIndex) -> bool
+pub fn klondike_core::game::KlondikeGame::new_from_deck(klondike_core::game::GameConfig, alloc::vec::Vec<klondike_core::card::Card>) -> klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::new_game(klondike_core::game::GameConfig, u64) -> klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::redeal(&mut self) -> bool
+pub fn klondike_core::game::KlondikeGame::set_debug_one_move_from_win(&mut self)
+pub fn klondike_core::game::KlondikeGame::undo(&mut self) -> bool
+impl core::clone::Clone for klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::clone(&self) -> Self
+impl core::fmt::Debug for klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for klondike_core::game::KlondikeGame
+impl core::marker::Freeze for klondike_core::game::KlondikeGame
+impl core::marker::Move for klondike_core::game::KlondikeGame
+impl core::marker::Send for klondike_core::game::KlondikeGame
+impl core::marker::Sync for klondike_core::game::KlondikeGame
+impl core::marker::Unpin for klondike_core::game::KlondikeGame
+impl core::marker::UnsafeUnpin for klondike_core::game::KlondikeGame
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::game::KlondikeGame
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::game::KlondikeGame
+impl<T, U> core::convert::Into<U> for klondike_core::game::KlondikeGame where U: core::convert::From<T>
+pub fn klondike_core::game::KlondikeGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::game::KlondikeGame where U: core::convert::Into<T>
+pub type klondike_core::game::KlondikeGame::Error = never
+pub fn klondike_core::game::KlondikeGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::game::KlondikeGame where U: core::convert::TryFrom<T>
+pub type klondike_core::game::KlondikeGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::game::KlondikeGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::game::KlondikeGame where T: core::clone::Clone
+pub type klondike_core::game::KlondikeGame::Owned = T
+pub fn klondike_core::game::KlondikeGame::clone_into(&self, &mut T)
+pub fn klondike_core::game::KlondikeGame::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::game::KlondikeGame where T: 'static + ?core::marker::Sized
+pub fn klondike_core::game::KlondikeGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::game::KlondikeGame where T: ?core::marker::Sized
+pub fn klondike_core::game::KlondikeGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::game::KlondikeGame where T: ?core::marker::Sized
+pub fn klondike_core::game::KlondikeGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::game::KlondikeGame where T: core::clone::Clone
+pub unsafe fn klondike_core::game::KlondikeGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::game::KlondikeGame
+pub fn klondike_core::game::KlondikeGame::from(T) -> T
+pub const klondike_core::FUN_FACTS: &[&str]
+pub fn klondike_core::apply_move(&mut klondike_core::game::KlondikeGame, klondike_core::ai::AutoplayMove) -> bool
+pub fn klondike_core::autoplay(&mut klondike_core::game::KlondikeGame, usize) -> klondike_core::ai::AutoplayReport
+pub fn klondike_core::can_place_on_foundation(klondike_core::card::Card, &[klondike_core::card::Card]) -> bool
+pub fn klondike_core::can_place_on_tableau(klondike_core::card::Card, &[klondike_core::card::Card]) -> bool
+pub fn klondike_core::is_valid_sequence(&[klondike_core::card::Card]) -> bool
+pub fn klondike_core::is_winnable(&klondike_core::game::KlondikeGame) -> bool
+pub fn klondike_core::new_deck() -> alloc::vec::Vec<klondike_core::card::Card>
+pub fn klondike_core::random_fun_fact(u64) -> &'static str
+pub type klondike_core::FoundationIndex = usize
+pub type klondike_core::TableauIndex = usize

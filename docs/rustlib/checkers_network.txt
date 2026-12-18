@@ -1,0 +1,206 @@
+pub mod checkers_network
+pub enum checkers_network::RematchMessage
+pub checkers_network::RematchMessage::Accept
+pub checkers_network::RematchMessage::Decline
+pub checkers_network::RematchMessage::Request
+impl core::clone::Clone for checkers_network::RematchMessage
+pub fn checkers_network::RematchMessage::clone(&self) -> Self
+impl core::cmp::Eq for checkers_network::RematchMessage
+impl core::cmp::PartialEq for checkers_network::RematchMessage
+pub fn checkers_network::RematchMessage::eq(&self, &Self) -> bool
+impl core::fmt::Debug for checkers_network::RematchMessage
+pub fn checkers_network::RematchMessage::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for checkers_network::RematchMessage
+impl core::marker::StructuralPartialEq for checkers_network::RematchMessage
+impl core::marker::Forget for checkers_network::RematchMessage
+impl core::marker::Freeze for checkers_network::RematchMessage
+impl core::marker::Move for checkers_network::RematchMessage
+impl core::marker::Send for checkers_network::RematchMessage
+impl core::marker::Sync for checkers_network::RematchMessage
+impl core::marker::Unpin for checkers_network::RematchMessage
+impl core::marker::UnsafeUnpin for checkers_network::RematchMessage
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_network::RematchMessage
+impl core::panic::unwind_safe::UnwindSafe for checkers_network::RematchMessage
+impl<'a, T, E> asn1_rs::traits::AsTaggedExplicit<'a, E> for checkers_network::RematchMessage where T: 'a
+impl<'a, T, E> asn1_rs::traits::AsTaggedImplicit<'a, E> for checkers_network::RematchMessage where T: 'a
+impl<Q, K> hashbrown::Equivalent<K> for checkers_network::RematchMessage where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn checkers_network::RematchMessage::equivalent(&self, &K) -> bool
+impl<T, N1, N2> rkyv::niche::niching::Niching<rkyv::niche::niched_option::NichedOption<T, N1>> for checkers_network::RematchMessage where T: rkyv::niche::niching::SharedNiching<N1, N2>, N1: rkyv::niche::niching::Niching<T>, N2: rkyv::niche::niching::Niching<T>
+pub unsafe fn checkers_network::RematchMessage::is_niched(*const rkyv::niche::niched_option::NichedOption<T, N1>) -> bool
+pub fn checkers_network::RematchMessage::resolve_niched(rkyv::place::Place<rkyv::niche::niched_option::NichedOption<T, N1>>)
+impl<T, U> core::convert::Into<U> for checkers_network::RematchMessage where U: core::convert::From<T>
+pub fn checkers_network::RematchMessage::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_network::RematchMessage where U: core::convert::Into<T>
+pub type checkers_network::RematchMessage::Error = never
+pub fn checkers_network::RematchMessage::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_network::RematchMessage where U: core::convert::TryFrom<T>
+pub type checkers_network::RematchMessage::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_network::RematchMessage::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_network::RematchMessage where T: core::clone::Clone
+pub type checkers_network::RematchMessage::Owned = T
+pub fn checkers_network::RematchMessage::clone_into(&self, &mut T)
+pub fn checkers_network::RematchMessage::to_owned(&self) -> T
+impl<T> core::any::Any for checkers_network::RematchMessage where T: 'static + ?core::marker::Sized
+pub fn checkers_network::RematchMessage::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_network::RematchMessage where T: ?core::marker::Sized
+pub fn checkers_network::RematchMessage::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_network::RematchMessage where T: ?core::marker::Sized
+pub fn checkers_network::RematchMessage::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_network::RematchMessage where T: core::clone::Clone
+pub unsafe fn checkers_network::RematchMessage::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_network::RematchMessage
+pub fn checkers_network::RematchMessage::from(T) -> T
+impl<T> ptr_meta::Pointee for checkers_network::RematchMessage
+pub type checkers_network::RematchMessage::Metadata = ()
+impl<T> rkyv::traits::ArchivePointee for checkers_network::RematchMessage
+pub type checkers_network::RematchMessage::ArchivedMetadata = ()
+pub fn checkers_network::RematchMessage::pointer_metadata(&<T as rkyv::traits::ArchivePointee>::ArchivedMetadata) -> <T as ptr_meta::Pointee>::Metadata
+impl<T> rkyv::traits::LayoutRaw for checkers_network::RematchMessage
+pub fn checkers_network::RematchMessage::layout_raw(<T as ptr_meta::Pointee>::Metadata) -> core::result::Result<core::alloc::layout::Layout, core::alloc::layout::LayoutError>
+impl<T> tower_http::follow_redirect::policy::PolicyExt for checkers_network::RematchMessage where T: ?core::marker::Sized
+pub fn checkers_network::RematchMessage::and<P, B, E>(self, P) -> tower_http::follow_redirect::policy::and::And<T, P> where T: core::marker::Sized + tower_http::follow_redirect::policy::Policy<B, E>, P: tower_http::follow_redirect::policy::Policy<B, E>
+pub fn checkers_network::RematchMessage::or<P, B, E>(self, P) -> tower_http::follow_redirect::policy::or::Or<T, P> where T: core::marker::Sized + tower_http::follow_redirect::policy::Policy<B, E>, P: tower_http::follow_redirect::policy::Policy<B, E>
+impl<T> tracing::instrument::Instrument for checkers_network::RematchMessage
+impl<T> tracing::instrument::WithSubscriber for checkers_network::RematchMessage
+impl<T> typenum::type_operators::Same for checkers_network::RematchMessage
+pub type checkers_network::RematchMessage::Output = T
+pub struct checkers_network::HostedGame
+pub checkers_network::HostedGame::created_at: alloc::string::String
+pub checkers_network::HostedGame::game_name: alloc::string::String
+pub checkers_network::HostedGame::host_name: alloc::string::String
+pub checkers_network::HostedGame::session: alloc::string::String
+impl checkers_network::HostedGame
+pub fn checkers_network::HostedGame::display_name(&self) -> &str
+impl core::clone::Clone for checkers_network::HostedGame
+pub fn checkers_network::HostedGame::clone(&self) -> Self
+impl core::cmp::Eq for checkers_network::HostedGame
+impl core::cmp::PartialEq for checkers_network::HostedGame
+pub fn checkers_network::HostedGame::eq(&self, &Self) -> bool
+impl core::fmt::Debug for checkers_network::HostedGame
+pub fn checkers_network::HostedGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for checkers_network::HostedGame
+impl core::marker::Forget for checkers_network::HostedGame
+impl core::marker::Freeze for checkers_network::HostedGame
+impl core::marker::Move for checkers_network::HostedGame
+impl core::marker::Send for checkers_network::HostedGame
+impl core::marker::Sync for checkers_network::HostedGame
+impl core::marker::Unpin for checkers_network::HostedGame
+impl core::marker::UnsafeUnpin for checkers_network::HostedGame
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_network::HostedGame
+impl core::panic::unwind_safe::UnwindSafe for checkers_network::HostedGame
+impl<'a, T, E> asn1_rs::traits::AsTaggedExplicit<'a, E> for checkers_network::HostedGame where T: 'a
+impl<'a, T, E> asn1_rs::traits::AsTaggedImplicit<'a, E> for checkers_network::HostedGame where T: 'a
+impl<Q, K> hashbrown::Equivalent<K> for checkers_network::HostedGame where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn checkers_network::HostedGame::equivalent(&self, &K) -> bool
+impl<T, N1, N2> rkyv::niche::niching::Niching<rkyv::niche::niched_option::NichedOption<T, N1>> for checkers_network::HostedGame where T: rkyv::niche::niching::SharedNiching<N1, N2>, N1: rkyv::niche::niching::Niching<T>, N2: rkyv::niche::niching::Niching<T>
+pub unsafe fn checkers_network::HostedGame::is_niched(*const rkyv::niche::niched_option::NichedOption<T, N1>) -> bool
+pub fn checkers_network::HostedGame::resolve_niched(rkyv::place::Place<rkyv::niche::niched_option::NichedOption<T, N1>>)
+impl<T, U> core::convert::Into<U> for checkers_network::HostedGame where U: core::convert::From<T>
+pub fn checkers_network::HostedGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_network::HostedGame where U: core::convert::Into<T>
+pub type checkers_network::HostedGame::Error = never
+pub fn checkers_network::HostedGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_network::HostedGame where U: core::convert::TryFrom<T>
+pub type checkers_network::HostedGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_network::HostedGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_network::HostedGame where T: core::clone::Clone
+pub type checkers_network::HostedGame::Owned = T
+pub fn checkers_network::HostedGame::clone_into(&self, &mut T)
+pub fn checkers_network::HostedGame::to_owned(&self) -> T
+impl<T> core::any::Any for checkers_network::HostedGame where T: 'static + ?core::marker::Sized
+pub fn checkers_network::HostedGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_network::HostedGame where T: ?core::marker::Sized
+pub fn checkers_network::HostedGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_network::HostedGame where T: ?core::marker::Sized
+pub fn checkers_network::HostedGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_network::HostedGame where T: core::clone::Clone
+pub unsafe fn checkers_network::HostedGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_network::HostedGame
+pub fn checkers_network::HostedGame::from(T) -> T
+impl<T> ptr_meta::Pointee for checkers_network::HostedGame
+pub type checkers_network::HostedGame::Metadata = ()
+impl<T> rkyv::traits::ArchivePointee for checkers_network::HostedGame
+pub type checkers_network::HostedGame::ArchivedMetadata = ()
+pub fn checkers_network::HostedGame::pointer_metadata(&<T as rkyv::traits::ArchivePointee>::ArchivedMetadata) -> <T as ptr_meta::Pointee>::Metadata
+impl<T> rkyv::traits::LayoutRaw for checkers_network::HostedGame
+pub fn checkers_network::HostedGame::layout_raw(<T as ptr_meta::Pointee>::Metadata) -> core::result::Result<core::alloc::layout::Layout, core::alloc::layout::LayoutError>
+impl<T> tower_http::follow_redirect::policy::PolicyExt for checkers_network::HostedGame where T: ?core::marker::Sized
+pub fn checkers_network::HostedGame::and<P, B, E>(self, P) -> tower_http::follow_redirect::policy::and::And<T, P> where T: core::marker::Sized + tower_http::follow_redirect::policy::Policy<B, E>, P: tower_http::follow_redirect::policy::Policy<B, E>
+pub fn checkers_network::HostedGame::or<P, B, E>(self, P) -> tower_http::follow_redirect::policy::or::Or<T, P> where T: core::marker::Sized + tower_http::follow_redirect::policy::Policy<B, E>, P: tower_http::follow_redirect::policy::Policy<B, E>
+impl<T> tracing::instrument::Instrument for checkers_network::HostedGame
+impl<T> tracing::instrument::WithSubscriber for checkers_network::HostedGame
+impl<T> typenum::type_operators::Same for checkers_network::HostedGame
+pub type checkers_network::HostedGame::Output = T
+pub struct checkers_network::Network
+pub checkers_network::Network::game_name: alloc::string::String
+pub checkers_network::Network::local_color: checkers_core::game::Color
+pub checkers_network::Network::rx: std::sync::mpsc::Receiver<alloc::string::String>
+pub checkers_network::Network::session: alloc::string::String
+pub checkers_network::Network::tx: std::sync::mpsc::Sender<alloc::string::String>
+impl core::marker::Forget for checkers_network::Network
+impl core::marker::Freeze for checkers_network::Network
+impl core::marker::Move for checkers_network::Network
+impl core::marker::Send for checkers_network::Network
+impl !core::marker::Sync for checkers_network::Network
+impl core::marker::Unpin for checkers_network::Network
+impl core::marker::UnsafeUnpin for checkers_network::Network
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_network::Network
+impl core::panic::unwind_safe::UnwindSafe for checkers_network::Network
+impl<'a, T, E> asn1_rs::traits::AsTaggedExplicit<'a, E> for checkers_network::Network where T: 'a
+impl<'a, T, E> asn1_rs::traits::AsTaggedImplicit<'a, E> for checkers_network::Network where T: 'a
+impl<T, N1, N2> rkyv::niche::niching::Niching<rkyv::niche::niched_option::NichedOption<T, N1>> for checkers_network::Network where T: rkyv::niche::niching::SharedNiching<N1, N2>, N1: rkyv::niche::niching::Niching<T>, N2: rkyv::niche::niching::Niching<T>
+pub unsafe fn checkers_network::Network::is_niched(*const rkyv::niche::niched_option::NichedOption<T, N1>) -> bool
+pub fn checkers_network::Network::resolve_niched(rkyv::place::Place<rkyv::niche::niched_option::NichedOption<T, N1>>)
+impl<T, U> core::convert::Into<U> for checkers_network::Network where U: core::convert::From<T>
+pub fn checkers_network::Network::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_network::Network where U: core::convert::Into<T>
+pub type checkers_network::Network::Error = never
+pub fn checkers_network::Network::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_network::Network where U: core::convert::TryFrom<T>
+pub type checkers_network::Network::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_network::Network::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for checkers_network::Network where T: 'static + ?core::marker::Sized
+pub fn checkers_network::Network::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_network::Network where T: ?core::marker::Sized
+pub fn checkers_network::Network::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_network::Network where T: ?core::marker::Sized
+pub fn checkers_network::Network::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for checkers_network::Network
+pub fn checkers_network::Network::from(T) -> T
+impl<T> ptr_meta::Pointee for checkers_network::Network
+pub type checkers_network::Network::Metadata = ()
+impl<T> rkyv::traits::ArchivePointee for checkers_network::Network
+pub type checkers_network::Network::ArchivedMetadata = ()
+pub fn checkers_network::Network::pointer_metadata(&<T as rkyv::traits::ArchivePointee>::ArchivedMetadata) -> <T as ptr_meta::Pointee>::Metadata
+impl<T> rkyv::traits::LayoutRaw for checkers_network::Network
+pub fn checkers_network::Network::layout_raw(<T as ptr_meta::Pointee>::Metadata) -> core::result::Result<core::alloc::layout::Layout, core::alloc::layout::LayoutError>
+impl<T> tower_http::follow_redirect::policy::PolicyExt for checkers_network::Network where T: ?core::marker::Sized
+pub fn checkers_network::Network::and<P, B, E>(self, P) -> tower_http::follow_redirect::policy::and::And<T, P> where T: core::marker::Sized + tower_http::follow_redirect::policy::Policy<B, E>, P: tower_http::follow_redirect::policy::Policy<B, E>
+pub fn checkers_network::Network::or<P, B, E>(self, P) -> tower_http::follow_redirect::policy::or::Or<T, P> where T: core::marker::Sized + tower_http::follow_redirect::policy::Policy<B, E>, P: tower_http::follow_redirect::policy::Policy<B, E>
+impl<T> tracing::instrument::Instrument for checkers_network::Network
+impl<T> tracing::instrument::WithSubscriber for checkers_network::Network
+impl<T> typenum::type_operators::Same for checkers_network::Network
+pub type checkers_network::Network::Output = T
+pub const checkers_network::DEFAULT_TIMEOUT_SECS: u64
+pub const checkers_network::GAME_NAME_ADJECTIVES: &[&str]
+pub const checkers_network::GAME_NAME_NOUNS: &[&str]
+pub const checkers_network::REMATCH_ACCEPT_MESSAGE: &str
+pub const checkers_network::REMATCH_DECLINE_MESSAGE: &str
+pub const checkers_network::REMATCH_REQUEST_MESSAGE: &str
+pub const checkers_network::SESSION_PREFIX: &str
+pub fn checkers_network::fetch_hosted_games(core::option::Option<alloc::string::String>) -> anyhow::Result<alloc::vec::Vec<checkers_network::HostedGame>>
+pub fn checkers_network::format_move((usize, usize), (usize, usize)) -> alloc::string::String
+pub fn checkers_network::format_rematch(checkers_network::RematchMessage) -> &'static str
+pub fn checkers_network::game_name_from_seed(u64) -> alloc::string::String
+pub fn checkers_network::generate_game_name() -> alloc::string::String
+pub fn checkers_network::host_session_name() -> alloc::string::String
+pub fn checkers_network::host_with_game_name(&str, core::option::Option<&str>, &[alloc::string::String], u64, core::option::Option<alloc::string::String>) -> anyhow::Result<checkers_network::Network>
+pub fn checkers_network::hosted_games_from_sessions(&[webrtc_firebase::Session], &str) -> alloc::vec::Vec<checkers_network::HostedGame>
+pub fn checkers_network::join(&str, &str, &[alloc::string::String], u64, core::option::Option<alloc::string::String>) -> anyhow::Result<checkers_network::Network>
+pub fn checkers_network::parse_move(&str) -> core::option::Option<((usize, usize), (usize, usize))>
+pub fn checkers_network::parse_rematch(&str) -> core::option::Option<checkers_network::RematchMessage>
+pub fn checkers_network::refresh_token_error_is_terminal(&str) -> bool
+pub fn checkers_network::refresh_with_token_blocking(&str) -> anyhow::Result<chat_firebase::AuthSession>
+pub fn checkers_network::session_name(&str) -> anyhow::Result<alloc::string::String>
+pub fn checkers_network::sign_in_with_email_blocking(&str, &str) -> anyhow::Result<chat_firebase::AuthSession>
+pub fn checkers_network::sign_up_with_email_blocking(&str, &str) -> anyhow::Result<chat_firebase::AuthSession>

@@ -1,0 +1,300 @@
+pub mod tower_of_hanoi_core
+pub mod tower_of_hanoi_core::game
+pub enum tower_of_hanoi_core::game::GameState
+pub tower_of_hanoi_core::game::GameState::Playing
+pub tower_of_hanoi_core::game::GameState::Solved
+impl core::clone::Clone for tower_of_hanoi_core::game::GameState
+pub fn tower_of_hanoi_core::game::GameState::clone(&self) -> Self
+impl core::cmp::Eq for tower_of_hanoi_core::game::GameState
+impl core::cmp::PartialEq for tower_of_hanoi_core::game::GameState
+pub fn tower_of_hanoi_core::game::GameState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for tower_of_hanoi_core::game::GameState
+pub fn tower_of_hanoi_core::game::GameState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for tower_of_hanoi_core::game::GameState
+impl core::marker::StructuralPartialEq for tower_of_hanoi_core::game::GameState
+impl core::marker::Forget for tower_of_hanoi_core::game::GameState
+impl core::marker::Freeze for tower_of_hanoi_core::game::GameState
+impl core::marker::Move for tower_of_hanoi_core::game::GameState
+impl core::marker::Send for tower_of_hanoi_core::game::GameState
+impl core::marker::Sync for tower_of_hanoi_core::game::GameState
+impl core::marker::Unpin for tower_of_hanoi_core::game::GameState
+impl core::marker::UnsafeUnpin for tower_of_hanoi_core::game::GameState
+impl core::panic::unwind_safe::RefUnwindSafe for tower_of_hanoi_core::game::GameState
+impl core::panic::unwind_safe::UnwindSafe for tower_of_hanoi_core::game::GameState
+impl<T, U> core::convert::Into<U> for tower_of_hanoi_core::game::GameState where U: core::convert::From<T>
+pub fn tower_of_hanoi_core::game::GameState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tower_of_hanoi_core::game::GameState where U: core::convert::Into<T>
+pub type tower_of_hanoi_core::game::GameState::Error = never
+pub fn tower_of_hanoi_core::game::GameState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tower_of_hanoi_core::game::GameState where U: core::convert::TryFrom<T>
+pub type tower_of_hanoi_core::game::GameState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tower_of_hanoi_core::game::GameState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tower_of_hanoi_core::game::GameState where T: core::clone::Clone
+pub type tower_of_hanoi_core::game::GameState::Owned = T
+pub fn tower_of_hanoi_core::game::GameState::clone_into(&self, &mut T)
+pub fn tower_of_hanoi_core::game::GameState::to_owned(&self) -> T
+impl<T> core::any::Any for tower_of_hanoi_core::game::GameState where T: 'static + ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::GameState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tower_of_hanoi_core::game::GameState where T: ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::GameState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tower_of_hanoi_core::game::GameState where T: ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::GameState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tower_of_hanoi_core::game::GameState where T: core::clone::Clone
+pub unsafe fn tower_of_hanoi_core::game::GameState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tower_of_hanoi_core::game::GameState
+pub fn tower_of_hanoi_core::game::GameState::from(T) -> T
+pub enum tower_of_hanoi_core::game::MoveError
+pub tower_of_hanoi_core::game::MoveError::EmptySource
+pub tower_of_hanoi_core::game::MoveError::InvalidPeg
+pub tower_of_hanoi_core::game::MoveError::LargerOnSmaller
+pub tower_of_hanoi_core::game::MoveError::SamePeg
+impl core::clone::Clone for tower_of_hanoi_core::game::MoveError
+pub fn tower_of_hanoi_core::game::MoveError::clone(&self) -> Self
+impl core::cmp::Eq for tower_of_hanoi_core::game::MoveError
+impl core::cmp::PartialEq for tower_of_hanoi_core::game::MoveError
+pub fn tower_of_hanoi_core::game::MoveError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for tower_of_hanoi_core::game::MoveError
+pub fn tower_of_hanoi_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for tower_of_hanoi_core::game::MoveError
+pub fn tower_of_hanoi_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for tower_of_hanoi_core::game::MoveError
+impl core::marker::StructuralPartialEq for tower_of_hanoi_core::game::MoveError
+impl core::marker::Forget for tower_of_hanoi_core::game::MoveError
+impl core::marker::Freeze for tower_of_hanoi_core::game::MoveError
+impl core::marker::Move for tower_of_hanoi_core::game::MoveError
+impl core::marker::Send for tower_of_hanoi_core::game::MoveError
+impl core::marker::Sync for tower_of_hanoi_core::game::MoveError
+impl core::marker::Unpin for tower_of_hanoi_core::game::MoveError
+impl core::marker::UnsafeUnpin for tower_of_hanoi_core::game::MoveError
+impl core::panic::unwind_safe::RefUnwindSafe for tower_of_hanoi_core::game::MoveError
+impl core::panic::unwind_safe::UnwindSafe for tower_of_hanoi_core::game::MoveError
+impl<T, U> core::convert::Into<U> for tower_of_hanoi_core::game::MoveError where U: core::convert::From<T>
+pub fn tower_of_hanoi_core::game::MoveError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tower_of_hanoi_core::game::MoveError where U: core::convert::Into<T>
+pub type tower_of_hanoi_core::game::MoveError::Error = never
+pub fn tower_of_hanoi_core::game::MoveError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tower_of_hanoi_core::game::MoveError where U: core::convert::TryFrom<T>
+pub type tower_of_hanoi_core::game::MoveError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tower_of_hanoi_core::game::MoveError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tower_of_hanoi_core::game::MoveError where T: core::clone::Clone
+pub type tower_of_hanoi_core::game::MoveError::Owned = T
+pub fn tower_of_hanoi_core::game::MoveError::clone_into(&self, &mut T)
+pub fn tower_of_hanoi_core::game::MoveError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for tower_of_hanoi_core::game::MoveError where T: core::fmt::Display + ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::MoveError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for tower_of_hanoi_core::game::MoveError where T: 'static + ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::MoveError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tower_of_hanoi_core::game::MoveError where T: ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::MoveError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tower_of_hanoi_core::game::MoveError where T: ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::MoveError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tower_of_hanoi_core::game::MoveError where T: core::clone::Clone
+pub unsafe fn tower_of_hanoi_core::game::MoveError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tower_of_hanoi_core::game::MoveError
+pub fn tower_of_hanoi_core::game::MoveError::from(T) -> T
+pub struct tower_of_hanoi_core::game::HanoiGame
+pub tower_of_hanoi_core::game::HanoiGame::moves_made: u32
+pub tower_of_hanoi_core::game::HanoiGame::num_disks: u8
+pub tower_of_hanoi_core::game::HanoiGame::pegs: [alloc::vec::Vec<u8>; 3]
+pub tower_of_hanoi_core::game::HanoiGame::selected_peg: core::option::Option<usize>
+pub tower_of_hanoi_core::game::HanoiGame::state: tower_of_hanoi_core::game::GameState
+impl tower_of_hanoi_core::game::HanoiGame
+pub fn tower_of_hanoi_core::game::HanoiGame::clear_selection(&mut self)
+pub fn tower_of_hanoi_core::game::HanoiGame::from_pegs([alloc::vec::Vec<u8>; 3]) -> Self
+pub fn tower_of_hanoi_core::game::HanoiGame::is_solved(&self) -> bool
+pub fn tower_of_hanoi_core::game::HanoiGame::is_valid_move(&self, usize, usize) -> bool
+pub fn tower_of_hanoi_core::game::HanoiGame::make_move(&mut self, usize, usize) -> core::result::Result<(), tower_of_hanoi_core::game::MoveError>
+pub fn tower_of_hanoi_core::game::HanoiGame::new(u8) -> Self
+pub fn tower_of_hanoi_core::game::HanoiGame::optimal_moves(&self) -> u32
+pub fn tower_of_hanoi_core::game::HanoiGame::select_peg(&mut self, usize) -> core::option::Option<core::result::Result<(), tower_of_hanoi_core::game::MoveError>>
+pub fn tower_of_hanoi_core::game::HanoiGame::top_disk(&self, usize) -> core::option::Option<u8>
+pub fn tower_of_hanoi_core::game::HanoiGame::undo(&mut self) -> bool
+impl core::clone::Clone for tower_of_hanoi_core::game::HanoiGame
+pub fn tower_of_hanoi_core::game::HanoiGame::clone(&self) -> Self
+impl core::fmt::Debug for tower_of_hanoi_core::game::HanoiGame
+pub fn tower_of_hanoi_core::game::HanoiGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for tower_of_hanoi_core::game::HanoiGame
+pub fn tower_of_hanoi_core::game::HanoiGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for tower_of_hanoi_core::game::HanoiGame
+impl core::marker::Freeze for tower_of_hanoi_core::game::HanoiGame
+impl core::marker::Move for tower_of_hanoi_core::game::HanoiGame
+impl core::marker::Send for tower_of_hanoi_core::game::HanoiGame
+impl core::marker::Sync for tower_of_hanoi_core::game::HanoiGame
+impl core::marker::Unpin for tower_of_hanoi_core::game::HanoiGame
+impl core::marker::UnsafeUnpin for tower_of_hanoi_core::game::HanoiGame
+impl core::panic::unwind_safe::RefUnwindSafe for tower_of_hanoi_core::game::HanoiGame
+impl core::panic::unwind_safe::UnwindSafe for tower_of_hanoi_core::game::HanoiGame
+impl<T, U> core::convert::Into<U> for tower_of_hanoi_core::game::HanoiGame where U: core::convert::From<T>
+pub fn tower_of_hanoi_core::game::HanoiGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tower_of_hanoi_core::game::HanoiGame where U: core::convert::Into<T>
+pub type tower_of_hanoi_core::game::HanoiGame::Error = never
+pub fn tower_of_hanoi_core::game::HanoiGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tower_of_hanoi_core::game::HanoiGame where U: core::convert::TryFrom<T>
+pub type tower_of_hanoi_core::game::HanoiGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tower_of_hanoi_core::game::HanoiGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tower_of_hanoi_core::game::HanoiGame where T: core::clone::Clone
+pub type tower_of_hanoi_core::game::HanoiGame::Owned = T
+pub fn tower_of_hanoi_core::game::HanoiGame::clone_into(&self, &mut T)
+pub fn tower_of_hanoi_core::game::HanoiGame::to_owned(&self) -> T
+impl<T> alloc::string::ToString for tower_of_hanoi_core::game::HanoiGame where T: core::fmt::Display + ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::HanoiGame::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for tower_of_hanoi_core::game::HanoiGame where T: 'static + ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::HanoiGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tower_of_hanoi_core::game::HanoiGame where T: ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::HanoiGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tower_of_hanoi_core::game::HanoiGame where T: ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::HanoiGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tower_of_hanoi_core::game::HanoiGame where T: core::clone::Clone
+pub unsafe fn tower_of_hanoi_core::game::HanoiGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tower_of_hanoi_core::game::HanoiGame
+pub fn tower_of_hanoi_core::game::HanoiGame::from(T) -> T
+pub const tower_of_hanoi_core::game::PEG_COUNT: usize
+pub enum tower_of_hanoi_core::GameState
+pub tower_of_hanoi_core::GameState::Playing
+pub tower_of_hanoi_core::GameState::Solved
+impl core::clone::Clone for tower_of_hanoi_core::game::GameState
+pub fn tower_of_hanoi_core::game::GameState::clone(&self) -> Self
+impl core::cmp::Eq for tower_of_hanoi_core::game::GameState
+impl core::cmp::PartialEq for tower_of_hanoi_core::game::GameState
+pub fn tower_of_hanoi_core::game::GameState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for tower_of_hanoi_core::game::GameState
+pub fn tower_of_hanoi_core::game::GameState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for tower_of_hanoi_core::game::GameState
+impl core::marker::StructuralPartialEq for tower_of_hanoi_core::game::GameState
+impl core::marker::Forget for tower_of_hanoi_core::game::GameState
+impl core::marker::Freeze for tower_of_hanoi_core::game::GameState
+impl core::marker::Move for tower_of_hanoi_core::game::GameState
+impl core::marker::Send for tower_of_hanoi_core::game::GameState
+impl core::marker::Sync for tower_of_hanoi_core::game::GameState
+impl core::marker::Unpin for tower_of_hanoi_core::game::GameState
+impl core::marker::UnsafeUnpin for tower_of_hanoi_core::game::GameState
+impl core::panic::unwind_safe::RefUnwindSafe for tower_of_hanoi_core::game::GameState
+impl core::panic::unwind_safe::UnwindSafe for tower_of_hanoi_core::game::GameState
+impl<T, U> core::convert::Into<U> for tower_of_hanoi_core::game::GameState where U: core::convert::From<T>
+pub fn tower_of_hanoi_core::game::GameState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tower_of_hanoi_core::game::GameState where U: core::convert::Into<T>
+pub type tower_of_hanoi_core::game::GameState::Error = never
+pub fn tower_of_hanoi_core::game::GameState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tower_of_hanoi_core::game::GameState where U: core::convert::TryFrom<T>
+pub type tower_of_hanoi_core::game::GameState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tower_of_hanoi_core::game::GameState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tower_of_hanoi_core::game::GameState where T: core::clone::Clone
+pub type tower_of_hanoi_core::game::GameState::Owned = T
+pub fn tower_of_hanoi_core::game::GameState::clone_into(&self, &mut T)
+pub fn tower_of_hanoi_core::game::GameState::to_owned(&self) -> T
+impl<T> core::any::Any for tower_of_hanoi_core::game::GameState where T: 'static + ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::GameState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tower_of_hanoi_core::game::GameState where T: ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::GameState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tower_of_hanoi_core::game::GameState where T: ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::GameState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tower_of_hanoi_core::game::GameState where T: core::clone::Clone
+pub unsafe fn tower_of_hanoi_core::game::GameState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tower_of_hanoi_core::game::GameState
+pub fn tower_of_hanoi_core::game::GameState::from(T) -> T
+pub enum tower_of_hanoi_core::MoveError
+pub tower_of_hanoi_core::MoveError::EmptySource
+pub tower_of_hanoi_core::MoveError::InvalidPeg
+pub tower_of_hanoi_core::MoveError::LargerOnSmaller
+pub tower_of_hanoi_core::MoveError::SamePeg
+impl core::clone::Clone for tower_of_hanoi_core::game::MoveError
+pub fn tower_of_hanoi_core::game::MoveError::clone(&self) -> Self
+impl core::cmp::Eq for tower_of_hanoi_core::game::MoveError
+impl core::cmp::PartialEq for tower_of_hanoi_core::game::MoveError
+pub fn tower_of_hanoi_core::game::MoveError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for tower_of_hanoi_core::game::MoveError
+pub fn tower_of_hanoi_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for tower_of_hanoi_core::game::MoveError
+pub fn tower_of_hanoi_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for tower_of_hanoi_core::game::MoveError
+impl core::marker::StructuralPartialEq for tower_of_hanoi_core::game::MoveError
+impl core::marker::Forget for tower_of_hanoi_core::game::MoveError
+impl core::marker::Freeze for tower_of_hanoi_core::game::MoveError
+impl core::marker::Move for tower_of_hanoi_core::game::MoveError
+impl core::marker::Send for tower_of_hanoi_core::game::MoveError
+impl core::marker::Sync for tower_of_hanoi_core::game::MoveError
+impl core::marker::Unpin for tower_of_hanoi_core::game::MoveError
+impl core::marker::UnsafeUnpin for tower_of_hanoi_core::game::MoveError
+impl core::panic::unwind_safe::RefUnwindSafe for tower_of_hanoi_core::game::MoveError
+impl core::panic::unwind_safe::UnwindSafe for tower_of_hanoi_core::game::MoveError
+impl<T, U> core::convert::Into<U> for tower_of_hanoi_core::game::MoveError where U: core::convert::From<T>
+pub fn tower_of_hanoi_core::game::MoveError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tower_of_hanoi_core::game::MoveError where U: core::convert::Into<T>
+pub type tower_of_hanoi_core::game::MoveError::Error = never
+pub fn tower_of_hanoi_core::game::MoveError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tower_of_hanoi_core::game::MoveError where U: core::convert::TryFrom<T>
+pub type tower_of_hanoi_core::game::MoveError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tower_of_hanoi_core::game::MoveError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tower_of_hanoi_core::game::MoveError where T: core::clone::Clone
+pub type tower_of_hanoi_core::game::MoveError::Owned = T
+pub fn tower_of_hanoi_core::game::MoveError::clone_into(&self, &mut T)
+pub fn tower_of_hanoi_core::game::MoveError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for tower_of_hanoi_core::game::MoveError where T: core::fmt::Display + ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::MoveError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for tower_of_hanoi_core::game::MoveError where T: 'static + ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::MoveError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tower_of_hanoi_core::game::MoveError where T: ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::MoveError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tower_of_hanoi_core::game::MoveError where T: ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::MoveError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tower_of_hanoi_core::game::MoveError where T: core::clone::Clone
+pub unsafe fn tower_of_hanoi_core::game::MoveError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tower_of_hanoi_core::game::MoveError
+pub fn tower_of_hanoi_core::game::MoveError::from(T) -> T
+pub struct tower_of_hanoi_core::HanoiGame
+pub tower_of_hanoi_core::HanoiGame::moves_made: u32
+pub tower_of_hanoi_core::HanoiGame::num_disks: u8
+pub tower_of_hanoi_core::HanoiGame::pegs: [alloc::vec::Vec<u8>; 3]
+pub tower_of_hanoi_core::HanoiGame::selected_peg: core::option::Option<usize>
+pub tower_of_hanoi_core::HanoiGame::state: tower_of_hanoi_core::game::GameState
+impl tower_of_hanoi_core::game::HanoiGame
+pub fn tower_of_hanoi_core::game::HanoiGame::clear_selection(&mut self)
+pub fn tower_of_hanoi_core::game::HanoiGame::from_pegs([alloc::vec::Vec<u8>; 3]) -> Self
+pub fn tower_of_hanoi_core::game::HanoiGame::is_solved(&self) -> bool
+pub fn tower_of_hanoi_core::game::HanoiGame::is_valid_move(&self, usize, usize) -> bool
+pub fn tower_of_hanoi_core::game::HanoiGame::make_move(&mut self, usize, usize) -> core::result::Result<(), tower_of_hanoi_core::game::MoveError>
+pub fn tower_of_hanoi_core::game::HanoiGame::new(u8) -> Self
+pub fn tower_of_hanoi_core::game::HanoiGame::optimal_moves(&self) -> u32
+pub fn tower_of_hanoi_core::game::HanoiGame::select_peg(&mut self, usize) -> core::option::Option<core::result::Result<(), tower_of_hanoi_core::game::MoveError>>
+pub fn tower_of_hanoi_core::game::HanoiGame::top_disk(&self, usize) -> core::option::Option<u8>
+pub fn tower_of_hanoi_core::game::HanoiGame::undo(&mut self) -> bool
+impl core::clone::Clone for tower_of_hanoi_core::game::HanoiGame
+pub fn tower_of_hanoi_core::game::HanoiGame::clone(&self) -> Self
+impl core::fmt::Debug for tower_of_hanoi_core::game::HanoiGame
+pub fn tower_of_hanoi_core::game::HanoiGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for tower_of_hanoi_core::game::HanoiGame
+pub fn tower_of_hanoi_core::game::HanoiGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for tower_of_hanoi_core::game::HanoiGame
+impl core::marker::Freeze for tower_of_hanoi_core::game::HanoiGame
+impl core::marker::Move for tower_of_hanoi_core::game::HanoiGame
+impl core::marker::Send for tower_of_hanoi_core::game::HanoiGame
+impl core::marker::Sync for tower_of_hanoi_core::game::HanoiGame
+impl core::marker::Unpin for tower_of_hanoi_core::game::HanoiGame
+impl core::marker::UnsafeUnpin for tower_of_hanoi_core::game::HanoiGame
+impl core::panic::unwind_safe::RefUnwindSafe for tower_of_hanoi_core::game::HanoiGame
+impl core::panic::unwind_safe::UnwindSafe for tower_of_hanoi_core::game::HanoiGame
+impl<T, U> core::convert::Into<U> for tower_of_hanoi_core::game::HanoiGame where U: core::convert::From<T>
+pub fn tower_of_hanoi_core::game::HanoiGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tower_of_hanoi_core::game::HanoiGame where U: core::convert::Into<T>
+pub type tower_of_hanoi_core::game::HanoiGame::Error = never
+pub fn tower_of_hanoi_core::game::HanoiGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tower_of_hanoi_core::game::HanoiGame where U: core::convert::TryFrom<T>
+pub type tower_of_hanoi_core::game::HanoiGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tower_of_hanoi_core::game::HanoiGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tower_of_hanoi_core::game::HanoiGame where T: core::clone::Clone
+pub type tower_of_hanoi_core::game::HanoiGame::Owned = T
+pub fn tower_of_hanoi_core::game::HanoiGame::clone_into(&self, &mut T)
+pub fn tower_of_hanoi_core::game::HanoiGame::to_owned(&self) -> T
+impl<T> alloc::string::ToString for tower_of_hanoi_core::game::HanoiGame where T: core::fmt::Display + ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::HanoiGame::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for tower_of_hanoi_core::game::HanoiGame where T: 'static + ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::HanoiGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tower_of_hanoi_core::game::HanoiGame where T: ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::HanoiGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tower_of_hanoi_core::game::HanoiGame where T: ?core::marker::Sized
+pub fn tower_of_hanoi_core::game::HanoiGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tower_of_hanoi_core::game::HanoiGame where T: core::clone::Clone
+pub unsafe fn tower_of_hanoi_core::game::HanoiGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tower_of_hanoi_core::game::HanoiGame
+pub fn tower_of_hanoi_core::game::HanoiGame::from(T) -> T
+pub const tower_of_hanoi_core::PEG_COUNT: usize

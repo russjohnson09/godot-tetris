@@ -1,0 +1,545 @@
+pub mod tripeaks_core
+pub mod tripeaks_core::card
+pub enum tripeaks_core::card::Suit
+pub tripeaks_core::card::Suit::Clubs
+pub tripeaks_core::card::Suit::Diamonds
+pub tripeaks_core::card::Suit::Hearts
+pub tripeaks_core::card::Suit::Spades
+impl tripeaks_core::card::Suit
+pub const tripeaks_core::card::Suit::ALL: [tripeaks_core::card::Suit; 4]
+pub fn tripeaks_core::card::Suit::index(self) -> usize
+pub fn tripeaks_core::card::Suit::letter(self) -> char
+pub fn tripeaks_core::card::Suit::name(self) -> &'static str
+impl core::clone::Clone for tripeaks_core::card::Suit
+pub fn tripeaks_core::card::Suit::clone(&self) -> Self
+impl core::cmp::Eq for tripeaks_core::card::Suit
+impl core::cmp::PartialEq for tripeaks_core::card::Suit
+pub fn tripeaks_core::card::Suit::eq(&self, &Self) -> bool
+impl core::fmt::Debug for tripeaks_core::card::Suit
+pub fn tripeaks_core::card::Suit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for tripeaks_core::card::Suit
+pub fn tripeaks_core::card::Suit::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for tripeaks_core::card::Suit
+impl core::marker::StructuralPartialEq for tripeaks_core::card::Suit
+impl core::marker::Forget for tripeaks_core::card::Suit
+impl core::marker::Freeze for tripeaks_core::card::Suit
+impl core::marker::Move for tripeaks_core::card::Suit
+impl core::marker::Send for tripeaks_core::card::Suit
+impl core::marker::Sync for tripeaks_core::card::Suit
+impl core::marker::Unpin for tripeaks_core::card::Suit
+impl core::marker::UnsafeUnpin for tripeaks_core::card::Suit
+impl core::panic::unwind_safe::RefUnwindSafe for tripeaks_core::card::Suit
+impl core::panic::unwind_safe::UnwindSafe for tripeaks_core::card::Suit
+impl<T, U> core::convert::Into<U> for tripeaks_core::card::Suit where U: core::convert::From<T>
+pub fn tripeaks_core::card::Suit::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tripeaks_core::card::Suit where U: core::convert::Into<T>
+pub type tripeaks_core::card::Suit::Error = never
+pub fn tripeaks_core::card::Suit::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tripeaks_core::card::Suit where U: core::convert::TryFrom<T>
+pub type tripeaks_core::card::Suit::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tripeaks_core::card::Suit::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tripeaks_core::card::Suit where T: core::clone::Clone
+pub type tripeaks_core::card::Suit::Owned = T
+pub fn tripeaks_core::card::Suit::clone_into(&self, &mut T)
+pub fn tripeaks_core::card::Suit::to_owned(&self) -> T
+impl<T> core::any::Any for tripeaks_core::card::Suit where T: 'static + ?core::marker::Sized
+pub fn tripeaks_core::card::Suit::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tripeaks_core::card::Suit where T: ?core::marker::Sized
+pub fn tripeaks_core::card::Suit::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tripeaks_core::card::Suit where T: ?core::marker::Sized
+pub fn tripeaks_core::card::Suit::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tripeaks_core::card::Suit where T: core::clone::Clone
+pub unsafe fn tripeaks_core::card::Suit::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tripeaks_core::card::Suit
+pub fn tripeaks_core::card::Suit::from(T) -> T
+pub struct tripeaks_core::card::Card
+pub tripeaks_core::card::Card::rank: u8
+pub tripeaks_core::card::Card::suit: tripeaks_core::card::Suit
+impl tripeaks_core::card::Card
+pub fn tripeaks_core::card::Card::is_king(&self) -> bool
+pub fn tripeaks_core::card::Card::label(&self) -> alloc::string::String
+pub fn tripeaks_core::card::Card::new(tripeaks_core::card::Suit, u8) -> tripeaks_core::card::Card
+pub fn tripeaks_core::card::Card::rank_label(&self) -> alloc::string::String
+pub fn tripeaks_core::card::Card::svg_filename(&self) -> alloc::string::String
+impl core::clone::Clone for tripeaks_core::card::Card
+pub fn tripeaks_core::card::Card::clone(&self) -> Self
+impl core::cmp::Eq for tripeaks_core::card::Card
+impl core::cmp::PartialEq for tripeaks_core::card::Card
+pub fn tripeaks_core::card::Card::eq(&self, &Self) -> bool
+impl core::fmt::Debug for tripeaks_core::card::Card
+pub fn tripeaks_core::card::Card::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for tripeaks_core::card::Card
+impl core::marker::StructuralPartialEq for tripeaks_core::card::Card
+impl core::marker::Forget for tripeaks_core::card::Card
+impl core::marker::Freeze for tripeaks_core::card::Card
+impl core::marker::Move for tripeaks_core::card::Card
+impl core::marker::Send for tripeaks_core::card::Card
+impl core::marker::Sync for tripeaks_core::card::Card
+impl core::marker::Unpin for tripeaks_core::card::Card
+impl core::marker::UnsafeUnpin for tripeaks_core::card::Card
+impl core::panic::unwind_safe::RefUnwindSafe for tripeaks_core::card::Card
+impl core::panic::unwind_safe::UnwindSafe for tripeaks_core::card::Card
+impl<T, U> core::convert::Into<U> for tripeaks_core::card::Card where U: core::convert::From<T>
+pub fn tripeaks_core::card::Card::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tripeaks_core::card::Card where U: core::convert::Into<T>
+pub type tripeaks_core::card::Card::Error = never
+pub fn tripeaks_core::card::Card::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tripeaks_core::card::Card where U: core::convert::TryFrom<T>
+pub type tripeaks_core::card::Card::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tripeaks_core::card::Card::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tripeaks_core::card::Card where T: core::clone::Clone
+pub type tripeaks_core::card::Card::Owned = T
+pub fn tripeaks_core::card::Card::clone_into(&self, &mut T)
+pub fn tripeaks_core::card::Card::to_owned(&self) -> T
+impl<T> core::any::Any for tripeaks_core::card::Card where T: 'static + ?core::marker::Sized
+pub fn tripeaks_core::card::Card::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tripeaks_core::card::Card where T: ?core::marker::Sized
+pub fn tripeaks_core::card::Card::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tripeaks_core::card::Card where T: ?core::marker::Sized
+pub fn tripeaks_core::card::Card::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tripeaks_core::card::Card where T: core::clone::Clone
+pub unsafe fn tripeaks_core::card::Card::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tripeaks_core::card::Card
+pub fn tripeaks_core::card::Card::from(T) -> T
+pub mod tripeaks_core::game
+pub enum tripeaks_core::game::Location
+pub tripeaks_core::game::Location::Base(usize)
+pub tripeaks_core::game::Location::Peak(usize)
+impl core::clone::Clone for tripeaks_core::game::Location
+pub fn tripeaks_core::game::Location::clone(&self) -> Self
+impl core::cmp::Eq for tripeaks_core::game::Location
+impl core::cmp::PartialEq for tripeaks_core::game::Location
+pub fn tripeaks_core::game::Location::eq(&self, &Self) -> bool
+impl core::fmt::Debug for tripeaks_core::game::Location
+pub fn tripeaks_core::game::Location::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for tripeaks_core::game::Location
+impl core::marker::StructuralPartialEq for tripeaks_core::game::Location
+impl core::marker::Forget for tripeaks_core::game::Location
+impl core::marker::Freeze for tripeaks_core::game::Location
+impl core::marker::Move for tripeaks_core::game::Location
+impl core::marker::Send for tripeaks_core::game::Location
+impl core::marker::Sync for tripeaks_core::game::Location
+impl core::marker::Unpin for tripeaks_core::game::Location
+impl core::marker::UnsafeUnpin for tripeaks_core::game::Location
+impl core::panic::unwind_safe::RefUnwindSafe for tripeaks_core::game::Location
+impl core::panic::unwind_safe::UnwindSafe for tripeaks_core::game::Location
+impl<T, U> core::convert::Into<U> for tripeaks_core::game::Location where U: core::convert::From<T>
+pub fn tripeaks_core::game::Location::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tripeaks_core::game::Location where U: core::convert::Into<T>
+pub type tripeaks_core::game::Location::Error = never
+pub fn tripeaks_core::game::Location::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tripeaks_core::game::Location where U: core::convert::TryFrom<T>
+pub type tripeaks_core::game::Location::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tripeaks_core::game::Location::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tripeaks_core::game::Location where T: core::clone::Clone
+pub type tripeaks_core::game::Location::Owned = T
+pub fn tripeaks_core::game::Location::clone_into(&self, &mut T)
+pub fn tripeaks_core::game::Location::to_owned(&self) -> T
+impl<T> core::any::Any for tripeaks_core::game::Location where T: 'static + ?core::marker::Sized
+pub fn tripeaks_core::game::Location::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tripeaks_core::game::Location where T: ?core::marker::Sized
+pub fn tripeaks_core::game::Location::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tripeaks_core::game::Location where T: ?core::marker::Sized
+pub fn tripeaks_core::game::Location::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tripeaks_core::game::Location where T: core::clone::Clone
+pub unsafe fn tripeaks_core::game::Location::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tripeaks_core::game::Location
+pub fn tripeaks_core::game::Location::from(T) -> T
+pub struct tripeaks_core::game::TriPeaksConfig
+pub tripeaks_core::game::TriPeaksConfig::redeals_allowed: usize
+pub tripeaks_core::game::TriPeaksConfig::wrap_around: bool
+impl core::clone::Clone for tripeaks_core::game::TriPeaksConfig
+pub fn tripeaks_core::game::TriPeaksConfig::clone(&self) -> Self
+impl core::cmp::Eq for tripeaks_core::game::TriPeaksConfig
+impl core::cmp::PartialEq for tripeaks_core::game::TriPeaksConfig
+pub fn tripeaks_core::game::TriPeaksConfig::eq(&self, &Self) -> bool
+impl core::default::Default for tripeaks_core::game::TriPeaksConfig
+pub fn tripeaks_core::game::TriPeaksConfig::default() -> tripeaks_core::game::TriPeaksConfig
+impl core::fmt::Debug for tripeaks_core::game::TriPeaksConfig
+pub fn tripeaks_core::game::TriPeaksConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for tripeaks_core::game::TriPeaksConfig
+impl core::marker::StructuralPartialEq for tripeaks_core::game::TriPeaksConfig
+impl core::marker::Forget for tripeaks_core::game::TriPeaksConfig
+impl core::marker::Freeze for tripeaks_core::game::TriPeaksConfig
+impl core::marker::Move for tripeaks_core::game::TriPeaksConfig
+impl core::marker::Send for tripeaks_core::game::TriPeaksConfig
+impl core::marker::Sync for tripeaks_core::game::TriPeaksConfig
+impl core::marker::Unpin for tripeaks_core::game::TriPeaksConfig
+impl core::marker::UnsafeUnpin for tripeaks_core::game::TriPeaksConfig
+impl core::panic::unwind_safe::RefUnwindSafe for tripeaks_core::game::TriPeaksConfig
+impl core::panic::unwind_safe::UnwindSafe for tripeaks_core::game::TriPeaksConfig
+impl<T, U> core::convert::Into<U> for tripeaks_core::game::TriPeaksConfig where U: core::convert::From<T>
+pub fn tripeaks_core::game::TriPeaksConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tripeaks_core::game::TriPeaksConfig where U: core::convert::Into<T>
+pub type tripeaks_core::game::TriPeaksConfig::Error = never
+pub fn tripeaks_core::game::TriPeaksConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tripeaks_core::game::TriPeaksConfig where U: core::convert::TryFrom<T>
+pub type tripeaks_core::game::TriPeaksConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tripeaks_core::game::TriPeaksConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tripeaks_core::game::TriPeaksConfig where T: core::clone::Clone
+pub type tripeaks_core::game::TriPeaksConfig::Owned = T
+pub fn tripeaks_core::game::TriPeaksConfig::clone_into(&self, &mut T)
+pub fn tripeaks_core::game::TriPeaksConfig::to_owned(&self) -> T
+impl<T> core::any::Any for tripeaks_core::game::TriPeaksConfig where T: 'static + ?core::marker::Sized
+pub fn tripeaks_core::game::TriPeaksConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tripeaks_core::game::TriPeaksConfig where T: ?core::marker::Sized
+pub fn tripeaks_core::game::TriPeaksConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tripeaks_core::game::TriPeaksConfig where T: ?core::marker::Sized
+pub fn tripeaks_core::game::TriPeaksConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tripeaks_core::game::TriPeaksConfig where T: core::clone::Clone
+pub unsafe fn tripeaks_core::game::TriPeaksConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tripeaks_core::game::TriPeaksConfig
+pub fn tripeaks_core::game::TriPeaksConfig::from(T) -> T
+pub struct tripeaks_core::game::TriPeaksGame
+pub tripeaks_core::game::TriPeaksGame::base: [core::option::Option<tripeaks_core::card::Card>; 10]
+pub tripeaks_core::game::TriPeaksGame::config: tripeaks_core::game::TriPeaksConfig
+pub tripeaks_core::game::TriPeaksGame::moves_made: usize
+pub tripeaks_core::game::TriPeaksGame::peaks: [core::option::Option<tripeaks_core::card::Card>; 18]
+pub tripeaks_core::game::TriPeaksGame::redeals_used: usize
+pub tripeaks_core::game::TriPeaksGame::stock: alloc::vec::Vec<tripeaks_core::card::Card>
+pub tripeaks_core::game::TriPeaksGame::waste: alloc::vec::Vec<tripeaks_core::card::Card>
+impl tripeaks_core::game::TriPeaksGame
+pub fn tripeaks_core::game::TriPeaksGame::can_move_to_waste(&self, tripeaks_core::game::Location) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::can_redeal(&self) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::card_at(&self, tripeaks_core::game::Location) -> core::option::Option<tripeaks_core::card::Card>
+pub fn tripeaks_core::game::TriPeaksGame::draw_from_stock(&mut self) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::empty(tripeaks_core::game::TriPeaksConfig) -> tripeaks_core::game::TriPeaksGame
+pub fn tripeaks_core::game::TriPeaksGame::has_legal_moves(&self) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::is_available(&self, tripeaks_core::game::Location) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::is_lost(&self) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::is_peak_exposed(&self, usize) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::is_won(&self) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::legal_moves(&self) -> alloc::vec::Vec<tripeaks_core::game::Location>
+pub fn tripeaks_core::game::TriPeaksGame::move_to_waste(&mut self, tripeaks_core::game::Location) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::new_from_deck(tripeaks_core::game::TriPeaksConfig, alloc::vec::Vec<tripeaks_core::card::Card>) -> tripeaks_core::game::TriPeaksGame
+pub fn tripeaks_core::game::TriPeaksGame::new_game(tripeaks_core::game::TriPeaksConfig, u64) -> tripeaks_core::game::TriPeaksGame
+pub fn tripeaks_core::game::TriPeaksGame::redeal(&mut self) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::remaining(&self) -> usize
+pub fn tripeaks_core::game::TriPeaksGame::undo(&mut self) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::waste_top(&self) -> core::option::Option<tripeaks_core::card::Card>
+impl core::clone::Clone for tripeaks_core::game::TriPeaksGame
+pub fn tripeaks_core::game::TriPeaksGame::clone(&self) -> Self
+impl core::fmt::Debug for tripeaks_core::game::TriPeaksGame
+pub fn tripeaks_core::game::TriPeaksGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for tripeaks_core::game::TriPeaksGame
+impl core::marker::Freeze for tripeaks_core::game::TriPeaksGame
+impl core::marker::Move for tripeaks_core::game::TriPeaksGame
+impl core::marker::Send for tripeaks_core::game::TriPeaksGame
+impl core::marker::Sync for tripeaks_core::game::TriPeaksGame
+impl core::marker::Unpin for tripeaks_core::game::TriPeaksGame
+impl core::marker::UnsafeUnpin for tripeaks_core::game::TriPeaksGame
+impl core::panic::unwind_safe::RefUnwindSafe for tripeaks_core::game::TriPeaksGame
+impl core::panic::unwind_safe::UnwindSafe for tripeaks_core::game::TriPeaksGame
+impl<T, U> core::convert::Into<U> for tripeaks_core::game::TriPeaksGame where U: core::convert::From<T>
+pub fn tripeaks_core::game::TriPeaksGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tripeaks_core::game::TriPeaksGame where U: core::convert::Into<T>
+pub type tripeaks_core::game::TriPeaksGame::Error = never
+pub fn tripeaks_core::game::TriPeaksGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tripeaks_core::game::TriPeaksGame where U: core::convert::TryFrom<T>
+pub type tripeaks_core::game::TriPeaksGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tripeaks_core::game::TriPeaksGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tripeaks_core::game::TriPeaksGame where T: core::clone::Clone
+pub type tripeaks_core::game::TriPeaksGame::Owned = T
+pub fn tripeaks_core::game::TriPeaksGame::clone_into(&self, &mut T)
+pub fn tripeaks_core::game::TriPeaksGame::to_owned(&self) -> T
+impl<T> core::any::Any for tripeaks_core::game::TriPeaksGame where T: 'static + ?core::marker::Sized
+pub fn tripeaks_core::game::TriPeaksGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tripeaks_core::game::TriPeaksGame where T: ?core::marker::Sized
+pub fn tripeaks_core::game::TriPeaksGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tripeaks_core::game::TriPeaksGame where T: ?core::marker::Sized
+pub fn tripeaks_core::game::TriPeaksGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tripeaks_core::game::TriPeaksGame where T: core::clone::Clone
+pub unsafe fn tripeaks_core::game::TriPeaksGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tripeaks_core::game::TriPeaksGame
+pub fn tripeaks_core::game::TriPeaksGame::from(T) -> T
+pub const tripeaks_core::game::BASE_CARDS: usize
+pub const tripeaks_core::game::PEAK_CARDS: usize
+pub const tripeaks_core::game::TABLEAU_CARDS: usize
+pub fn tripeaks_core::game::ranks_are_adjacent(u8, u8, bool) -> bool
+pub mod tripeaks_core::shuffle
+pub struct tripeaks_core::shuffle::SmallRng
+impl tripeaks_core::shuffle::SmallRng
+pub fn tripeaks_core::shuffle::SmallRng::new(u64) -> tripeaks_core::shuffle::SmallRng
+impl core::marker::Forget for tripeaks_core::shuffle::SmallRng
+impl core::marker::Freeze for tripeaks_core::shuffle::SmallRng
+impl core::marker::Move for tripeaks_core::shuffle::SmallRng
+impl core::marker::Send for tripeaks_core::shuffle::SmallRng
+impl core::marker::Sync for tripeaks_core::shuffle::SmallRng
+impl core::marker::Unpin for tripeaks_core::shuffle::SmallRng
+impl core::marker::UnsafeUnpin for tripeaks_core::shuffle::SmallRng
+impl core::panic::unwind_safe::RefUnwindSafe for tripeaks_core::shuffle::SmallRng
+impl core::panic::unwind_safe::UnwindSafe for tripeaks_core::shuffle::SmallRng
+impl<T, U> core::convert::Into<U> for tripeaks_core::shuffle::SmallRng where U: core::convert::From<T>
+pub fn tripeaks_core::shuffle::SmallRng::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tripeaks_core::shuffle::SmallRng where U: core::convert::Into<T>
+pub type tripeaks_core::shuffle::SmallRng::Error = never
+pub fn tripeaks_core::shuffle::SmallRng::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tripeaks_core::shuffle::SmallRng where U: core::convert::TryFrom<T>
+pub type tripeaks_core::shuffle::SmallRng::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tripeaks_core::shuffle::SmallRng::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for tripeaks_core::shuffle::SmallRng where T: 'static + ?core::marker::Sized
+pub fn tripeaks_core::shuffle::SmallRng::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tripeaks_core::shuffle::SmallRng where T: ?core::marker::Sized
+pub fn tripeaks_core::shuffle::SmallRng::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tripeaks_core::shuffle::SmallRng where T: ?core::marker::Sized
+pub fn tripeaks_core::shuffle::SmallRng::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for tripeaks_core::shuffle::SmallRng
+pub fn tripeaks_core::shuffle::SmallRng::from(T) -> T
+pub fn tripeaks_core::shuffle::new_deck() -> alloc::vec::Vec<tripeaks_core::card::Card>
+pub fn tripeaks_core::shuffle::shuffle_deck(&mut [tripeaks_core::card::Card], u64)
+pub enum tripeaks_core::Location
+pub tripeaks_core::Location::Base(usize)
+pub tripeaks_core::Location::Peak(usize)
+impl core::clone::Clone for tripeaks_core::game::Location
+pub fn tripeaks_core::game::Location::clone(&self) -> Self
+impl core::cmp::Eq for tripeaks_core::game::Location
+impl core::cmp::PartialEq for tripeaks_core::game::Location
+pub fn tripeaks_core::game::Location::eq(&self, &Self) -> bool
+impl core::fmt::Debug for tripeaks_core::game::Location
+pub fn tripeaks_core::game::Location::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for tripeaks_core::game::Location
+impl core::marker::StructuralPartialEq for tripeaks_core::game::Location
+impl core::marker::Forget for tripeaks_core::game::Location
+impl core::marker::Freeze for tripeaks_core::game::Location
+impl core::marker::Move for tripeaks_core::game::Location
+impl core::marker::Send for tripeaks_core::game::Location
+impl core::marker::Sync for tripeaks_core::game::Location
+impl core::marker::Unpin for tripeaks_core::game::Location
+impl core::marker::UnsafeUnpin for tripeaks_core::game::Location
+impl core::panic::unwind_safe::RefUnwindSafe for tripeaks_core::game::Location
+impl core::panic::unwind_safe::UnwindSafe for tripeaks_core::game::Location
+impl<T, U> core::convert::Into<U> for tripeaks_core::game::Location where U: core::convert::From<T>
+pub fn tripeaks_core::game::Location::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tripeaks_core::game::Location where U: core::convert::Into<T>
+pub type tripeaks_core::game::Location::Error = never
+pub fn tripeaks_core::game::Location::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tripeaks_core::game::Location where U: core::convert::TryFrom<T>
+pub type tripeaks_core::game::Location::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tripeaks_core::game::Location::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tripeaks_core::game::Location where T: core::clone::Clone
+pub type tripeaks_core::game::Location::Owned = T
+pub fn tripeaks_core::game::Location::clone_into(&self, &mut T)
+pub fn tripeaks_core::game::Location::to_owned(&self) -> T
+impl<T> core::any::Any for tripeaks_core::game::Location where T: 'static + ?core::marker::Sized
+pub fn tripeaks_core::game::Location::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tripeaks_core::game::Location where T: ?core::marker::Sized
+pub fn tripeaks_core::game::Location::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tripeaks_core::game::Location where T: ?core::marker::Sized
+pub fn tripeaks_core::game::Location::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tripeaks_core::game::Location where T: core::clone::Clone
+pub unsafe fn tripeaks_core::game::Location::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tripeaks_core::game::Location
+pub fn tripeaks_core::game::Location::from(T) -> T
+pub enum tripeaks_core::Suit
+pub tripeaks_core::Suit::Clubs
+pub tripeaks_core::Suit::Diamonds
+pub tripeaks_core::Suit::Hearts
+pub tripeaks_core::Suit::Spades
+impl tripeaks_core::card::Suit
+pub const tripeaks_core::card::Suit::ALL: [tripeaks_core::card::Suit; 4]
+pub fn tripeaks_core::card::Suit::index(self) -> usize
+pub fn tripeaks_core::card::Suit::letter(self) -> char
+pub fn tripeaks_core::card::Suit::name(self) -> &'static str
+impl core::clone::Clone for tripeaks_core::card::Suit
+pub fn tripeaks_core::card::Suit::clone(&self) -> Self
+impl core::cmp::Eq for tripeaks_core::card::Suit
+impl core::cmp::PartialEq for tripeaks_core::card::Suit
+pub fn tripeaks_core::card::Suit::eq(&self, &Self) -> bool
+impl core::fmt::Debug for tripeaks_core::card::Suit
+pub fn tripeaks_core::card::Suit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for tripeaks_core::card::Suit
+pub fn tripeaks_core::card::Suit::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for tripeaks_core::card::Suit
+impl core::marker::StructuralPartialEq for tripeaks_core::card::Suit
+impl core::marker::Forget for tripeaks_core::card::Suit
+impl core::marker::Freeze for tripeaks_core::card::Suit
+impl core::marker::Move for tripeaks_core::card::Suit
+impl core::marker::Send for tripeaks_core::card::Suit
+impl core::marker::Sync for tripeaks_core::card::Suit
+impl core::marker::Unpin for tripeaks_core::card::Suit
+impl core::marker::UnsafeUnpin for tripeaks_core::card::Suit
+impl core::panic::unwind_safe::RefUnwindSafe for tripeaks_core::card::Suit
+impl core::panic::unwind_safe::UnwindSafe for tripeaks_core::card::Suit
+impl<T, U> core::convert::Into<U> for tripeaks_core::card::Suit where U: core::convert::From<T>
+pub fn tripeaks_core::card::Suit::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tripeaks_core::card::Suit where U: core::convert::Into<T>
+pub type tripeaks_core::card::Suit::Error = never
+pub fn tripeaks_core::card::Suit::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tripeaks_core::card::Suit where U: core::convert::TryFrom<T>
+pub type tripeaks_core::card::Suit::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tripeaks_core::card::Suit::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tripeaks_core::card::Suit where T: core::clone::Clone
+pub type tripeaks_core::card::Suit::Owned = T
+pub fn tripeaks_core::card::Suit::clone_into(&self, &mut T)
+pub fn tripeaks_core::card::Suit::to_owned(&self) -> T
+impl<T> core::any::Any for tripeaks_core::card::Suit where T: 'static + ?core::marker::Sized
+pub fn tripeaks_core::card::Suit::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tripeaks_core::card::Suit where T: ?core::marker::Sized
+pub fn tripeaks_core::card::Suit::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tripeaks_core::card::Suit where T: ?core::marker::Sized
+pub fn tripeaks_core::card::Suit::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tripeaks_core::card::Suit where T: core::clone::Clone
+pub unsafe fn tripeaks_core::card::Suit::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tripeaks_core::card::Suit
+pub fn tripeaks_core::card::Suit::from(T) -> T
+pub struct tripeaks_core::Card
+pub tripeaks_core::Card::rank: u8
+pub tripeaks_core::Card::suit: tripeaks_core::card::Suit
+impl tripeaks_core::card::Card
+pub fn tripeaks_core::card::Card::is_king(&self) -> bool
+pub fn tripeaks_core::card::Card::label(&self) -> alloc::string::String
+pub fn tripeaks_core::card::Card::new(tripeaks_core::card::Suit, u8) -> tripeaks_core::card::Card
+pub fn tripeaks_core::card::Card::rank_label(&self) -> alloc::string::String
+pub fn tripeaks_core::card::Card::svg_filename(&self) -> alloc::string::String
+impl core::clone::Clone for tripeaks_core::card::Card
+pub fn tripeaks_core::card::Card::clone(&self) -> Self
+impl core::cmp::Eq for tripeaks_core::card::Card
+impl core::cmp::PartialEq for tripeaks_core::card::Card
+pub fn tripeaks_core::card::Card::eq(&self, &Self) -> bool
+impl core::fmt::Debug for tripeaks_core::card::Card
+pub fn tripeaks_core::card::Card::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for tripeaks_core::card::Card
+impl core::marker::StructuralPartialEq for tripeaks_core::card::Card
+impl core::marker::Forget for tripeaks_core::card::Card
+impl core::marker::Freeze for tripeaks_core::card::Card
+impl core::marker::Move for tripeaks_core::card::Card
+impl core::marker::Send for tripeaks_core::card::Card
+impl core::marker::Sync for tripeaks_core::card::Card
+impl core::marker::Unpin for tripeaks_core::card::Card
+impl core::marker::UnsafeUnpin for tripeaks_core::card::Card
+impl core::panic::unwind_safe::RefUnwindSafe for tripeaks_core::card::Card
+impl core::panic::unwind_safe::UnwindSafe for tripeaks_core::card::Card
+impl<T, U> core::convert::Into<U> for tripeaks_core::card::Card where U: core::convert::From<T>
+pub fn tripeaks_core::card::Card::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tripeaks_core::card::Card where U: core::convert::Into<T>
+pub type tripeaks_core::card::Card::Error = never
+pub fn tripeaks_core::card::Card::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tripeaks_core::card::Card where U: core::convert::TryFrom<T>
+pub type tripeaks_core::card::Card::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tripeaks_core::card::Card::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tripeaks_core::card::Card where T: core::clone::Clone
+pub type tripeaks_core::card::Card::Owned = T
+pub fn tripeaks_core::card::Card::clone_into(&self, &mut T)
+pub fn tripeaks_core::card::Card::to_owned(&self) -> T
+impl<T> core::any::Any for tripeaks_core::card::Card where T: 'static + ?core::marker::Sized
+pub fn tripeaks_core::card::Card::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tripeaks_core::card::Card where T: ?core::marker::Sized
+pub fn tripeaks_core::card::Card::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tripeaks_core::card::Card where T: ?core::marker::Sized
+pub fn tripeaks_core::card::Card::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tripeaks_core::card::Card where T: core::clone::Clone
+pub unsafe fn tripeaks_core::card::Card::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tripeaks_core::card::Card
+pub fn tripeaks_core::card::Card::from(T) -> T
+pub struct tripeaks_core::TriPeaksConfig
+pub tripeaks_core::TriPeaksConfig::redeals_allowed: usize
+pub tripeaks_core::TriPeaksConfig::wrap_around: bool
+impl core::clone::Clone for tripeaks_core::game::TriPeaksConfig
+pub fn tripeaks_core::game::TriPeaksConfig::clone(&self) -> Self
+impl core::cmp::Eq for tripeaks_core::game::TriPeaksConfig
+impl core::cmp::PartialEq for tripeaks_core::game::TriPeaksConfig
+pub fn tripeaks_core::game::TriPeaksConfig::eq(&self, &Self) -> bool
+impl core::default::Default for tripeaks_core::game::TriPeaksConfig
+pub fn tripeaks_core::game::TriPeaksConfig::default() -> tripeaks_core::game::TriPeaksConfig
+impl core::fmt::Debug for tripeaks_core::game::TriPeaksConfig
+pub fn tripeaks_core::game::TriPeaksConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for tripeaks_core::game::TriPeaksConfig
+impl core::marker::StructuralPartialEq for tripeaks_core::game::TriPeaksConfig
+impl core::marker::Forget for tripeaks_core::game::TriPeaksConfig
+impl core::marker::Freeze for tripeaks_core::game::TriPeaksConfig
+impl core::marker::Move for tripeaks_core::game::TriPeaksConfig
+impl core::marker::Send for tripeaks_core::game::TriPeaksConfig
+impl core::marker::Sync for tripeaks_core::game::TriPeaksConfig
+impl core::marker::Unpin for tripeaks_core::game::TriPeaksConfig
+impl core::marker::UnsafeUnpin for tripeaks_core::game::TriPeaksConfig
+impl core::panic::unwind_safe::RefUnwindSafe for tripeaks_core::game::TriPeaksConfig
+impl core::panic::unwind_safe::UnwindSafe for tripeaks_core::game::TriPeaksConfig
+impl<T, U> core::convert::Into<U> for tripeaks_core::game::TriPeaksConfig where U: core::convert::From<T>
+pub fn tripeaks_core::game::TriPeaksConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tripeaks_core::game::TriPeaksConfig where U: core::convert::Into<T>
+pub type tripeaks_core::game::TriPeaksConfig::Error = never
+pub fn tripeaks_core::game::TriPeaksConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tripeaks_core::game::TriPeaksConfig where U: core::convert::TryFrom<T>
+pub type tripeaks_core::game::TriPeaksConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tripeaks_core::game::TriPeaksConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tripeaks_core::game::TriPeaksConfig where T: core::clone::Clone
+pub type tripeaks_core::game::TriPeaksConfig::Owned = T
+pub fn tripeaks_core::game::TriPeaksConfig::clone_into(&self, &mut T)
+pub fn tripeaks_core::game::TriPeaksConfig::to_owned(&self) -> T
+impl<T> core::any::Any for tripeaks_core::game::TriPeaksConfig where T: 'static + ?core::marker::Sized
+pub fn tripeaks_core::game::TriPeaksConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tripeaks_core::game::TriPeaksConfig where T: ?core::marker::Sized
+pub fn tripeaks_core::game::TriPeaksConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tripeaks_core::game::TriPeaksConfig where T: ?core::marker::Sized
+pub fn tripeaks_core::game::TriPeaksConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tripeaks_core::game::TriPeaksConfig where T: core::clone::Clone
+pub unsafe fn tripeaks_core::game::TriPeaksConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tripeaks_core::game::TriPeaksConfig
+pub fn tripeaks_core::game::TriPeaksConfig::from(T) -> T
+pub struct tripeaks_core::TriPeaksGame
+pub tripeaks_core::TriPeaksGame::base: [core::option::Option<tripeaks_core::card::Card>; 10]
+pub tripeaks_core::TriPeaksGame::config: tripeaks_core::game::TriPeaksConfig
+pub tripeaks_core::TriPeaksGame::moves_made: usize
+pub tripeaks_core::TriPeaksGame::peaks: [core::option::Option<tripeaks_core::card::Card>; 18]
+pub tripeaks_core::TriPeaksGame::redeals_used: usize
+pub tripeaks_core::TriPeaksGame::stock: alloc::vec::Vec<tripeaks_core::card::Card>
+pub tripeaks_core::TriPeaksGame::waste: alloc::vec::Vec<tripeaks_core::card::Card>
+impl tripeaks_core::game::TriPeaksGame
+pub fn tripeaks_core::game::TriPeaksGame::can_move_to_waste(&self, tripeaks_core::game::Location) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::can_redeal(&self) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::card_at(&self, tripeaks_core::game::Location) -> core::option::Option<tripeaks_core::card::Card>
+pub fn tripeaks_core::game::TriPeaksGame::draw_from_stock(&mut self) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::empty(tripeaks_core::game::TriPeaksConfig) -> tripeaks_core::game::TriPeaksGame
+pub fn tripeaks_core::game::TriPeaksGame::has_legal_moves(&self) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::is_available(&self, tripeaks_core::game::Location) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::is_lost(&self) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::is_peak_exposed(&self, usize) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::is_won(&self) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::legal_moves(&self) -> alloc::vec::Vec<tripeaks_core::game::Location>
+pub fn tripeaks_core::game::TriPeaksGame::move_to_waste(&mut self, tripeaks_core::game::Location) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::new_from_deck(tripeaks_core::game::TriPeaksConfig, alloc::vec::Vec<tripeaks_core::card::Card>) -> tripeaks_core::game::TriPeaksGame
+pub fn tripeaks_core::game::TriPeaksGame::new_game(tripeaks_core::game::TriPeaksConfig, u64) -> tripeaks_core::game::TriPeaksGame
+pub fn tripeaks_core::game::TriPeaksGame::redeal(&mut self) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::remaining(&self) -> usize
+pub fn tripeaks_core::game::TriPeaksGame::undo(&mut self) -> bool
+pub fn tripeaks_core::game::TriPeaksGame::waste_top(&self) -> core::option::Option<tripeaks_core::card::Card>
+impl core::clone::Clone for tripeaks_core::game::TriPeaksGame
+pub fn tripeaks_core::game::TriPeaksGame::clone(&self) -> Self
+impl core::fmt::Debug for tripeaks_core::game::TriPeaksGame
+pub fn tripeaks_core::game::TriPeaksGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for tripeaks_core::game::TriPeaksGame
+impl core::marker::Freeze for tripeaks_core::game::TriPeaksGame
+impl core::marker::Move for tripeaks_core::game::TriPeaksGame
+impl core::marker::Send for tripeaks_core::game::TriPeaksGame
+impl core::marker::Sync for tripeaks_core::game::TriPeaksGame
+impl core::marker::Unpin for tripeaks_core::game::TriPeaksGame
+impl core::marker::UnsafeUnpin for tripeaks_core::game::TriPeaksGame
+impl core::panic::unwind_safe::RefUnwindSafe for tripeaks_core::game::TriPeaksGame
+impl core::panic::unwind_safe::UnwindSafe for tripeaks_core::game::TriPeaksGame
+impl<T, U> core::convert::Into<U> for tripeaks_core::game::TriPeaksGame where U: core::convert::From<T>
+pub fn tripeaks_core::game::TriPeaksGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for tripeaks_core::game::TriPeaksGame where U: core::convert::Into<T>
+pub type tripeaks_core::game::TriPeaksGame::Error = never
+pub fn tripeaks_core::game::TriPeaksGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for tripeaks_core::game::TriPeaksGame where U: core::convert::TryFrom<T>
+pub type tripeaks_core::game::TriPeaksGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn tripeaks_core::game::TriPeaksGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for tripeaks_core::game::TriPeaksGame where T: core::clone::Clone
+pub type tripeaks_core::game::TriPeaksGame::Owned = T
+pub fn tripeaks_core::game::TriPeaksGame::clone_into(&self, &mut T)
+pub fn tripeaks_core::game::TriPeaksGame::to_owned(&self) -> T
+impl<T> core::any::Any for tripeaks_core::game::TriPeaksGame where T: 'static + ?core::marker::Sized
+pub fn tripeaks_core::game::TriPeaksGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for tripeaks_core::game::TriPeaksGame where T: ?core::marker::Sized
+pub fn tripeaks_core::game::TriPeaksGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for tripeaks_core::game::TriPeaksGame where T: ?core::marker::Sized
+pub fn tripeaks_core::game::TriPeaksGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for tripeaks_core::game::TriPeaksGame where T: core::clone::Clone
+pub unsafe fn tripeaks_core::game::TriPeaksGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for tripeaks_core::game::TriPeaksGame
+pub fn tripeaks_core::game::TriPeaksGame::from(T) -> T
+pub const tripeaks_core::BASE_CARDS: usize
+pub const tripeaks_core::PEAK_CARDS: usize
+pub const tripeaks_core::TABLEAU_CARDS: usize
+pub fn tripeaks_core::new_deck() -> alloc::vec::Vec<tripeaks_core::card::Card>
+pub fn tripeaks_core::ranks_are_adjacent(u8, u8, bool) -> bool

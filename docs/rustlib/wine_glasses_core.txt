@@ -1,0 +1,293 @@
+pub mod wine_glasses_core
+pub mod wine_glasses_core::game
+pub enum wine_glasses_core::game::FlippedEvent
+pub wine_glasses_core::game::FlippedEvent::Flipped([usize; 3])
+pub wine_glasses_core::game::FlippedEvent::Ignored
+pub wine_glasses_core::game::FlippedEvent::Selected
+impl core::clone::Clone for wine_glasses_core::game::FlippedEvent
+pub fn wine_glasses_core::game::FlippedEvent::clone(&self) -> Self
+impl core::cmp::Eq for wine_glasses_core::game::FlippedEvent
+impl core::cmp::PartialEq for wine_glasses_core::game::FlippedEvent
+pub fn wine_glasses_core::game::FlippedEvent::eq(&self, &Self) -> bool
+impl core::fmt::Debug for wine_glasses_core::game::FlippedEvent
+pub fn wine_glasses_core::game::FlippedEvent::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for wine_glasses_core::game::FlippedEvent
+impl core::marker::StructuralPartialEq for wine_glasses_core::game::FlippedEvent
+impl core::marker::Forget for wine_glasses_core::game::FlippedEvent
+impl core::marker::Freeze for wine_glasses_core::game::FlippedEvent
+impl core::marker::Move for wine_glasses_core::game::FlippedEvent
+impl core::marker::Send for wine_glasses_core::game::FlippedEvent
+impl core::marker::Sync for wine_glasses_core::game::FlippedEvent
+impl core::marker::Unpin for wine_glasses_core::game::FlippedEvent
+impl core::marker::UnsafeUnpin for wine_glasses_core::game::FlippedEvent
+impl core::panic::unwind_safe::RefUnwindSafe for wine_glasses_core::game::FlippedEvent
+impl core::panic::unwind_safe::UnwindSafe for wine_glasses_core::game::FlippedEvent
+impl<T, U> core::convert::Into<U> for wine_glasses_core::game::FlippedEvent where U: core::convert::From<T>
+pub fn wine_glasses_core::game::FlippedEvent::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for wine_glasses_core::game::FlippedEvent where U: core::convert::Into<T>
+pub type wine_glasses_core::game::FlippedEvent::Error = never
+pub fn wine_glasses_core::game::FlippedEvent::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for wine_glasses_core::game::FlippedEvent where U: core::convert::TryFrom<T>
+pub type wine_glasses_core::game::FlippedEvent::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn wine_glasses_core::game::FlippedEvent::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for wine_glasses_core::game::FlippedEvent where T: core::clone::Clone
+pub type wine_glasses_core::game::FlippedEvent::Owned = T
+pub fn wine_glasses_core::game::FlippedEvent::clone_into(&self, &mut T)
+pub fn wine_glasses_core::game::FlippedEvent::to_owned(&self) -> T
+impl<T> core::any::Any for wine_glasses_core::game::FlippedEvent where T: 'static + ?core::marker::Sized
+pub fn wine_glasses_core::game::FlippedEvent::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for wine_glasses_core::game::FlippedEvent where T: ?core::marker::Sized
+pub fn wine_glasses_core::game::FlippedEvent::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for wine_glasses_core::game::FlippedEvent where T: ?core::marker::Sized
+pub fn wine_glasses_core::game::FlippedEvent::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for wine_glasses_core::game::FlippedEvent where T: core::clone::Clone
+pub unsafe fn wine_glasses_core::game::FlippedEvent::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for wine_glasses_core::game::FlippedEvent
+pub fn wine_glasses_core::game::FlippedEvent::from(T) -> T
+pub enum wine_glasses_core::game::GameState
+pub wine_glasses_core::game::GameState::Playing
+pub wine_glasses_core::game::GameState::Solved
+impl core::clone::Clone for wine_glasses_core::game::GameState
+pub fn wine_glasses_core::game::GameState::clone(&self) -> Self
+impl core::cmp::Eq for wine_glasses_core::game::GameState
+impl core::cmp::PartialEq for wine_glasses_core::game::GameState
+pub fn wine_glasses_core::game::GameState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for wine_glasses_core::game::GameState
+pub fn wine_glasses_core::game::GameState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for wine_glasses_core::game::GameState
+impl core::marker::StructuralPartialEq for wine_glasses_core::game::GameState
+impl core::marker::Forget for wine_glasses_core::game::GameState
+impl core::marker::Freeze for wine_glasses_core::game::GameState
+impl core::marker::Move for wine_glasses_core::game::GameState
+impl core::marker::Send for wine_glasses_core::game::GameState
+impl core::marker::Sync for wine_glasses_core::game::GameState
+impl core::marker::Unpin for wine_glasses_core::game::GameState
+impl core::marker::UnsafeUnpin for wine_glasses_core::game::GameState
+impl core::panic::unwind_safe::RefUnwindSafe for wine_glasses_core::game::GameState
+impl core::panic::unwind_safe::UnwindSafe for wine_glasses_core::game::GameState
+impl<T, U> core::convert::Into<U> for wine_glasses_core::game::GameState where U: core::convert::From<T>
+pub fn wine_glasses_core::game::GameState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for wine_glasses_core::game::GameState where U: core::convert::Into<T>
+pub type wine_glasses_core::game::GameState::Error = never
+pub fn wine_glasses_core::game::GameState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for wine_glasses_core::game::GameState where U: core::convert::TryFrom<T>
+pub type wine_glasses_core::game::GameState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn wine_glasses_core::game::GameState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for wine_glasses_core::game::GameState where T: core::clone::Clone
+pub type wine_glasses_core::game::GameState::Owned = T
+pub fn wine_glasses_core::game::GameState::clone_into(&self, &mut T)
+pub fn wine_glasses_core::game::GameState::to_owned(&self) -> T
+impl<T> core::any::Any for wine_glasses_core::game::GameState where T: 'static + ?core::marker::Sized
+pub fn wine_glasses_core::game::GameState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for wine_glasses_core::game::GameState where T: ?core::marker::Sized
+pub fn wine_glasses_core::game::GameState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for wine_glasses_core::game::GameState where T: ?core::marker::Sized
+pub fn wine_glasses_core::game::GameState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for wine_glasses_core::game::GameState where T: core::clone::Clone
+pub unsafe fn wine_glasses_core::game::GameState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for wine_glasses_core::game::GameState
+pub fn wine_glasses_core::game::GameState::from(T) -> T
+pub struct wine_glasses_core::game::WineGlassGame
+pub wine_glasses_core::game::WineGlassGame::glasses: [bool; 4]
+pub wine_glasses_core::game::WineGlassGame::moves_made: u32
+pub wine_glasses_core::game::WineGlassGame::selected: alloc::vec::Vec<usize>
+pub wine_glasses_core::game::WineGlassGame::state: wine_glasses_core::game::GameState
+impl wine_glasses_core::game::WineGlassGame
+pub fn wine_glasses_core::game::WineGlassGame::clear_selection(&mut self)
+pub fn wine_glasses_core::game::WineGlassGame::from_glasses([bool; 4]) -> Self
+pub fn wine_glasses_core::game::WineGlassGame::is_selected(&self, usize) -> bool
+pub fn wine_glasses_core::game::WineGlassGame::is_solved(&self) -> bool
+pub fn wine_glasses_core::game::WineGlassGame::new() -> Self
+pub fn wine_glasses_core::game::WineGlassGame::toggle(&mut self, usize) -> wine_glasses_core::game::FlippedEvent
+pub fn wine_glasses_core::game::WineGlassGame::undo(&mut self) -> bool
+pub fn wine_glasses_core::game::WineGlassGame::upright_count(&self) -> usize
+impl core::clone::Clone for wine_glasses_core::game::WineGlassGame
+pub fn wine_glasses_core::game::WineGlassGame::clone(&self) -> Self
+impl core::default::Default for wine_glasses_core::game::WineGlassGame
+pub fn wine_glasses_core::game::WineGlassGame::default() -> Self
+impl core::fmt::Debug for wine_glasses_core::game::WineGlassGame
+pub fn wine_glasses_core::game::WineGlassGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for wine_glasses_core::game::WineGlassGame
+pub fn wine_glasses_core::game::WineGlassGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for wine_glasses_core::game::WineGlassGame
+impl core::marker::Freeze for wine_glasses_core::game::WineGlassGame
+impl core::marker::Move for wine_glasses_core::game::WineGlassGame
+impl core::marker::Send for wine_glasses_core::game::WineGlassGame
+impl core::marker::Sync for wine_glasses_core::game::WineGlassGame
+impl core::marker::Unpin for wine_glasses_core::game::WineGlassGame
+impl core::marker::UnsafeUnpin for wine_glasses_core::game::WineGlassGame
+impl core::panic::unwind_safe::RefUnwindSafe for wine_glasses_core::game::WineGlassGame
+impl core::panic::unwind_safe::UnwindSafe for wine_glasses_core::game::WineGlassGame
+impl<T, U> core::convert::Into<U> for wine_glasses_core::game::WineGlassGame where U: core::convert::From<T>
+pub fn wine_glasses_core::game::WineGlassGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for wine_glasses_core::game::WineGlassGame where U: core::convert::Into<T>
+pub type wine_glasses_core::game::WineGlassGame::Error = never
+pub fn wine_glasses_core::game::WineGlassGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for wine_glasses_core::game::WineGlassGame where U: core::convert::TryFrom<T>
+pub type wine_glasses_core::game::WineGlassGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn wine_glasses_core::game::WineGlassGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for wine_glasses_core::game::WineGlassGame where T: core::clone::Clone
+pub type wine_glasses_core::game::WineGlassGame::Owned = T
+pub fn wine_glasses_core::game::WineGlassGame::clone_into(&self, &mut T)
+pub fn wine_glasses_core::game::WineGlassGame::to_owned(&self) -> T
+impl<T> alloc::string::ToString for wine_glasses_core::game::WineGlassGame where T: core::fmt::Display + ?core::marker::Sized
+pub fn wine_glasses_core::game::WineGlassGame::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for wine_glasses_core::game::WineGlassGame where T: 'static + ?core::marker::Sized
+pub fn wine_glasses_core::game::WineGlassGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for wine_glasses_core::game::WineGlassGame where T: ?core::marker::Sized
+pub fn wine_glasses_core::game::WineGlassGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for wine_glasses_core::game::WineGlassGame where T: ?core::marker::Sized
+pub fn wine_glasses_core::game::WineGlassGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for wine_glasses_core::game::WineGlassGame where T: core::clone::Clone
+pub unsafe fn wine_glasses_core::game::WineGlassGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for wine_glasses_core::game::WineGlassGame
+pub fn wine_glasses_core::game::WineGlassGame::from(T) -> T
+pub const wine_glasses_core::game::GLASSES_PER_TURN: usize
+pub const wine_glasses_core::game::GLASS_COUNT: usize
+pub const wine_glasses_core::game::OPTIMAL_MOVES: u32
+pub type wine_glasses_core::game::GlassCount = usize
+pub enum wine_glasses_core::FlippedEvent
+pub wine_glasses_core::FlippedEvent::Flipped([usize; 3])
+pub wine_glasses_core::FlippedEvent::Ignored
+pub wine_glasses_core::FlippedEvent::Selected
+impl core::clone::Clone for wine_glasses_core::game::FlippedEvent
+pub fn wine_glasses_core::game::FlippedEvent::clone(&self) -> Self
+impl core::cmp::Eq for wine_glasses_core::game::FlippedEvent
+impl core::cmp::PartialEq for wine_glasses_core::game::FlippedEvent
+pub fn wine_glasses_core::game::FlippedEvent::eq(&self, &Self) -> bool
+impl core::fmt::Debug for wine_glasses_core::game::FlippedEvent
+pub fn wine_glasses_core::game::FlippedEvent::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for wine_glasses_core::game::FlippedEvent
+impl core::marker::StructuralPartialEq for wine_glasses_core::game::FlippedEvent
+impl core::marker::Forget for wine_glasses_core::game::FlippedEvent
+impl core::marker::Freeze for wine_glasses_core::game::FlippedEvent
+impl core::marker::Move for wine_glasses_core::game::FlippedEvent
+impl core::marker::Send for wine_glasses_core::game::FlippedEvent
+impl core::marker::Sync for wine_glasses_core::game::FlippedEvent
+impl core::marker::Unpin for wine_glasses_core::game::FlippedEvent
+impl core::marker::UnsafeUnpin for wine_glasses_core::game::FlippedEvent
+impl core::panic::unwind_safe::RefUnwindSafe for wine_glasses_core::game::FlippedEvent
+impl core::panic::unwind_safe::UnwindSafe for wine_glasses_core::game::FlippedEvent
+impl<T, U> core::convert::Into<U> for wine_glasses_core::game::FlippedEvent where U: core::convert::From<T>
+pub fn wine_glasses_core::game::FlippedEvent::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for wine_glasses_core::game::FlippedEvent where U: core::convert::Into<T>
+pub type wine_glasses_core::game::FlippedEvent::Error = never
+pub fn wine_glasses_core::game::FlippedEvent::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for wine_glasses_core::game::FlippedEvent where U: core::convert::TryFrom<T>
+pub type wine_glasses_core::game::FlippedEvent::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn wine_glasses_core::game::FlippedEvent::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for wine_glasses_core::game::FlippedEvent where T: core::clone::Clone
+pub type wine_glasses_core::game::FlippedEvent::Owned = T
+pub fn wine_glasses_core::game::FlippedEvent::clone_into(&self, &mut T)
+pub fn wine_glasses_core::game::FlippedEvent::to_owned(&self) -> T
+impl<T> core::any::Any for wine_glasses_core::game::FlippedEvent where T: 'static + ?core::marker::Sized
+pub fn wine_glasses_core::game::FlippedEvent::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for wine_glasses_core::game::FlippedEvent where T: ?core::marker::Sized
+pub fn wine_glasses_core::game::FlippedEvent::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for wine_glasses_core::game::FlippedEvent where T: ?core::marker::Sized
+pub fn wine_glasses_core::game::FlippedEvent::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for wine_glasses_core::game::FlippedEvent where T: core::clone::Clone
+pub unsafe fn wine_glasses_core::game::FlippedEvent::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for wine_glasses_core::game::FlippedEvent
+pub fn wine_glasses_core::game::FlippedEvent::from(T) -> T
+pub enum wine_glasses_core::GameState
+pub wine_glasses_core::GameState::Playing
+pub wine_glasses_core::GameState::Solved
+impl core::clone::Clone for wine_glasses_core::game::GameState
+pub fn wine_glasses_core::game::GameState::clone(&self) -> Self
+impl core::cmp::Eq for wine_glasses_core::game::GameState
+impl core::cmp::PartialEq for wine_glasses_core::game::GameState
+pub fn wine_glasses_core::game::GameState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for wine_glasses_core::game::GameState
+pub fn wine_glasses_core::game::GameState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for wine_glasses_core::game::GameState
+impl core::marker::StructuralPartialEq for wine_glasses_core::game::GameState
+impl core::marker::Forget for wine_glasses_core::game::GameState
+impl core::marker::Freeze for wine_glasses_core::game::GameState
+impl core::marker::Move for wine_glasses_core::game::GameState
+impl core::marker::Send for wine_glasses_core::game::GameState
+impl core::marker::Sync for wine_glasses_core::game::GameState
+impl core::marker::Unpin for wine_glasses_core::game::GameState
+impl core::marker::UnsafeUnpin for wine_glasses_core::game::GameState
+impl core::panic::unwind_safe::RefUnwindSafe for wine_glasses_core::game::GameState
+impl core::panic::unwind_safe::UnwindSafe for wine_glasses_core::game::GameState
+impl<T, U> core::convert::Into<U> for wine_glasses_core::game::GameState where U: core::convert::From<T>
+pub fn wine_glasses_core::game::GameState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for wine_glasses_core::game::GameState where U: core::convert::Into<T>
+pub type wine_glasses_core::game::GameState::Error = never
+pub fn wine_glasses_core::game::GameState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for wine_glasses_core::game::GameState where U: core::convert::TryFrom<T>
+pub type wine_glasses_core::game::GameState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn wine_glasses_core::game::GameState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for wine_glasses_core::game::GameState where T: core::clone::Clone
+pub type wine_glasses_core::game::GameState::Owned = T
+pub fn wine_glasses_core::game::GameState::clone_into(&self, &mut T)
+pub fn wine_glasses_core::game::GameState::to_owned(&self) -> T
+impl<T> core::any::Any for wine_glasses_core::game::GameState where T: 'static + ?core::marker::Sized
+pub fn wine_glasses_core::game::GameState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for wine_glasses_core::game::GameState where T: ?core::marker::Sized
+pub fn wine_glasses_core::game::GameState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for wine_glasses_core::game::GameState where T: ?core::marker::Sized
+pub fn wine_glasses_core::game::GameState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for wine_glasses_core::game::GameState where T: core::clone::Clone
+pub unsafe fn wine_glasses_core::game::GameState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for wine_glasses_core::game::GameState
+pub fn wine_glasses_core::game::GameState::from(T) -> T
+pub struct wine_glasses_core::WineGlassGame
+pub wine_glasses_core::WineGlassGame::glasses: [bool; 4]
+pub wine_glasses_core::WineGlassGame::moves_made: u32
+pub wine_glasses_core::WineGlassGame::selected: alloc::vec::Vec<usize>
+pub wine_glasses_core::WineGlassGame::state: wine_glasses_core::game::GameState
+impl wine_glasses_core::game::WineGlassGame
+pub fn wine_glasses_core::game::WineGlassGame::clear_selection(&mut self)
+pub fn wine_glasses_core::game::WineGlassGame::from_glasses([bool; 4]) -> Self
+pub fn wine_glasses_core::game::WineGlassGame::is_selected(&self, usize) -> bool
+pub fn wine_glasses_core::game::WineGlassGame::is_solved(&self) -> bool
+pub fn wine_glasses_core::game::WineGlassGame::new() -> Self
+pub fn wine_glasses_core::game::WineGlassGame::toggle(&mut self, usize) -> wine_glasses_core::game::FlippedEvent
+pub fn wine_glasses_core::game::WineGlassGame::undo(&mut self) -> bool
+pub fn wine_glasses_core::game::WineGlassGame::upright_count(&self) -> usize
+impl core::clone::Clone for wine_glasses_core::game::WineGlassGame
+pub fn wine_glasses_core::game::WineGlassGame::clone(&self) -> Self
+impl core::default::Default for wine_glasses_core::game::WineGlassGame
+pub fn wine_glasses_core::game::WineGlassGame::default() -> Self
+impl core::fmt::Debug for wine_glasses_core::game::WineGlassGame
+pub fn wine_glasses_core::game::WineGlassGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for wine_glasses_core::game::WineGlassGame
+pub fn wine_glasses_core::game::WineGlassGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for wine_glasses_core::game::WineGlassGame
+impl core::marker::Freeze for wine_glasses_core::game::WineGlassGame
+impl core::marker::Move for wine_glasses_core::game::WineGlassGame
+impl core::marker::Send for wine_glasses_core::game::WineGlassGame
+impl core::marker::Sync for wine_glasses_core::game::WineGlassGame
+impl core::marker::Unpin for wine_glasses_core::game::WineGlassGame
+impl core::marker::UnsafeUnpin for wine_glasses_core::game::WineGlassGame
+impl core::panic::unwind_safe::RefUnwindSafe for wine_glasses_core::game::WineGlassGame
+impl core::panic::unwind_safe::UnwindSafe for wine_glasses_core::game::WineGlassGame
+impl<T, U> core::convert::Into<U> for wine_glasses_core::game::WineGlassGame where U: core::convert::From<T>
+pub fn wine_glasses_core::game::WineGlassGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for wine_glasses_core::game::WineGlassGame where U: core::convert::Into<T>
+pub type wine_glasses_core::game::WineGlassGame::Error = never
+pub fn wine_glasses_core::game::WineGlassGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for wine_glasses_core::game::WineGlassGame where U: core::convert::TryFrom<T>
+pub type wine_glasses_core::game::WineGlassGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn wine_glasses_core::game::WineGlassGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for wine_glasses_core::game::WineGlassGame where T: core::clone::Clone
+pub type wine_glasses_core::game::WineGlassGame::Owned = T
+pub fn wine_glasses_core::game::WineGlassGame::clone_into(&self, &mut T)
+pub fn wine_glasses_core::game::WineGlassGame::to_owned(&self) -> T
+impl<T> alloc::string::ToString for wine_glasses_core::game::WineGlassGame where T: core::fmt::Display + ?core::marker::Sized
+pub fn wine_glasses_core::game::WineGlassGame::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for wine_glasses_core::game::WineGlassGame where T: 'static + ?core::marker::Sized
+pub fn wine_glasses_core::game::WineGlassGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for wine_glasses_core::game::WineGlassGame where T: ?core::marker::Sized
+pub fn wine_glasses_core::game::WineGlassGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for wine_glasses_core::game::WineGlassGame where T: ?core::marker::Sized
+pub fn wine_glasses_core::game::WineGlassGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for wine_glasses_core::game::WineGlassGame where T: core::clone::Clone
+pub unsafe fn wine_glasses_core::game::WineGlassGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for wine_glasses_core::game::WineGlassGame
+pub fn wine_glasses_core::game::WineGlassGame::from(T) -> T
+pub const wine_glasses_core::GLASS_COUNT: usize
+pub const wine_glasses_core::OPTIMAL_MOVES: u32
+pub type wine_glasses_core::GlassCount = usize

@@ -1,0 +1,660 @@
+pub mod peggle_core
+pub mod peggle_core::ball
+pub struct peggle_core::ball::Ball
+pub peggle_core::ball::Ball::flying: bool
+pub peggle_core::ball::Ball::pegs_hit: alloc::vec::Vec<usize>
+pub peggle_core::ball::Ball::pos: (f32, f32)
+pub peggle_core::ball::Ball::radius: f32
+pub peggle_core::ball::Ball::vel: (f32, f32)
+impl peggle_core::ball::Ball
+pub fn peggle_core::ball::Ball::collide_with_peg(&mut self, (f32, f32), f32) -> bool
+pub fn peggle_core::ball::Ball::launch(&mut self, (f32, f32))
+pub fn peggle_core::ball::Ball::new((f32, f32)) -> peggle_core::ball::Ball
+pub fn peggle_core::ball::Ball::reset(&mut self, (f32, f32))
+pub fn peggle_core::ball::Ball::update(&mut self, f32, f32, (f32, f32)) -> bool
+impl core::clone::Clone for peggle_core::ball::Ball
+pub fn peggle_core::ball::Ball::clone(&self) -> Self
+impl core::fmt::Debug for peggle_core::ball::Ball
+pub fn peggle_core::ball::Ball::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for peggle_core::ball::Ball
+impl core::marker::Freeze for peggle_core::ball::Ball
+impl core::marker::Move for peggle_core::ball::Ball
+impl core::marker::Send for peggle_core::ball::Ball
+impl core::marker::Sync for peggle_core::ball::Ball
+impl core::marker::Unpin for peggle_core::ball::Ball
+impl core::marker::UnsafeUnpin for peggle_core::ball::Ball
+impl core::panic::unwind_safe::RefUnwindSafe for peggle_core::ball::Ball
+impl core::panic::unwind_safe::UnwindSafe for peggle_core::ball::Ball
+impl<T, U> core::convert::Into<U> for peggle_core::ball::Ball where U: core::convert::From<T>
+pub fn peggle_core::ball::Ball::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for peggle_core::ball::Ball where U: core::convert::Into<T>
+pub type peggle_core::ball::Ball::Error = never
+pub fn peggle_core::ball::Ball::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for peggle_core::ball::Ball where U: core::convert::TryFrom<T>
+pub type peggle_core::ball::Ball::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn peggle_core::ball::Ball::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for peggle_core::ball::Ball where T: core::clone::Clone
+pub type peggle_core::ball::Ball::Owned = T
+pub fn peggle_core::ball::Ball::clone_into(&self, &mut T)
+pub fn peggle_core::ball::Ball::to_owned(&self) -> T
+impl<T> core::any::Any for peggle_core::ball::Ball where T: 'static + ?core::marker::Sized
+pub fn peggle_core::ball::Ball::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for peggle_core::ball::Ball where T: ?core::marker::Sized
+pub fn peggle_core::ball::Ball::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for peggle_core::ball::Ball where T: ?core::marker::Sized
+pub fn peggle_core::ball::Ball::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for peggle_core::ball::Ball where T: core::clone::Clone
+pub unsafe fn peggle_core::ball::Ball::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for peggle_core::ball::Ball
+pub fn peggle_core::ball::Ball::from(T) -> T
+pub mod peggle_core::game
+pub enum peggle_core::game::GameState
+pub peggle_core::game::GameState::Aiming
+pub peggle_core::game::GameState::BallFlying
+pub peggle_core::game::GameState::LevelLost
+pub peggle_core::game::GameState::LevelWon
+impl core::clone::Clone for peggle_core::game::GameState
+pub fn peggle_core::game::GameState::clone(&self) -> Self
+impl core::cmp::Eq for peggle_core::game::GameState
+impl core::cmp::PartialEq for peggle_core::game::GameState
+pub fn peggle_core::game::GameState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for peggle_core::game::GameState
+pub fn peggle_core::game::GameState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for peggle_core::game::GameState
+impl core::marker::StructuralPartialEq for peggle_core::game::GameState
+impl core::marker::Forget for peggle_core::game::GameState
+impl core::marker::Freeze for peggle_core::game::GameState
+impl core::marker::Move for peggle_core::game::GameState
+impl core::marker::Send for peggle_core::game::GameState
+impl core::marker::Sync for peggle_core::game::GameState
+impl core::marker::Unpin for peggle_core::game::GameState
+impl core::marker::UnsafeUnpin for peggle_core::game::GameState
+impl core::panic::unwind_safe::RefUnwindSafe for peggle_core::game::GameState
+impl core::panic::unwind_safe::UnwindSafe for peggle_core::game::GameState
+impl<T, U> core::convert::Into<U> for peggle_core::game::GameState where U: core::convert::From<T>
+pub fn peggle_core::game::GameState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for peggle_core::game::GameState where U: core::convert::Into<T>
+pub type peggle_core::game::GameState::Error = never
+pub fn peggle_core::game::GameState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for peggle_core::game::GameState where U: core::convert::TryFrom<T>
+pub type peggle_core::game::GameState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn peggle_core::game::GameState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for peggle_core::game::GameState where T: core::clone::Clone
+pub type peggle_core::game::GameState::Owned = T
+pub fn peggle_core::game::GameState::clone_into(&self, &mut T)
+pub fn peggle_core::game::GameState::to_owned(&self) -> T
+impl<T> core::any::Any for peggle_core::game::GameState where T: 'static + ?core::marker::Sized
+pub fn peggle_core::game::GameState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for peggle_core::game::GameState where T: ?core::marker::Sized
+pub fn peggle_core::game::GameState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for peggle_core::game::GameState where T: ?core::marker::Sized
+pub fn peggle_core::game::GameState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for peggle_core::game::GameState where T: core::clone::Clone
+pub unsafe fn peggle_core::game::GameState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for peggle_core::game::GameState
+pub fn peggle_core::game::GameState::from(T) -> T
+pub struct peggle_core::game::PeggleGame
+pub peggle_core::game::PeggleGame::aim_angle: f32
+pub peggle_core::game::PeggleGame::ball: peggle_core::ball::Ball
+pub peggle_core::game::PeggleGame::balls_remaining: usize
+pub peggle_core::game::PeggleGame::current_flight_hits: alloc::vec::Vec<usize>
+pub peggle_core::game::PeggleGame::launcher_pos: (f32, f32)
+pub peggle_core::game::PeggleGame::level: peggle_core::level::Level
+pub peggle_core::game::PeggleGame::level_number: usize
+pub peggle_core::game::PeggleGame::score: u32
+pub peggle_core::game::PeggleGame::state: peggle_core::game::GameState
+impl peggle_core::game::PeggleGame
+pub fn peggle_core::game::PeggleGame::is_game_over(&self) -> bool
+pub fn peggle_core::game::PeggleGame::new() -> peggle_core::game::PeggleGame
+pub fn peggle_core::game::PeggleGame::new_at_level(usize) -> peggle_core::game::PeggleGame
+pub fn peggle_core::game::PeggleGame::next_level(&mut self)
+pub fn peggle_core::game::PeggleGame::orange_remaining(&self) -> usize
+pub fn peggle_core::game::PeggleGame::restart_level(&mut self)
+pub fn peggle_core::game::PeggleGame::set_aim_angle(&mut self, f32)
+pub fn peggle_core::game::PeggleGame::shoot(&mut self) -> bool
+pub fn peggle_core::game::PeggleGame::total_orange(&self) -> usize
+pub fn peggle_core::game::PeggleGame::update(&mut self, f32) -> alloc::vec::Vec<usize>
+impl core::clone::Clone for peggle_core::game::PeggleGame
+pub fn peggle_core::game::PeggleGame::clone(&self) -> Self
+impl core::default::Default for peggle_core::game::PeggleGame
+pub fn peggle_core::game::PeggleGame::default() -> Self
+impl core::fmt::Debug for peggle_core::game::PeggleGame
+pub fn peggle_core::game::PeggleGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for peggle_core::game::PeggleGame
+impl core::marker::Freeze for peggle_core::game::PeggleGame
+impl core::marker::Move for peggle_core::game::PeggleGame
+impl core::marker::Send for peggle_core::game::PeggleGame
+impl core::marker::Sync for peggle_core::game::PeggleGame
+impl core::marker::Unpin for peggle_core::game::PeggleGame
+impl core::marker::UnsafeUnpin for peggle_core::game::PeggleGame
+impl core::panic::unwind_safe::RefUnwindSafe for peggle_core::game::PeggleGame
+impl core::panic::unwind_safe::UnwindSafe for peggle_core::game::PeggleGame
+impl<T, U> core::convert::Into<U> for peggle_core::game::PeggleGame where U: core::convert::From<T>
+pub fn peggle_core::game::PeggleGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for peggle_core::game::PeggleGame where U: core::convert::Into<T>
+pub type peggle_core::game::PeggleGame::Error = never
+pub fn peggle_core::game::PeggleGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for peggle_core::game::PeggleGame where U: core::convert::TryFrom<T>
+pub type peggle_core::game::PeggleGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn peggle_core::game::PeggleGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for peggle_core::game::PeggleGame where T: core::clone::Clone
+pub type peggle_core::game::PeggleGame::Owned = T
+pub fn peggle_core::game::PeggleGame::clone_into(&self, &mut T)
+pub fn peggle_core::game::PeggleGame::to_owned(&self) -> T
+impl<T> core::any::Any for peggle_core::game::PeggleGame where T: 'static + ?core::marker::Sized
+pub fn peggle_core::game::PeggleGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for peggle_core::game::PeggleGame where T: ?core::marker::Sized
+pub fn peggle_core::game::PeggleGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for peggle_core::game::PeggleGame where T: ?core::marker::Sized
+pub fn peggle_core::game::PeggleGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for peggle_core::game::PeggleGame where T: core::clone::Clone
+pub unsafe fn peggle_core::game::PeggleGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for peggle_core::game::PeggleGame
+pub fn peggle_core::game::PeggleGame::from(T) -> T
+pub mod peggle_core::level
+pub struct peggle_core::level::Level
+pub peggle_core::level::Level::config: peggle_core::level::LevelConfig
+pub peggle_core::level::Level::pegs: alloc::vec::Vec<peggle_core::peg::Peg>
+impl peggle_core::level::Level
+pub fn peggle_core::level::Level::is_cleared(&self) -> bool
+pub fn peggle_core::level::Level::new(peggle_core::level::LevelConfig, alloc::vec::Vec<peggle_core::peg::Peg>) -> peggle_core::level::Level
+pub fn peggle_core::level::Level::orange_remaining(&self) -> usize
+pub fn peggle_core::level::Level::total_orange(&self) -> usize
+impl core::clone::Clone for peggle_core::level::Level
+pub fn peggle_core::level::Level::clone(&self) -> Self
+impl core::fmt::Debug for peggle_core::level::Level
+pub fn peggle_core::level::Level::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for peggle_core::level::Level
+impl core::marker::Freeze for peggle_core::level::Level
+impl core::marker::Move for peggle_core::level::Level
+impl core::marker::Send for peggle_core::level::Level
+impl core::marker::Sync for peggle_core::level::Level
+impl core::marker::Unpin for peggle_core::level::Level
+impl core::marker::UnsafeUnpin for peggle_core::level::Level
+impl core::panic::unwind_safe::RefUnwindSafe for peggle_core::level::Level
+impl core::panic::unwind_safe::UnwindSafe for peggle_core::level::Level
+impl<T, U> core::convert::Into<U> for peggle_core::level::Level where U: core::convert::From<T>
+pub fn peggle_core::level::Level::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for peggle_core::level::Level where U: core::convert::Into<T>
+pub type peggle_core::level::Level::Error = never
+pub fn peggle_core::level::Level::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for peggle_core::level::Level where U: core::convert::TryFrom<T>
+pub type peggle_core::level::Level::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn peggle_core::level::Level::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for peggle_core::level::Level where T: core::clone::Clone
+pub type peggle_core::level::Level::Owned = T
+pub fn peggle_core::level::Level::clone_into(&self, &mut T)
+pub fn peggle_core::level::Level::to_owned(&self) -> T
+impl<T> core::any::Any for peggle_core::level::Level where T: 'static + ?core::marker::Sized
+pub fn peggle_core::level::Level::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for peggle_core::level::Level where T: ?core::marker::Sized
+pub fn peggle_core::level::Level::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for peggle_core::level::Level where T: ?core::marker::Sized
+pub fn peggle_core::level::Level::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for peggle_core::level::Level where T: core::clone::Clone
+pub unsafe fn peggle_core::level::Level::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for peggle_core::level::Level
+pub fn peggle_core::level::Level::from(T) -> T
+pub struct peggle_core::level::LevelConfig
+pub peggle_core::level::LevelConfig::balls: usize
+pub peggle_core::level::LevelConfig::height: f32
+pub peggle_core::level::LevelConfig::width: f32
+impl core::clone::Clone for peggle_core::level::LevelConfig
+pub fn peggle_core::level::LevelConfig::clone(&self) -> Self
+impl core::default::Default for peggle_core::level::LevelConfig
+pub fn peggle_core::level::LevelConfig::default() -> Self
+impl core::fmt::Debug for peggle_core::level::LevelConfig
+pub fn peggle_core::level::LevelConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for peggle_core::level::LevelConfig
+impl core::marker::Freeze for peggle_core::level::LevelConfig
+impl core::marker::Move for peggle_core::level::LevelConfig
+impl core::marker::Send for peggle_core::level::LevelConfig
+impl core::marker::Sync for peggle_core::level::LevelConfig
+impl core::marker::Unpin for peggle_core::level::LevelConfig
+impl core::marker::UnsafeUnpin for peggle_core::level::LevelConfig
+impl core::panic::unwind_safe::RefUnwindSafe for peggle_core::level::LevelConfig
+impl core::panic::unwind_safe::UnwindSafe for peggle_core::level::LevelConfig
+impl<T, U> core::convert::Into<U> for peggle_core::level::LevelConfig where U: core::convert::From<T>
+pub fn peggle_core::level::LevelConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for peggle_core::level::LevelConfig where U: core::convert::Into<T>
+pub type peggle_core::level::LevelConfig::Error = never
+pub fn peggle_core::level::LevelConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for peggle_core::level::LevelConfig where U: core::convert::TryFrom<T>
+pub type peggle_core::level::LevelConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn peggle_core::level::LevelConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for peggle_core::level::LevelConfig where T: core::clone::Clone
+pub type peggle_core::level::LevelConfig::Owned = T
+pub fn peggle_core::level::LevelConfig::clone_into(&self, &mut T)
+pub fn peggle_core::level::LevelConfig::to_owned(&self) -> T
+impl<T> core::any::Any for peggle_core::level::LevelConfig where T: 'static + ?core::marker::Sized
+pub fn peggle_core::level::LevelConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for peggle_core::level::LevelConfig where T: ?core::marker::Sized
+pub fn peggle_core::level::LevelConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for peggle_core::level::LevelConfig where T: ?core::marker::Sized
+pub fn peggle_core::level::LevelConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for peggle_core::level::LevelConfig where T: core::clone::Clone
+pub unsafe fn peggle_core::level::LevelConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for peggle_core::level::LevelConfig
+pub fn peggle_core::level::LevelConfig::from(T) -> T
+pub fn peggle_core::level::generate_level(usize) -> peggle_core::level::Level
+pub mod peggle_core::peg
+pub enum peggle_core::peg::PegColor
+pub peggle_core::peg::PegColor::Blue
+pub peggle_core::peg::PegColor::Green
+pub peggle_core::peg::PegColor::Orange
+pub peggle_core::peg::PegColor::Purple
+impl peggle_core::peg::PegColor
+pub fn peggle_core::peg::PegColor::points(&self) -> u32
+impl core::clone::Clone for peggle_core::peg::PegColor
+pub fn peggle_core::peg::PegColor::clone(&self) -> Self
+impl core::cmp::Eq for peggle_core::peg::PegColor
+impl core::cmp::PartialEq for peggle_core::peg::PegColor
+pub fn peggle_core::peg::PegColor::eq(&self, &Self) -> bool
+impl core::fmt::Debug for peggle_core::peg::PegColor
+pub fn peggle_core::peg::PegColor::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for peggle_core::peg::PegColor
+impl core::marker::StructuralPartialEq for peggle_core::peg::PegColor
+impl core::marker::Forget for peggle_core::peg::PegColor
+impl core::marker::Freeze for peggle_core::peg::PegColor
+impl core::marker::Move for peggle_core::peg::PegColor
+impl core::marker::Send for peggle_core::peg::PegColor
+impl core::marker::Sync for peggle_core::peg::PegColor
+impl core::marker::Unpin for peggle_core::peg::PegColor
+impl core::marker::UnsafeUnpin for peggle_core::peg::PegColor
+impl core::panic::unwind_safe::RefUnwindSafe for peggle_core::peg::PegColor
+impl core::panic::unwind_safe::UnwindSafe for peggle_core::peg::PegColor
+impl<T, U> core::convert::Into<U> for peggle_core::peg::PegColor where U: core::convert::From<T>
+pub fn peggle_core::peg::PegColor::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for peggle_core::peg::PegColor where U: core::convert::Into<T>
+pub type peggle_core::peg::PegColor::Error = never
+pub fn peggle_core::peg::PegColor::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for peggle_core::peg::PegColor where U: core::convert::TryFrom<T>
+pub type peggle_core::peg::PegColor::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn peggle_core::peg::PegColor::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for peggle_core::peg::PegColor where T: core::clone::Clone
+pub type peggle_core::peg::PegColor::Owned = T
+pub fn peggle_core::peg::PegColor::clone_into(&self, &mut T)
+pub fn peggle_core::peg::PegColor::to_owned(&self) -> T
+impl<T> core::any::Any for peggle_core::peg::PegColor where T: 'static + ?core::marker::Sized
+pub fn peggle_core::peg::PegColor::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for peggle_core::peg::PegColor where T: ?core::marker::Sized
+pub fn peggle_core::peg::PegColor::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for peggle_core::peg::PegColor where T: ?core::marker::Sized
+pub fn peggle_core::peg::PegColor::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for peggle_core::peg::PegColor where T: core::clone::Clone
+pub unsafe fn peggle_core::peg::PegColor::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for peggle_core::peg::PegColor
+pub fn peggle_core::peg::PegColor::from(T) -> T
+pub struct peggle_core::peg::Peg
+pub peggle_core::peg::Peg::color: peggle_core::peg::PegColor
+pub peggle_core::peg::Peg::hit: bool
+pub peggle_core::peg::Peg::id: peggle_core::peg::PegId
+pub peggle_core::peg::Peg::pos: (f32, f32)
+pub peggle_core::peg::Peg::radius: f32
+impl peggle_core::peg::Peg
+pub fn peggle_core::peg::Peg::hit(&mut self)
+pub fn peggle_core::peg::Peg::is_active(&self) -> bool
+pub fn peggle_core::peg::Peg::new(peggle_core::peg::PegId, (f32, f32), peggle_core::peg::PegColor) -> peggle_core::peg::Peg
+impl core::clone::Clone for peggle_core::peg::Peg
+pub fn peggle_core::peg::Peg::clone(&self) -> Self
+impl core::fmt::Debug for peggle_core::peg::Peg
+pub fn peggle_core::peg::Peg::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for peggle_core::peg::Peg
+impl core::marker::Freeze for peggle_core::peg::Peg
+impl core::marker::Move for peggle_core::peg::Peg
+impl core::marker::Send for peggle_core::peg::Peg
+impl core::marker::Sync for peggle_core::peg::Peg
+impl core::marker::Unpin for peggle_core::peg::Peg
+impl core::marker::UnsafeUnpin for peggle_core::peg::Peg
+impl core::panic::unwind_safe::RefUnwindSafe for peggle_core::peg::Peg
+impl core::panic::unwind_safe::UnwindSafe for peggle_core::peg::Peg
+impl<T, U> core::convert::Into<U> for peggle_core::peg::Peg where U: core::convert::From<T>
+pub fn peggle_core::peg::Peg::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for peggle_core::peg::Peg where U: core::convert::Into<T>
+pub type peggle_core::peg::Peg::Error = never
+pub fn peggle_core::peg::Peg::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for peggle_core::peg::Peg where U: core::convert::TryFrom<T>
+pub type peggle_core::peg::Peg::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn peggle_core::peg::Peg::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for peggle_core::peg::Peg where T: core::clone::Clone
+pub type peggle_core::peg::Peg::Owned = T
+pub fn peggle_core::peg::Peg::clone_into(&self, &mut T)
+pub fn peggle_core::peg::Peg::to_owned(&self) -> T
+impl<T> core::any::Any for peggle_core::peg::Peg where T: 'static + ?core::marker::Sized
+pub fn peggle_core::peg::Peg::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for peggle_core::peg::Peg where T: ?core::marker::Sized
+pub fn peggle_core::peg::Peg::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for peggle_core::peg::Peg where T: ?core::marker::Sized
+pub fn peggle_core::peg::Peg::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for peggle_core::peg::Peg where T: core::clone::Clone
+pub unsafe fn peggle_core::peg::Peg::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for peggle_core::peg::Peg
+pub fn peggle_core::peg::Peg::from(T) -> T
+pub type peggle_core::peg::PegId = usize
+pub enum peggle_core::GameState
+pub peggle_core::GameState::Aiming
+pub peggle_core::GameState::BallFlying
+pub peggle_core::GameState::LevelLost
+pub peggle_core::GameState::LevelWon
+impl core::clone::Clone for peggle_core::game::GameState
+pub fn peggle_core::game::GameState::clone(&self) -> Self
+impl core::cmp::Eq for peggle_core::game::GameState
+impl core::cmp::PartialEq for peggle_core::game::GameState
+pub fn peggle_core::game::GameState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for peggle_core::game::GameState
+pub fn peggle_core::game::GameState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for peggle_core::game::GameState
+impl core::marker::StructuralPartialEq for peggle_core::game::GameState
+impl core::marker::Forget for peggle_core::game::GameState
+impl core::marker::Freeze for peggle_core::game::GameState
+impl core::marker::Move for peggle_core::game::GameState
+impl core::marker::Send for peggle_core::game::GameState
+impl core::marker::Sync for peggle_core::game::GameState
+impl core::marker::Unpin for peggle_core::game::GameState
+impl core::marker::UnsafeUnpin for peggle_core::game::GameState
+impl core::panic::unwind_safe::RefUnwindSafe for peggle_core::game::GameState
+impl core::panic::unwind_safe::UnwindSafe for peggle_core::game::GameState
+impl<T, U> core::convert::Into<U> for peggle_core::game::GameState where U: core::convert::From<T>
+pub fn peggle_core::game::GameState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for peggle_core::game::GameState where U: core::convert::Into<T>
+pub type peggle_core::game::GameState::Error = never
+pub fn peggle_core::game::GameState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for peggle_core::game::GameState where U: core::convert::TryFrom<T>
+pub type peggle_core::game::GameState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn peggle_core::game::GameState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for peggle_core::game::GameState where T: core::clone::Clone
+pub type peggle_core::game::GameState::Owned = T
+pub fn peggle_core::game::GameState::clone_into(&self, &mut T)
+pub fn peggle_core::game::GameState::to_owned(&self) -> T
+impl<T> core::any::Any for peggle_core::game::GameState where T: 'static + ?core::marker::Sized
+pub fn peggle_core::game::GameState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for peggle_core::game::GameState where T: ?core::marker::Sized
+pub fn peggle_core::game::GameState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for peggle_core::game::GameState where T: ?core::marker::Sized
+pub fn peggle_core::game::GameState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for peggle_core::game::GameState where T: core::clone::Clone
+pub unsafe fn peggle_core::game::GameState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for peggle_core::game::GameState
+pub fn peggle_core::game::GameState::from(T) -> T
+pub enum peggle_core::PegColor
+pub peggle_core::PegColor::Blue
+pub peggle_core::PegColor::Green
+pub peggle_core::PegColor::Orange
+pub peggle_core::PegColor::Purple
+impl peggle_core::peg::PegColor
+pub fn peggle_core::peg::PegColor::points(&self) -> u32
+impl core::clone::Clone for peggle_core::peg::PegColor
+pub fn peggle_core::peg::PegColor::clone(&self) -> Self
+impl core::cmp::Eq for peggle_core::peg::PegColor
+impl core::cmp::PartialEq for peggle_core::peg::PegColor
+pub fn peggle_core::peg::PegColor::eq(&self, &Self) -> bool
+impl core::fmt::Debug for peggle_core::peg::PegColor
+pub fn peggle_core::peg::PegColor::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for peggle_core::peg::PegColor
+impl core::marker::StructuralPartialEq for peggle_core::peg::PegColor
+impl core::marker::Forget for peggle_core::peg::PegColor
+impl core::marker::Freeze for peggle_core::peg::PegColor
+impl core::marker::Move for peggle_core::peg::PegColor
+impl core::marker::Send for peggle_core::peg::PegColor
+impl core::marker::Sync for peggle_core::peg::PegColor
+impl core::marker::Unpin for peggle_core::peg::PegColor
+impl core::marker::UnsafeUnpin for peggle_core::peg::PegColor
+impl core::panic::unwind_safe::RefUnwindSafe for peggle_core::peg::PegColor
+impl core::panic::unwind_safe::UnwindSafe for peggle_core::peg::PegColor
+impl<T, U> core::convert::Into<U> for peggle_core::peg::PegColor where U: core::convert::From<T>
+pub fn peggle_core::peg::PegColor::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for peggle_core::peg::PegColor where U: core::convert::Into<T>
+pub type peggle_core::peg::PegColor::Error = never
+pub fn peggle_core::peg::PegColor::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for peggle_core::peg::PegColor where U: core::convert::TryFrom<T>
+pub type peggle_core::peg::PegColor::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn peggle_core::peg::PegColor::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for peggle_core::peg::PegColor where T: core::clone::Clone
+pub type peggle_core::peg::PegColor::Owned = T
+pub fn peggle_core::peg::PegColor::clone_into(&self, &mut T)
+pub fn peggle_core::peg::PegColor::to_owned(&self) -> T
+impl<T> core::any::Any for peggle_core::peg::PegColor where T: 'static + ?core::marker::Sized
+pub fn peggle_core::peg::PegColor::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for peggle_core::peg::PegColor where T: ?core::marker::Sized
+pub fn peggle_core::peg::PegColor::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for peggle_core::peg::PegColor where T: ?core::marker::Sized
+pub fn peggle_core::peg::PegColor::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for peggle_core::peg::PegColor where T: core::clone::Clone
+pub unsafe fn peggle_core::peg::PegColor::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for peggle_core::peg::PegColor
+pub fn peggle_core::peg::PegColor::from(T) -> T
+pub struct peggle_core::Ball
+pub peggle_core::Ball::flying: bool
+pub peggle_core::Ball::pegs_hit: alloc::vec::Vec<usize>
+pub peggle_core::Ball::pos: (f32, f32)
+pub peggle_core::Ball::radius: f32
+pub peggle_core::Ball::vel: (f32, f32)
+impl peggle_core::ball::Ball
+pub fn peggle_core::ball::Ball::collide_with_peg(&mut self, (f32, f32), f32) -> bool
+pub fn peggle_core::ball::Ball::launch(&mut self, (f32, f32))
+pub fn peggle_core::ball::Ball::new((f32, f32)) -> peggle_core::ball::Ball
+pub fn peggle_core::ball::Ball::reset(&mut self, (f32, f32))
+pub fn peggle_core::ball::Ball::update(&mut self, f32, f32, (f32, f32)) -> bool
+impl core::clone::Clone for peggle_core::ball::Ball
+pub fn peggle_core::ball::Ball::clone(&self) -> Self
+impl core::fmt::Debug for peggle_core::ball::Ball
+pub fn peggle_core::ball::Ball::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for peggle_core::ball::Ball
+impl core::marker::Freeze for peggle_core::ball::Ball
+impl core::marker::Move for peggle_core::ball::Ball
+impl core::marker::Send for peggle_core::ball::Ball
+impl core::marker::Sync for peggle_core::ball::Ball
+impl core::marker::Unpin for peggle_core::ball::Ball
+impl core::marker::UnsafeUnpin for peggle_core::ball::Ball
+impl core::panic::unwind_safe::RefUnwindSafe for peggle_core::ball::Ball
+impl core::panic::unwind_safe::UnwindSafe for peggle_core::ball::Ball
+impl<T, U> core::convert::Into<U> for peggle_core::ball::Ball where U: core::convert::From<T>
+pub fn peggle_core::ball::Ball::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for peggle_core::ball::Ball where U: core::convert::Into<T>
+pub type peggle_core::ball::Ball::Error = never
+pub fn peggle_core::ball::Ball::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for peggle_core::ball::Ball where U: core::convert::TryFrom<T>
+pub type peggle_core::ball::Ball::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn peggle_core::ball::Ball::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for peggle_core::ball::Ball where T: core::clone::Clone
+pub type peggle_core::ball::Ball::Owned = T
+pub fn peggle_core::ball::Ball::clone_into(&self, &mut T)
+pub fn peggle_core::ball::Ball::to_owned(&self) -> T
+impl<T> core::any::Any for peggle_core::ball::Ball where T: 'static + ?core::marker::Sized
+pub fn peggle_core::ball::Ball::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for peggle_core::ball::Ball where T: ?core::marker::Sized
+pub fn peggle_core::ball::Ball::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for peggle_core::ball::Ball where T: ?core::marker::Sized
+pub fn peggle_core::ball::Ball::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for peggle_core::ball::Ball where T: core::clone::Clone
+pub unsafe fn peggle_core::ball::Ball::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for peggle_core::ball::Ball
+pub fn peggle_core::ball::Ball::from(T) -> T
+pub struct peggle_core::Level
+pub peggle_core::Level::config: peggle_core::level::LevelConfig
+pub peggle_core::Level::pegs: alloc::vec::Vec<peggle_core::peg::Peg>
+impl peggle_core::level::Level
+pub fn peggle_core::level::Level::is_cleared(&self) -> bool
+pub fn peggle_core::level::Level::new(peggle_core::level::LevelConfig, alloc::vec::Vec<peggle_core::peg::Peg>) -> peggle_core::level::Level
+pub fn peggle_core::level::Level::orange_remaining(&self) -> usize
+pub fn peggle_core::level::Level::total_orange(&self) -> usize
+impl core::clone::Clone for peggle_core::level::Level
+pub fn peggle_core::level::Level::clone(&self) -> Self
+impl core::fmt::Debug for peggle_core::level::Level
+pub fn peggle_core::level::Level::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for peggle_core::level::Level
+impl core::marker::Freeze for peggle_core::level::Level
+impl core::marker::Move for peggle_core::level::Level
+impl core::marker::Send for peggle_core::level::Level
+impl core::marker::Sync for peggle_core::level::Level
+impl core::marker::Unpin for peggle_core::level::Level
+impl core::marker::UnsafeUnpin for peggle_core::level::Level
+impl core::panic::unwind_safe::RefUnwindSafe for peggle_core::level::Level
+impl core::panic::unwind_safe::UnwindSafe for peggle_core::level::Level
+impl<T, U> core::convert::Into<U> for peggle_core::level::Level where U: core::convert::From<T>
+pub fn peggle_core::level::Level::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for peggle_core::level::Level where U: core::convert::Into<T>
+pub type peggle_core::level::Level::Error = never
+pub fn peggle_core::level::Level::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for peggle_core::level::Level where U: core::convert::TryFrom<T>
+pub type peggle_core::level::Level::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn peggle_core::level::Level::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for peggle_core::level::Level where T: core::clone::Clone
+pub type peggle_core::level::Level::Owned = T
+pub fn peggle_core::level::Level::clone_into(&self, &mut T)
+pub fn peggle_core::level::Level::to_owned(&self) -> T
+impl<T> core::any::Any for peggle_core::level::Level where T: 'static + ?core::marker::Sized
+pub fn peggle_core::level::Level::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for peggle_core::level::Level where T: ?core::marker::Sized
+pub fn peggle_core::level::Level::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for peggle_core::level::Level where T: ?core::marker::Sized
+pub fn peggle_core::level::Level::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for peggle_core::level::Level where T: core::clone::Clone
+pub unsafe fn peggle_core::level::Level::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for peggle_core::level::Level
+pub fn peggle_core::level::Level::from(T) -> T
+pub struct peggle_core::LevelConfig
+pub peggle_core::LevelConfig::balls: usize
+pub peggle_core::LevelConfig::height: f32
+pub peggle_core::LevelConfig::width: f32
+impl core::clone::Clone for peggle_core::level::LevelConfig
+pub fn peggle_core::level::LevelConfig::clone(&self) -> Self
+impl core::default::Default for peggle_core::level::LevelConfig
+pub fn peggle_core::level::LevelConfig::default() -> Self
+impl core::fmt::Debug for peggle_core::level::LevelConfig
+pub fn peggle_core::level::LevelConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for peggle_core::level::LevelConfig
+impl core::marker::Freeze for peggle_core::level::LevelConfig
+impl core::marker::Move for peggle_core::level::LevelConfig
+impl core::marker::Send for peggle_core::level::LevelConfig
+impl core::marker::Sync for peggle_core::level::LevelConfig
+impl core::marker::Unpin for peggle_core::level::LevelConfig
+impl core::marker::UnsafeUnpin for peggle_core::level::LevelConfig
+impl core::panic::unwind_safe::RefUnwindSafe for peggle_core::level::LevelConfig
+impl core::panic::unwind_safe::UnwindSafe for peggle_core::level::LevelConfig
+impl<T, U> core::convert::Into<U> for peggle_core::level::LevelConfig where U: core::convert::From<T>
+pub fn peggle_core::level::LevelConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for peggle_core::level::LevelConfig where U: core::convert::Into<T>
+pub type peggle_core::level::LevelConfig::Error = never
+pub fn peggle_core::level::LevelConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for peggle_core::level::LevelConfig where U: core::convert::TryFrom<T>
+pub type peggle_core::level::LevelConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn peggle_core::level::LevelConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for peggle_core::level::LevelConfig where T: core::clone::Clone
+pub type peggle_core::level::LevelConfig::Owned = T
+pub fn peggle_core::level::LevelConfig::clone_into(&self, &mut T)
+pub fn peggle_core::level::LevelConfig::to_owned(&self) -> T
+impl<T> core::any::Any for peggle_core::level::LevelConfig where T: 'static + ?core::marker::Sized
+pub fn peggle_core::level::LevelConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for peggle_core::level::LevelConfig where T: ?core::marker::Sized
+pub fn peggle_core::level::LevelConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for peggle_core::level::LevelConfig where T: ?core::marker::Sized
+pub fn peggle_core::level::LevelConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for peggle_core::level::LevelConfig where T: core::clone::Clone
+pub unsafe fn peggle_core::level::LevelConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for peggle_core::level::LevelConfig
+pub fn peggle_core::level::LevelConfig::from(T) -> T
+pub struct peggle_core::Peg
+pub peggle_core::Peg::color: peggle_core::peg::PegColor
+pub peggle_core::Peg::hit: bool
+pub peggle_core::Peg::id: peggle_core::peg::PegId
+pub peggle_core::Peg::pos: (f32, f32)
+pub peggle_core::Peg::radius: f32
+impl peggle_core::peg::Peg
+pub fn peggle_core::peg::Peg::hit(&mut self)
+pub fn peggle_core::peg::Peg::is_active(&self) -> bool
+pub fn peggle_core::peg::Peg::new(peggle_core::peg::PegId, (f32, f32), peggle_core::peg::PegColor) -> peggle_core::peg::Peg
+impl core::clone::Clone for peggle_core::peg::Peg
+pub fn peggle_core::peg::Peg::clone(&self) -> Self
+impl core::fmt::Debug for peggle_core::peg::Peg
+pub fn peggle_core::peg::Peg::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for peggle_core::peg::Peg
+impl core::marker::Freeze for peggle_core::peg::Peg
+impl core::marker::Move for peggle_core::peg::Peg
+impl core::marker::Send for peggle_core::peg::Peg
+impl core::marker::Sync for peggle_core::peg::Peg
+impl core::marker::Unpin for peggle_core::peg::Peg
+impl core::marker::UnsafeUnpin for peggle_core::peg::Peg
+impl core::panic::unwind_safe::RefUnwindSafe for peggle_core::peg::Peg
+impl core::panic::unwind_safe::UnwindSafe for peggle_core::peg::Peg
+impl<T, U> core::convert::Into<U> for peggle_core::peg::Peg where U: core::convert::From<T>
+pub fn peggle_core::peg::Peg::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for peggle_core::peg::Peg where U: core::convert::Into<T>
+pub type peggle_core::peg::Peg::Error = never
+pub fn peggle_core::peg::Peg::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for peggle_core::peg::Peg where U: core::convert::TryFrom<T>
+pub type peggle_core::peg::Peg::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn peggle_core::peg::Peg::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for peggle_core::peg::Peg where T: core::clone::Clone
+pub type peggle_core::peg::Peg::Owned = T
+pub fn peggle_core::peg::Peg::clone_into(&self, &mut T)
+pub fn peggle_core::peg::Peg::to_owned(&self) -> T
+impl<T> core::any::Any for peggle_core::peg::Peg where T: 'static + ?core::marker::Sized
+pub fn peggle_core::peg::Peg::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for peggle_core::peg::Peg where T: ?core::marker::Sized
+pub fn peggle_core::peg::Peg::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for peggle_core::peg::Peg where T: ?core::marker::Sized
+pub fn peggle_core::peg::Peg::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for peggle_core::peg::Peg where T: core::clone::Clone
+pub unsafe fn peggle_core::peg::Peg::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for peggle_core::peg::Peg
+pub fn peggle_core::peg::Peg::from(T) -> T
+pub struct peggle_core::PeggleGame
+pub peggle_core::PeggleGame::aim_angle: f32
+pub peggle_core::PeggleGame::ball: peggle_core::ball::Ball
+pub peggle_core::PeggleGame::balls_remaining: usize
+pub peggle_core::PeggleGame::current_flight_hits: alloc::vec::Vec<usize>
+pub peggle_core::PeggleGame::launcher_pos: (f32, f32)
+pub peggle_core::PeggleGame::level: peggle_core::level::Level
+pub peggle_core::PeggleGame::level_number: usize
+pub peggle_core::PeggleGame::score: u32
+pub peggle_core::PeggleGame::state: peggle_core::game::GameState
+impl peggle_core::game::PeggleGame
+pub fn peggle_core::game::PeggleGame::is_game_over(&self) -> bool
+pub fn peggle_core::game::PeggleGame::new() -> peggle_core::game::PeggleGame
+pub fn peggle_core::game::PeggleGame::new_at_level(usize) -> peggle_core::game::PeggleGame
+pub fn peggle_core::game::PeggleGame::next_level(&mut self)
+pub fn peggle_core::game::PeggleGame::orange_remaining(&self) -> usize
+pub fn peggle_core::game::PeggleGame::restart_level(&mut self)
+pub fn peggle_core::game::PeggleGame::set_aim_angle(&mut self, f32)
+pub fn peggle_core::game::PeggleGame::shoot(&mut self) -> bool
+pub fn peggle_core::game::PeggleGame::total_orange(&self) -> usize
+pub fn peggle_core::game::PeggleGame::update(&mut self, f32) -> alloc::vec::Vec<usize>
+impl core::clone::Clone for peggle_core::game::PeggleGame
+pub fn peggle_core::game::PeggleGame::clone(&self) -> Self
+impl core::default::Default for peggle_core::game::PeggleGame
+pub fn peggle_core::game::PeggleGame::default() -> Self
+impl core::fmt::Debug for peggle_core::game::PeggleGame
+pub fn peggle_core::game::PeggleGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for peggle_core::game::PeggleGame
+impl core::marker::Freeze for peggle_core::game::PeggleGame
+impl core::marker::Move for peggle_core::game::PeggleGame
+impl core::marker::Send for peggle_core::game::PeggleGame
+impl core::marker::Sync for peggle_core::game::PeggleGame
+impl core::marker::Unpin for peggle_core::game::PeggleGame
+impl core::marker::UnsafeUnpin for peggle_core::game::PeggleGame
+impl core::panic::unwind_safe::RefUnwindSafe for peggle_core::game::PeggleGame
+impl core::panic::unwind_safe::UnwindSafe for peggle_core::game::PeggleGame
+impl<T, U> core::convert::Into<U> for peggle_core::game::PeggleGame where U: core::convert::From<T>
+pub fn peggle_core::game::PeggleGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for peggle_core::game::PeggleGame where U: core::convert::Into<T>
+pub type peggle_core::game::PeggleGame::Error = never
+pub fn peggle_core::game::PeggleGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for peggle_core::game::PeggleGame where U: core::convert::TryFrom<T>
+pub type peggle_core::game::PeggleGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn peggle_core::game::PeggleGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for peggle_core::game::PeggleGame where T: core::clone::Clone
+pub type peggle_core::game::PeggleGame::Owned = T
+pub fn peggle_core::game::PeggleGame::clone_into(&self, &mut T)
+pub fn peggle_core::game::PeggleGame::to_owned(&self) -> T
+impl<T> core::any::Any for peggle_core::game::PeggleGame where T: 'static + ?core::marker::Sized
+pub fn peggle_core::game::PeggleGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for peggle_core::game::PeggleGame where T: ?core::marker::Sized
+pub fn peggle_core::game::PeggleGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for peggle_core::game::PeggleGame where T: ?core::marker::Sized
+pub fn peggle_core::game::PeggleGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for peggle_core::game::PeggleGame where T: core::clone::Clone
+pub unsafe fn peggle_core::game::PeggleGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for peggle_core::game::PeggleGame
+pub fn peggle_core::game::PeggleGame::from(T) -> T
+pub type peggle_core::PegId = usize

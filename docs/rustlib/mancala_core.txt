@@ -1,0 +1,517 @@
+pub mod mancala_core
+pub mod mancala_core::ai
+pub fn mancala_core::ai::best_move(&mancala_core::game::MancalaGame, mancala_core::game::Player) -> core::option::Option<usize>
+pub mod mancala_core::game
+pub enum mancala_core::game::GameState
+pub mancala_core::game::GameState::GameOver
+pub mancala_core::game::GameState::GameOver::winner: core::option::Option<mancala_core::game::Player>
+pub mancala_core::game::GameState::Playing
+impl core::clone::Clone for mancala_core::game::GameState
+pub fn mancala_core::game::GameState::clone(&self) -> Self
+impl core::cmp::Eq for mancala_core::game::GameState
+impl core::cmp::PartialEq for mancala_core::game::GameState
+pub fn mancala_core::game::GameState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mancala_core::game::GameState
+pub fn mancala_core::game::GameState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mancala_core::game::GameState
+impl core::marker::StructuralPartialEq for mancala_core::game::GameState
+impl core::marker::Forget for mancala_core::game::GameState
+impl core::marker::Freeze for mancala_core::game::GameState
+impl core::marker::Move for mancala_core::game::GameState
+impl core::marker::Send for mancala_core::game::GameState
+impl core::marker::Sync for mancala_core::game::GameState
+impl core::marker::Unpin for mancala_core::game::GameState
+impl core::marker::UnsafeUnpin for mancala_core::game::GameState
+impl core::panic::unwind_safe::RefUnwindSafe for mancala_core::game::GameState
+impl core::panic::unwind_safe::UnwindSafe for mancala_core::game::GameState
+impl<T, U> core::convert::Into<U> for mancala_core::game::GameState where U: core::convert::From<T>
+pub fn mancala_core::game::GameState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for mancala_core::game::GameState where U: core::convert::Into<T>
+pub type mancala_core::game::GameState::Error = never
+pub fn mancala_core::game::GameState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for mancala_core::game::GameState where U: core::convert::TryFrom<T>
+pub type mancala_core::game::GameState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn mancala_core::game::GameState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for mancala_core::game::GameState where T: core::clone::Clone
+pub type mancala_core::game::GameState::Owned = T
+pub fn mancala_core::game::GameState::clone_into(&self, &mut T)
+pub fn mancala_core::game::GameState::to_owned(&self) -> T
+impl<T> core::any::Any for mancala_core::game::GameState where T: 'static + ?core::marker::Sized
+pub fn mancala_core::game::GameState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for mancala_core::game::GameState where T: ?core::marker::Sized
+pub fn mancala_core::game::GameState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for mancala_core::game::GameState where T: ?core::marker::Sized
+pub fn mancala_core::game::GameState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for mancala_core::game::GameState where T: core::clone::Clone
+pub unsafe fn mancala_core::game::GameState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for mancala_core::game::GameState
+pub fn mancala_core::game::GameState::from(T) -> T
+pub enum mancala_core::game::MoveError
+pub mancala_core::game::MoveError::EmptyPit
+pub mancala_core::game::MoveError::GameOver
+pub mancala_core::game::MoveError::InvalidPit
+pub mancala_core::game::MoveError::MoveInProgress
+pub mancala_core::game::MoveError::WrongSide
+impl core::clone::Clone for mancala_core::game::MoveError
+pub fn mancala_core::game::MoveError::clone(&self) -> Self
+impl core::cmp::Eq for mancala_core::game::MoveError
+impl core::cmp::PartialEq for mancala_core::game::MoveError
+pub fn mancala_core::game::MoveError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mancala_core::game::MoveError
+pub fn mancala_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for mancala_core::game::MoveError
+pub fn mancala_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mancala_core::game::MoveError
+impl core::marker::StructuralPartialEq for mancala_core::game::MoveError
+impl core::marker::Forget for mancala_core::game::MoveError
+impl core::marker::Freeze for mancala_core::game::MoveError
+impl core::marker::Move for mancala_core::game::MoveError
+impl core::marker::Send for mancala_core::game::MoveError
+impl core::marker::Sync for mancala_core::game::MoveError
+impl core::marker::Unpin for mancala_core::game::MoveError
+impl core::marker::UnsafeUnpin for mancala_core::game::MoveError
+impl core::panic::unwind_safe::RefUnwindSafe for mancala_core::game::MoveError
+impl core::panic::unwind_safe::UnwindSafe for mancala_core::game::MoveError
+impl<T, U> core::convert::Into<U> for mancala_core::game::MoveError where U: core::convert::From<T>
+pub fn mancala_core::game::MoveError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for mancala_core::game::MoveError where U: core::convert::Into<T>
+pub type mancala_core::game::MoveError::Error = never
+pub fn mancala_core::game::MoveError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for mancala_core::game::MoveError where U: core::convert::TryFrom<T>
+pub type mancala_core::game::MoveError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn mancala_core::game::MoveError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for mancala_core::game::MoveError where T: core::clone::Clone
+pub type mancala_core::game::MoveError::Owned = T
+pub fn mancala_core::game::MoveError::clone_into(&self, &mut T)
+pub fn mancala_core::game::MoveError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for mancala_core::game::MoveError where T: core::fmt::Display + ?core::marker::Sized
+pub fn mancala_core::game::MoveError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for mancala_core::game::MoveError where T: 'static + ?core::marker::Sized
+pub fn mancala_core::game::MoveError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for mancala_core::game::MoveError where T: ?core::marker::Sized
+pub fn mancala_core::game::MoveError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for mancala_core::game::MoveError where T: ?core::marker::Sized
+pub fn mancala_core::game::MoveError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for mancala_core::game::MoveError where T: core::clone::Clone
+pub unsafe fn mancala_core::game::MoveError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for mancala_core::game::MoveError
+pub fn mancala_core::game::MoveError::from(T) -> T
+pub enum mancala_core::game::Player
+pub mancala_core::game::Player::North
+pub mancala_core::game::Player::South
+impl mancala_core::game::Player
+pub fn mancala_core::game::Player::is_store(usize) -> bool
+pub fn mancala_core::game::Player::name(self) -> &'static str
+pub fn mancala_core::game::Player::opponent(self) -> Self
+pub fn mancala_core::game::Player::owns(self, usize) -> bool
+pub fn mancala_core::game::Player::pit_range(self) -> core::ops::range::Range<usize>
+pub fn mancala_core::game::Player::store(self) -> usize
+impl core::clone::Clone for mancala_core::game::Player
+pub fn mancala_core::game::Player::clone(&self) -> Self
+impl core::cmp::Eq for mancala_core::game::Player
+impl core::cmp::PartialEq for mancala_core::game::Player
+pub fn mancala_core::game::Player::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mancala_core::game::Player
+pub fn mancala_core::game::Player::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mancala_core::game::Player
+impl core::marker::StructuralPartialEq for mancala_core::game::Player
+impl core::marker::Forget for mancala_core::game::Player
+impl core::marker::Freeze for mancala_core::game::Player
+impl core::marker::Move for mancala_core::game::Player
+impl core::marker::Send for mancala_core::game::Player
+impl core::marker::Sync for mancala_core::game::Player
+impl core::marker::Unpin for mancala_core::game::Player
+impl core::marker::UnsafeUnpin for mancala_core::game::Player
+impl core::panic::unwind_safe::RefUnwindSafe for mancala_core::game::Player
+impl core::panic::unwind_safe::UnwindSafe for mancala_core::game::Player
+impl<T, U> core::convert::Into<U> for mancala_core::game::Player where U: core::convert::From<T>
+pub fn mancala_core::game::Player::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for mancala_core::game::Player where U: core::convert::Into<T>
+pub type mancala_core::game::Player::Error = never
+pub fn mancala_core::game::Player::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for mancala_core::game::Player where U: core::convert::TryFrom<T>
+pub type mancala_core::game::Player::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn mancala_core::game::Player::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for mancala_core::game::Player where T: core::clone::Clone
+pub type mancala_core::game::Player::Owned = T
+pub fn mancala_core::game::Player::clone_into(&self, &mut T)
+pub fn mancala_core::game::Player::to_owned(&self) -> T
+impl<T> core::any::Any for mancala_core::game::Player where T: 'static + ?core::marker::Sized
+pub fn mancala_core::game::Player::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for mancala_core::game::Player where T: ?core::marker::Sized
+pub fn mancala_core::game::Player::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for mancala_core::game::Player where T: ?core::marker::Sized
+pub fn mancala_core::game::Player::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for mancala_core::game::Player where T: core::clone::Clone
+pub unsafe fn mancala_core::game::Player::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for mancala_core::game::Player
+pub fn mancala_core::game::Player::from(T) -> T
+pub struct mancala_core::game::MancalaGame
+pub mancala_core::game::MancalaGame::current_player: mancala_core::game::Player
+pub mancala_core::game::MancalaGame::moves_made: usize
+pub mancala_core::game::MancalaGame::pits: [u8; 14]
+pub mancala_core::game::MancalaGame::state: mancala_core::game::GameState
+impl mancala_core::game::MancalaGame
+pub fn mancala_core::game::MancalaGame::begin_move(&mut self, usize) -> core::result::Result<(), mancala_core::game::MoveError>
+pub fn mancala_core::game::MancalaGame::finish_move(&mut self) -> core::option::Option<mancala_core::game::MoveOutcome>
+pub fn mancala_core::game::MancalaGame::from_pits([u8; 14], mancala_core::game::Player) -> Self
+pub fn mancala_core::game::MancalaGame::is_game_over(&self) -> bool
+pub fn mancala_core::game::MancalaGame::is_legal_move(&self, usize) -> bool
+pub fn mancala_core::game::MancalaGame::is_sowing(&self) -> bool
+pub fn mancala_core::game::MancalaGame::legal_moves(&self, mancala_core::game::Player) -> alloc::vec::Vec<usize>
+pub fn mancala_core::game::MancalaGame::make_move(&mut self, usize) -> core::result::Result<mancala_core::game::MoveOutcome, mancala_core::game::MoveError>
+pub fn mancala_core::game::MancalaGame::new() -> Self
+pub fn mancala_core::game::MancalaGame::next_sowing_pit(&self) -> core::option::Option<usize>
+pub fn mancala_core::game::MancalaGame::scores(&self) -> (u8, u8)
+pub fn mancala_core::game::MancalaGame::seeds_in_hand(&self) -> u8
+pub fn mancala_core::game::MancalaGame::side_total(&self, mancala_core::game::Player) -> u32
+pub fn mancala_core::game::MancalaGame::sow_next_seed(&mut self) -> core::option::Option<usize>
+pub fn mancala_core::game::MancalaGame::sow_position(&self) -> core::option::Option<usize>
+pub fn mancala_core::game::MancalaGame::store_seeds(&self, mancala_core::game::Player) -> u8
+pub fn mancala_core::game::MancalaGame::total_seeds(&self) -> u32
+pub fn mancala_core::game::MancalaGame::undo(&mut self) -> bool
+pub fn mancala_core::game::MancalaGame::winner(&self) -> core::option::Option<mancala_core::game::Player>
+impl core::clone::Clone for mancala_core::game::MancalaGame
+pub fn mancala_core::game::MancalaGame::clone(&self) -> Self
+impl core::default::Default for mancala_core::game::MancalaGame
+pub fn mancala_core::game::MancalaGame::default() -> Self
+impl core::fmt::Debug for mancala_core::game::MancalaGame
+pub fn mancala_core::game::MancalaGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for mancala_core::game::MancalaGame
+impl core::marker::Freeze for mancala_core::game::MancalaGame
+impl core::marker::Move for mancala_core::game::MancalaGame
+impl core::marker::Send for mancala_core::game::MancalaGame
+impl core::marker::Sync for mancala_core::game::MancalaGame
+impl core::marker::Unpin for mancala_core::game::MancalaGame
+impl core::marker::UnsafeUnpin for mancala_core::game::MancalaGame
+impl core::panic::unwind_safe::RefUnwindSafe for mancala_core::game::MancalaGame
+impl core::panic::unwind_safe::UnwindSafe for mancala_core::game::MancalaGame
+impl<T, U> core::convert::Into<U> for mancala_core::game::MancalaGame where U: core::convert::From<T>
+pub fn mancala_core::game::MancalaGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for mancala_core::game::MancalaGame where U: core::convert::Into<T>
+pub type mancala_core::game::MancalaGame::Error = never
+pub fn mancala_core::game::MancalaGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for mancala_core::game::MancalaGame where U: core::convert::TryFrom<T>
+pub type mancala_core::game::MancalaGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn mancala_core::game::MancalaGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for mancala_core::game::MancalaGame where T: core::clone::Clone
+pub type mancala_core::game::MancalaGame::Owned = T
+pub fn mancala_core::game::MancalaGame::clone_into(&self, &mut T)
+pub fn mancala_core::game::MancalaGame::to_owned(&self) -> T
+impl<T> core::any::Any for mancala_core::game::MancalaGame where T: 'static + ?core::marker::Sized
+pub fn mancala_core::game::MancalaGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for mancala_core::game::MancalaGame where T: ?core::marker::Sized
+pub fn mancala_core::game::MancalaGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for mancala_core::game::MancalaGame where T: ?core::marker::Sized
+pub fn mancala_core::game::MancalaGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for mancala_core::game::MancalaGame where T: core::clone::Clone
+pub unsafe fn mancala_core::game::MancalaGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for mancala_core::game::MancalaGame
+pub fn mancala_core::game::MancalaGame::from(T) -> T
+pub struct mancala_core::game::MoveOutcome
+pub mancala_core::game::MoveOutcome::captured: u8
+pub mancala_core::game::MoveOutcome::extra_turn: bool
+pub mancala_core::game::MoveOutcome::last_pit: usize
+impl core::clone::Clone for mancala_core::game::MoveOutcome
+pub fn mancala_core::game::MoveOutcome::clone(&self) -> Self
+impl core::cmp::Eq for mancala_core::game::MoveOutcome
+impl core::cmp::PartialEq for mancala_core::game::MoveOutcome
+pub fn mancala_core::game::MoveOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mancala_core::game::MoveOutcome
+pub fn mancala_core::game::MoveOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mancala_core::game::MoveOutcome
+impl core::marker::StructuralPartialEq for mancala_core::game::MoveOutcome
+impl core::marker::Forget for mancala_core::game::MoveOutcome
+impl core::marker::Freeze for mancala_core::game::MoveOutcome
+impl core::marker::Move for mancala_core::game::MoveOutcome
+impl core::marker::Send for mancala_core::game::MoveOutcome
+impl core::marker::Sync for mancala_core::game::MoveOutcome
+impl core::marker::Unpin for mancala_core::game::MoveOutcome
+impl core::marker::UnsafeUnpin for mancala_core::game::MoveOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for mancala_core::game::MoveOutcome
+impl core::panic::unwind_safe::UnwindSafe for mancala_core::game::MoveOutcome
+impl<T, U> core::convert::Into<U> for mancala_core::game::MoveOutcome where U: core::convert::From<T>
+pub fn mancala_core::game::MoveOutcome::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for mancala_core::game::MoveOutcome where U: core::convert::Into<T>
+pub type mancala_core::game::MoveOutcome::Error = never
+pub fn mancala_core::game::MoveOutcome::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for mancala_core::game::MoveOutcome where U: core::convert::TryFrom<T>
+pub type mancala_core::game::MoveOutcome::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn mancala_core::game::MoveOutcome::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for mancala_core::game::MoveOutcome where T: core::clone::Clone
+pub type mancala_core::game::MoveOutcome::Owned = T
+pub fn mancala_core::game::MoveOutcome::clone_into(&self, &mut T)
+pub fn mancala_core::game::MoveOutcome::to_owned(&self) -> T
+impl<T> core::any::Any for mancala_core::game::MoveOutcome where T: 'static + ?core::marker::Sized
+pub fn mancala_core::game::MoveOutcome::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for mancala_core::game::MoveOutcome where T: ?core::marker::Sized
+pub fn mancala_core::game::MoveOutcome::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for mancala_core::game::MoveOutcome where T: ?core::marker::Sized
+pub fn mancala_core::game::MoveOutcome::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for mancala_core::game::MoveOutcome where T: core::clone::Clone
+pub unsafe fn mancala_core::game::MoveOutcome::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for mancala_core::game::MoveOutcome
+pub fn mancala_core::game::MoveOutcome::from(T) -> T
+pub const mancala_core::game::NORTH_STORE: usize
+pub const mancala_core::game::PITS_PER_SIDE: usize
+pub const mancala_core::game::PIT_COUNT: usize
+pub const mancala_core::game::SEEDS_PER_PIT: u8
+pub const mancala_core::game::SOUTH_STORE: usize
+pub const mancala_core::game::TOTAL_SEEDS: u8
+pub enum mancala_core::GameState
+pub mancala_core::GameState::GameOver
+pub mancala_core::GameState::GameOver::winner: core::option::Option<mancala_core::game::Player>
+pub mancala_core::GameState::Playing
+impl core::clone::Clone for mancala_core::game::GameState
+pub fn mancala_core::game::GameState::clone(&self) -> Self
+impl core::cmp::Eq for mancala_core::game::GameState
+impl core::cmp::PartialEq for mancala_core::game::GameState
+pub fn mancala_core::game::GameState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mancala_core::game::GameState
+pub fn mancala_core::game::GameState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mancala_core::game::GameState
+impl core::marker::StructuralPartialEq for mancala_core::game::GameState
+impl core::marker::Forget for mancala_core::game::GameState
+impl core::marker::Freeze for mancala_core::game::GameState
+impl core::marker::Move for mancala_core::game::GameState
+impl core::marker::Send for mancala_core::game::GameState
+impl core::marker::Sync for mancala_core::game::GameState
+impl core::marker::Unpin for mancala_core::game::GameState
+impl core::marker::UnsafeUnpin for mancala_core::game::GameState
+impl core::panic::unwind_safe::RefUnwindSafe for mancala_core::game::GameState
+impl core::panic::unwind_safe::UnwindSafe for mancala_core::game::GameState
+impl<T, U> core::convert::Into<U> for mancala_core::game::GameState where U: core::convert::From<T>
+pub fn mancala_core::game::GameState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for mancala_core::game::GameState where U: core::convert::Into<T>
+pub type mancala_core::game::GameState::Error = never
+pub fn mancala_core::game::GameState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for mancala_core::game::GameState where U: core::convert::TryFrom<T>
+pub type mancala_core::game::GameState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn mancala_core::game::GameState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for mancala_core::game::GameState where T: core::clone::Clone
+pub type mancala_core::game::GameState::Owned = T
+pub fn mancala_core::game::GameState::clone_into(&self, &mut T)
+pub fn mancala_core::game::GameState::to_owned(&self) -> T
+impl<T> core::any::Any for mancala_core::game::GameState where T: 'static + ?core::marker::Sized
+pub fn mancala_core::game::GameState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for mancala_core::game::GameState where T: ?core::marker::Sized
+pub fn mancala_core::game::GameState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for mancala_core::game::GameState where T: ?core::marker::Sized
+pub fn mancala_core::game::GameState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for mancala_core::game::GameState where T: core::clone::Clone
+pub unsafe fn mancala_core::game::GameState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for mancala_core::game::GameState
+pub fn mancala_core::game::GameState::from(T) -> T
+pub enum mancala_core::MoveError
+pub mancala_core::MoveError::EmptyPit
+pub mancala_core::MoveError::GameOver
+pub mancala_core::MoveError::InvalidPit
+pub mancala_core::MoveError::MoveInProgress
+pub mancala_core::MoveError::WrongSide
+impl core::clone::Clone for mancala_core::game::MoveError
+pub fn mancala_core::game::MoveError::clone(&self) -> Self
+impl core::cmp::Eq for mancala_core::game::MoveError
+impl core::cmp::PartialEq for mancala_core::game::MoveError
+pub fn mancala_core::game::MoveError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mancala_core::game::MoveError
+pub fn mancala_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for mancala_core::game::MoveError
+pub fn mancala_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mancala_core::game::MoveError
+impl core::marker::StructuralPartialEq for mancala_core::game::MoveError
+impl core::marker::Forget for mancala_core::game::MoveError
+impl core::marker::Freeze for mancala_core::game::MoveError
+impl core::marker::Move for mancala_core::game::MoveError
+impl core::marker::Send for mancala_core::game::MoveError
+impl core::marker::Sync for mancala_core::game::MoveError
+impl core::marker::Unpin for mancala_core::game::MoveError
+impl core::marker::UnsafeUnpin for mancala_core::game::MoveError
+impl core::panic::unwind_safe::RefUnwindSafe for mancala_core::game::MoveError
+impl core::panic::unwind_safe::UnwindSafe for mancala_core::game::MoveError
+impl<T, U> core::convert::Into<U> for mancala_core::game::MoveError where U: core::convert::From<T>
+pub fn mancala_core::game::MoveError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for mancala_core::game::MoveError where U: core::convert::Into<T>
+pub type mancala_core::game::MoveError::Error = never
+pub fn mancala_core::game::MoveError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for mancala_core::game::MoveError where U: core::convert::TryFrom<T>
+pub type mancala_core::game::MoveError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn mancala_core::game::MoveError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for mancala_core::game::MoveError where T: core::clone::Clone
+pub type mancala_core::game::MoveError::Owned = T
+pub fn mancala_core::game::MoveError::clone_into(&self, &mut T)
+pub fn mancala_core::game::MoveError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for mancala_core::game::MoveError where T: core::fmt::Display + ?core::marker::Sized
+pub fn mancala_core::game::MoveError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for mancala_core::game::MoveError where T: 'static + ?core::marker::Sized
+pub fn mancala_core::game::MoveError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for mancala_core::game::MoveError where T: ?core::marker::Sized
+pub fn mancala_core::game::MoveError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for mancala_core::game::MoveError where T: ?core::marker::Sized
+pub fn mancala_core::game::MoveError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for mancala_core::game::MoveError where T: core::clone::Clone
+pub unsafe fn mancala_core::game::MoveError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for mancala_core::game::MoveError
+pub fn mancala_core::game::MoveError::from(T) -> T
+pub enum mancala_core::Player
+pub mancala_core::Player::North
+pub mancala_core::Player::South
+impl mancala_core::game::Player
+pub fn mancala_core::game::Player::is_store(usize) -> bool
+pub fn mancala_core::game::Player::name(self) -> &'static str
+pub fn mancala_core::game::Player::opponent(self) -> Self
+pub fn mancala_core::game::Player::owns(self, usize) -> bool
+pub fn mancala_core::game::Player::pit_range(self) -> core::ops::range::Range<usize>
+pub fn mancala_core::game::Player::store(self) -> usize
+impl core::clone::Clone for mancala_core::game::Player
+pub fn mancala_core::game::Player::clone(&self) -> Self
+impl core::cmp::Eq for mancala_core::game::Player
+impl core::cmp::PartialEq for mancala_core::game::Player
+pub fn mancala_core::game::Player::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mancala_core::game::Player
+pub fn mancala_core::game::Player::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mancala_core::game::Player
+impl core::marker::StructuralPartialEq for mancala_core::game::Player
+impl core::marker::Forget for mancala_core::game::Player
+impl core::marker::Freeze for mancala_core::game::Player
+impl core::marker::Move for mancala_core::game::Player
+impl core::marker::Send for mancala_core::game::Player
+impl core::marker::Sync for mancala_core::game::Player
+impl core::marker::Unpin for mancala_core::game::Player
+impl core::marker::UnsafeUnpin for mancala_core::game::Player
+impl core::panic::unwind_safe::RefUnwindSafe for mancala_core::game::Player
+impl core::panic::unwind_safe::UnwindSafe for mancala_core::game::Player
+impl<T, U> core::convert::Into<U> for mancala_core::game::Player where U: core::convert::From<T>
+pub fn mancala_core::game::Player::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for mancala_core::game::Player where U: core::convert::Into<T>
+pub type mancala_core::game::Player::Error = never
+pub fn mancala_core::game::Player::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for mancala_core::game::Player where U: core::convert::TryFrom<T>
+pub type mancala_core::game::Player::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn mancala_core::game::Player::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for mancala_core::game::Player where T: core::clone::Clone
+pub type mancala_core::game::Player::Owned = T
+pub fn mancala_core::game::Player::clone_into(&self, &mut T)
+pub fn mancala_core::game::Player::to_owned(&self) -> T
+impl<T> core::any::Any for mancala_core::game::Player where T: 'static + ?core::marker::Sized
+pub fn mancala_core::game::Player::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for mancala_core::game::Player where T: ?core::marker::Sized
+pub fn mancala_core::game::Player::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for mancala_core::game::Player where T: ?core::marker::Sized
+pub fn mancala_core::game::Player::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for mancala_core::game::Player where T: core::clone::Clone
+pub unsafe fn mancala_core::game::Player::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for mancala_core::game::Player
+pub fn mancala_core::game::Player::from(T) -> T
+pub struct mancala_core::MancalaGame
+pub mancala_core::MancalaGame::current_player: mancala_core::game::Player
+pub mancala_core::MancalaGame::moves_made: usize
+pub mancala_core::MancalaGame::pits: [u8; 14]
+pub mancala_core::MancalaGame::state: mancala_core::game::GameState
+impl mancala_core::game::MancalaGame
+pub fn mancala_core::game::MancalaGame::begin_move(&mut self, usize) -> core::result::Result<(), mancala_core::game::MoveError>
+pub fn mancala_core::game::MancalaGame::finish_move(&mut self) -> core::option::Option<mancala_core::game::MoveOutcome>
+pub fn mancala_core::game::MancalaGame::from_pits([u8; 14], mancala_core::game::Player) -> Self
+pub fn mancala_core::game::MancalaGame::is_game_over(&self) -> bool
+pub fn mancala_core::game::MancalaGame::is_legal_move(&self, usize) -> bool
+pub fn mancala_core::game::MancalaGame::is_sowing(&self) -> bool
+pub fn mancala_core::game::MancalaGame::legal_moves(&self, mancala_core::game::Player) -> alloc::vec::Vec<usize>
+pub fn mancala_core::game::MancalaGame::make_move(&mut self, usize) -> core::result::Result<mancala_core::game::MoveOutcome, mancala_core::game::MoveError>
+pub fn mancala_core::game::MancalaGame::new() -> Self
+pub fn mancala_core::game::MancalaGame::next_sowing_pit(&self) -> core::option::Option<usize>
+pub fn mancala_core::game::MancalaGame::scores(&self) -> (u8, u8)
+pub fn mancala_core::game::MancalaGame::seeds_in_hand(&self) -> u8
+pub fn mancala_core::game::MancalaGame::side_total(&self, mancala_core::game::Player) -> u32
+pub fn mancala_core::game::MancalaGame::sow_next_seed(&mut self) -> core::option::Option<usize>
+pub fn mancala_core::game::MancalaGame::sow_position(&self) -> core::option::Option<usize>
+pub fn mancala_core::game::MancalaGame::store_seeds(&self, mancala_core::game::Player) -> u8
+pub fn mancala_core::game::MancalaGame::total_seeds(&self) -> u32
+pub fn mancala_core::game::MancalaGame::undo(&mut self) -> bool
+pub fn mancala_core::game::MancalaGame::winner(&self) -> core::option::Option<mancala_core::game::Player>
+impl core::clone::Clone for mancala_core::game::MancalaGame
+pub fn mancala_core::game::MancalaGame::clone(&self) -> Self
+impl core::default::Default for mancala_core::game::MancalaGame
+pub fn mancala_core::game::MancalaGame::default() -> Self
+impl core::fmt::Debug for mancala_core::game::MancalaGame
+pub fn mancala_core::game::MancalaGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for mancala_core::game::MancalaGame
+impl core::marker::Freeze for mancala_core::game::MancalaGame
+impl core::marker::Move for mancala_core::game::MancalaGame
+impl core::marker::Send for mancala_core::game::MancalaGame
+impl core::marker::Sync for mancala_core::game::MancalaGame
+impl core::marker::Unpin for mancala_core::game::MancalaGame
+impl core::marker::UnsafeUnpin for mancala_core::game::MancalaGame
+impl core::panic::unwind_safe::RefUnwindSafe for mancala_core::game::MancalaGame
+impl core::panic::unwind_safe::UnwindSafe for mancala_core::game::MancalaGame
+impl<T, U> core::convert::Into<U> for mancala_core::game::MancalaGame where U: core::convert::From<T>
+pub fn mancala_core::game::MancalaGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for mancala_core::game::MancalaGame where U: core::convert::Into<T>
+pub type mancala_core::game::MancalaGame::Error = never
+pub fn mancala_core::game::MancalaGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for mancala_core::game::MancalaGame where U: core::convert::TryFrom<T>
+pub type mancala_core::game::MancalaGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn mancala_core::game::MancalaGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for mancala_core::game::MancalaGame where T: core::clone::Clone
+pub type mancala_core::game::MancalaGame::Owned = T
+pub fn mancala_core::game::MancalaGame::clone_into(&self, &mut T)
+pub fn mancala_core::game::MancalaGame::to_owned(&self) -> T
+impl<T> core::any::Any for mancala_core::game::MancalaGame where T: 'static + ?core::marker::Sized
+pub fn mancala_core::game::MancalaGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for mancala_core::game::MancalaGame where T: ?core::marker::Sized
+pub fn mancala_core::game::MancalaGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for mancala_core::game::MancalaGame where T: ?core::marker::Sized
+pub fn mancala_core::game::MancalaGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for mancala_core::game::MancalaGame where T: core::clone::Clone
+pub unsafe fn mancala_core::game::MancalaGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for mancala_core::game::MancalaGame
+pub fn mancala_core::game::MancalaGame::from(T) -> T
+pub struct mancala_core::MoveOutcome
+pub mancala_core::MoveOutcome::captured: u8
+pub mancala_core::MoveOutcome::extra_turn: bool
+pub mancala_core::MoveOutcome::last_pit: usize
+impl core::clone::Clone for mancala_core::game::MoveOutcome
+pub fn mancala_core::game::MoveOutcome::clone(&self) -> Self
+impl core::cmp::Eq for mancala_core::game::MoveOutcome
+impl core::cmp::PartialEq for mancala_core::game::MoveOutcome
+pub fn mancala_core::game::MoveOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for mancala_core::game::MoveOutcome
+pub fn mancala_core::game::MoveOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for mancala_core::game::MoveOutcome
+impl core::marker::StructuralPartialEq for mancala_core::game::MoveOutcome
+impl core::marker::Forget for mancala_core::game::MoveOutcome
+impl core::marker::Freeze for mancala_core::game::MoveOutcome
+impl core::marker::Move for mancala_core::game::MoveOutcome
+impl core::marker::Send for mancala_core::game::MoveOutcome
+impl core::marker::Sync for mancala_core::game::MoveOutcome
+impl core::marker::Unpin for mancala_core::game::MoveOutcome
+impl core::marker::UnsafeUnpin for mancala_core::game::MoveOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for mancala_core::game::MoveOutcome
+impl core::panic::unwind_safe::UnwindSafe for mancala_core::game::MoveOutcome
+impl<T, U> core::convert::Into<U> for mancala_core::game::MoveOutcome where U: core::convert::From<T>
+pub fn mancala_core::game::MoveOutcome::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for mancala_core::game::MoveOutcome where U: core::convert::Into<T>
+pub type mancala_core::game::MoveOutcome::Error = never
+pub fn mancala_core::game::MoveOutcome::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for mancala_core::game::MoveOutcome where U: core::convert::TryFrom<T>
+pub type mancala_core::game::MoveOutcome::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn mancala_core::game::MoveOutcome::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for mancala_core::game::MoveOutcome where T: core::clone::Clone
+pub type mancala_core::game::MoveOutcome::Owned = T
+pub fn mancala_core::game::MoveOutcome::clone_into(&self, &mut T)
+pub fn mancala_core::game::MoveOutcome::to_owned(&self) -> T
+impl<T> core::any::Any for mancala_core::game::MoveOutcome where T: 'static + ?core::marker::Sized
+pub fn mancala_core::game::MoveOutcome::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for mancala_core::game::MoveOutcome where T: ?core::marker::Sized
+pub fn mancala_core::game::MoveOutcome::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for mancala_core::game::MoveOutcome where T: ?core::marker::Sized
+pub fn mancala_core::game::MoveOutcome::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for mancala_core::game::MoveOutcome where T: core::clone::Clone
+pub unsafe fn mancala_core::game::MoveOutcome::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for mancala_core::game::MoveOutcome
+pub fn mancala_core::game::MoveOutcome::from(T) -> T
+pub const mancala_core::NORTH_STORE: usize
+pub const mancala_core::PITS_PER_SIDE: usize
+pub const mancala_core::PIT_COUNT: usize
+pub const mancala_core::SEEDS_PER_PIT: u8
+pub const mancala_core::SOUTH_STORE: usize
+pub const mancala_core::TOTAL_SEEDS: u8
+pub fn mancala_core::best_move(&mancala_core::game::MancalaGame, mancala_core::game::Player) -> core::option::Option<usize>
