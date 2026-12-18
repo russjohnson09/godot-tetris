@@ -16,16 +16,16 @@ The script builds each ggez binary in its workspace and runs it once with the en
 
 | Game | Output Path | Notes |
 |---|---|---|
-| tetris | `docs/screenshots/tetris.png` | Scale 3.2 → 1600px wide; uses `Image::to_pixels` padding for GPU alignment |
-| klondike | `docs/screenshots/klondike.png` | |
-| mancala | `docs/screenshots/mancala.png` | |
-| checkers | `docs/screenshots/checkers.png` | |
-| pyramid | `docs/screenshots/pyramid.png` | |
-| golf | `docs/screenshots/golf.png` | |
-| tripeaks | `docs/screenshots/tripeaks.png` | |
-| scrabble | `docs/screenshots/scrabble.png` | |
-| chess | `docs/screenshots/chess.png` | |
-| chinese_checkers | `docs/screenshots/chinese_checkers.png` | |
+| tetris | `rust/tetris/screenshots/tetris.png` | Scale 3.2 → 1600px wide; uses `Image::to_pixels` padding for GPU alignment |
+| klondike | `rust/klondike/screenshots/klondike.png` | |
+| mancala | `rust/mancala/screenshots/mancala.png` | |
+| checkers | `rust/checkers/screenshots/checkers.png` | |
+| pyramid | `rust/pyramid/screenshots/pyramid.png` | |
+| golf | `rust/golf/screenshots/golf.png` | |
+| tripeaks | `rust/tripeaks/screenshots/tripeaks.png` | |
+| scrabble | `rust/scrabble/screenshots/scrabble.png` | |
+| chess | `rust/chess/screenshots/chess.png` | |
+| chinese_checkers | `rust/chinese_checkers/screenshots/chinese_checkers.png` | |
 
 ## Othello (Git LFS)
 
@@ -50,20 +50,20 @@ Or simply invoke the script — it handles building all games listed above.
 
 ## Where Screenshots Live
 
-Each game's screenshot is now stored under `docs/screenshots/<game>.png` (see `docs/SCREENSHOTS...`). The original location (`rust/<game>/screenshots/<game>.png`) still exists but is kept for reference.
+Each game's screenshot is stored under `rust/<game>/screenshots/<game>.png`, as produced by `build-scripts/capture-ggez-screenshots.sh`. The paths for the ggez games covered above:
 
 ```
-docs/screenshots/tetris.png
-docs/screenshots/klondike.png
-docs/screenshots/mancala.png
-docs/screenshots/checkers.png
-docs/screenshots/pyramid.png
-docs/screenshots/golf.png
-docs/screenshots/tripeaks.png
-docs/screenshots/scrabble.png
-docs/screenshots/chess.png
-docs/screenshots/chinese_checkers.png
-docs/screenshots/othello.png
+rust/tetris/screenshots/tetris.png
+rust/klondike/screenshots/klondike.png
+rust/mancala/screenshots/mancala.png
+rust/checkers/screenshots/checkers.png
+rust/pyramid/screenshots/pyramid.png
+rust/golf/screenshots/golf.png
+rust/tripeaks/screenshots/tripeaks.png
+rust/scrabble/screenshots/scrabble.png
+rust/chess/screenshots/chess.png
+rust/chinese_checkers/screenshots/chinese_checkers.png
+rust/othello/screenshots/othello.png
 ```
 
 These paths are referenced in every game's README (e.g., `README.MD:37`, `README.MD:158`, etc.).
@@ -72,8 +72,6 @@ For a full regeneration of all screenshots, run:
 
 ```bash
 cargo build --bin <binary>   # ensure up-to-date target/debug/<binary>
-./scripts/update-ggez-screenshots.sh
-# or simply:
 build-scripts/capture-ggez-screenshots.sh
 ```
 
