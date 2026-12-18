@@ -1,0 +1,127 @@
+# Rust Style Guidelines & Best Practices
+
+This document is the central style guide and best-practices reference for all Rust code in this monorepo. It supplements per-crate `AGENTS.md` files and the shared workflow guidance in the root `AGENTS.MD`.
+
+> **Scope:** every crate under `rust/`, including core game logic, ggez/egui front-ends, Godot GDExtensions, and standalone tools.
+
+## 1. Toolchain
+
+The repository targets the **stable** Rust toolchain with `clippy` and `rustfmt` installed:
+
+```toml
+# rust/rust-toolchain.toml
+[toolchain]
+channel = "stable"
+components = ["clippy", "rustfmt"]
+```
+
+Install the toolchain once, then run checks from the repository root:
+
+```bash
+cargo fmt --all -- --check   # formatting
+cargo clippy --all-targets -- -D warnings   # linting
+cargo test --workspace       # testing
+```
+
+Run `cargo test`/`cargo check` from the repository root using `--manifest-path`:
+
+```bash
+cargo check --manifest-path rust/Cargo.toml -p <crate>
+cargo test --manifest-path rust/Cargo.toml -p <crate>
+```
+
+Some crates pin their own toolchain (e.g. `gba_rust` uses nightly + `rust-src`). Keep those overrides minimal and intentional.
+
+## 2. Formatting (`rustfmt`)
+
+Run `cargo fmt --all -- --check` on every change; CI fails on unformatted code.
+
+- Use **4 spaces**, no tabs — except `ggegui`, which carries a local `rustfmt.toml` with `hard_tabs = true` (kept only because that crate predates the global rule).
+- Do not add `rustfmt.toml` files project-wide without a clear reason; the global default formatting is the repo standard.
+- Format before committing, not after review catches it.
+
+## 3. Linting (`clippy`)
+
+Every workspace enables clippy with warnings promoted to errors:
+
+```toml
+# Example workspace lint block (tetris workspace):
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+```
+
+Per-crate `clippy.toml` files carve out exceptions for **tests only**:
+
+```toml
+# e.g. rust/tetris/clippy.toml
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+```
+
+Rules:
+- `all = "warn"` minimum; Tier A crates (core game logic) additionally enable `pedantic`.
+- Treat `unwrap_used`, `expect_used`, and `panic` as warnings in production code.
+- Never silence warnings with `#[allow(...)]` on production code — fix the root cause instead (see root `AGENTS.MD`, step 7).
+- `unsafe` is `warn`; avoid it outside Godot extension boilerplate (`ExtensionLibrary` impls) where godot-rust requires it.
+- Add new clippy lints only with a `clippy.toml` exception justified in a comment.
+
+## 4. Error handling
+
+- Propagate errors with `Result` and `?`. Avoid `.unwrap()` / `.expect()` / `.panic!()` in production code.
+- Tests may use `.unwrap()` (covered by the test `clippy.toml` exceptions), but prefer `expect` with a message where the failure mode matters.
+- Preserve existing error types and public signatures unless explicitly asked to change them.
+- For fallible Godot bindings / FFI, return `Result` across the Rust boundary and translate to Godot-compatible types at the edge.
+
+## 5. Code style
+
+| Topic | Guideline |
+|-------|-----------|
+| **Imports** | Group std, then external crates, then self/`crate`; alphabetize within groups. Use `crate::` paths for internal modules. |
+| **Naming** | `PascalCase` for types/traits/enums/variants; `snake_case` for functions/variables/modules/files; `SCREAMING_SNAKE_CASE` for constants. |
+| **Doc comments** | Every `pub` item gets `///` docs. Crate roots get `//!` module docs describing purpose and public API surface. |
+| **Tests** | Unit tests live next to code (`#[cfg(test)] mod tests`). Integration tests go in `tests/`. Name tests descriptively (`test_<behavior>_<expected>`). Add a `// BUG NOTE:` comment above a test that encodes a known discrepancy. |
+| **`unsafe`** | Avoid. If required (godot-rust boilerplate, FFI), isolate it in a small module with a safety comment and a `#[allow(unsafe_code)]` at the module level only. |
+| **Dependencies** | Do not add new `Cargo.toml` dependencies without an explicit request. Prefer reusing existing workspace deps; see `docs/REDUCE_DUPLICATE_DEPS.MD`. |
+
+## 6. Workspace structure
+
+Every game follows the **core + front-end split**:
+
+- `core/` — display-independent Rust logic (rules, state, events). No GUI/audio deps where practical.
+- `app/` — optional ggez standalone front end.
+- `*_godot/` — optional Godot 4 GDExtension (`cdylib`) over the same core.
+- `gui/` / `tui/` — optional egui or terminal front ends.
+
+Members are declared in a root `Cargo.toml` per project; excluded crates (extension cdylibs, Android builds, bare-metal GBA) keep their own workspace or none, listed in `exclude`.
+
+Run commands from the **repository root**:
+
+```bash
+cargo run --manifest-path rust/Cargo.toml -p <crate>
+cargo test --manifest-path rust/Cargo.toml -p <crate>
+cargo check --manifest-path rust/Cargo.toml --tests
+```
+
+## 7. Verification before committing
+
+1. `cargo fmt --all -- --check` — formatting clean
+2. `cargo clippy --all-targets -- -D warnings` — no warnings
+3. `cargo test --workspace` — all tests pass (run per relevant workspace)
+4. Fix root causes of compiler errors; do not silence with `#[allow(...)]`
+5. Commit all changes made during the session (root `AGENTS.MD` git hygiene)
+
+## 8. References
+
+- Root `AGENTS.MD` — monorepo-wide workflow, git hygiene, OpenCode/OpenRouter integration
+- Per-crate `AGENTS.md` (e.g. `rust/tetris/AGENTS.md`, `rust/othello/AGENTS.md`) — crate-specific rules
+- `rust/tetris/AUDIT.md` — tetris lint status, tier recommendations, missing-docs plan
+- `scripts/check.sh` — local mirror of the CI gate (fmt + clippy + tests)
+- `build-scripts/README.MD` — Docker build environment versions (Rust/Godot/Android SDK/NDK)
+- `docs/REDUCE_DUPLICATE_DEPS.MD` — shared-dependency workspace strategy

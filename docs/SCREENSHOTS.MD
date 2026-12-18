@@ -1,0 +1,68 @@
+# Screenshots
+
+This document describes how the screenshot images used throughout the repository are generated and where they live.
+
+## How They Are Produced
+
+All ggez game screenshots are regenerated automatically by:
+
+```bash
+build-scripts/capture-ggez-screenshots.sh
+```
+
+The script builds each ggez binary in its workspace and runs it once with the environment variable `GGEZ_SCREENSHOT` pointing at an output PNG path, capturing one frame per run (headless via `xvfb-run -a -s "-screen 0 1728x2200x24"` when no display is available).
+
+### Games Covered (ggez)
+
+| Game | Output Path | Notes |
+|---|---|---|
+| tetris | `rust/tetris/screenshots/tetris.png` | Scale 3.2 → 1600px wide; uses `Image::to_pixels` padding for GPU alignment |
+| klondike | `rust/klondike/screenshots/klondike.png` | |
+| mancala | `rust/mancala/screenshots/mancala.png` | |
+| checkers | `rust/checkers/screenshots/checkers.png` | |
+| pyramid | `rust/pyramid/screenshots/pyramid.png` | |
+| golf | `rust/golf/screenshots/golf.png` | |
+| tripeaks | `rust/tripeaks/screenshots/tripeaks.png` | |
+| scrabble | `rust/scrabble/screenshots/scrabble.png` | |
+| chess | `rust/chess/screenshots/chess.png` | |
+| chinese_checkers | `rust/chinese_checkers/screenshots/chinese_checkers.png` | |
+
+## Othello (Git LFS)
+
+Othello's sprites/sounds (`*_board.png`, `*_sound.wav`) are Git LFS files. A clone made without LFS contains text pointer files that fail to decode at startup. Run:
+
+```bash
+git lfs pull --include="rust/othello/assets/*" --exclude=""
+```
+
+before re-running this script.
+
+## Regenerate All
+
+Run from the **repository root**:
+
+```bash
+cargo build --bin <binary>   # ensure up-to-date target/debug/<binary>
+./build-scripts/capture-ggez-screenshots.sh
+```
+
+Or simply invoke the script — it handles building all games listed above.
+
+## Where Screenshots Live
+
+Each game's screenshot is stored under `rust/<game>/screenshots/<game>.png`:
+
+```
+rust/tetris/screenshots/tetris.png
+rust/klondike/screenshots/klondike.png
+rust/mancala/screenshots/mancala.png
+...
+```
+
+These paths are referenced in every game's README (e.g., `README.MD:37`, `README.MD:158`, etc.).
+
+## Related Files
+
+- `build-scripts/capture-ggez-screenshots.sh`
+- `scripts/clean_crlf.py` — normalizes line endings across the repo (CRLF → LF)
+- `docs/REDUCE_DUPLICATE_DEPS.MD` — shared-dependency strategy (see docs/)
