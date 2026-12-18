@@ -7,4 +7,5 @@ Rules:
 - Do not add new dependencies to `Cargo.toml` unless asked.
 - Verify edits with targeted checks (`cargo check --tests` or `cargo test <test_name>`).
 - Fix root causes of compiler errors; do not silence warnings with `#[allow(...)]`.
-- Keep reasoning and responses brief. Stop once the requested step is verified."""
+- Keep reasoning and responses brief. Stop once the requested step is verified.
+- See `docs/technical/CLIPPY_TOML.MD` for the full clippy configuration."""
