@@ -75,8 +75,7 @@ cargo build --bin <binary>   # ensure up-to-date target/debug/<binary>
 build-scripts/capture-ggez-screenshots.sh
 ```
 
-## Related Files
+## Screenshot preview
 
-- `build-scripts/capture-ggez-screenshots.sh`
-- `scripts/clean_crlf.py` — normalizes line endings across the repo (CRLF → LF)
-- `docs/REDUCE_DUPLICATE_DEPS.MD` — shared-dependency strategy (see docs/)
+### Tetris
+![alt text](../rust/tetris/screenshots/tetris.png)

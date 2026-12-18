@@ -12,8 +12,7 @@
 #
 # Build and run (from the repository root):
 #
-#   docker build -f build-scripts/Dockerfile.record-video \
-#     -t godot-tetris/record-video:example .
+#   docker build -f build-scripts/Dockerfile.record-video -t godot-tetris/record-video:example .
 #   docker run --rm -v "$PWD/recordings:/out" godot-tetris/record-video:example
 #   # -> ./recordings/godot_othello_gameplay.mp4
 #
@@ -108,7 +107,7 @@ WORKDIR /workspace
 #                  the whole crate directory is copied).
 # The .dockerignore at the repository root keeps target/ and .godot/ out
 # of the build context, so these are clean sources.
-COPY godot_othello ./godot_othello
+COPY godot ./godot
 COPY rust/othello ./rust/othello
 COPY rust/soundboard ./rust/soundboard
 
@@ -135,7 +134,7 @@ RUN cargo build -p othello_godot --manifest-path rust/othello/Cargo.toml
 # recording is video-only; the soundboard still opens the ALSA null
 # device above and discards its samples).
 RUN xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy \
-        --import --path godot_othello
+        --import --path godot/othello
 
 # The recording/playback script (copied last so editing it does not
 # invalidate the expensive build layers above).
@@ -144,7 +143,7 @@ RUN chmod +x /usr/local/bin/record-game-video.sh
 
 # Mount a host directory here to collect the video, e.g.
 #   docker run --rm -v "$PWD/recordings:/out" godot-tetris/record-video:example
-ENV GODOT_PROJECT_DIR=/workspace/godot_othello \
+ENV GODOT_PROJECT_DIR=/workspace/godot/othello \
     RECORD_OUTPUT=/out/godot_othello_gameplay.mp4
 VOLUME ["/out"]
 
