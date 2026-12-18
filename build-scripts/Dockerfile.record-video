@@ -133,6 +133,7 @@ RUN cargo build -p othello_godot --manifest-path rust/othello/Cargo.toml
 # additionally keeps Godot's own audio server out of the way (the
 # recording is video-only; the soundboard still opens the ALSA null
 # device above and discards its samples).
+# TODO improve with actual audio being recorded.
 RUN xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy \
         --import --path godot/othello
 
