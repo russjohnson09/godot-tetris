@@ -89,26 +89,28 @@ jobs:
           opencode --version
           opencode run --print-logs --log-level debug "$PROMPT" 2>&1
 
-      - name: Package repository backup zip
-        if: always()
-        run: |
-          set -e
-          git status --short > git-status.txt || true
-          git diff HEAD > uncommitted.patch || true
-          zip -r repo-recovery.zip . \
-            -x ".git/*" \
-            -x "target/*" \
-            -x "node_modules/*"
-          ls -lh repo-recovery.zip
 
-      - name: Upload repository recovery artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: repo-recovery-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            repo-recovery.zip
-            uncommitted.patch
-            git-status.txt
-          if-no-files-found: ignore
-          retention-days: 3
+      # This includes target which is too much.
+      # - name: Package repository backup zip
+      #   if: always()
+      #   run: |
+      #     set -e
+      #     git status --short > git-status.txt || true
+      #     git diff HEAD > uncommitted.patch || true
+      #     zip -r repo-recovery.zip . \
+      #       -x ".git/*" \
+      #       -x "target/*" \
+      #       -x "node_modules/*"
+      #     ls -lh repo-recovery.zip
+
+      # - name: Upload repository recovery artifact
+      #   if: always()
+      #   uses: actions/upload-artifact@v4
+      #   with:
+      #     name: repo-recovery-${{ github.run_id }}-${{ github.run_attempt }}
+      #     path: |
+      #       repo-recovery.zip
+      #       uncommitted.patch
+      #       git-status.txt
+      #     if-no-files-found: ignore
+      #     retention-days: 3
