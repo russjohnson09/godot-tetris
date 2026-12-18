@@ -143,8 +143,9 @@ fn draw_tableau(
         }
         for (i, &card) in cards.iter().enumerate() {
             let x = layout::column_x(col);
-            let y = layout::column_top_y(game, col)
-                + cards.iter().take(i).map(layout::card_offset).sum::<f32>();
+            // Card `i` sits below every card above it (indices i+1..).
+            let y = layout::TABLEAU_Y
+                + cards[i + 1..].iter().map(layout::card_offset).sum::<f32>();
             let rect = Rect::new(x, y, layout::CARD_WIDTH, layout::CARD_HEIGHT);
             let loc = (col, i);
             draw_tableau_card(ctx, canvas, game, view, loc, rect, card)?;

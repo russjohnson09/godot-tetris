@@ -47,13 +47,15 @@ pub fn card_offset(card: &Card) -> f32 {
     }
 }
 
-/// Top edge of the topmost card of column `col`.
+/// Y coordinate of the bottom card's top edge in column `col`.
 ///
-/// The top card sits the sum of the offsets of the cards below it
-/// below [`TABLEAU_Y`].
-pub fn column_top_y(game: &SpiderGame, col: usize) -> f32 {
+/// The bottom card sits below all cards above it; its position is
+/// [`TABLEAU_Y`] plus the sum of offsets of every card above it
+/// (i.e., all cards except the bottom one).
+pub fn column_bottom_y(game: &SpiderGame, col: usize) -> f32 {
     let cards = &game.tableau[col];
     let mut y = TABLEAU_Y;
+    // Sum offsets of all cards EXCEPT the bottom one (index 0).
     for card in cards.iter().skip(1) {
         y += card_offset(card);
     }
@@ -83,8 +85,8 @@ pub fn hit_test(game: &SpiderGame, point: (f32, f32)) -> Option<Zone> {
         if x < cx || x >= cx + CARD_WIDTH {
             continue;
         }
-        let top_y = column_top_y(game, col);
-        if y >= TABLEAU_Y && y < top_y + CARD_HEIGHT {
+        let bottom_y = column_bottom_y(game, col);
+        if y >= TABLEAU_Y && y < bottom_y + CARD_HEIGHT {
             return Some(Zone::Tableau { col });
         }
     }
