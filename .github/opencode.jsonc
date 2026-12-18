@@ -10,12 +10,19 @@
             "fallback_models": [
                 // fallbacks don't really have much on them but just the use of the opencode-runtime-fallback helps with
                 // just openrouter/openrouter/free
-                "google/gemini-3.8-flash",
-                "google/gemini-3.6-flash",
-                "google/gemini-3-flash-preview",
-                "google/gemini-3.5-flash-lite",
-                "google/gemini-3.1-flash-lite",
-                "groq/qwen/qwen3.8-27b",
+                // "google/gemini-3.8-flash",
+                // "google/gemini-3.6-flash",
+                // "google/gemini-3-flash-preview",
+
+                //https://aistudio.google.com/rate-limit?timeRange=last-hour&project=gen-lang-client-0373239727
+                // Gemini 3.5 Flash Lite
+//Text-out models	
+//1 / 15
+//7.89K / 250K
+//2 / 500
+                "google/gemini-3.5-flash-lite", 
+                // "google/gemini-3.1-flash-lite",
+                // "groq/qwen/qwen3.8-27b",
             ]
         }
     }
