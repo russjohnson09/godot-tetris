@@ -13,6 +13,7 @@ resvg = "0.41.0"
 name = "spider_solitaire"
 path = "src/main.rs"
 
+#  cargo run --manifest-path rust/Cargo.toml --bin spider_solitaire_tui
 [[bin]]
 name = "spider_solitaire_tui"
 path = "src/tui_main.rs"
