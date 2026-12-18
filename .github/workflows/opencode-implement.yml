@@ -23,6 +23,7 @@ env:
   OPENCODE_CONFIG: .github/opencode.jsonc # I think this the default?
   PROMPT: "${{ inputs.prompt }}. commit any changes made"
   GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+  DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
   FALLBACK_MODELS: google/gemini-3.5-flash-lite,groq/qwen/qwen3.8-27b # TODO not in use
 
 # One run of this workflow per branch at a time: an in-progress run is
@@ -96,6 +97,7 @@ jobs:
           npm install -g @opencode/cli@latest
           opencode --version
           opencode plugin add opencode-runtime-fallback
+          opencode plugin add @cognitionai/opencode-devin
 
       - name: Start slack thread
         run: |

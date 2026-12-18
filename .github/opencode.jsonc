@@ -2,12 +2,22 @@
     "$schema": "https://opencode.ai/config.json",
     "model": "openrouter/openrouter/free",
     "plugins": [
-        "opencode-runtime-fallback"
+        "opencode-runtime-fallback",
+        "@cognitionai/opencode-devin"
     ],
+    "providers": {
+        // Lets opencode pick up a Devin credential (session token or cog_... key)
+        // from the environment instead of an interactive /connect login.
+        "devin": {
+            "env": ["DEVIN_API_KEY"]
+        }
+    },
     "agent": {
         "build": {
             "model": "openrouter/openrouter/free",
             "fallback_models": [
+                // Devin SWE-2 Flash via @cognitionai/opencode-devin (devin provider).
+                "devin/swe-2-flash",
                 // fallbacks don't really have much on them but just the use of the opencode-runtime-fallback helps with
                 // just openrouter/openrouter/free
                 // "google/gemini-3.8-flash",
