@@ -26,3 +26,5 @@ pi.jsonl
 
 # cargo-llvm-cov report output (scripts/rust-coverage.sh)
 coverage/
+devin-session.atif.json
+devin-session.*.json
