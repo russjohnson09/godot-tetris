@@ -4,9 +4,10 @@
 [ext_resource type="Script" uid="uid://bu3q4yr5k0ddg" path="res://klondike/card.gd" id="2_card"]
 
 [node name="Card" type="TextureRect" unique_id=1098810017]
-custom_minimum_size = Vector2(36, 50)
 texture = ExtResource("1_preview")
 expand_mode = 1
+min_card_width = 36.0
+min_card_height = 50.0
 script = ExtResource("2_card")
 
 [node name="Badge" type="Label" parent="." unique_id=961677127]
