@@ -467,9 +467,15 @@ fn get_or_load_card_image(
     }
 
     let paths = [
-        format!("../assets/cards/{}", filename),
+        format!(
+            "{}/../../../assets/cards/{}",
+            env!("CARGO_MANIFEST_DIR"),
+            filename
+        ),
         format!("assets/cards/{}", filename),
-        format!("rust/klondike/assets/cards/{}", filename),
+        format!("../assets/cards/{}", filename),
+        format!("../../assets/cards/{}", filename),
+        format!("../../../assets/cards/{}", filename),
     ];
 
     let mut svg_data = None;
@@ -821,9 +827,15 @@ mod tests {
                 // Same candidate paths the loader tries in
                 // `get_or_load_card_image`.
                 let paths = [
-                    format!("../assets/cards/{}", filename),
+                    format!(
+                        "{}/../../../assets/cards/{}",
+                        env!("CARGO_MANIFEST_DIR"),
+                        filename
+                    ),
                     format!("assets/cards/{}", filename),
-                    format!("rust/klondike/assets/cards/{}", filename),
+                    format!("../assets/cards/{}", filename),
+                    format!("../../assets/cards/{}", filename),
+                    format!("../../../assets/cards/{}", filename),
                 ];
                 assert!(
                     paths.iter().any(|p| std::path::Path::new(p).is_file()),

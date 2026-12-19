@@ -4,8 +4,8 @@
 //! overlay. All geometry comes from `layout` so what is drawn is
 //! exactly what hit testing expects.
 //!
-//! Card faces use the shared SVG art from
-//! `rust/klondike/assets/cards/` (same set as Klondike/Golf/Pyramid),
+//! Card faces use the shared SVG art from `assets/cards/` at the
+//! repo root (same set as Klondike/Golf/Pyramid),
 //! rasterized with `resvg`; unavailable art (including jokers, which
 //! have no SVG) falls back to a drawn text face.
 
@@ -537,7 +537,7 @@ fn draw_overlay(ctx: &mut Context, canvas: &mut Canvas, game: &CanastaGame) -> G
 // --- Card faces / backs ----------------------------------------------------------
 
 /// Load (and cache) an image from the shared card assets under
-/// `rust/klondike/assets/cards/` by file name. Errors fall back to
+/// `assets/cards/` (repo root) by file name. Errors fall back to
 /// drawn faces/backs.
 fn get_or_load_image(
     ctx: &mut Context,
@@ -552,14 +552,14 @@ fn get_or_load_image(
 
     let paths = [
         format!(
-            "{}/../../klondike/assets/cards/{}",
+            "{}/../../../assets/cards/{}",
             env!("CARGO_MANIFEST_DIR"),
             filename
         ),
-        format!("rust/klondike/assets/cards/{}", filename),
-        format!("../klondike/assets/cards/{}", filename),
-        format!("../../klondike/assets/cards/{}", filename),
         format!("assets/cards/{}", filename),
+        format!("../assets/cards/{}", filename),
+        format!("../../assets/cards/{}", filename),
+        format!("../../../assets/cards/{}", filename),
     ];
     let mut svg_data = None;
     for p in &paths {

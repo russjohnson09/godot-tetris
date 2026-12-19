@@ -72,7 +72,7 @@ xvfb-run -a cargo run --manifest-path rust/Cargo.toml -p klondike_app
 ## Updating the card SVGs
 
 The `klondike_update_cards` binary refreshes the 52 SVGs in
-`rust/klondike/assets/cards/`. It parses the file/URL table in
+`assets/cards/` at the repository root. It parses the file/URL table in
 `docs/ASSETS_USED.MD` (so that table stays the single source of truth
 for where each card comes from) and re-downloads every card from
 there:

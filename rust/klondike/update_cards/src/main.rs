@@ -24,7 +24,7 @@ const RATE_LIMIT_MAX_BACKOFF: Duration = Duration::from_secs(600);
 const TRANSIENT_MIN_BACKOFF: Duration = Duration::from_secs(1);
 const TRANSIENT_MAX_BACKOFF: Duration = Duration::from_secs(60);
 
-const USAGE: &str = "Update the Klondike card SVGs in assets/cards/.
+const USAGE: &str = "Update the shared card SVGs in assets/cards/ (repo root).
 
 Usage (from the repository root):
   cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_update_cards -- [OPTIONS]
@@ -48,7 +48,7 @@ Options:
   --only <name>        Only this card (repeatable, comma-separated allowed,
                        .svg suffix optional), e.g. --only Ace_of_Spades.
                        Bare positional names mean the same thing.
-  --assets-dir <path>  Cards directory (default: rust/klondike/assets/cards).
+  --assets-dir <path>  Cards directory (default: assets/cards at repo root).
   --assets-used <path> Asset table to parse (default: rust/klondike/docs/ASSETS_USED.MD).
   -h, --help           Show this help.
 
@@ -80,8 +80,13 @@ impl Default for Config {
             .parent()
             .map(Path::to_path_buf)
             .unwrap_or_else(|| PathBuf::from("rust/klondike"));
+        let repo_root = klondike_dir
+            .parent()
+            .and_then(Path::parent)
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| PathBuf::from("."));
         Config {
-            assets_dir: klondike_dir.join("assets/cards"),
+            assets_dir: repo_root.join("assets/cards"),
             assets_used: klondike_dir.join("docs/ASSETS_USED.MD"),
             delay: DEFAULT_DELAY,
             max_retries: DEFAULT_MAX_RETRIES,
