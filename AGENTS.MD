@@ -50,6 +50,30 @@ cargo test --manifest-path rust/Cargo.toml -p <crate>
 6. Verify edits with targeted checks (`cargo check --tests` or `cargo test <test_name>`).
 7. Fix root causes of compiler errors; do not silence warnings with `#[allow(...)]`.
 
+## Testing Godot projects
+
+House style is dependency-free headless checks: a script that
+`extends SceneTree`, run with `godot -s`, exiting 0/1 for CI gating.
+Example: `godot/bpm/tests/test_beat_tracker.gd`.
+
+```bash
+# One-time per project (registers global class_name scripts):
+godot --headless --path godot/<project> --import
+# Then run the test script(s):
+godot --headless --path godot/<project> -s res://tests/test_<name>.gd
+```
+
+Conventions for new tests:
+- Put them in `tests/` inside the project; name `test_*.gd`.
+- Drive checks through the real scene (`load("res://main.tscn").instantiate()`)
+  where practical, and unit-test pure logic classes directly.
+- Print `ok -`/`FAIL -` per check and `quit(0)`/`quit(1)` at the end so
+  the exit code is meaningful.
+- Keep tests headless-safe: no rendering assumptions, no real audio
+  device (the Dummy audio driver is fine).
+- If a project outgrows this, GUT or gdUnit4 are the standard
+  frameworks — but don't add them without being asked.
+
 ## OpenCode / OpenRouter integration (best practices)
 
 - **Source shared helpers**: `source scripts/opencode-common.sh` before running any task.
