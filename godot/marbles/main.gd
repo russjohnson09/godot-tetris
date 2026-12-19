@@ -371,7 +371,7 @@ func _make_donk() -> AudioStreamWAV:
 		phase += TAU * freq / rate
 		var env := exp(-t * 30.0)
 		var s := sin(phase) * env + 0.35 * sin(phase * 2.1) * env * env
-		var v := int(clampf(s, -1.0, 1.0) * 24000.0)
+		var v := int(clampf(s, -1.0, 1.0) * 29000.0)
 		data[i * 2] = v & 0xFF
 		data[i * 2 + 1] = (v >> 8) & 0xFF
 	var stream := AudioStreamWAV.new()
@@ -390,7 +390,7 @@ func _play_donk(speed: float) -> void:
 	donk_cooldown = DONK_COOLDOWN
 	var p := donk_players[donk_next]
 	donk_next = (donk_next + 1) % donk_players.size()
-	p.volume_db = clampf(-30.0 + speed * 0.05, -30.0, -8.0)
+	p.volume_db = clampf(-24.0 + speed * 0.055, -24.0, -4.0)
 	p.play()
 
 
