@@ -88,6 +88,14 @@ Conventions for new tests:
   explicit type (`var count: int = core.tableau_len(pile)`) or a plain
   untyped `var x = ...` (Variant) instead. See
   `godot/board_games/klondike/board.gd` for the pattern.
+- Do **not** construct engine objects ad hoc with `TextureRect.new()`,
+  `Label.new()`, `ColorRect.new()`, etc. in game code. Put the node in
+  a `.tscn` scene and instance it with `preload("res://...").instantiate()`
+  instead, so styling, exported properties and child layout live in the
+  scene where they can be edited in the inspector. `klondike/card.tscn`
+  (one card face) and checkers' `scenes/piece.tscn` are the pattern to
+  follow; plain `new()` is only acceptable for trivial one-off helpers
+  like invisible click-catcher rects.
 
 ## OpenCode / OpenRouter integration (best practices)
 
