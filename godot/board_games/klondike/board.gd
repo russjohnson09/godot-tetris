@@ -52,6 +52,10 @@ var pile_rects: Array[Rect2] = []
 var pile_steps: Array[float] = []
 
 var _layer: Control
+## Minimum size declared by card.tscn (Min Card Width/Height). The
+## layout grows piles to fit it so cards never render wider than the
+## spacing assumes (Control.size clamps to custom_minimum_size).
+var _card_min := Vector2.ZERO
 ## Every card node created by the last refresh, for highlight reset.
 var _all_cards: Array = []
 ## Keyed card-node lists for selection highlighting:
@@ -65,6 +69,9 @@ var _pv := {}
 
 
 func _ready() -> void:
+	var probe: Node = CARD_SCENE.instantiate()
+	_card_min = Vector2(probe.min_card_width, probe.min_card_height)
+	probe.free()
 	_layer = Control.new()
 	_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -251,8 +258,8 @@ func _compute_layout() -> void:
 	var w := size.x
 	var h := size.y
 	card_w = minf(max_card_width, (w - MARGIN * 2.0 - PILE_GAP * 6.0) / 7.0)
-	card_w = maxf(card_w, 44.0)
-	card_h = card_w * card_aspect
+	card_w = maxf(maxf(card_w, 44.0), _card_min.x)
+	card_h = maxf(card_w * card_aspect, _card_min.y)
 	var top := 10.0
 	stock_rect = Rect2(MARGIN, top, card_w, card_h)
 	waste_origin = Vector2(MARGIN + card_w + 14.0, top)
