@@ -1,0 +1,29 @@
+extends Control
+## Game-select page (res://game_select.tscn): the project's main
+## scene. Lists every game in the collection; for now Checkers is
+## the only entry and launches the copied checkers front-end
+## (res://main.tscn). More games get added here as sibling scenes.
+##
+## Esc/Q quits from this page; inside a game, Esc backs out to
+## here (see main.gd's back navigation).
+
+@onready var checkers_button: Button = $Center/VBox/CheckersButton
+
+
+func _ready() -> void:
+	checkers_button.pressed.connect(_on_checkers_pressed)
+
+
+func _on_checkers_pressed() -> void:
+	get_tree().change_scene_to_file("res://main.tscn")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not (event is InputEventKey):
+		return
+	var key_event := event as InputEventKey
+	if not key_event.pressed or key_event.echo:
+		return
+	match key_event.keycode:
+		KEY_ESCAPE, KEY_Q:
+			get_tree().quit()
