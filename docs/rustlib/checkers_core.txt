@@ -1,0 +1,690 @@
+pub mod checkers_core
+pub mod checkers_core::ai
+pub fn checkers_core::ai::best_turn(&checkers_core::game::CheckersGame, checkers_core::game::Color) -> core::option::Option<checkers_core::game::Turn>
+pub mod checkers_core::game
+pub enum checkers_core::game::Color
+pub checkers_core::game::Color::Black
+pub checkers_core::game::Color::Red
+impl checkers_core::game::Color
+pub fn checkers_core::game::Color::name(self) -> &'static str
+pub fn checkers_core::game::Color::opponent(self) -> Self
+impl core::clone::Clone for checkers_core::game::Color
+pub fn checkers_core::game::Color::clone(&self) -> Self
+impl core::cmp::Eq for checkers_core::game::Color
+impl core::cmp::PartialEq for checkers_core::game::Color
+pub fn checkers_core::game::Color::eq(&self, &Self) -> bool
+impl core::fmt::Debug for checkers_core::game::Color
+pub fn checkers_core::game::Color::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for checkers_core::game::Color
+impl core::marker::StructuralPartialEq for checkers_core::game::Color
+impl core::marker::Forget for checkers_core::game::Color
+impl core::marker::Freeze for checkers_core::game::Color
+impl core::marker::Move for checkers_core::game::Color
+impl core::marker::Send for checkers_core::game::Color
+impl core::marker::Sync for checkers_core::game::Color
+impl core::marker::Unpin for checkers_core::game::Color
+impl core::marker::UnsafeUnpin for checkers_core::game::Color
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_core::game::Color
+impl core::panic::unwind_safe::UnwindSafe for checkers_core::game::Color
+impl<T, U> core::convert::Into<U> for checkers_core::game::Color where U: core::convert::From<T>
+pub fn checkers_core::game::Color::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_core::game::Color where U: core::convert::Into<T>
+pub type checkers_core::game::Color::Error = never
+pub fn checkers_core::game::Color::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_core::game::Color where U: core::convert::TryFrom<T>
+pub type checkers_core::game::Color::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_core::game::Color::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_core::game::Color where T: core::clone::Clone
+pub type checkers_core::game::Color::Owned = T
+pub fn checkers_core::game::Color::clone_into(&self, &mut T)
+pub fn checkers_core::game::Color::to_owned(&self) -> T
+impl<T> core::any::Any for checkers_core::game::Color where T: 'static + ?core::marker::Sized
+pub fn checkers_core::game::Color::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_core::game::Color where T: ?core::marker::Sized
+pub fn checkers_core::game::Color::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_core::game::Color where T: ?core::marker::Sized
+pub fn checkers_core::game::Color::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_core::game::Color where T: core::clone::Clone
+pub unsafe fn checkers_core::game::Color::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_core::game::Color
+pub fn checkers_core::game::Color::from(T) -> T
+pub enum checkers_core::game::GameState
+pub checkers_core::game::GameState::GameOver
+pub checkers_core::game::GameState::GameOver::winner: core::option::Option<checkers_core::game::Color>
+pub checkers_core::game::GameState::Playing
+impl core::clone::Clone for checkers_core::game::GameState
+pub fn checkers_core::game::GameState::clone(&self) -> Self
+impl core::cmp::Eq for checkers_core::game::GameState
+impl core::cmp::PartialEq for checkers_core::game::GameState
+pub fn checkers_core::game::GameState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for checkers_core::game::GameState
+pub fn checkers_core::game::GameState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for checkers_core::game::GameState
+impl core::marker::StructuralPartialEq for checkers_core::game::GameState
+impl core::marker::Forget for checkers_core::game::GameState
+impl core::marker::Freeze for checkers_core::game::GameState
+impl core::marker::Move for checkers_core::game::GameState
+impl core::marker::Send for checkers_core::game::GameState
+impl core::marker::Sync for checkers_core::game::GameState
+impl core::marker::Unpin for checkers_core::game::GameState
+impl core::marker::UnsafeUnpin for checkers_core::game::GameState
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_core::game::GameState
+impl core::panic::unwind_safe::UnwindSafe for checkers_core::game::GameState
+impl<T, U> core::convert::Into<U> for checkers_core::game::GameState where U: core::convert::From<T>
+pub fn checkers_core::game::GameState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_core::game::GameState where U: core::convert::Into<T>
+pub type checkers_core::game::GameState::Error = never
+pub fn checkers_core::game::GameState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_core::game::GameState where U: core::convert::TryFrom<T>
+pub type checkers_core::game::GameState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_core::game::GameState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_core::game::GameState where T: core::clone::Clone
+pub type checkers_core::game::GameState::Owned = T
+pub fn checkers_core::game::GameState::clone_into(&self, &mut T)
+pub fn checkers_core::game::GameState::to_owned(&self) -> T
+impl<T> core::any::Any for checkers_core::game::GameState where T: 'static + ?core::marker::Sized
+pub fn checkers_core::game::GameState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_core::game::GameState where T: ?core::marker::Sized
+pub fn checkers_core::game::GameState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_core::game::GameState where T: ?core::marker::Sized
+pub fn checkers_core::game::GameState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_core::game::GameState where T: core::clone::Clone
+pub unsafe fn checkers_core::game::GameState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_core::game::GameState
+pub fn checkers_core::game::GameState::from(T) -> T
+pub enum checkers_core::game::MoveError
+pub checkers_core::game::MoveError::GameOver
+pub checkers_core::game::MoveError::IllegalJump
+pub checkers_core::game::MoveError::IllegalMove
+pub checkers_core::game::MoveError::InvalidSquare
+pub checkers_core::game::MoveError::MustContinueJump
+pub checkers_core::game::MoveError::Occupied
+pub checkers_core::game::MoveError::WrongColor
+impl core::clone::Clone for checkers_core::game::MoveError
+pub fn checkers_core::game::MoveError::clone(&self) -> Self
+impl core::cmp::Eq for checkers_core::game::MoveError
+impl core::cmp::PartialEq for checkers_core::game::MoveError
+pub fn checkers_core::game::MoveError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for checkers_core::game::MoveError
+pub fn checkers_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for checkers_core::game::MoveError
+pub fn checkers_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for checkers_core::game::MoveError
+impl core::marker::StructuralPartialEq for checkers_core::game::MoveError
+impl core::marker::Forget for checkers_core::game::MoveError
+impl core::marker::Freeze for checkers_core::game::MoveError
+impl core::marker::Move for checkers_core::game::MoveError
+impl core::marker::Send for checkers_core::game::MoveError
+impl core::marker::Sync for checkers_core::game::MoveError
+impl core::marker::Unpin for checkers_core::game::MoveError
+impl core::marker::UnsafeUnpin for checkers_core::game::MoveError
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_core::game::MoveError
+impl core::panic::unwind_safe::UnwindSafe for checkers_core::game::MoveError
+impl<T, U> core::convert::Into<U> for checkers_core::game::MoveError where U: core::convert::From<T>
+pub fn checkers_core::game::MoveError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_core::game::MoveError where U: core::convert::Into<T>
+pub type checkers_core::game::MoveError::Error = never
+pub fn checkers_core::game::MoveError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_core::game::MoveError where U: core::convert::TryFrom<T>
+pub type checkers_core::game::MoveError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_core::game::MoveError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_core::game::MoveError where T: core::clone::Clone
+pub type checkers_core::game::MoveError::Owned = T
+pub fn checkers_core::game::MoveError::clone_into(&self, &mut T)
+pub fn checkers_core::game::MoveError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for checkers_core::game::MoveError where T: core::fmt::Display + ?core::marker::Sized
+pub fn checkers_core::game::MoveError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for checkers_core::game::MoveError where T: 'static + ?core::marker::Sized
+pub fn checkers_core::game::MoveError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_core::game::MoveError where T: ?core::marker::Sized
+pub fn checkers_core::game::MoveError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_core::game::MoveError where T: ?core::marker::Sized
+pub fn checkers_core::game::MoveError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_core::game::MoveError where T: core::clone::Clone
+pub unsafe fn checkers_core::game::MoveError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_core::game::MoveError
+pub fn checkers_core::game::MoveError::from(T) -> T
+pub enum checkers_core::game::Piece
+pub checkers_core::game::Piece::King(checkers_core::game::Color)
+pub checkers_core::game::Piece::Man(checkers_core::game::Color)
+impl checkers_core::game::Piece
+pub fn checkers_core::game::Piece::color(self) -> checkers_core::game::Color
+pub fn checkers_core::game::Piece::crowned(self) -> checkers_core::game::Piece
+pub fn checkers_core::game::Piece::is_king(self) -> bool
+impl core::clone::Clone for checkers_core::game::Piece
+pub fn checkers_core::game::Piece::clone(&self) -> Self
+impl core::cmp::Eq for checkers_core::game::Piece
+impl core::cmp::PartialEq for checkers_core::game::Piece
+pub fn checkers_core::game::Piece::eq(&self, &Self) -> bool
+impl core::fmt::Debug for checkers_core::game::Piece
+pub fn checkers_core::game::Piece::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for checkers_core::game::Piece
+impl core::marker::StructuralPartialEq for checkers_core::game::Piece
+impl core::marker::Forget for checkers_core::game::Piece
+impl core::marker::Freeze for checkers_core::game::Piece
+impl core::marker::Move for checkers_core::game::Piece
+impl core::marker::Send for checkers_core::game::Piece
+impl core::marker::Sync for checkers_core::game::Piece
+impl core::marker::Unpin for checkers_core::game::Piece
+impl core::marker::UnsafeUnpin for checkers_core::game::Piece
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_core::game::Piece
+impl core::panic::unwind_safe::UnwindSafe for checkers_core::game::Piece
+impl<T, U> core::convert::Into<U> for checkers_core::game::Piece where U: core::convert::From<T>
+pub fn checkers_core::game::Piece::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_core::game::Piece where U: core::convert::Into<T>
+pub type checkers_core::game::Piece::Error = never
+pub fn checkers_core::game::Piece::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_core::game::Piece where U: core::convert::TryFrom<T>
+pub type checkers_core::game::Piece::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_core::game::Piece::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_core::game::Piece where T: core::clone::Clone
+pub type checkers_core::game::Piece::Owned = T
+pub fn checkers_core::game::Piece::clone_into(&self, &mut T)
+pub fn checkers_core::game::Piece::to_owned(&self) -> T
+impl<T> core::any::Any for checkers_core::game::Piece where T: 'static + ?core::marker::Sized
+pub fn checkers_core::game::Piece::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_core::game::Piece where T: ?core::marker::Sized
+pub fn checkers_core::game::Piece::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_core::game::Piece where T: ?core::marker::Sized
+pub fn checkers_core::game::Piece::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_core::game::Piece where T: core::clone::Clone
+pub unsafe fn checkers_core::game::Piece::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_core::game::Piece
+pub fn checkers_core::game::Piece::from(T) -> T
+pub struct checkers_core::game::CheckersGame
+pub checkers_core::game::CheckersGame::board: [[core::option::Option<checkers_core::game::Piece>; 8]; 8]
+pub checkers_core::game::CheckersGame::current_player: checkers_core::game::Color
+pub checkers_core::game::CheckersGame::moves_made: usize
+pub checkers_core::game::CheckersGame::state: checkers_core::game::GameState
+impl checkers_core::game::CheckersGame
+pub fn checkers_core::game::CheckersGame::from_board([[core::option::Option<checkers_core::game::Piece>; 8]; 8], checkers_core::game::Color) -> Self
+pub fn checkers_core::game::CheckersGame::is_game_over(&self) -> bool
+pub fn checkers_core::game::CheckersGame::jump_dests(&self, (usize, usize)) -> alloc::vec::Vec<((usize, usize), (usize, usize))>
+pub fn checkers_core::game::CheckersGame::jump_from(&self) -> core::option::Option<(usize, usize)>
+pub fn checkers_core::game::CheckersGame::king_count(&self, checkers_core::game::Color) -> usize
+pub fn checkers_core::game::CheckersGame::legal_steps(&self) -> alloc::vec::Vec<(checkers_core::game::Square, checkers_core::game::Hop)>
+pub fn checkers_core::game::CheckersGame::legal_steps_from(&self, checkers_core::game::Square) -> alloc::vec::Vec<checkers_core::game::Hop>
+pub fn checkers_core::game::CheckersGame::legal_turns(&self) -> alloc::vec::Vec<checkers_core::game::Turn>
+pub fn checkers_core::game::CheckersGame::make_step(&mut self, (usize, usize), (usize, usize)) -> core::result::Result<checkers_core::game::StepOutcome, checkers_core::game::MoveError>
+pub fn checkers_core::game::CheckersGame::make_turn(&mut self, &checkers_core::game::Turn) -> core::result::Result<checkers_core::game::StepOutcome, checkers_core::game::MoveError>
+pub fn checkers_core::game::CheckersGame::must_jump_again(&self) -> bool
+pub fn checkers_core::game::CheckersGame::new() -> Self
+pub fn checkers_core::game::CheckersGame::piece_at(&self, (usize, usize)) -> core::option::Option<checkers_core::game::Piece>
+pub fn checkers_core::game::CheckersGame::piece_count(&self, checkers_core::game::Color) -> usize
+pub fn checkers_core::game::CheckersGame::quiet_dests(&self, (usize, usize)) -> alloc::vec::Vec<(usize, usize)>
+pub fn checkers_core::game::CheckersGame::undo(&mut self) -> bool
+pub fn checkers_core::game::CheckersGame::winner(&self) -> core::option::Option<checkers_core::game::Color>
+impl core::clone::Clone for checkers_core::game::CheckersGame
+pub fn checkers_core::game::CheckersGame::clone(&self) -> Self
+impl core::default::Default for checkers_core::game::CheckersGame
+pub fn checkers_core::game::CheckersGame::default() -> Self
+impl core::fmt::Debug for checkers_core::game::CheckersGame
+pub fn checkers_core::game::CheckersGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for checkers_core::game::CheckersGame
+impl core::marker::Freeze for checkers_core::game::CheckersGame
+impl core::marker::Move for checkers_core::game::CheckersGame
+impl core::marker::Send for checkers_core::game::CheckersGame
+impl core::marker::Sync for checkers_core::game::CheckersGame
+impl core::marker::Unpin for checkers_core::game::CheckersGame
+impl core::marker::UnsafeUnpin for checkers_core::game::CheckersGame
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_core::game::CheckersGame
+impl core::panic::unwind_safe::UnwindSafe for checkers_core::game::CheckersGame
+impl<T, U> core::convert::Into<U> for checkers_core::game::CheckersGame where U: core::convert::From<T>
+pub fn checkers_core::game::CheckersGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_core::game::CheckersGame where U: core::convert::Into<T>
+pub type checkers_core::game::CheckersGame::Error = never
+pub fn checkers_core::game::CheckersGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_core::game::CheckersGame where U: core::convert::TryFrom<T>
+pub type checkers_core::game::CheckersGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_core::game::CheckersGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_core::game::CheckersGame where T: core::clone::Clone
+pub type checkers_core::game::CheckersGame::Owned = T
+pub fn checkers_core::game::CheckersGame::clone_into(&self, &mut T)
+pub fn checkers_core::game::CheckersGame::to_owned(&self) -> T
+impl<T> core::any::Any for checkers_core::game::CheckersGame where T: 'static + ?core::marker::Sized
+pub fn checkers_core::game::CheckersGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_core::game::CheckersGame where T: ?core::marker::Sized
+pub fn checkers_core::game::CheckersGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_core::game::CheckersGame where T: ?core::marker::Sized
+pub fn checkers_core::game::CheckersGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_core::game::CheckersGame where T: core::clone::Clone
+pub unsafe fn checkers_core::game::CheckersGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_core::game::CheckersGame
+pub fn checkers_core::game::CheckersGame::from(T) -> T
+pub struct checkers_core::game::StepOutcome
+pub checkers_core::game::StepOutcome::captured: core::option::Option<(usize, usize)>
+pub checkers_core::game::StepOutcome::crowned: bool
+pub checkers_core::game::StepOutcome::from: (usize, usize)
+pub checkers_core::game::StepOutcome::must_jump_again: bool
+pub checkers_core::game::StepOutcome::to: (usize, usize)
+pub checkers_core::game::StepOutcome::turn_passed: bool
+impl core::clone::Clone for checkers_core::game::StepOutcome
+pub fn checkers_core::game::StepOutcome::clone(&self) -> Self
+impl core::cmp::Eq for checkers_core::game::StepOutcome
+impl core::cmp::PartialEq for checkers_core::game::StepOutcome
+pub fn checkers_core::game::StepOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for checkers_core::game::StepOutcome
+pub fn checkers_core::game::StepOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for checkers_core::game::StepOutcome
+impl core::marker::StructuralPartialEq for checkers_core::game::StepOutcome
+impl core::marker::Forget for checkers_core::game::StepOutcome
+impl core::marker::Freeze for checkers_core::game::StepOutcome
+impl core::marker::Move for checkers_core::game::StepOutcome
+impl core::marker::Send for checkers_core::game::StepOutcome
+impl core::marker::Sync for checkers_core::game::StepOutcome
+impl core::marker::Unpin for checkers_core::game::StepOutcome
+impl core::marker::UnsafeUnpin for checkers_core::game::StepOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_core::game::StepOutcome
+impl core::panic::unwind_safe::UnwindSafe for checkers_core::game::StepOutcome
+impl<T, U> core::convert::Into<U> for checkers_core::game::StepOutcome where U: core::convert::From<T>
+pub fn checkers_core::game::StepOutcome::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_core::game::StepOutcome where U: core::convert::Into<T>
+pub type checkers_core::game::StepOutcome::Error = never
+pub fn checkers_core::game::StepOutcome::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_core::game::StepOutcome where U: core::convert::TryFrom<T>
+pub type checkers_core::game::StepOutcome::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_core::game::StepOutcome::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_core::game::StepOutcome where T: core::clone::Clone
+pub type checkers_core::game::StepOutcome::Owned = T
+pub fn checkers_core::game::StepOutcome::clone_into(&self, &mut T)
+pub fn checkers_core::game::StepOutcome::to_owned(&self) -> T
+impl<T> core::any::Any for checkers_core::game::StepOutcome where T: 'static + ?core::marker::Sized
+pub fn checkers_core::game::StepOutcome::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_core::game::StepOutcome where T: ?core::marker::Sized
+pub fn checkers_core::game::StepOutcome::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_core::game::StepOutcome where T: ?core::marker::Sized
+pub fn checkers_core::game::StepOutcome::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_core::game::StepOutcome where T: core::clone::Clone
+pub unsafe fn checkers_core::game::StepOutcome::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_core::game::StepOutcome
+pub fn checkers_core::game::StepOutcome::from(T) -> T
+pub struct checkers_core::game::Turn
+pub checkers_core::game::Turn::captures: alloc::vec::Vec<(usize, usize)>
+pub checkers_core::game::Turn::crowned: bool
+pub checkers_core::game::Turn::path: alloc::vec::Vec<(usize, usize)>
+impl core::clone::Clone for checkers_core::game::Turn
+pub fn checkers_core::game::Turn::clone(&self) -> Self
+impl core::cmp::Eq for checkers_core::game::Turn
+impl core::cmp::PartialEq for checkers_core::game::Turn
+pub fn checkers_core::game::Turn::eq(&self, &Self) -> bool
+impl core::fmt::Debug for checkers_core::game::Turn
+pub fn checkers_core::game::Turn::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for checkers_core::game::Turn
+impl core::marker::Forget for checkers_core::game::Turn
+impl core::marker::Freeze for checkers_core::game::Turn
+impl core::marker::Move for checkers_core::game::Turn
+impl core::marker::Send for checkers_core::game::Turn
+impl core::marker::Sync for checkers_core::game::Turn
+impl core::marker::Unpin for checkers_core::game::Turn
+impl core::marker::UnsafeUnpin for checkers_core::game::Turn
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_core::game::Turn
+impl core::panic::unwind_safe::UnwindSafe for checkers_core::game::Turn
+impl<T, U> core::convert::Into<U> for checkers_core::game::Turn where U: core::convert::From<T>
+pub fn checkers_core::game::Turn::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_core::game::Turn where U: core::convert::Into<T>
+pub type checkers_core::game::Turn::Error = never
+pub fn checkers_core::game::Turn::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_core::game::Turn where U: core::convert::TryFrom<T>
+pub type checkers_core::game::Turn::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_core::game::Turn::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_core::game::Turn where T: core::clone::Clone
+pub type checkers_core::game::Turn::Owned = T
+pub fn checkers_core::game::Turn::clone_into(&self, &mut T)
+pub fn checkers_core::game::Turn::to_owned(&self) -> T
+impl<T> core::any::Any for checkers_core::game::Turn where T: 'static + ?core::marker::Sized
+pub fn checkers_core::game::Turn::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_core::game::Turn where T: ?core::marker::Sized
+pub fn checkers_core::game::Turn::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_core::game::Turn where T: ?core::marker::Sized
+pub fn checkers_core::game::Turn::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_core::game::Turn where T: core::clone::Clone
+pub unsafe fn checkers_core::game::Turn::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_core::game::Turn
+pub fn checkers_core::game::Turn::from(T) -> T
+pub const checkers_core::game::BOARD_SIZE: usize
+pub fn checkers_core::game::is_dark(usize, usize) -> bool
+pub type checkers_core::game::Hop = (checkers_core::game::Square, core::option::Option<checkers_core::game::Square>)
+pub type checkers_core::game::Square = (usize, usize)
+pub enum checkers_core::Color
+pub checkers_core::Color::Black
+pub checkers_core::Color::Red
+impl checkers_core::game::Color
+pub fn checkers_core::game::Color::name(self) -> &'static str
+pub fn checkers_core::game::Color::opponent(self) -> Self
+impl core::clone::Clone for checkers_core::game::Color
+pub fn checkers_core::game::Color::clone(&self) -> Self
+impl core::cmp::Eq for checkers_core::game::Color
+impl core::cmp::PartialEq for checkers_core::game::Color
+pub fn checkers_core::game::Color::eq(&self, &Self) -> bool
+impl core::fmt::Debug for checkers_core::game::Color
+pub fn checkers_core::game::Color::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for checkers_core::game::Color
+impl core::marker::StructuralPartialEq for checkers_core::game::Color
+impl core::marker::Forget for checkers_core::game::Color
+impl core::marker::Freeze for checkers_core::game::Color
+impl core::marker::Move for checkers_core::game::Color
+impl core::marker::Send for checkers_core::game::Color
+impl core::marker::Sync for checkers_core::game::Color
+impl core::marker::Unpin for checkers_core::game::Color
+impl core::marker::UnsafeUnpin for checkers_core::game::Color
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_core::game::Color
+impl core::panic::unwind_safe::UnwindSafe for checkers_core::game::Color
+impl<T, U> core::convert::Into<U> for checkers_core::game::Color where U: core::convert::From<T>
+pub fn checkers_core::game::Color::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_core::game::Color where U: core::convert::Into<T>
+pub type checkers_core::game::Color::Error = never
+pub fn checkers_core::game::Color::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_core::game::Color where U: core::convert::TryFrom<T>
+pub type checkers_core::game::Color::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_core::game::Color::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_core::game::Color where T: core::clone::Clone
+pub type checkers_core::game::Color::Owned = T
+pub fn checkers_core::game::Color::clone_into(&self, &mut T)
+pub fn checkers_core::game::Color::to_owned(&self) -> T
+impl<T> core::any::Any for checkers_core::game::Color where T: 'static + ?core::marker::Sized
+pub fn checkers_core::game::Color::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_core::game::Color where T: ?core::marker::Sized
+pub fn checkers_core::game::Color::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_core::game::Color where T: ?core::marker::Sized
+pub fn checkers_core::game::Color::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_core::game::Color where T: core::clone::Clone
+pub unsafe fn checkers_core::game::Color::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_core::game::Color
+pub fn checkers_core::game::Color::from(T) -> T
+pub enum checkers_core::GameState
+pub checkers_core::GameState::GameOver
+pub checkers_core::GameState::GameOver::winner: core::option::Option<checkers_core::game::Color>
+pub checkers_core::GameState::Playing
+impl core::clone::Clone for checkers_core::game::GameState
+pub fn checkers_core::game::GameState::clone(&self) -> Self
+impl core::cmp::Eq for checkers_core::game::GameState
+impl core::cmp::PartialEq for checkers_core::game::GameState
+pub fn checkers_core::game::GameState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for checkers_core::game::GameState
+pub fn checkers_core::game::GameState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for checkers_core::game::GameState
+impl core::marker::StructuralPartialEq for checkers_core::game::GameState
+impl core::marker::Forget for checkers_core::game::GameState
+impl core::marker::Freeze for checkers_core::game::GameState
+impl core::marker::Move for checkers_core::game::GameState
+impl core::marker::Send for checkers_core::game::GameState
+impl core::marker::Sync for checkers_core::game::GameState
+impl core::marker::Unpin for checkers_core::game::GameState
+impl core::marker::UnsafeUnpin for checkers_core::game::GameState
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_core::game::GameState
+impl core::panic::unwind_safe::UnwindSafe for checkers_core::game::GameState
+impl<T, U> core::convert::Into<U> for checkers_core::game::GameState where U: core::convert::From<T>
+pub fn checkers_core::game::GameState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_core::game::GameState where U: core::convert::Into<T>
+pub type checkers_core::game::GameState::Error = never
+pub fn checkers_core::game::GameState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_core::game::GameState where U: core::convert::TryFrom<T>
+pub type checkers_core::game::GameState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_core::game::GameState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_core::game::GameState where T: core::clone::Clone
+pub type checkers_core::game::GameState::Owned = T
+pub fn checkers_core::game::GameState::clone_into(&self, &mut T)
+pub fn checkers_core::game::GameState::to_owned(&self) -> T
+impl<T> core::any::Any for checkers_core::game::GameState where T: 'static + ?core::marker::Sized
+pub fn checkers_core::game::GameState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_core::game::GameState where T: ?core::marker::Sized
+pub fn checkers_core::game::GameState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_core::game::GameState where T: ?core::marker::Sized
+pub fn checkers_core::game::GameState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_core::game::GameState where T: core::clone::Clone
+pub unsafe fn checkers_core::game::GameState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_core::game::GameState
+pub fn checkers_core::game::GameState::from(T) -> T
+pub enum checkers_core::MoveError
+pub checkers_core::MoveError::GameOver
+pub checkers_core::MoveError::IllegalJump
+pub checkers_core::MoveError::IllegalMove
+pub checkers_core::MoveError::InvalidSquare
+pub checkers_core::MoveError::MustContinueJump
+pub checkers_core::MoveError::Occupied
+pub checkers_core::MoveError::WrongColor
+impl core::clone::Clone for checkers_core::game::MoveError
+pub fn checkers_core::game::MoveError::clone(&self) -> Self
+impl core::cmp::Eq for checkers_core::game::MoveError
+impl core::cmp::PartialEq for checkers_core::game::MoveError
+pub fn checkers_core::game::MoveError::eq(&self, &Self) -> bool
+impl core::fmt::Debug for checkers_core::game::MoveError
+pub fn checkers_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for checkers_core::game::MoveError
+pub fn checkers_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for checkers_core::game::MoveError
+impl core::marker::StructuralPartialEq for checkers_core::game::MoveError
+impl core::marker::Forget for checkers_core::game::MoveError
+impl core::marker::Freeze for checkers_core::game::MoveError
+impl core::marker::Move for checkers_core::game::MoveError
+impl core::marker::Send for checkers_core::game::MoveError
+impl core::marker::Sync for checkers_core::game::MoveError
+impl core::marker::Unpin for checkers_core::game::MoveError
+impl core::marker::UnsafeUnpin for checkers_core::game::MoveError
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_core::game::MoveError
+impl core::panic::unwind_safe::UnwindSafe for checkers_core::game::MoveError
+impl<T, U> core::convert::Into<U> for checkers_core::game::MoveError where U: core::convert::From<T>
+pub fn checkers_core::game::MoveError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_core::game::MoveError where U: core::convert::Into<T>
+pub type checkers_core::game::MoveError::Error = never
+pub fn checkers_core::game::MoveError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_core::game::MoveError where U: core::convert::TryFrom<T>
+pub type checkers_core::game::MoveError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_core::game::MoveError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_core::game::MoveError where T: core::clone::Clone
+pub type checkers_core::game::MoveError::Owned = T
+pub fn checkers_core::game::MoveError::clone_into(&self, &mut T)
+pub fn checkers_core::game::MoveError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for checkers_core::game::MoveError where T: core::fmt::Display + ?core::marker::Sized
+pub fn checkers_core::game::MoveError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for checkers_core::game::MoveError where T: 'static + ?core::marker::Sized
+pub fn checkers_core::game::MoveError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_core::game::MoveError where T: ?core::marker::Sized
+pub fn checkers_core::game::MoveError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_core::game::MoveError where T: ?core::marker::Sized
+pub fn checkers_core::game::MoveError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_core::game::MoveError where T: core::clone::Clone
+pub unsafe fn checkers_core::game::MoveError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_core::game::MoveError
+pub fn checkers_core::game::MoveError::from(T) -> T
+pub enum checkers_core::Piece
+pub checkers_core::Piece::King(checkers_core::game::Color)
+pub checkers_core::Piece::Man(checkers_core::game::Color)
+impl checkers_core::game::Piece
+pub fn checkers_core::game::Piece::color(self) -> checkers_core::game::Color
+pub fn checkers_core::game::Piece::crowned(self) -> checkers_core::game::Piece
+pub fn checkers_core::game::Piece::is_king(self) -> bool
+impl core::clone::Clone for checkers_core::game::Piece
+pub fn checkers_core::game::Piece::clone(&self) -> Self
+impl core::cmp::Eq for checkers_core::game::Piece
+impl core::cmp::PartialEq for checkers_core::game::Piece
+pub fn checkers_core::game::Piece::eq(&self, &Self) -> bool
+impl core::fmt::Debug for checkers_core::game::Piece
+pub fn checkers_core::game::Piece::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for checkers_core::game::Piece
+impl core::marker::StructuralPartialEq for checkers_core::game::Piece
+impl core::marker::Forget for checkers_core::game::Piece
+impl core::marker::Freeze for checkers_core::game::Piece
+impl core::marker::Move for checkers_core::game::Piece
+impl core::marker::Send for checkers_core::game::Piece
+impl core::marker::Sync for checkers_core::game::Piece
+impl core::marker::Unpin for checkers_core::game::Piece
+impl core::marker::UnsafeUnpin for checkers_core::game::Piece
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_core::game::Piece
+impl core::panic::unwind_safe::UnwindSafe for checkers_core::game::Piece
+impl<T, U> core::convert::Into<U> for checkers_core::game::Piece where U: core::convert::From<T>
+pub fn checkers_core::game::Piece::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_core::game::Piece where U: core::convert::Into<T>
+pub type checkers_core::game::Piece::Error = never
+pub fn checkers_core::game::Piece::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_core::game::Piece where U: core::convert::TryFrom<T>
+pub type checkers_core::game::Piece::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_core::game::Piece::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_core::game::Piece where T: core::clone::Clone
+pub type checkers_core::game::Piece::Owned = T
+pub fn checkers_core::game::Piece::clone_into(&self, &mut T)
+pub fn checkers_core::game::Piece::to_owned(&self) -> T
+impl<T> core::any::Any for checkers_core::game::Piece where T: 'static + ?core::marker::Sized
+pub fn checkers_core::game::Piece::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_core::game::Piece where T: ?core::marker::Sized
+pub fn checkers_core::game::Piece::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_core::game::Piece where T: ?core::marker::Sized
+pub fn checkers_core::game::Piece::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_core::game::Piece where T: core::clone::Clone
+pub unsafe fn checkers_core::game::Piece::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_core::game::Piece
+pub fn checkers_core::game::Piece::from(T) -> T
+pub struct checkers_core::CheckersGame
+pub checkers_core::CheckersGame::board: [[core::option::Option<checkers_core::game::Piece>; 8]; 8]
+pub checkers_core::CheckersGame::current_player: checkers_core::game::Color
+pub checkers_core::CheckersGame::moves_made: usize
+pub checkers_core::CheckersGame::state: checkers_core::game::GameState
+impl checkers_core::game::CheckersGame
+pub fn checkers_core::game::CheckersGame::from_board([[core::option::Option<checkers_core::game::Piece>; 8]; 8], checkers_core::game::Color) -> Self
+pub fn checkers_core::game::CheckersGame::is_game_over(&self) -> bool
+pub fn checkers_core::game::CheckersGame::jump_dests(&self, (usize, usize)) -> alloc::vec::Vec<((usize, usize), (usize, usize))>
+pub fn checkers_core::game::CheckersGame::jump_from(&self) -> core::option::Option<(usize, usize)>
+pub fn checkers_core::game::CheckersGame::king_count(&self, checkers_core::game::Color) -> usize
+pub fn checkers_core::game::CheckersGame::legal_steps(&self) -> alloc::vec::Vec<(checkers_core::game::Square, checkers_core::game::Hop)>
+pub fn checkers_core::game::CheckersGame::legal_steps_from(&self, checkers_core::game::Square) -> alloc::vec::Vec<checkers_core::game::Hop>
+pub fn checkers_core::game::CheckersGame::legal_turns(&self) -> alloc::vec::Vec<checkers_core::game::Turn>
+pub fn checkers_core::game::CheckersGame::make_step(&mut self, (usize, usize), (usize, usize)) -> core::result::Result<checkers_core::game::StepOutcome, checkers_core::game::MoveError>
+pub fn checkers_core::game::CheckersGame::make_turn(&mut self, &checkers_core::game::Turn) -> core::result::Result<checkers_core::game::StepOutcome, checkers_core::game::MoveError>
+pub fn checkers_core::game::CheckersGame::must_jump_again(&self) -> bool
+pub fn checkers_core::game::CheckersGame::new() -> Self
+pub fn checkers_core::game::CheckersGame::piece_at(&self, (usize, usize)) -> core::option::Option<checkers_core::game::Piece>
+pub fn checkers_core::game::CheckersGame::piece_count(&self, checkers_core::game::Color) -> usize
+pub fn checkers_core::game::CheckersGame::quiet_dests(&self, (usize, usize)) -> alloc::vec::Vec<(usize, usize)>
+pub fn checkers_core::game::CheckersGame::undo(&mut self) -> bool
+pub fn checkers_core::game::CheckersGame::winner(&self) -> core::option::Option<checkers_core::game::Color>
+impl core::clone::Clone for checkers_core::game::CheckersGame
+pub fn checkers_core::game::CheckersGame::clone(&self) -> Self
+impl core::default::Default for checkers_core::game::CheckersGame
+pub fn checkers_core::game::CheckersGame::default() -> Self
+impl core::fmt::Debug for checkers_core::game::CheckersGame
+pub fn checkers_core::game::CheckersGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for checkers_core::game::CheckersGame
+impl core::marker::Freeze for checkers_core::game::CheckersGame
+impl core::marker::Move for checkers_core::game::CheckersGame
+impl core::marker::Send for checkers_core::game::CheckersGame
+impl core::marker::Sync for checkers_core::game::CheckersGame
+impl core::marker::Unpin for checkers_core::game::CheckersGame
+impl core::marker::UnsafeUnpin for checkers_core::game::CheckersGame
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_core::game::CheckersGame
+impl core::panic::unwind_safe::UnwindSafe for checkers_core::game::CheckersGame
+impl<T, U> core::convert::Into<U> for checkers_core::game::CheckersGame where U: core::convert::From<T>
+pub fn checkers_core::game::CheckersGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_core::game::CheckersGame where U: core::convert::Into<T>
+pub type checkers_core::game::CheckersGame::Error = never
+pub fn checkers_core::game::CheckersGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_core::game::CheckersGame where U: core::convert::TryFrom<T>
+pub type checkers_core::game::CheckersGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_core::game::CheckersGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_core::game::CheckersGame where T: core::clone::Clone
+pub type checkers_core::game::CheckersGame::Owned = T
+pub fn checkers_core::game::CheckersGame::clone_into(&self, &mut T)
+pub fn checkers_core::game::CheckersGame::to_owned(&self) -> T
+impl<T> core::any::Any for checkers_core::game::CheckersGame where T: 'static + ?core::marker::Sized
+pub fn checkers_core::game::CheckersGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_core::game::CheckersGame where T: ?core::marker::Sized
+pub fn checkers_core::game::CheckersGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_core::game::CheckersGame where T: ?core::marker::Sized
+pub fn checkers_core::game::CheckersGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_core::game::CheckersGame where T: core::clone::Clone
+pub unsafe fn checkers_core::game::CheckersGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_core::game::CheckersGame
+pub fn checkers_core::game::CheckersGame::from(T) -> T
+pub struct checkers_core::StepOutcome
+pub checkers_core::StepOutcome::captured: core::option::Option<(usize, usize)>
+pub checkers_core::StepOutcome::crowned: bool
+pub checkers_core::StepOutcome::from: (usize, usize)
+pub checkers_core::StepOutcome::must_jump_again: bool
+pub checkers_core::StepOutcome::to: (usize, usize)
+pub checkers_core::StepOutcome::turn_passed: bool
+impl core::clone::Clone for checkers_core::game::StepOutcome
+pub fn checkers_core::game::StepOutcome::clone(&self) -> Self
+impl core::cmp::Eq for checkers_core::game::StepOutcome
+impl core::cmp::PartialEq for checkers_core::game::StepOutcome
+pub fn checkers_core::game::StepOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for checkers_core::game::StepOutcome
+pub fn checkers_core::game::StepOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for checkers_core::game::StepOutcome
+impl core::marker::StructuralPartialEq for checkers_core::game::StepOutcome
+impl core::marker::Forget for checkers_core::game::StepOutcome
+impl core::marker::Freeze for checkers_core::game::StepOutcome
+impl core::marker::Move for checkers_core::game::StepOutcome
+impl core::marker::Send for checkers_core::game::StepOutcome
+impl core::marker::Sync for checkers_core::game::StepOutcome
+impl core::marker::Unpin for checkers_core::game::StepOutcome
+impl core::marker::UnsafeUnpin for checkers_core::game::StepOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_core::game::StepOutcome
+impl core::panic::unwind_safe::UnwindSafe for checkers_core::game::StepOutcome
+impl<T, U> core::convert::Into<U> for checkers_core::game::StepOutcome where U: core::convert::From<T>
+pub fn checkers_core::game::StepOutcome::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_core::game::StepOutcome where U: core::convert::Into<T>
+pub type checkers_core::game::StepOutcome::Error = never
+pub fn checkers_core::game::StepOutcome::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_core::game::StepOutcome where U: core::convert::TryFrom<T>
+pub type checkers_core::game::StepOutcome::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_core::game::StepOutcome::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_core::game::StepOutcome where T: core::clone::Clone
+pub type checkers_core::game::StepOutcome::Owned = T
+pub fn checkers_core::game::StepOutcome::clone_into(&self, &mut T)
+pub fn checkers_core::game::StepOutcome::to_owned(&self) -> T
+impl<T> core::any::Any for checkers_core::game::StepOutcome where T: 'static + ?core::marker::Sized
+pub fn checkers_core::game::StepOutcome::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_core::game::StepOutcome where T: ?core::marker::Sized
+pub fn checkers_core::game::StepOutcome::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_core::game::StepOutcome where T: ?core::marker::Sized
+pub fn checkers_core::game::StepOutcome::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_core::game::StepOutcome where T: core::clone::Clone
+pub unsafe fn checkers_core::game::StepOutcome::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_core::game::StepOutcome
+pub fn checkers_core::game::StepOutcome::from(T) -> T
+pub struct checkers_core::Turn
+pub checkers_core::Turn::captures: alloc::vec::Vec<(usize, usize)>
+pub checkers_core::Turn::crowned: bool
+pub checkers_core::Turn::path: alloc::vec::Vec<(usize, usize)>
+impl core::clone::Clone for checkers_core::game::Turn
+pub fn checkers_core::game::Turn::clone(&self) -> Self
+impl core::cmp::Eq for checkers_core::game::Turn
+impl core::cmp::PartialEq for checkers_core::game::Turn
+pub fn checkers_core::game::Turn::eq(&self, &Self) -> bool
+impl core::fmt::Debug for checkers_core::game::Turn
+pub fn checkers_core::game::Turn::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for checkers_core::game::Turn
+impl core::marker::Forget for checkers_core::game::Turn
+impl core::marker::Freeze for checkers_core::game::Turn
+impl core::marker::Move for checkers_core::game::Turn
+impl core::marker::Send for checkers_core::game::Turn
+impl core::marker::Sync for checkers_core::game::Turn
+impl core::marker::Unpin for checkers_core::game::Turn
+impl core::marker::UnsafeUnpin for checkers_core::game::Turn
+impl core::panic::unwind_safe::RefUnwindSafe for checkers_core::game::Turn
+impl core::panic::unwind_safe::UnwindSafe for checkers_core::game::Turn
+impl<T, U> core::convert::Into<U> for checkers_core::game::Turn where U: core::convert::From<T>
+pub fn checkers_core::game::Turn::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for checkers_core::game::Turn where U: core::convert::Into<T>
+pub type checkers_core::game::Turn::Error = never
+pub fn checkers_core::game::Turn::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for checkers_core::game::Turn where U: core::convert::TryFrom<T>
+pub type checkers_core::game::Turn::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn checkers_core::game::Turn::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for checkers_core::game::Turn where T: core::clone::Clone
+pub type checkers_core::game::Turn::Owned = T
+pub fn checkers_core::game::Turn::clone_into(&self, &mut T)
+pub fn checkers_core::game::Turn::to_owned(&self) -> T
+impl<T> core::any::Any for checkers_core::game::Turn where T: 'static + ?core::marker::Sized
+pub fn checkers_core::game::Turn::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for checkers_core::game::Turn where T: ?core::marker::Sized
+pub fn checkers_core::game::Turn::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for checkers_core::game::Turn where T: ?core::marker::Sized
+pub fn checkers_core::game::Turn::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for checkers_core::game::Turn where T: core::clone::Clone
+pub unsafe fn checkers_core::game::Turn::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for checkers_core::game::Turn
+pub fn checkers_core::game::Turn::from(T) -> T
+pub const checkers_core::BOARD_SIZE: usize
+pub fn checkers_core::best_turn(&checkers_core::game::CheckersGame, checkers_core::game::Color) -> core::option::Option<checkers_core::game::Turn>
+pub type checkers_core::Hop = (checkers_core::game::Square, core::option::Option<checkers_core::game::Square>)
+pub type checkers_core::Square = (usize, usize)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared functions for opencode-implement.sh and opencode-review.sh.
+# Shared functions for opencode-review.sh.
 # The bulk logic lives in the Rust `script-tools` binary (see
 # rust/script-tools/README.md); these functions keep the original
 # interface and delegate.

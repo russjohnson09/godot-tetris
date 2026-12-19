@@ -53,7 +53,7 @@ cargo test --manifest-path rust/script-tools/Cargo.toml
 * `OPENCODE_BIN` — override the opencode command (default `npx opencode`);
   used by tests to point at a stub.
 * `OPENCODE_OPENROUTER_TAG` — unique OpenRouter billing tag for the run;
-  set by `scripts/opencode-implement.sh` / `opencode-review.sh`, passed to
+  set by `scripts/opencode-review.sh`, passed to
   the opencode child process, and echoed in the Slack start message.
   See `docs/OPENROUTER_BILLING_TAG.MD`.
 * `OPENCODE_RETRY_SLEEP_SECS` — override the retry backoff start (seconds).

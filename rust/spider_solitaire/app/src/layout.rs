@@ -1,8 +1,6 @@
-//! Window geometry and hit testing for the Spider Solitaire app.
-//!
-//! Zones are identified by a mouse press; a tableau column is hit
-//! when the point lies within the column's card area.
-
+/// Window geometry and hit testing for the Spider Solitaire app.
+/// Zones are identified by a mouse press; a tableau column is hit
+/// when the point lies within the column's card area.
 use spider_solitaire_core::{Card, NUM_TABLEAU, SpiderGame};
 
 /// Zones that can be clicked in the app.
@@ -39,7 +37,7 @@ pub fn column_x(col: usize) -> f32 {
 
 /// Vertical offset of a card relative to the card below it in the
 /// same column.
-fn card_offset(card: &Card) -> f32 {
+pub fn card_offset(card: &Card) -> f32 {
     if card.face_up {
         FACE_UP_OFFSET
     } else {
@@ -47,17 +45,32 @@ fn card_offset(card: &Card) -> f32 {
     }
 }
 
-/// Top edge of the topmost card of column `col`.
+/// Y coordinate of the top edge of the card at index `i` in
+/// column `col`'s pile.
 ///
-/// The top card sits the sum of the offsets of the cards below it
-/// below [`TABLEAU_Y`].
-fn column_top_y(game: &SpiderGame, col: usize) -> f32 {
+/// Index 0 is the bottom of the pile (first card dealt); each card
+/// sits below every card before it, so the top-facing card (the
+/// last one) ends up furthest down the screen.
+pub fn card_y(game: &SpiderGame, col: usize, i: usize) -> f32 {
     let cards = &game.tableau[col];
     let mut y = TABLEAU_Y;
-    for card in cards.iter().take(cards.len().saturating_sub(1)) {
+    // Sum offsets of every card above card `i` (indices 0..i).
+    for card in cards[..i].iter() {
         y += card_offset(card);
     }
     y
+}
+
+/// Y coordinate of the bottom-most card's top edge in column `col`.
+///
+/// The bottom-most card is the last one in the pile (the top
+/// facing card); its top edge is [`card_y`] at index `len - 1`.
+pub fn column_bottom_y(game: &SpiderGame, col: usize) -> f32 {
+    let cards = &game.tableau[col];
+    if cards.is_empty() {
+        return TABLEAU_Y;
+    }
+    card_y(game, col, cards.len() - 1)
 }
 
 /// Returns the zone at the given point (if any).
@@ -83,8 +96,8 @@ pub fn hit_test(game: &SpiderGame, point: (f32, f32)) -> Option<Zone> {
         if x < cx || x >= cx + CARD_WIDTH {
             continue;
         }
-        let top_y = column_top_y(game, col);
-        if y >= TABLEAU_Y && y < top_y + CARD_HEIGHT {
+        let bottom_y = column_bottom_y(game, col);
+        if y >= TABLEAU_Y && y < bottom_y + CARD_HEIGHT {
             return Some(Zone::Tableau { col });
         }
     }

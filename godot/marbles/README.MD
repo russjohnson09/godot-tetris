@@ -49,6 +49,12 @@ marble-on-marble collisions.
 - **Sensitive marble**: type 8 is a smiley face; when knocked hard
   (>120 px/s relative speed, via `body_entered`) it shows the shocked face for
   0.4s. Faces are drawn upright in `main.gd._draw()` regardless of body rotation.
+- **Collision donks**: any contact faster than 90 px/s relative speed
+  (marble↔marble, pins, walls, floor) plays a short synthesized "donk"
+  — a pitch-dropping sine burst generated at runtime as an
+  `AudioStreamWAV` (no audio asset needed), loudness scaled by impact,
+  through a 6-player pool with a 45ms cooldown so rapid ricochets don't
+  machine-gun. Tune `DONK_*` constants at the top of `main.gd`.
 
 ## Controls
 

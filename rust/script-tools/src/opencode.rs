@@ -319,9 +319,8 @@ pub fn notify_stats_and_hypothetical(stats_before: &Option<String>) {
 }
 
 /// Environment variable carrying the unique OpenRouter billing tag
-/// for a run. Set by `scripts/opencode-implement.sh` /
-/// `scripts/opencode-review.sh`; the matching attribution headers
-/// (`HTTP-Referer` / `X-OpenRouter-Title`) live in the
+/// for a run. Set by `scripts/opencode-review.sh`; the matching
+/// attribution headers (`HTTP-Referer` / `X-OpenRouter-Title`) live in the
 /// `opencode-configs/*.json` files. See `docs/OPENROUTER_BILLING_TAG.MD`.
 pub const OPENROUTER_TAG_ENV: &str = "OPENCODE_OPENROUTER_TAG";
 
@@ -750,22 +749,13 @@ mod tests {
 
     #[test]
     fn sanitize_app_tag_slugifies() {
-        assert_eq!(sanitize_app_tag("Implement Now!"), "implement-now");
         assert_eq!(sanitize_app_tag("--Already--Slugged--"), "already--slugged");
-        assert_eq!(
-            sanitize_app_tag("godot-tetris-opencode-implement"),
-            "godot-tetris-opencode-implement"
-        );
         assert_eq!(sanitize_app_tag(""), "");
         assert_eq!(sanitize_app_tag("!!!"), "");
     }
 
     #[test]
     fn app_tag_override_wins() {
-        assert_eq!(
-            app_tag_for("Implement", "implement.json", Some("My Tag")),
-            "my-tag"
-        );
         // An override that sanitizes to nothing is ignored.
         assert_eq!(
             app_tag_for("Review", "review.json", Some("  ")),
@@ -775,10 +765,6 @@ mod tests {
 
     #[test]
     fn app_tag_falls_back_to_action_then_config() {
-        assert_eq!(
-            app_tag_for("Implement", "implement.json", None),
-            "godot-tetris-opencode-implement"
-        );
         assert_eq!(
             app_tag_for("Review", "review.json", None),
             "godot-tetris-opencode-review"

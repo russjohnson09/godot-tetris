@@ -1,0 +1,632 @@
+pub mod pyramid_core
+pub mod pyramid_core::card
+pub enum pyramid_core::card::Suit
+pub pyramid_core::card::Suit::Clubs
+pub pyramid_core::card::Suit::Diamonds
+pub pyramid_core::card::Suit::Hearts
+pub pyramid_core::card::Suit::Spades
+impl pyramid_core::card::Suit
+pub const pyramid_core::card::Suit::ALL: [pyramid_core::card::Suit; 4]
+pub fn pyramid_core::card::Suit::index(self) -> usize
+pub fn pyramid_core::card::Suit::letter(self) -> char
+pub fn pyramid_core::card::Suit::name(self) -> &'static str
+impl core::clone::Clone for pyramid_core::card::Suit
+pub fn pyramid_core::card::Suit::clone(&self) -> Self
+impl core::cmp::Eq for pyramid_core::card::Suit
+impl core::cmp::PartialEq for pyramid_core::card::Suit
+pub fn pyramid_core::card::Suit::eq(&self, &Self) -> bool
+impl core::fmt::Debug for pyramid_core::card::Suit
+pub fn pyramid_core::card::Suit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for pyramid_core::card::Suit
+pub fn pyramid_core::card::Suit::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for pyramid_core::card::Suit
+impl core::marker::StructuralPartialEq for pyramid_core::card::Suit
+impl core::marker::Forget for pyramid_core::card::Suit
+impl core::marker::Freeze for pyramid_core::card::Suit
+impl core::marker::Move for pyramid_core::card::Suit
+impl core::marker::Send for pyramid_core::card::Suit
+impl core::marker::Sync for pyramid_core::card::Suit
+impl core::marker::Unpin for pyramid_core::card::Suit
+impl core::marker::UnsafeUnpin for pyramid_core::card::Suit
+impl core::panic::unwind_safe::RefUnwindSafe for pyramid_core::card::Suit
+impl core::panic::unwind_safe::UnwindSafe for pyramid_core::card::Suit
+impl<T, U> core::convert::Into<U> for pyramid_core::card::Suit where U: core::convert::From<T>
+pub fn pyramid_core::card::Suit::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for pyramid_core::card::Suit where U: core::convert::Into<T>
+pub type pyramid_core::card::Suit::Error = never
+pub fn pyramid_core::card::Suit::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for pyramid_core::card::Suit where U: core::convert::TryFrom<T>
+pub type pyramid_core::card::Suit::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn pyramid_core::card::Suit::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for pyramid_core::card::Suit where T: core::clone::Clone
+pub type pyramid_core::card::Suit::Owned = T
+pub fn pyramid_core::card::Suit::clone_into(&self, &mut T)
+pub fn pyramid_core::card::Suit::to_owned(&self) -> T
+impl<T> core::any::Any for pyramid_core::card::Suit where T: 'static + ?core::marker::Sized
+pub fn pyramid_core::card::Suit::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for pyramid_core::card::Suit where T: ?core::marker::Sized
+pub fn pyramid_core::card::Suit::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for pyramid_core::card::Suit where T: ?core::marker::Sized
+pub fn pyramid_core::card::Suit::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for pyramid_core::card::Suit where T: core::clone::Clone
+pub unsafe fn pyramid_core::card::Suit::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for pyramid_core::card::Suit
+pub fn pyramid_core::card::Suit::from(T) -> T
+pub struct pyramid_core::card::Card
+pub pyramid_core::card::Card::rank: u8
+pub pyramid_core::card::Card::suit: pyramid_core::card::Suit
+impl pyramid_core::card::Card
+pub fn pyramid_core::card::Card::is_king(&self) -> bool
+pub fn pyramid_core::card::Card::label(&self) -> alloc::string::String
+pub fn pyramid_core::card::Card::new(pyramid_core::card::Suit, u8) -> pyramid_core::card::Card
+pub fn pyramid_core::card::Card::rank_label(&self) -> alloc::string::String
+pub fn pyramid_core::card::Card::svg_filename(&self) -> alloc::string::String
+impl core::clone::Clone for pyramid_core::card::Card
+pub fn pyramid_core::card::Card::clone(&self) -> Self
+impl core::cmp::Eq for pyramid_core::card::Card
+impl core::cmp::PartialEq for pyramid_core::card::Card
+pub fn pyramid_core::card::Card::eq(&self, &Self) -> bool
+impl core::fmt::Debug for pyramid_core::card::Card
+pub fn pyramid_core::card::Card::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for pyramid_core::card::Card
+impl core::marker::StructuralPartialEq for pyramid_core::card::Card
+impl core::marker::Forget for pyramid_core::card::Card
+impl core::marker::Freeze for pyramid_core::card::Card
+impl core::marker::Move for pyramid_core::card::Card
+impl core::marker::Send for pyramid_core::card::Card
+impl core::marker::Sync for pyramid_core::card::Card
+impl core::marker::Unpin for pyramid_core::card::Card
+impl core::marker::UnsafeUnpin for pyramid_core::card::Card
+impl core::panic::unwind_safe::RefUnwindSafe for pyramid_core::card::Card
+impl core::panic::unwind_safe::UnwindSafe for pyramid_core::card::Card
+impl<T, U> core::convert::Into<U> for pyramid_core::card::Card where U: core::convert::From<T>
+pub fn pyramid_core::card::Card::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for pyramid_core::card::Card where U: core::convert::Into<T>
+pub type pyramid_core::card::Card::Error = never
+pub fn pyramid_core::card::Card::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for pyramid_core::card::Card where U: core::convert::TryFrom<T>
+pub type pyramid_core::card::Card::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn pyramid_core::card::Card::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for pyramid_core::card::Card where T: core::clone::Clone
+pub type pyramid_core::card::Card::Owned = T
+pub fn pyramid_core::card::Card::clone_into(&self, &mut T)
+pub fn pyramid_core::card::Card::to_owned(&self) -> T
+impl<T> core::any::Any for pyramid_core::card::Card where T: 'static + ?core::marker::Sized
+pub fn pyramid_core::card::Card::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for pyramid_core::card::Card where T: ?core::marker::Sized
+pub fn pyramid_core::card::Card::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for pyramid_core::card::Card where T: ?core::marker::Sized
+pub fn pyramid_core::card::Card::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for pyramid_core::card::Card where T: core::clone::Clone
+pub unsafe fn pyramid_core::card::Card::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for pyramid_core::card::Card
+pub fn pyramid_core::card::Card::from(T) -> T
+pub mod pyramid_core::game
+pub enum pyramid_core::game::Location
+pub pyramid_core::game::Location::Pyramid
+pub pyramid_core::game::Location::Pyramid::col: usize
+pub pyramid_core::game::Location::Pyramid::row: usize
+pub pyramid_core::game::Location::Waste
+impl core::clone::Clone for pyramid_core::game::Location
+pub fn pyramid_core::game::Location::clone(&self) -> Self
+impl core::cmp::Eq for pyramid_core::game::Location
+impl core::cmp::PartialEq for pyramid_core::game::Location
+pub fn pyramid_core::game::Location::eq(&self, &Self) -> bool
+impl core::fmt::Debug for pyramid_core::game::Location
+pub fn pyramid_core::game::Location::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for pyramid_core::game::Location
+impl core::marker::StructuralPartialEq for pyramid_core::game::Location
+impl core::marker::Forget for pyramid_core::game::Location
+impl core::marker::Freeze for pyramid_core::game::Location
+impl core::marker::Move for pyramid_core::game::Location
+impl core::marker::Send for pyramid_core::game::Location
+impl core::marker::Sync for pyramid_core::game::Location
+impl core::marker::Unpin for pyramid_core::game::Location
+impl core::marker::UnsafeUnpin for pyramid_core::game::Location
+impl core::panic::unwind_safe::RefUnwindSafe for pyramid_core::game::Location
+impl core::panic::unwind_safe::UnwindSafe for pyramid_core::game::Location
+impl<T, U> core::convert::Into<U> for pyramid_core::game::Location where U: core::convert::From<T>
+pub fn pyramid_core::game::Location::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for pyramid_core::game::Location where U: core::convert::Into<T>
+pub type pyramid_core::game::Location::Error = never
+pub fn pyramid_core::game::Location::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for pyramid_core::game::Location where U: core::convert::TryFrom<T>
+pub type pyramid_core::game::Location::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn pyramid_core::game::Location::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for pyramid_core::game::Location where T: core::clone::Clone
+pub type pyramid_core::game::Location::Owned = T
+pub fn pyramid_core::game::Location::clone_into(&self, &mut T)
+pub fn pyramid_core::game::Location::to_owned(&self) -> T
+impl<T> core::any::Any for pyramid_core::game::Location where T: 'static + ?core::marker::Sized
+pub fn pyramid_core::game::Location::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for pyramid_core::game::Location where T: ?core::marker::Sized
+pub fn pyramid_core::game::Location::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for pyramid_core::game::Location where T: ?core::marker::Sized
+pub fn pyramid_core::game::Location::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for pyramid_core::game::Location where T: core::clone::Clone
+pub unsafe fn pyramid_core::game::Location::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for pyramid_core::game::Location
+pub fn pyramid_core::game::Location::from(T) -> T
+pub enum pyramid_core::game::PyramidMove
+pub pyramid_core::game::PyramidMove::RemoveKing(pyramid_core::game::Location)
+pub pyramid_core::game::PyramidMove::RemovePair(pyramid_core::game::Location, pyramid_core::game::Location)
+impl core::clone::Clone for pyramid_core::game::PyramidMove
+pub fn pyramid_core::game::PyramidMove::clone(&self) -> Self
+impl core::cmp::Eq for pyramid_core::game::PyramidMove
+impl core::cmp::PartialEq for pyramid_core::game::PyramidMove
+pub fn pyramid_core::game::PyramidMove::eq(&self, &Self) -> bool
+impl core::fmt::Debug for pyramid_core::game::PyramidMove
+pub fn pyramid_core::game::PyramidMove::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for pyramid_core::game::PyramidMove
+impl core::marker::StructuralPartialEq for pyramid_core::game::PyramidMove
+impl core::marker::Forget for pyramid_core::game::PyramidMove
+impl core::marker::Freeze for pyramid_core::game::PyramidMove
+impl core::marker::Move for pyramid_core::game::PyramidMove
+impl core::marker::Send for pyramid_core::game::PyramidMove
+impl core::marker::Sync for pyramid_core::game::PyramidMove
+impl core::marker::Unpin for pyramid_core::game::PyramidMove
+impl core::marker::UnsafeUnpin for pyramid_core::game::PyramidMove
+impl core::panic::unwind_safe::RefUnwindSafe for pyramid_core::game::PyramidMove
+impl core::panic::unwind_safe::UnwindSafe for pyramid_core::game::PyramidMove
+impl<T, U> core::convert::Into<U> for pyramid_core::game::PyramidMove where U: core::convert::From<T>
+pub fn pyramid_core::game::PyramidMove::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for pyramid_core::game::PyramidMove where U: core::convert::Into<T>
+pub type pyramid_core::game::PyramidMove::Error = never
+pub fn pyramid_core::game::PyramidMove::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for pyramid_core::game::PyramidMove where U: core::convert::TryFrom<T>
+pub type pyramid_core::game::PyramidMove::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn pyramid_core::game::PyramidMove::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for pyramid_core::game::PyramidMove where T: core::clone::Clone
+pub type pyramid_core::game::PyramidMove::Owned = T
+pub fn pyramid_core::game::PyramidMove::clone_into(&self, &mut T)
+pub fn pyramid_core::game::PyramidMove::to_owned(&self) -> T
+impl<T> core::any::Any for pyramid_core::game::PyramidMove where T: 'static + ?core::marker::Sized
+pub fn pyramid_core::game::PyramidMove::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for pyramid_core::game::PyramidMove where T: ?core::marker::Sized
+pub fn pyramid_core::game::PyramidMove::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for pyramid_core::game::PyramidMove where T: ?core::marker::Sized
+pub fn pyramid_core::game::PyramidMove::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for pyramid_core::game::PyramidMove where T: core::clone::Clone
+pub unsafe fn pyramid_core::game::PyramidMove::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for pyramid_core::game::PyramidMove
+pub fn pyramid_core::game::PyramidMove::from(T) -> T
+pub struct pyramid_core::game::PyramidConfig
+pub pyramid_core::game::PyramidConfig::redeals_allowed: usize
+impl core::clone::Clone for pyramid_core::game::PyramidConfig
+pub fn pyramid_core::game::PyramidConfig::clone(&self) -> Self
+impl core::cmp::Eq for pyramid_core::game::PyramidConfig
+impl core::cmp::PartialEq for pyramid_core::game::PyramidConfig
+pub fn pyramid_core::game::PyramidConfig::eq(&self, &Self) -> bool
+impl core::default::Default for pyramid_core::game::PyramidConfig
+pub fn pyramid_core::game::PyramidConfig::default() -> Self
+impl core::fmt::Debug for pyramid_core::game::PyramidConfig
+pub fn pyramid_core::game::PyramidConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for pyramid_core::game::PyramidConfig
+impl core::marker::StructuralPartialEq for pyramid_core::game::PyramidConfig
+impl core::marker::Forget for pyramid_core::game::PyramidConfig
+impl core::marker::Freeze for pyramid_core::game::PyramidConfig
+impl core::marker::Move for pyramid_core::game::PyramidConfig
+impl core::marker::Send for pyramid_core::game::PyramidConfig
+impl core::marker::Sync for pyramid_core::game::PyramidConfig
+impl core::marker::Unpin for pyramid_core::game::PyramidConfig
+impl core::marker::UnsafeUnpin for pyramid_core::game::PyramidConfig
+impl core::panic::unwind_safe::RefUnwindSafe for pyramid_core::game::PyramidConfig
+impl core::panic::unwind_safe::UnwindSafe for pyramid_core::game::PyramidConfig
+impl<T, U> core::convert::Into<U> for pyramid_core::game::PyramidConfig where U: core::convert::From<T>
+pub fn pyramid_core::game::PyramidConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for pyramid_core::game::PyramidConfig where U: core::convert::Into<T>
+pub type pyramid_core::game::PyramidConfig::Error = never
+pub fn pyramid_core::game::PyramidConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for pyramid_core::game::PyramidConfig where U: core::convert::TryFrom<T>
+pub type pyramid_core::game::PyramidConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn pyramid_core::game::PyramidConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for pyramid_core::game::PyramidConfig where T: core::clone::Clone
+pub type pyramid_core::game::PyramidConfig::Owned = T
+pub fn pyramid_core::game::PyramidConfig::clone_into(&self, &mut T)
+pub fn pyramid_core::game::PyramidConfig::to_owned(&self) -> T
+impl<T> core::any::Any for pyramid_core::game::PyramidConfig where T: 'static + ?core::marker::Sized
+pub fn pyramid_core::game::PyramidConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for pyramid_core::game::PyramidConfig where T: ?core::marker::Sized
+pub fn pyramid_core::game::PyramidConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for pyramid_core::game::PyramidConfig where T: ?core::marker::Sized
+pub fn pyramid_core::game::PyramidConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for pyramid_core::game::PyramidConfig where T: core::clone::Clone
+pub unsafe fn pyramid_core::game::PyramidConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for pyramid_core::game::PyramidConfig
+pub fn pyramid_core::game::PyramidConfig::from(T) -> T
+pub struct pyramid_core::game::PyramidGame
+pub pyramid_core::game::PyramidGame::config: pyramid_core::game::PyramidConfig
+pub pyramid_core::game::PyramidGame::moves_made: usize
+pub pyramid_core::game::PyramidGame::pyramid: alloc::vec::Vec<alloc::vec::Vec<core::option::Option<pyramid_core::card::Card>>>
+pub pyramid_core::game::PyramidGame::redeals_used: usize
+pub pyramid_core::game::PyramidGame::stock: alloc::vec::Vec<pyramid_core::card::Card>
+pub pyramid_core::game::PyramidGame::waste: alloc::vec::Vec<pyramid_core::card::Card>
+impl pyramid_core::game::PyramidGame
+pub fn pyramid_core::game::PyramidGame::apply_move(&mut self, pyramid_core::game::PyramidMove) -> bool
+pub fn pyramid_core::game::PyramidGame::can_redeal(&self) -> bool
+pub fn pyramid_core::game::PyramidGame::can_remove_king(&self, pyramid_core::game::Location) -> bool
+pub fn pyramid_core::game::PyramidGame::can_remove_pair(&self, pyramid_core::game::Location, pyramid_core::game::Location) -> bool
+pub fn pyramid_core::game::PyramidGame::card_at(&self, pyramid_core::game::Location) -> core::option::Option<pyramid_core::card::Card>
+pub fn pyramid_core::game::PyramidGame::draw_from_stock(&mut self) -> bool
+pub fn pyramid_core::game::PyramidGame::empty(pyramid_core::game::PyramidConfig) -> pyramid_core::game::PyramidGame
+pub fn pyramid_core::game::PyramidGame::has_legal_moves(&self) -> bool
+pub fn pyramid_core::game::PyramidGame::is_available(&self, pyramid_core::game::Location) -> bool
+pub fn pyramid_core::game::PyramidGame::is_exposed(&self, usize, usize) -> bool
+pub fn pyramid_core::game::PyramidGame::is_lost(&self) -> bool
+pub fn pyramid_core::game::PyramidGame::is_won(&self) -> bool
+pub fn pyramid_core::game::PyramidGame::legal_moves(&self) -> alloc::vec::Vec<pyramid_core::game::PyramidMove>
+pub fn pyramid_core::game::PyramidGame::new_from_deck(pyramid_core::game::PyramidConfig, alloc::vec::Vec<pyramid_core::card::Card>) -> pyramid_core::game::PyramidGame
+pub fn pyramid_core::game::PyramidGame::new_game(pyramid_core::game::PyramidConfig, u64) -> pyramid_core::game::PyramidGame
+pub fn pyramid_core::game::PyramidGame::pyramid_count(&self) -> usize
+pub fn pyramid_core::game::PyramidGame::redeal(&mut self) -> bool
+pub fn pyramid_core::game::PyramidGame::remove_king(&mut self, pyramid_core::game::Location) -> bool
+pub fn pyramid_core::game::PyramidGame::remove_pair(&mut self, pyramid_core::game::Location, pyramid_core::game::Location) -> bool
+pub fn pyramid_core::game::PyramidGame::undo(&mut self) -> bool
+impl core::clone::Clone for pyramid_core::game::PyramidGame
+pub fn pyramid_core::game::PyramidGame::clone(&self) -> Self
+impl core::fmt::Debug for pyramid_core::game::PyramidGame
+pub fn pyramid_core::game::PyramidGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for pyramid_core::game::PyramidGame
+impl core::marker::Freeze for pyramid_core::game::PyramidGame
+impl core::marker::Move for pyramid_core::game::PyramidGame
+impl core::marker::Send for pyramid_core::game::PyramidGame
+impl core::marker::Sync for pyramid_core::game::PyramidGame
+impl core::marker::Unpin for pyramid_core::game::PyramidGame
+impl core::marker::UnsafeUnpin for pyramid_core::game::PyramidGame
+impl core::panic::unwind_safe::RefUnwindSafe for pyramid_core::game::PyramidGame
+impl core::panic::unwind_safe::UnwindSafe for pyramid_core::game::PyramidGame
+impl<T, U> core::convert::Into<U> for pyramid_core::game::PyramidGame where U: core::convert::From<T>
+pub fn pyramid_core::game::PyramidGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for pyramid_core::game::PyramidGame where U: core::convert::Into<T>
+pub type pyramid_core::game::PyramidGame::Error = never
+pub fn pyramid_core::game::PyramidGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for pyramid_core::game::PyramidGame where U: core::convert::TryFrom<T>
+pub type pyramid_core::game::PyramidGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn pyramid_core::game::PyramidGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for pyramid_core::game::PyramidGame where T: core::clone::Clone
+pub type pyramid_core::game::PyramidGame::Owned = T
+pub fn pyramid_core::game::PyramidGame::clone_into(&self, &mut T)
+pub fn pyramid_core::game::PyramidGame::to_owned(&self) -> T
+impl<T> core::any::Any for pyramid_core::game::PyramidGame where T: 'static + ?core::marker::Sized
+pub fn pyramid_core::game::PyramidGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for pyramid_core::game::PyramidGame where T: ?core::marker::Sized
+pub fn pyramid_core::game::PyramidGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for pyramid_core::game::PyramidGame where T: ?core::marker::Sized
+pub fn pyramid_core::game::PyramidGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for pyramid_core::game::PyramidGame where T: core::clone::Clone
+pub unsafe fn pyramid_core::game::PyramidGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for pyramid_core::game::PyramidGame
+pub fn pyramid_core::game::PyramidGame::from(T) -> T
+pub const pyramid_core::game::PYRAMID_CARDS: usize
+pub const pyramid_core::game::PYRAMID_ROWS: usize
+pub const pyramid_core::game::TARGET_SUM: u8
+pub mod pyramid_core::shuffle
+pub struct pyramid_core::shuffle::SmallRng
+impl pyramid_core::shuffle::SmallRng
+pub fn pyramid_core::shuffle::SmallRng::new(u64) -> pyramid_core::shuffle::SmallRng
+impl core::marker::Forget for pyramid_core::shuffle::SmallRng
+impl core::marker::Freeze for pyramid_core::shuffle::SmallRng
+impl core::marker::Move for pyramid_core::shuffle::SmallRng
+impl core::marker::Send for pyramid_core::shuffle::SmallRng
+impl core::marker::Sync for pyramid_core::shuffle::SmallRng
+impl core::marker::Unpin for pyramid_core::shuffle::SmallRng
+impl core::marker::UnsafeUnpin for pyramid_core::shuffle::SmallRng
+impl core::panic::unwind_safe::RefUnwindSafe for pyramid_core::shuffle::SmallRng
+impl core::panic::unwind_safe::UnwindSafe for pyramid_core::shuffle::SmallRng
+impl<T, U> core::convert::Into<U> for pyramid_core::shuffle::SmallRng where U: core::convert::From<T>
+pub fn pyramid_core::shuffle::SmallRng::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for pyramid_core::shuffle::SmallRng where U: core::convert::Into<T>
+pub type pyramid_core::shuffle::SmallRng::Error = never
+pub fn pyramid_core::shuffle::SmallRng::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for pyramid_core::shuffle::SmallRng where U: core::convert::TryFrom<T>
+pub type pyramid_core::shuffle::SmallRng::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn pyramid_core::shuffle::SmallRng::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for pyramid_core::shuffle::SmallRng where T: 'static + ?core::marker::Sized
+pub fn pyramid_core::shuffle::SmallRng::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for pyramid_core::shuffle::SmallRng where T: ?core::marker::Sized
+pub fn pyramid_core::shuffle::SmallRng::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for pyramid_core::shuffle::SmallRng where T: ?core::marker::Sized
+pub fn pyramid_core::shuffle::SmallRng::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for pyramid_core::shuffle::SmallRng
+pub fn pyramid_core::shuffle::SmallRng::from(T) -> T
+pub fn pyramid_core::shuffle::new_deck() -> alloc::vec::Vec<pyramid_core::card::Card>
+pub fn pyramid_core::shuffle::shuffle_deck(&mut [pyramid_core::card::Card], u64)
+pub enum pyramid_core::Location
+pub pyramid_core::Location::Pyramid
+pub pyramid_core::Location::Pyramid::col: usize
+pub pyramid_core::Location::Pyramid::row: usize
+pub pyramid_core::Location::Waste
+impl core::clone::Clone for pyramid_core::game::Location
+pub fn pyramid_core::game::Location::clone(&self) -> Self
+impl core::cmp::Eq for pyramid_core::game::Location
+impl core::cmp::PartialEq for pyramid_core::game::Location
+pub fn pyramid_core::game::Location::eq(&self, &Self) -> bool
+impl core::fmt::Debug for pyramid_core::game::Location
+pub fn pyramid_core::game::Location::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for pyramid_core::game::Location
+impl core::marker::StructuralPartialEq for pyramid_core::game::Location
+impl core::marker::Forget for pyramid_core::game::Location
+impl core::marker::Freeze for pyramid_core::game::Location
+impl core::marker::Move for pyramid_core::game::Location
+impl core::marker::Send for pyramid_core::game::Location
+impl core::marker::Sync for pyramid_core::game::Location
+impl core::marker::Unpin for pyramid_core::game::Location
+impl core::marker::UnsafeUnpin for pyramid_core::game::Location
+impl core::panic::unwind_safe::RefUnwindSafe for pyramid_core::game::Location
+impl core::panic::unwind_safe::UnwindSafe for pyramid_core::game::Location
+impl<T, U> core::convert::Into<U> for pyramid_core::game::Location where U: core::convert::From<T>
+pub fn pyramid_core::game::Location::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for pyramid_core::game::Location where U: core::convert::Into<T>
+pub type pyramid_core::game::Location::Error = never
+pub fn pyramid_core::game::Location::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for pyramid_core::game::Location where U: core::convert::TryFrom<T>
+pub type pyramid_core::game::Location::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn pyramid_core::game::Location::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for pyramid_core::game::Location where T: core::clone::Clone
+pub type pyramid_core::game::Location::Owned = T
+pub fn pyramid_core::game::Location::clone_into(&self, &mut T)
+pub fn pyramid_core::game::Location::to_owned(&self) -> T
+impl<T> core::any::Any for pyramid_core::game::Location where T: 'static + ?core::marker::Sized
+pub fn pyramid_core::game::Location::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for pyramid_core::game::Location where T: ?core::marker::Sized
+pub fn pyramid_core::game::Location::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for pyramid_core::game::Location where T: ?core::marker::Sized
+pub fn pyramid_core::game::Location::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for pyramid_core::game::Location where T: core::clone::Clone
+pub unsafe fn pyramid_core::game::Location::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for pyramid_core::game::Location
+pub fn pyramid_core::game::Location::from(T) -> T
+pub enum pyramid_core::PyramidMove
+pub pyramid_core::PyramidMove::RemoveKing(pyramid_core::game::Location)
+pub pyramid_core::PyramidMove::RemovePair(pyramid_core::game::Location, pyramid_core::game::Location)
+impl core::clone::Clone for pyramid_core::game::PyramidMove
+pub fn pyramid_core::game::PyramidMove::clone(&self) -> Self
+impl core::cmp::Eq for pyramid_core::game::PyramidMove
+impl core::cmp::PartialEq for pyramid_core::game::PyramidMove
+pub fn pyramid_core::game::PyramidMove::eq(&self, &Self) -> bool
+impl core::fmt::Debug for pyramid_core::game::PyramidMove
+pub fn pyramid_core::game::PyramidMove::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for pyramid_core::game::PyramidMove
+impl core::marker::StructuralPartialEq for pyramid_core::game::PyramidMove
+impl core::marker::Forget for pyramid_core::game::PyramidMove
+impl core::marker::Freeze for pyramid_core::game::PyramidMove
+impl core::marker::Move for pyramid_core::game::PyramidMove
+impl core::marker::Send for pyramid_core::game::PyramidMove
+impl core::marker::Sync for pyramid_core::game::PyramidMove
+impl core::marker::Unpin for pyramid_core::game::PyramidMove
+impl core::marker::UnsafeUnpin for pyramid_core::game::PyramidMove
+impl core::panic::unwind_safe::RefUnwindSafe for pyramid_core::game::PyramidMove
+impl core::panic::unwind_safe::UnwindSafe for pyramid_core::game::PyramidMove
+impl<T, U> core::convert::Into<U> for pyramid_core::game::PyramidMove where U: core::convert::From<T>
+pub fn pyramid_core::game::PyramidMove::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for pyramid_core::game::PyramidMove where U: core::convert::Into<T>
+pub type pyramid_core::game::PyramidMove::Error = never
+pub fn pyramid_core::game::PyramidMove::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for pyramid_core::game::PyramidMove where U: core::convert::TryFrom<T>
+pub type pyramid_core::game::PyramidMove::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn pyramid_core::game::PyramidMove::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for pyramid_core::game::PyramidMove where T: core::clone::Clone
+pub type pyramid_core::game::PyramidMove::Owned = T
+pub fn pyramid_core::game::PyramidMove::clone_into(&self, &mut T)
+pub fn pyramid_core::game::PyramidMove::to_owned(&self) -> T
+impl<T> core::any::Any for pyramid_core::game::PyramidMove where T: 'static + ?core::marker::Sized
+pub fn pyramid_core::game::PyramidMove::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for pyramid_core::game::PyramidMove where T: ?core::marker::Sized
+pub fn pyramid_core::game::PyramidMove::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for pyramid_core::game::PyramidMove where T: ?core::marker::Sized
+pub fn pyramid_core::game::PyramidMove::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for pyramid_core::game::PyramidMove where T: core::clone::Clone
+pub unsafe fn pyramid_core::game::PyramidMove::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for pyramid_core::game::PyramidMove
+pub fn pyramid_core::game::PyramidMove::from(T) -> T
+pub enum pyramid_core::Suit
+pub pyramid_core::Suit::Clubs
+pub pyramid_core::Suit::Diamonds
+pub pyramid_core::Suit::Hearts
+pub pyramid_core::Suit::Spades
+impl pyramid_core::card::Suit
+pub const pyramid_core::card::Suit::ALL: [pyramid_core::card::Suit; 4]
+pub fn pyramid_core::card::Suit::index(self) -> usize
+pub fn pyramid_core::card::Suit::letter(self) -> char
+pub fn pyramid_core::card::Suit::name(self) -> &'static str
+impl core::clone::Clone for pyramid_core::card::Suit
+pub fn pyramid_core::card::Suit::clone(&self) -> Self
+impl core::cmp::Eq for pyramid_core::card::Suit
+impl core::cmp::PartialEq for pyramid_core::card::Suit
+pub fn pyramid_core::card::Suit::eq(&self, &Self) -> bool
+impl core::fmt::Debug for pyramid_core::card::Suit
+pub fn pyramid_core::card::Suit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for pyramid_core::card::Suit
+pub fn pyramid_core::card::Suit::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for pyramid_core::card::Suit
+impl core::marker::StructuralPartialEq for pyramid_core::card::Suit
+impl core::marker::Forget for pyramid_core::card::Suit
+impl core::marker::Freeze for pyramid_core::card::Suit
+impl core::marker::Move for pyramid_core::card::Suit
+impl core::marker::Send for pyramid_core::card::Suit
+impl core::marker::Sync for pyramid_core::card::Suit
+impl core::marker::Unpin for pyramid_core::card::Suit
+impl core::marker::UnsafeUnpin for pyramid_core::card::Suit
+impl core::panic::unwind_safe::RefUnwindSafe for pyramid_core::card::Suit
+impl core::panic::unwind_safe::UnwindSafe for pyramid_core::card::Suit
+impl<T, U> core::convert::Into<U> for pyramid_core::card::Suit where U: core::convert::From<T>
+pub fn pyramid_core::card::Suit::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for pyramid_core::card::Suit where U: core::convert::Into<T>
+pub type pyramid_core::card::Suit::Error = never
+pub fn pyramid_core::card::Suit::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for pyramid_core::card::Suit where U: core::convert::TryFrom<T>
+pub type pyramid_core::card::Suit::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn pyramid_core::card::Suit::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for pyramid_core::card::Suit where T: core::clone::Clone
+pub type pyramid_core::card::Suit::Owned = T
+pub fn pyramid_core::card::Suit::clone_into(&self, &mut T)
+pub fn pyramid_core::card::Suit::to_owned(&self) -> T
+impl<T> core::any::Any for pyramid_core::card::Suit where T: 'static + ?core::marker::Sized
+pub fn pyramid_core::card::Suit::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for pyramid_core::card::Suit where T: ?core::marker::Sized
+pub fn pyramid_core::card::Suit::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for pyramid_core::card::Suit where T: ?core::marker::Sized
+pub fn pyramid_core::card::Suit::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for pyramid_core::card::Suit where T: core::clone::Clone
+pub unsafe fn pyramid_core::card::Suit::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for pyramid_core::card::Suit
+pub fn pyramid_core::card::Suit::from(T) -> T
+pub struct pyramid_core::Card
+pub pyramid_core::Card::rank: u8
+pub pyramid_core::Card::suit: pyramid_core::card::Suit
+impl pyramid_core::card::Card
+pub fn pyramid_core::card::Card::is_king(&self) -> bool
+pub fn pyramid_core::card::Card::label(&self) -> alloc::string::String
+pub fn pyramid_core::card::Card::new(pyramid_core::card::Suit, u8) -> pyramid_core::card::Card
+pub fn pyramid_core::card::Card::rank_label(&self) -> alloc::string::String
+pub fn pyramid_core::card::Card::svg_filename(&self) -> alloc::string::String
+impl core::clone::Clone for pyramid_core::card::Card
+pub fn pyramid_core::card::Card::clone(&self) -> Self
+impl core::cmp::Eq for pyramid_core::card::Card
+impl core::cmp::PartialEq for pyramid_core::card::Card
+pub fn pyramid_core::card::Card::eq(&self, &Self) -> bool
+impl core::fmt::Debug for pyramid_core::card::Card
+pub fn pyramid_core::card::Card::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for pyramid_core::card::Card
+impl core::marker::StructuralPartialEq for pyramid_core::card::Card
+impl core::marker::Forget for pyramid_core::card::Card
+impl core::marker::Freeze for pyramid_core::card::Card
+impl core::marker::Move for pyramid_core::card::Card
+impl core::marker::Send for pyramid_core::card::Card
+impl core::marker::Sync for pyramid_core::card::Card
+impl core::marker::Unpin for pyramid_core::card::Card
+impl core::marker::UnsafeUnpin for pyramid_core::card::Card
+impl core::panic::unwind_safe::RefUnwindSafe for pyramid_core::card::Card
+impl core::panic::unwind_safe::UnwindSafe for pyramid_core::card::Card
+impl<T, U> core::convert::Into<U> for pyramid_core::card::Card where U: core::convert::From<T>
+pub fn pyramid_core::card::Card::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for pyramid_core::card::Card where U: core::convert::Into<T>
+pub type pyramid_core::card::Card::Error = never
+pub fn pyramid_core::card::Card::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for pyramid_core::card::Card where U: core::convert::TryFrom<T>
+pub type pyramid_core::card::Card::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn pyramid_core::card::Card::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for pyramid_core::card::Card where T: core::clone::Clone
+pub type pyramid_core::card::Card::Owned = T
+pub fn pyramid_core::card::Card::clone_into(&self, &mut T)
+pub fn pyramid_core::card::Card::to_owned(&self) -> T
+impl<T> core::any::Any for pyramid_core::card::Card where T: 'static + ?core::marker::Sized
+pub fn pyramid_core::card::Card::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for pyramid_core::card::Card where T: ?core::marker::Sized
+pub fn pyramid_core::card::Card::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for pyramid_core::card::Card where T: ?core::marker::Sized
+pub fn pyramid_core::card::Card::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for pyramid_core::card::Card where T: core::clone::Clone
+pub unsafe fn pyramid_core::card::Card::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for pyramid_core::card::Card
+pub fn pyramid_core::card::Card::from(T) -> T
+pub struct pyramid_core::PyramidConfig
+pub pyramid_core::PyramidConfig::redeals_allowed: usize
+impl core::clone::Clone for pyramid_core::game::PyramidConfig
+pub fn pyramid_core::game::PyramidConfig::clone(&self) -> Self
+impl core::cmp::Eq for pyramid_core::game::PyramidConfig
+impl core::cmp::PartialEq for pyramid_core::game::PyramidConfig
+pub fn pyramid_core::game::PyramidConfig::eq(&self, &Self) -> bool
+impl core::default::Default for pyramid_core::game::PyramidConfig
+pub fn pyramid_core::game::PyramidConfig::default() -> Self
+impl core::fmt::Debug for pyramid_core::game::PyramidConfig
+pub fn pyramid_core::game::PyramidConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for pyramid_core::game::PyramidConfig
+impl core::marker::StructuralPartialEq for pyramid_core::game::PyramidConfig
+impl core::marker::Forget for pyramid_core::game::PyramidConfig
+impl core::marker::Freeze for pyramid_core::game::PyramidConfig
+impl core::marker::Move for pyramid_core::game::PyramidConfig
+impl core::marker::Send for pyramid_core::game::PyramidConfig
+impl core::marker::Sync for pyramid_core::game::PyramidConfig
+impl core::marker::Unpin for pyramid_core::game::PyramidConfig
+impl core::marker::UnsafeUnpin for pyramid_core::game::PyramidConfig
+impl core::panic::unwind_safe::RefUnwindSafe for pyramid_core::game::PyramidConfig
+impl core::panic::unwind_safe::UnwindSafe for pyramid_core::game::PyramidConfig
+impl<T, U> core::convert::Into<U> for pyramid_core::game::PyramidConfig where U: core::convert::From<T>
+pub fn pyramid_core::game::PyramidConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for pyramid_core::game::PyramidConfig where U: core::convert::Into<T>
+pub type pyramid_core::game::PyramidConfig::Error = never
+pub fn pyramid_core::game::PyramidConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for pyramid_core::game::PyramidConfig where U: core::convert::TryFrom<T>
+pub type pyramid_core::game::PyramidConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn pyramid_core::game::PyramidConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for pyramid_core::game::PyramidConfig where T: core::clone::Clone
+pub type pyramid_core::game::PyramidConfig::Owned = T
+pub fn pyramid_core::game::PyramidConfig::clone_into(&self, &mut T)
+pub fn pyramid_core::game::PyramidConfig::to_owned(&self) -> T
+impl<T> core::any::Any for pyramid_core::game::PyramidConfig where T: 'static + ?core::marker::Sized
+pub fn pyramid_core::game::PyramidConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for pyramid_core::game::PyramidConfig where T: ?core::marker::Sized
+pub fn pyramid_core::game::PyramidConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for pyramid_core::game::PyramidConfig where T: ?core::marker::Sized
+pub fn pyramid_core::game::PyramidConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for pyramid_core::game::PyramidConfig where T: core::clone::Clone
+pub unsafe fn pyramid_core::game::PyramidConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for pyramid_core::game::PyramidConfig
+pub fn pyramid_core::game::PyramidConfig::from(T) -> T
+pub struct pyramid_core::PyramidGame
+pub pyramid_core::PyramidGame::config: pyramid_core::game::PyramidConfig
+pub pyramid_core::PyramidGame::moves_made: usize
+pub pyramid_core::PyramidGame::pyramid: alloc::vec::Vec<alloc::vec::Vec<core::option::Option<pyramid_core::card::Card>>>
+pub pyramid_core::PyramidGame::redeals_used: usize
+pub pyramid_core::PyramidGame::stock: alloc::vec::Vec<pyramid_core::card::Card>
+pub pyramid_core::PyramidGame::waste: alloc::vec::Vec<pyramid_core::card::Card>
+impl pyramid_core::game::PyramidGame
+pub fn pyramid_core::game::PyramidGame::apply_move(&mut self, pyramid_core::game::PyramidMove) -> bool
+pub fn pyramid_core::game::PyramidGame::can_redeal(&self) -> bool
+pub fn pyramid_core::game::PyramidGame::can_remove_king(&self, pyramid_core::game::Location) -> bool
+pub fn pyramid_core::game::PyramidGame::can_remove_pair(&self, pyramid_core::game::Location, pyramid_core::game::Location) -> bool
+pub fn pyramid_core::game::PyramidGame::card_at(&self, pyramid_core::game::Location) -> core::option::Option<pyramid_core::card::Card>
+pub fn pyramid_core::game::PyramidGame::draw_from_stock(&mut self) -> bool
+pub fn pyramid_core::game::PyramidGame::empty(pyramid_core::game::PyramidConfig) -> pyramid_core::game::PyramidGame
+pub fn pyramid_core::game::PyramidGame::has_legal_moves(&self) -> bool
+pub fn pyramid_core::game::PyramidGame::is_available(&self, pyramid_core::game::Location) -> bool
+pub fn pyramid_core::game::PyramidGame::is_exposed(&self, usize, usize) -> bool
+pub fn pyramid_core::game::PyramidGame::is_lost(&self) -> bool
+pub fn pyramid_core::game::PyramidGame::is_won(&self) -> bool
+pub fn pyramid_core::game::PyramidGame::legal_moves(&self) -> alloc::vec::Vec<pyramid_core::game::PyramidMove>
+pub fn pyramid_core::game::PyramidGame::new_from_deck(pyramid_core::game::PyramidConfig, alloc::vec::Vec<pyramid_core::card::Card>) -> pyramid_core::game::PyramidGame
+pub fn pyramid_core::game::PyramidGame::new_game(pyramid_core::game::PyramidConfig, u64) -> pyramid_core::game::PyramidGame
+pub fn pyramid_core::game::PyramidGame::pyramid_count(&self) -> usize
+pub fn pyramid_core::game::PyramidGame::redeal(&mut self) -> bool
+pub fn pyramid_core::game::PyramidGame::remove_king(&mut self, pyramid_core::game::Location) -> bool
+pub fn pyramid_core::game::PyramidGame::remove_pair(&mut self, pyramid_core::game::Location, pyramid_core::game::Location) -> bool
+pub fn pyramid_core::game::PyramidGame::undo(&mut self) -> bool
+impl core::clone::Clone for pyramid_core::game::PyramidGame
+pub fn pyramid_core::game::PyramidGame::clone(&self) -> Self
+impl core::fmt::Debug for pyramid_core::game::PyramidGame
+pub fn pyramid_core::game::PyramidGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for pyramid_core::game::PyramidGame
+impl core::marker::Freeze for pyramid_core::game::PyramidGame
+impl core::marker::Move for pyramid_core::game::PyramidGame
+impl core::marker::Send for pyramid_core::game::PyramidGame
+impl core::marker::Sync for pyramid_core::game::PyramidGame
+impl core::marker::Unpin for pyramid_core::game::PyramidGame
+impl core::marker::UnsafeUnpin for pyramid_core::game::PyramidGame
+impl core::panic::unwind_safe::RefUnwindSafe for pyramid_core::game::PyramidGame
+impl core::panic::unwind_safe::UnwindSafe for pyramid_core::game::PyramidGame
+impl<T, U> core::convert::Into<U> for pyramid_core::game::PyramidGame where U: core::convert::From<T>
+pub fn pyramid_core::game::PyramidGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for pyramid_core::game::PyramidGame where U: core::convert::Into<T>
+pub type pyramid_core::game::PyramidGame::Error = never
+pub fn pyramid_core::game::PyramidGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for pyramid_core::game::PyramidGame where U: core::convert::TryFrom<T>
+pub type pyramid_core::game::PyramidGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn pyramid_core::game::PyramidGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for pyramid_core::game::PyramidGame where T: core::clone::Clone
+pub type pyramid_core::game::PyramidGame::Owned = T
+pub fn pyramid_core::game::PyramidGame::clone_into(&self, &mut T)
+pub fn pyramid_core::game::PyramidGame::to_owned(&self) -> T
+impl<T> core::any::Any for pyramid_core::game::PyramidGame where T: 'static + ?core::marker::Sized
+pub fn pyramid_core::game::PyramidGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for pyramid_core::game::PyramidGame where T: ?core::marker::Sized
+pub fn pyramid_core::game::PyramidGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for pyramid_core::game::PyramidGame where T: ?core::marker::Sized
+pub fn pyramid_core::game::PyramidGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for pyramid_core::game::PyramidGame where T: core::clone::Clone
+pub unsafe fn pyramid_core::game::PyramidGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for pyramid_core::game::PyramidGame
+pub fn pyramid_core::game::PyramidGame::from(T) -> T
+pub const pyramid_core::PYRAMID_CARDS: usize
+pub const pyramid_core::PYRAMID_ROWS: usize
+pub fn pyramid_core::new_deck() -> alloc::vec::Vec<pyramid_core::card::Card>

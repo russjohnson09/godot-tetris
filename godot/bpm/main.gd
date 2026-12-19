@@ -15,6 +15,7 @@ extends Control
 @onready var bpm_label: Label = $Margin/VBox/BpmLabel
 @onready var count_label: Label = $Margin/VBox/CountLabel
 @onready var tap_button: Button = $Margin/VBox/TapButton
+@onready var tap_sound: AudioStreamPlayer = $TapSound
 
 var _tracker := BeatTracker.new()
 var _shown_bpm := -1
@@ -42,6 +43,7 @@ func _unhandled_input(event: InputEvent) -> void:
 ## the scene without simulating real button presses.
 func register_tap() -> void:
 	_tracker.tap(_now())
+	tap_sound.play()
 	_refresh_label()
 
 

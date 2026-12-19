@@ -45,7 +45,7 @@
 #   ANDROID_PLATFORM_VERSION
 #                       Versions installed by sdkmanager; keep in sync
 #                       with build-scripts/Dockerfile and
-#                       example_workflows/build-godot-openrouter-chat-android.yml.
+# versions mirror build-scripts/Dockerfile.
 #
 # Android-specific extension setup: the extension stores the
 # Firebase refresh token in the OS secure store
@@ -167,7 +167,7 @@ RUN set -eux; \
 #
 # sdkmanager itself needs a JDK, hence OpenJDK above. The packages and
 # versions mirror build-scripts/Dockerfile and
-# example_workflows/build-godot-openrouter-chat-android.yml
+# .github/workflows/build-extensions.yml
 # (platform-tools, the exact build-tools/platform Godot's export validates,
 # and the pinned NDK cargo-ndk points the Rust Android targets at).
 # Licenses are accepted non-interactively so `sdkmanager` works in image

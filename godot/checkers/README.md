@@ -104,7 +104,7 @@ it, exactly as in the ggez app.
 - `CheckersGodot.gdextension` — registers the `checkers_godot` extension; points at the built library under `rust/checkers/checkers_godot/target/...`
 - `export_presets.cfg` — Android export preset (see "Android APK (Docker)" below)
 - `Dockerfile` — builds the Android APK in one image (adapted from `godot_secure_password_store/Dockerfile` / `build-scripts/Dockerfile`)
-- `tools/capture-mobile-screenshots.sh` + `tools/capture_mobile_screenshots.tscn`/`.gd` — regenerates the mobile screenshots under `screenshots/` (see "Mobile screenshots" below); in CI, `example_workflows/capture-godot-checkers-mobile-screenshots.yml` runs the same script on demand and publishes the PNGs as a workflow artifact instead
+- `tools/capture-mobile-screenshots.sh` + `tools/capture_mobile_screenshots.tscn`/`.gd` — regenerates the mobile screenshots under `screenshots/` (see "Mobile screenshots" below); in CI, `capture-godot-checkers-mobile-screenshots.yml` runs the same script on demand and publishes the PNGs as a workflow artifact instead
 - `screenshots/mobile-1080x2400/`, `screenshots/mobile-2400x1080/` — generated mobile-size screenshots (portrait/landscape) for spotting mobile layout regressions without a device; **not committed** — the directory is git-ignored (the `screenshots/` entry in this directory's `.gitignore`) and the PNGs are distributed as the `godot-checkers-mobile-screenshots` workflow artifact
 
 ## Building the Rust extension (required first!)
@@ -283,7 +283,7 @@ mounted `/out` directory. The preset grants the `INTERNET` and
 
 A ready-to-copy GitHub Actions version of this build (manual
 `workflow_dispatch` only, no inputs, always debug) lives at
-`example_workflows/build-godot-checkers-android.yml`; copy it into
+`build-godot-checkers-android.yml`; copy it into
 `.github/workflows/` to build `Checkers.apk` in CI and download it as
 the `godot-checkers-android-apk-debug` workflow artifact.
 
@@ -353,7 +353,7 @@ git-ignored, so there are no committed images to embed).
 ### Regenerating
 
 **On demand in CI (artifact + Slack link):** copy
-`example_workflows/capture-godot-checkers-mobile-screenshots.yml`
+`capture-godot-checkers-mobile-screenshots.yml`
 into `.github/workflows/` (same filename), then run it manually
 from the Actions tab ("Capture godot/checkers mobile screenshots
 example") or with

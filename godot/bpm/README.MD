@@ -3,8 +3,9 @@
 A minimal Godot 4 tap-tempo tool: **one big TAP button**, press it in
 time with the music, and the beats-per-minute is shown on screen.
 
-There is no Rust GDExtension and no art/sound assets — the whole
-project is three GDScript/scene files, following the pure-GDScript
+There is no Rust GDExtension and no art assets — the whole
+project is a few GDScript/scene files plus one `tap.wav` sound,
+following the pure-GDScript
 pattern of [`../ui_examples`](../ui_examples/README.MD) and
 [`../marbles`](../marbles/README.MD).
 

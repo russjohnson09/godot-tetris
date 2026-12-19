@@ -9,7 +9,7 @@
 #
 # The screenshots/ tree is git-ignored (see ../.gitignore): the
 # PNGs are not committed. On demand in CI they are produced by
-# example_workflows/capture-godot-checkers-mobile-screenshots.yml
+# capture-godot-checkers-mobile-screenshots.yml
 # (copy it into .github/workflows/, then run it manually), which
 # uploads them as the `godot-checkers-mobile-screenshots`
 # workflow artifact and posts the artifact link to Slack.

@@ -19,5 +19,10 @@ root (see `docs/SCREENSHOTS.MD`).
 ## Audio Events (ggez app)
 
 The ggez application (`app`) synthesizes and plays a simple A4 square wave (440 Hz) whenever a line clear event (`GameEvent::RowsCleared`) is received from `tetris_core`:
+
+The clippy configuration for this crate is defined in `docs/technical/CLIPPY_TOML.MD`.
+
+- **Synthesized Audio:** Uses the `hound` crate to construct an in-memory WAV stream containing a 440 Hz square wave.
+- **Event-Driven Playback:** Listens for `GameEvent::RowsCleared(count)` with `count > 0` coming from the core event channel and plays the square wave tone via ggez audio sources.
 - **Synthesized Audio:** Uses the `hound` crate to construct an in-memory WAV stream containing a 440 Hz square wave.
 - **Event-Driven Playback:** Listens for `GameEvent::RowsCleared(count)` with `count > 0` coming from the core event channel and plays the square wave tone via ggez audio sources.

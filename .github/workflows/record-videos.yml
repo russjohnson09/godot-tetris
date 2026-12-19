@@ -1,0 +1,110 @@
+name: Record Godot videos
+
+# Records MP4s of self-contained Godot projects (no Rust GDExtension)
+# headlessly in Docker and uploads them as workflow artifacts.
+#
+# Uses build-scripts/Dockerfile.record -- a generic recorder image with
+# Godot + Xvfb + ffmpeg + PulseAudio, against the repo mounted at
+# /workspace. Projects with a Rust GDExtension (godot/othello, ...)
+# need their .so built first and are not in this matrix; see
+# build-scripts/Dockerfile.record-video and README.MD.
+#
+# Run it from the Actions tab (workflow_dispatch) or:
+#   gh workflow run record-videos.yml
+# Artifacts land under recordings/<project>.mp4 (H.264 + AAC when the
+# project has audio; bpm's tap.wav is captured via the PulseAudio null
+# sink). Per-project settings live in the matrix below.
+
+on:
+  workflow_dispatch:
+    inputs:
+      projects:
+        description: Space-separated projects to record (empty = all)
+        required: false
+        default: ""
+      seconds:
+        description: Seconds of gameplay recorded per project (empty = per-project matrix value)
+        required: false
+        default: ""
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # BPM Tapper: taps itself via repeated Space keystrokes so the
+          # recording shows the BPM readout updating (and the tap.wav
+          # sound, captured through PulseAudio).
+          - project: bpm
+            width: 480
+            height: 800
+            seconds: 10
+            repeat_key: space
+            repeat_count: 40
+          # Marbles screensaver plays itself -- no input needed.
+          - project: marbles
+            width: 1024
+            height: 768
+            seconds: 20
+            repeat_key: ""
+            repeat_count: 0
+          # UI examples gallery, idle.
+          - project: ui_examples
+            width: 880
+            height: 720
+            seconds: 15
+            repeat_key: ""
+            repeat_count: 0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip unselected projects
+        id: filter
+        env:
+          REQUESTED: ${{ inputs.projects }}
+          PROJECT: ${{ matrix.project }}
+        run: |
+          if [ -z "${REQUESTED}" ] || [[ " ${REQUESTED} " == *" ${PROJECT} "* ]]; then
+            echo "selected=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "selected=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build recorder image
+        if: steps.filter.outputs.selected == 'true'
+        run: docker build -f build-scripts/Dockerfile.record -t godot-tetris/record:latest .
+
+      - name: Record ${{ matrix.project }}
+        if: steps.filter.outputs.selected == 'true'
+        env:
+          INPUT_KEYS: ${{ matrix.keys }}
+          REPEAT_KEY: ${{ matrix.repeat_key }}
+          REPEAT_COUNT: ${{ matrix.repeat_count }}
+          SECONDS: ${{ inputs.seconds || matrix.seconds }}
+        run: |
+          set -euo pipefail
+          keys="${INPUT_KEYS:-}"
+          if [ -n "${REPEAT_KEY}" ]; then
+            keys="$(for _ in $(seq "${REPEAT_COUNT}"); do printf '%s ' "${REPEAT_KEY}"; done)"
+          fi
+          mkdir -p recordings
+          docker run --rm \
+            -v "$PWD:/workspace" \
+            -v "$PWD/recordings:/out" \
+            -e GODOT_PROJECT_DIR="/workspace/godot/${{ matrix.project }}" \
+            -e RECORD_OUTPUT="/out/${{ matrix.project }}.mp4" \
+            -e WIDTH="${{ matrix.width }}" \
+            -e HEIGHT="${{ matrix.height }}" \
+            -e RECORD_SECONDS="${SECONDS}" \
+            -e INPUT_KEYS="${keys}" \
+            godot-tetris/record:latest
+
+      - uses: actions/upload-artifact@v4
+        if: steps.filter.outputs.selected == 'true'
+        with:
+          name: godot-video-${{ matrix.project }}
+          path: recordings/${{ matrix.project }}.mp4
+          retention-days: 14
+          if-no-files-found: error

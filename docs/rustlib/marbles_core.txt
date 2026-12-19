@@ -1,0 +1,660 @@
+pub mod marbles_core
+pub mod marbles_core::marble
+pub struct marbles_core::marble::Marble
+pub marbles_core::marble::Marble::age: f32
+pub marbles_core::marble::Marble::marble_type: usize
+pub marbles_core::marble::Marble::oh_timer: f32
+pub marbles_core::marble::Marble::pos: (f32, f32)
+pub marbles_core::marble::Marble::sensitive: bool
+pub marbles_core::marble::Marble::slow_time: f32
+pub marbles_core::marble::Marble::vel: (f32, f32)
+impl marbles_core::marble::Marble
+pub fn marbles_core::marble::Marble::display_type(&self) -> usize
+pub fn marbles_core::marble::Marble::new(usize, (f32, f32), (f32, f32)) -> marbles_core::marble::Marble
+pub fn marbles_core::marble::Marble::speed(&self) -> f32
+impl core::clone::Clone for marbles_core::marble::Marble
+pub fn marbles_core::marble::Marble::clone(&self) -> Self
+impl core::fmt::Debug for marbles_core::marble::Marble
+pub fn marbles_core::marble::Marble::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for marbles_core::marble::Marble
+impl core::marker::Freeze for marbles_core::marble::Marble
+impl core::marker::Move for marbles_core::marble::Marble
+impl core::marker::Send for marbles_core::marble::Marble
+impl core::marker::Sync for marbles_core::marble::Marble
+impl core::marker::Unpin for marbles_core::marble::Marble
+impl core::marker::UnsafeUnpin for marbles_core::marble::Marble
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::marble::Marble
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::marble::Marble
+impl<T, U> core::convert::Into<U> for marbles_core::marble::Marble where U: core::convert::From<T>
+pub fn marbles_core::marble::Marble::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::marble::Marble where U: core::convert::Into<T>
+pub type marbles_core::marble::Marble::Error = never
+pub fn marbles_core::marble::Marble::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::marble::Marble where U: core::convert::TryFrom<T>
+pub type marbles_core::marble::Marble::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::marble::Marble::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for marbles_core::marble::Marble where T: core::clone::Clone
+pub type marbles_core::marble::Marble::Owned = T
+pub fn marbles_core::marble::Marble::clone_into(&self, &mut T)
+pub fn marbles_core::marble::Marble::to_owned(&self) -> T
+impl<T> core::any::Any for marbles_core::marble::Marble where T: 'static + ?core::marker::Sized
+pub fn marbles_core::marble::Marble::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::marble::Marble where T: ?core::marker::Sized
+pub fn marbles_core::marble::Marble::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::marble::Marble where T: ?core::marker::Sized
+pub fn marbles_core::marble::Marble::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for marbles_core::marble::Marble where T: core::clone::Clone
+pub unsafe fn marbles_core::marble::Marble::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for marbles_core::marble::Marble
+pub fn marbles_core::marble::Marble::from(T) -> T
+pub const marbles_core::marble::CELL: f32
+pub const marbles_core::marble::NUM_TYPES: usize
+pub const marbles_core::marble::OH_DURATION: f32
+pub const marbles_core::marble::RADIUS: f32
+pub const marbles_core::marble::SHOCKED: usize
+pub const marbles_core::marble::SMILEY: usize
+pub mod marbles_core::pin
+pub enum marbles_core::pin::PinSize
+pub marbles_core::pin::PinSize::Big
+pub marbles_core::pin::PinSize::Medium
+pub marbles_core::pin::PinSize::XSmall
+impl marbles_core::pin::PinSize
+pub fn marbles_core::pin::PinSize::radius(&self) -> f32
+impl core::clone::Clone for marbles_core::pin::PinSize
+pub fn marbles_core::pin::PinSize::clone(&self) -> Self
+impl core::cmp::Eq for marbles_core::pin::PinSize
+impl core::cmp::PartialEq for marbles_core::pin::PinSize
+pub fn marbles_core::pin::PinSize::eq(&self, &Self) -> bool
+impl core::fmt::Debug for marbles_core::pin::PinSize
+pub fn marbles_core::pin::PinSize::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for marbles_core::pin::PinSize
+impl core::marker::StructuralPartialEq for marbles_core::pin::PinSize
+impl core::marker::Forget for marbles_core::pin::PinSize
+impl core::marker::Freeze for marbles_core::pin::PinSize
+impl core::marker::Move for marbles_core::pin::PinSize
+impl core::marker::Send for marbles_core::pin::PinSize
+impl core::marker::Sync for marbles_core::pin::PinSize
+impl core::marker::Unpin for marbles_core::pin::PinSize
+impl core::marker::UnsafeUnpin for marbles_core::pin::PinSize
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::pin::PinSize
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::pin::PinSize
+impl<T, U> core::convert::Into<U> for marbles_core::pin::PinSize where U: core::convert::From<T>
+pub fn marbles_core::pin::PinSize::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::pin::PinSize where U: core::convert::Into<T>
+pub type marbles_core::pin::PinSize::Error = never
+pub fn marbles_core::pin::PinSize::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::pin::PinSize where U: core::convert::TryFrom<T>
+pub type marbles_core::pin::PinSize::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::pin::PinSize::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for marbles_core::pin::PinSize where T: core::clone::Clone
+pub type marbles_core::pin::PinSize::Owned = T
+pub fn marbles_core::pin::PinSize::clone_into(&self, &mut T)
+pub fn marbles_core::pin::PinSize::to_owned(&self) -> T
+impl<T> core::any::Any for marbles_core::pin::PinSize where T: 'static + ?core::marker::Sized
+pub fn marbles_core::pin::PinSize::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::pin::PinSize where T: ?core::marker::Sized
+pub fn marbles_core::pin::PinSize::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::pin::PinSize where T: ?core::marker::Sized
+pub fn marbles_core::pin::PinSize::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for marbles_core::pin::PinSize where T: core::clone::Clone
+pub unsafe fn marbles_core::pin::PinSize::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for marbles_core::pin::PinSize
+pub fn marbles_core::pin::PinSize::from(T) -> T
+pub struct marbles_core::pin::Pin
+pub marbles_core::pin::Pin::pos: (f32, f32)
+pub marbles_core::pin::Pin::radius: f32
+impl marbles_core::pin::Pin
+pub fn marbles_core::pin::Pin::new((f32, f32), f32) -> marbles_core::pin::Pin
+impl core::clone::Clone for marbles_core::pin::Pin
+pub fn marbles_core::pin::Pin::clone(&self) -> Self
+impl core::fmt::Debug for marbles_core::pin::Pin
+pub fn marbles_core::pin::Pin::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for marbles_core::pin::Pin
+impl core::marker::Freeze for marbles_core::pin::Pin
+impl core::marker::Move for marbles_core::pin::Pin
+impl core::marker::Send for marbles_core::pin::Pin
+impl core::marker::Sync for marbles_core::pin::Pin
+impl core::marker::Unpin for marbles_core::pin::Pin
+impl core::marker::UnsafeUnpin for marbles_core::pin::Pin
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::pin::Pin
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::pin::Pin
+impl<T, U> core::convert::Into<U> for marbles_core::pin::Pin where U: core::convert::From<T>
+pub fn marbles_core::pin::Pin::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::pin::Pin where U: core::convert::Into<T>
+pub type marbles_core::pin::Pin::Error = never
+pub fn marbles_core::pin::Pin::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::pin::Pin where U: core::convert::TryFrom<T>
+pub type marbles_core::pin::Pin::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::pin::Pin::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for marbles_core::pin::Pin where T: core::clone::Clone
+pub type marbles_core::pin::Pin::Owned = T
+pub fn marbles_core::pin::Pin::clone_into(&self, &mut T)
+pub fn marbles_core::pin::Pin::to_owned(&self) -> T
+impl<T> core::any::Any for marbles_core::pin::Pin where T: 'static + ?core::marker::Sized
+pub fn marbles_core::pin::Pin::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::pin::Pin where T: ?core::marker::Sized
+pub fn marbles_core::pin::Pin::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::pin::Pin where T: ?core::marker::Sized
+pub fn marbles_core::pin::Pin::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for marbles_core::pin::Pin where T: core::clone::Clone
+pub unsafe fn marbles_core::pin::Pin::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for marbles_core::pin::Pin
+pub fn marbles_core::pin::Pin::from(T) -> T
+pub mod marbles_core::simulation
+pub enum marbles_core::simulation::PinCount
+pub marbles_core::simulation::PinCount::Few
+pub marbles_core::simulation::PinCount::Lots
+pub marbles_core::simulation::PinCount::Many
+pub marbles_core::simulation::PinCount::None
+impl core::clone::Clone for marbles_core::simulation::PinCount
+pub fn marbles_core::simulation::PinCount::clone(&self) -> Self
+impl core::cmp::Eq for marbles_core::simulation::PinCount
+impl core::cmp::PartialEq for marbles_core::simulation::PinCount
+pub fn marbles_core::simulation::PinCount::eq(&self, &Self) -> bool
+impl core::fmt::Debug for marbles_core::simulation::PinCount
+pub fn marbles_core::simulation::PinCount::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for marbles_core::simulation::PinCount
+impl core::marker::StructuralPartialEq for marbles_core::simulation::PinCount
+impl core::marker::Forget for marbles_core::simulation::PinCount
+impl core::marker::Freeze for marbles_core::simulation::PinCount
+impl core::marker::Move for marbles_core::simulation::PinCount
+impl core::marker::Send for marbles_core::simulation::PinCount
+impl core::marker::Sync for marbles_core::simulation::PinCount
+impl core::marker::Unpin for marbles_core::simulation::PinCount
+impl core::marker::UnsafeUnpin for marbles_core::simulation::PinCount
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::simulation::PinCount
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::simulation::PinCount
+impl<T, U> core::convert::Into<U> for marbles_core::simulation::PinCount where U: core::convert::From<T>
+pub fn marbles_core::simulation::PinCount::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::simulation::PinCount where U: core::convert::Into<T>
+pub type marbles_core::simulation::PinCount::Error = never
+pub fn marbles_core::simulation::PinCount::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::simulation::PinCount where U: core::convert::TryFrom<T>
+pub type marbles_core::simulation::PinCount::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::simulation::PinCount::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for marbles_core::simulation::PinCount where T: core::clone::Clone
+pub type marbles_core::simulation::PinCount::Owned = T
+pub fn marbles_core::simulation::PinCount::clone_into(&self, &mut T)
+pub fn marbles_core::simulation::PinCount::to_owned(&self) -> T
+impl<T> core::any::Any for marbles_core::simulation::PinCount where T: 'static + ?core::marker::Sized
+pub fn marbles_core::simulation::PinCount::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::simulation::PinCount where T: ?core::marker::Sized
+pub fn marbles_core::simulation::PinCount::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::simulation::PinCount where T: ?core::marker::Sized
+pub fn marbles_core::simulation::PinCount::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for marbles_core::simulation::PinCount where T: core::clone::Clone
+pub unsafe fn marbles_core::simulation::PinCount::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for marbles_core::simulation::PinCount
+pub fn marbles_core::simulation::PinCount::from(T) -> T
+pub enum marbles_core::simulation::Speed
+pub marbles_core::simulation::Speed::Fast
+pub marbles_core::simulation::Speed::Medium
+pub marbles_core::simulation::Speed::Slow
+impl core::clone::Clone for marbles_core::simulation::Speed
+pub fn marbles_core::simulation::Speed::clone(&self) -> Self
+impl core::cmp::Eq for marbles_core::simulation::Speed
+impl core::cmp::PartialEq for marbles_core::simulation::Speed
+pub fn marbles_core::simulation::Speed::eq(&self, &Self) -> bool
+impl core::fmt::Debug for marbles_core::simulation::Speed
+pub fn marbles_core::simulation::Speed::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for marbles_core::simulation::Speed
+impl core::marker::StructuralPartialEq for marbles_core::simulation::Speed
+impl core::marker::Forget for marbles_core::simulation::Speed
+impl core::marker::Freeze for marbles_core::simulation::Speed
+impl core::marker::Move for marbles_core::simulation::Speed
+impl core::marker::Send for marbles_core::simulation::Speed
+impl core::marker::Sync for marbles_core::simulation::Speed
+impl core::marker::Unpin for marbles_core::simulation::Speed
+impl core::marker::UnsafeUnpin for marbles_core::simulation::Speed
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::simulation::Speed
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::simulation::Speed
+impl<T, U> core::convert::Into<U> for marbles_core::simulation::Speed where U: core::convert::From<T>
+pub fn marbles_core::simulation::Speed::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::simulation::Speed where U: core::convert::Into<T>
+pub type marbles_core::simulation::Speed::Error = never
+pub fn marbles_core::simulation::Speed::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::simulation::Speed where U: core::convert::TryFrom<T>
+pub type marbles_core::simulation::Speed::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::simulation::Speed::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for marbles_core::simulation::Speed where T: core::clone::Clone
+pub type marbles_core::simulation::Speed::Owned = T
+pub fn marbles_core::simulation::Speed::clone_into(&self, &mut T)
+pub fn marbles_core::simulation::Speed::to_owned(&self) -> T
+impl<T> core::any::Any for marbles_core::simulation::Speed where T: 'static + ?core::marker::Sized
+pub fn marbles_core::simulation::Speed::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::simulation::Speed where T: ?core::marker::Sized
+pub fn marbles_core::simulation::Speed::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::simulation::Speed where T: ?core::marker::Sized
+pub fn marbles_core::simulation::Speed::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for marbles_core::simulation::Speed where T: core::clone::Clone
+pub unsafe fn marbles_core::simulation::Speed::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for marbles_core::simulation::Speed
+pub fn marbles_core::simulation::Speed::from(T) -> T
+pub struct marbles_core::simulation::MarblesSim
+pub marbles_core::simulation::MarblesSim::config: marbles_core::simulation::SimConfig
+pub marbles_core::simulation::MarblesSim::falling: alloc::vec::Vec<marbles_core::marble::Marble>
+pub marbles_core::simulation::MarblesSim::height: f32
+pub marbles_core::simulation::MarblesSim::pile: alloc::vec::Vec<marbles_core::simulation::SettledMarble>
+pub marbles_core::simulation::MarblesSim::pins: alloc::vec::Vec<marbles_core::pin::Pin>
+pub marbles_core::simulation::MarblesSim::width: f32
+impl marbles_core::simulation::MarblesSim
+pub fn marbles_core::simulation::MarblesSim::falling_count(&self) -> usize
+pub fn marbles_core::simulation::MarblesSim::new(marbles_core::simulation::SimConfig, f32, f32) -> marbles_core::simulation::MarblesSim
+pub fn marbles_core::simulation::MarblesSim::pile_count(&self) -> usize
+pub fn marbles_core::simulation::MarblesSim::pin_count(&self) -> usize
+pub fn marbles_core::simulation::MarblesSim::reset(&mut self, f32, f32)
+pub fn marbles_core::simulation::MarblesSim::update(&mut self, f32)
+pub fn marbles_core::simulation::MarblesSim::with_seed(marbles_core::simulation::SimConfig, f32, f32, u64) -> marbles_core::simulation::MarblesSim
+impl core::marker::Forget for marbles_core::simulation::MarblesSim
+impl core::marker::Freeze for marbles_core::simulation::MarblesSim
+impl core::marker::Move for marbles_core::simulation::MarblesSim
+impl core::marker::Send for marbles_core::simulation::MarblesSim
+impl core::marker::Sync for marbles_core::simulation::MarblesSim
+impl core::marker::Unpin for marbles_core::simulation::MarblesSim
+impl core::marker::UnsafeUnpin for marbles_core::simulation::MarblesSim
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::simulation::MarblesSim
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::simulation::MarblesSim
+impl<T, U> core::convert::Into<U> for marbles_core::simulation::MarblesSim where U: core::convert::From<T>
+pub fn marbles_core::simulation::MarblesSim::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::simulation::MarblesSim where U: core::convert::Into<T>
+pub type marbles_core::simulation::MarblesSim::Error = never
+pub fn marbles_core::simulation::MarblesSim::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::simulation::MarblesSim where U: core::convert::TryFrom<T>
+pub type marbles_core::simulation::MarblesSim::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::simulation::MarblesSim::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for marbles_core::simulation::MarblesSim where T: 'static + ?core::marker::Sized
+pub fn marbles_core::simulation::MarblesSim::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::simulation::MarblesSim where T: ?core::marker::Sized
+pub fn marbles_core::simulation::MarblesSim::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::simulation::MarblesSim where T: ?core::marker::Sized
+pub fn marbles_core::simulation::MarblesSim::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for marbles_core::simulation::MarblesSim
+pub fn marbles_core::simulation::MarblesSim::from(T) -> T
+pub struct marbles_core::simulation::SettledMarble
+pub marbles_core::simulation::SettledMarble::marble_type: usize
+pub marbles_core::simulation::SettledMarble::pos: (f32, f32)
+impl core::clone::Clone for marbles_core::simulation::SettledMarble
+pub fn marbles_core::simulation::SettledMarble::clone(&self) -> Self
+impl core::fmt::Debug for marbles_core::simulation::SettledMarble
+pub fn marbles_core::simulation::SettledMarble::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for marbles_core::simulation::SettledMarble
+impl core::marker::Freeze for marbles_core::simulation::SettledMarble
+impl core::marker::Move for marbles_core::simulation::SettledMarble
+impl core::marker::Send for marbles_core::simulation::SettledMarble
+impl core::marker::Sync for marbles_core::simulation::SettledMarble
+impl core::marker::Unpin for marbles_core::simulation::SettledMarble
+impl core::marker::UnsafeUnpin for marbles_core::simulation::SettledMarble
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::simulation::SettledMarble
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::simulation::SettledMarble
+impl<T, U> core::convert::Into<U> for marbles_core::simulation::SettledMarble where U: core::convert::From<T>
+pub fn marbles_core::simulation::SettledMarble::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::simulation::SettledMarble where U: core::convert::Into<T>
+pub type marbles_core::simulation::SettledMarble::Error = never
+pub fn marbles_core::simulation::SettledMarble::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::simulation::SettledMarble where U: core::convert::TryFrom<T>
+pub type marbles_core::simulation::SettledMarble::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::simulation::SettledMarble::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for marbles_core::simulation::SettledMarble where T: core::clone::Clone
+pub type marbles_core::simulation::SettledMarble::Owned = T
+pub fn marbles_core::simulation::SettledMarble::clone_into(&self, &mut T)
+pub fn marbles_core::simulation::SettledMarble::to_owned(&self) -> T
+impl<T> core::any::Any for marbles_core::simulation::SettledMarble where T: 'static + ?core::marker::Sized
+pub fn marbles_core::simulation::SettledMarble::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::simulation::SettledMarble where T: ?core::marker::Sized
+pub fn marbles_core::simulation::SettledMarble::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::simulation::SettledMarble where T: ?core::marker::Sized
+pub fn marbles_core::simulation::SettledMarble::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for marbles_core::simulation::SettledMarble where T: core::clone::Clone
+pub unsafe fn marbles_core::simulation::SettledMarble::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for marbles_core::simulation::SettledMarble
+pub fn marbles_core::simulation::SettledMarble::from(T) -> T
+pub struct marbles_core::simulation::SimConfig
+pub marbles_core::simulation::SimConfig::drop_delay: f32
+pub marbles_core::simulation::SimConfig::max_concurrent: usize
+pub marbles_core::simulation::SimConfig::pin_count: marbles_core::simulation::PinCount
+pub marbles_core::simulation::SimConfig::pin_size: marbles_core::pin::PinSize
+pub marbles_core::simulation::SimConfig::redraw_interval: core::option::Option<f32>
+pub marbles_core::simulation::SimConfig::speed: marbles_core::simulation::Speed
+impl core::clone::Clone for marbles_core::simulation::SimConfig
+pub fn marbles_core::simulation::SimConfig::clone(&self) -> Self
+impl core::default::Default for marbles_core::simulation::SimConfig
+pub fn marbles_core::simulation::SimConfig::default() -> Self
+impl core::fmt::Debug for marbles_core::simulation::SimConfig
+pub fn marbles_core::simulation::SimConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for marbles_core::simulation::SimConfig
+impl core::marker::Freeze for marbles_core::simulation::SimConfig
+impl core::marker::Move for marbles_core::simulation::SimConfig
+impl core::marker::Send for marbles_core::simulation::SimConfig
+impl core::marker::Sync for marbles_core::simulation::SimConfig
+impl core::marker::Unpin for marbles_core::simulation::SimConfig
+impl core::marker::UnsafeUnpin for marbles_core::simulation::SimConfig
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::simulation::SimConfig
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::simulation::SimConfig
+impl<T, U> core::convert::Into<U> for marbles_core::simulation::SimConfig where U: core::convert::From<T>
+pub fn marbles_core::simulation::SimConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::simulation::SimConfig where U: core::convert::Into<T>
+pub type marbles_core::simulation::SimConfig::Error = never
+pub fn marbles_core::simulation::SimConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::simulation::SimConfig where U: core::convert::TryFrom<T>
+pub type marbles_core::simulation::SimConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::simulation::SimConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for marbles_core::simulation::SimConfig where T: core::clone::Clone
+pub type marbles_core::simulation::SimConfig::Owned = T
+pub fn marbles_core::simulation::SimConfig::clone_into(&self, &mut T)
+pub fn marbles_core::simulation::SimConfig::to_owned(&self) -> T
+impl<T> core::any::Any for marbles_core::simulation::SimConfig where T: 'static + ?core::marker::Sized
+pub fn marbles_core::simulation::SimConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::simulation::SimConfig where T: ?core::marker::Sized
+pub fn marbles_core::simulation::SimConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::simulation::SimConfig where T: ?core::marker::Sized
+pub fn marbles_core::simulation::SimConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for marbles_core::simulation::SimConfig where T: core::clone::Clone
+pub unsafe fn marbles_core::simulation::SimConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for marbles_core::simulation::SimConfig
+pub fn marbles_core::simulation::SimConfig::from(T) -> T
+pub enum marbles_core::PinCount
+pub marbles_core::PinCount::Few
+pub marbles_core::PinCount::Lots
+pub marbles_core::PinCount::Many
+pub marbles_core::PinCount::None
+impl core::clone::Clone for marbles_core::simulation::PinCount
+pub fn marbles_core::simulation::PinCount::clone(&self) -> Self
+impl core::cmp::Eq for marbles_core::simulation::PinCount
+impl core::cmp::PartialEq for marbles_core::simulation::PinCount
+pub fn marbles_core::simulation::PinCount::eq(&self, &Self) -> bool
+impl core::fmt::Debug for marbles_core::simulation::PinCount
+pub fn marbles_core::simulation::PinCount::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for marbles_core::simulation::PinCount
+impl core::marker::StructuralPartialEq for marbles_core::simulation::PinCount
+impl core::marker::Forget for marbles_core::simulation::PinCount
+impl core::marker::Freeze for marbles_core::simulation::PinCount
+impl core::marker::Move for marbles_core::simulation::PinCount
+impl core::marker::Send for marbles_core::simulation::PinCount
+impl core::marker::Sync for marbles_core::simulation::PinCount
+impl core::marker::Unpin for marbles_core::simulation::PinCount
+impl core::marker::UnsafeUnpin for marbles_core::simulation::PinCount
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::simulation::PinCount
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::simulation::PinCount
+impl<T, U> core::convert::Into<U> for marbles_core::simulation::PinCount where U: core::convert::From<T>
+pub fn marbles_core::simulation::PinCount::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::simulation::PinCount where U: core::convert::Into<T>
+pub type marbles_core::simulation::PinCount::Error = never
+pub fn marbles_core::simulation::PinCount::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::simulation::PinCount where U: core::convert::TryFrom<T>
+pub type marbles_core::simulation::PinCount::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::simulation::PinCount::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for marbles_core::simulation::PinCount where T: core::clone::Clone
+pub type marbles_core::simulation::PinCount::Owned = T
+pub fn marbles_core::simulation::PinCount::clone_into(&self, &mut T)
+pub fn marbles_core::simulation::PinCount::to_owned(&self) -> T
+impl<T> core::any::Any for marbles_core::simulation::PinCount where T: 'static + ?core::marker::Sized
+pub fn marbles_core::simulation::PinCount::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::simulation::PinCount where T: ?core::marker::Sized
+pub fn marbles_core::simulation::PinCount::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::simulation::PinCount where T: ?core::marker::Sized
+pub fn marbles_core::simulation::PinCount::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for marbles_core::simulation::PinCount where T: core::clone::Clone
+pub unsafe fn marbles_core::simulation::PinCount::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for marbles_core::simulation::PinCount
+pub fn marbles_core::simulation::PinCount::from(T) -> T
+pub enum marbles_core::PinSize
+pub marbles_core::PinSize::Big
+pub marbles_core::PinSize::Medium
+pub marbles_core::PinSize::XSmall
+impl marbles_core::pin::PinSize
+pub fn marbles_core::pin::PinSize::radius(&self) -> f32
+impl core::clone::Clone for marbles_core::pin::PinSize
+pub fn marbles_core::pin::PinSize::clone(&self) -> Self
+impl core::cmp::Eq for marbles_core::pin::PinSize
+impl core::cmp::PartialEq for marbles_core::pin::PinSize
+pub fn marbles_core::pin::PinSize::eq(&self, &Self) -> bool
+impl core::fmt::Debug for marbles_core::pin::PinSize
+pub fn marbles_core::pin::PinSize::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for marbles_core::pin::PinSize
+impl core::marker::StructuralPartialEq for marbles_core::pin::PinSize
+impl core::marker::Forget for marbles_core::pin::PinSize
+impl core::marker::Freeze for marbles_core::pin::PinSize
+impl core::marker::Move for marbles_core::pin::PinSize
+impl core::marker::Send for marbles_core::pin::PinSize
+impl core::marker::Sync for marbles_core::pin::PinSize
+impl core::marker::Unpin for marbles_core::pin::PinSize
+impl core::marker::UnsafeUnpin for marbles_core::pin::PinSize
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::pin::PinSize
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::pin::PinSize
+impl<T, U> core::convert::Into<U> for marbles_core::pin::PinSize where U: core::convert::From<T>
+pub fn marbles_core::pin::PinSize::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::pin::PinSize where U: core::convert::Into<T>
+pub type marbles_core::pin::PinSize::Error = never
+pub fn marbles_core::pin::PinSize::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::pin::PinSize where U: core::convert::TryFrom<T>
+pub type marbles_core::pin::PinSize::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::pin::PinSize::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for marbles_core::pin::PinSize where T: core::clone::Clone
+pub type marbles_core::pin::PinSize::Owned = T
+pub fn marbles_core::pin::PinSize::clone_into(&self, &mut T)
+pub fn marbles_core::pin::PinSize::to_owned(&self) -> T
+impl<T> core::any::Any for marbles_core::pin::PinSize where T: 'static + ?core::marker::Sized
+pub fn marbles_core::pin::PinSize::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::pin::PinSize where T: ?core::marker::Sized
+pub fn marbles_core::pin::PinSize::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::pin::PinSize where T: ?core::marker::Sized
+pub fn marbles_core::pin::PinSize::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for marbles_core::pin::PinSize where T: core::clone::Clone
+pub unsafe fn marbles_core::pin::PinSize::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for marbles_core::pin::PinSize
+pub fn marbles_core::pin::PinSize::from(T) -> T
+pub enum marbles_core::Speed
+pub marbles_core::Speed::Fast
+pub marbles_core::Speed::Medium
+pub marbles_core::Speed::Slow
+impl core::clone::Clone for marbles_core::simulation::Speed
+pub fn marbles_core::simulation::Speed::clone(&self) -> Self
+impl core::cmp::Eq for marbles_core::simulation::Speed
+impl core::cmp::PartialEq for marbles_core::simulation::Speed
+pub fn marbles_core::simulation::Speed::eq(&self, &Self) -> bool
+impl core::fmt::Debug for marbles_core::simulation::Speed
+pub fn marbles_core::simulation::Speed::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for marbles_core::simulation::Speed
+impl core::marker::StructuralPartialEq for marbles_core::simulation::Speed
+impl core::marker::Forget for marbles_core::simulation::Speed
+impl core::marker::Freeze for marbles_core::simulation::Speed
+impl core::marker::Move for marbles_core::simulation::Speed
+impl core::marker::Send for marbles_core::simulation::Speed
+impl core::marker::Sync for marbles_core::simulation::Speed
+impl core::marker::Unpin for marbles_core::simulation::Speed
+impl core::marker::UnsafeUnpin for marbles_core::simulation::Speed
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::simulation::Speed
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::simulation::Speed
+impl<T, U> core::convert::Into<U> for marbles_core::simulation::Speed where U: core::convert::From<T>
+pub fn marbles_core::simulation::Speed::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::simulation::Speed where U: core::convert::Into<T>
+pub type marbles_core::simulation::Speed::Error = never
+pub fn marbles_core::simulation::Speed::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::simulation::Speed where U: core::convert::TryFrom<T>
+pub type marbles_core::simulation::Speed::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::simulation::Speed::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for marbles_core::simulation::Speed where T: core::clone::Clone
+pub type marbles_core::simulation::Speed::Owned = T
+pub fn marbles_core::simulation::Speed::clone_into(&self, &mut T)
+pub fn marbles_core::simulation::Speed::to_owned(&self) -> T
+impl<T> core::any::Any for marbles_core::simulation::Speed where T: 'static + ?core::marker::Sized
+pub fn marbles_core::simulation::Speed::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::simulation::Speed where T: ?core::marker::Sized
+pub fn marbles_core::simulation::Speed::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::simulation::Speed where T: ?core::marker::Sized
+pub fn marbles_core::simulation::Speed::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for marbles_core::simulation::Speed where T: core::clone::Clone
+pub unsafe fn marbles_core::simulation::Speed::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for marbles_core::simulation::Speed
+pub fn marbles_core::simulation::Speed::from(T) -> T
+pub struct marbles_core::Marble
+pub marbles_core::Marble::age: f32
+pub marbles_core::Marble::marble_type: usize
+pub marbles_core::Marble::oh_timer: f32
+pub marbles_core::Marble::pos: (f32, f32)
+pub marbles_core::Marble::sensitive: bool
+pub marbles_core::Marble::slow_time: f32
+pub marbles_core::Marble::vel: (f32, f32)
+impl marbles_core::marble::Marble
+pub fn marbles_core::marble::Marble::display_type(&self) -> usize
+pub fn marbles_core::marble::Marble::new(usize, (f32, f32), (f32, f32)) -> marbles_core::marble::Marble
+pub fn marbles_core::marble::Marble::speed(&self) -> f32
+impl core::clone::Clone for marbles_core::marble::Marble
+pub fn marbles_core::marble::Marble::clone(&self) -> Self
+impl core::fmt::Debug for marbles_core::marble::Marble
+pub fn marbles_core::marble::Marble::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for marbles_core::marble::Marble
+impl core::marker::Freeze for marbles_core::marble::Marble
+impl core::marker::Move for marbles_core::marble::Marble
+impl core::marker::Send for marbles_core::marble::Marble
+impl core::marker::Sync for marbles_core::marble::Marble
+impl core::marker::Unpin for marbles_core::marble::Marble
+impl core::marker::UnsafeUnpin for marbles_core::marble::Marble
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::marble::Marble
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::marble::Marble
+impl<T, U> core::convert::Into<U> for marbles_core::marble::Marble where U: core::convert::From<T>
+pub fn marbles_core::marble::Marble::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::marble::Marble where U: core::convert::Into<T>
+pub type marbles_core::marble::Marble::Error = never
+pub fn marbles_core::marble::Marble::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::marble::Marble where U: core::convert::TryFrom<T>
+pub type marbles_core::marble::Marble::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::marble::Marble::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for marbles_core::marble::Marble where T: core::clone::Clone
+pub type marbles_core::marble::Marble::Owned = T
+pub fn marbles_core::marble::Marble::clone_into(&self, &mut T)
+pub fn marbles_core::marble::Marble::to_owned(&self) -> T
+impl<T> core::any::Any for marbles_core::marble::Marble where T: 'static + ?core::marker::Sized
+pub fn marbles_core::marble::Marble::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::marble::Marble where T: ?core::marker::Sized
+pub fn marbles_core::marble::Marble::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::marble::Marble where T: ?core::marker::Sized
+pub fn marbles_core::marble::Marble::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for marbles_core::marble::Marble where T: core::clone::Clone
+pub unsafe fn marbles_core::marble::Marble::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for marbles_core::marble::Marble
+pub fn marbles_core::marble::Marble::from(T) -> T
+pub struct marbles_core::MarblesSim
+pub marbles_core::MarblesSim::config: marbles_core::simulation::SimConfig
+pub marbles_core::MarblesSim::falling: alloc::vec::Vec<marbles_core::marble::Marble>
+pub marbles_core::MarblesSim::height: f32
+pub marbles_core::MarblesSim::pile: alloc::vec::Vec<marbles_core::simulation::SettledMarble>
+pub marbles_core::MarblesSim::pins: alloc::vec::Vec<marbles_core::pin::Pin>
+pub marbles_core::MarblesSim::width: f32
+impl marbles_core::simulation::MarblesSim
+pub fn marbles_core::simulation::MarblesSim::falling_count(&self) -> usize
+pub fn marbles_core::simulation::MarblesSim::new(marbles_core::simulation::SimConfig, f32, f32) -> marbles_core::simulation::MarblesSim
+pub fn marbles_core::simulation::MarblesSim::pile_count(&self) -> usize
+pub fn marbles_core::simulation::MarblesSim::pin_count(&self) -> usize
+pub fn marbles_core::simulation::MarblesSim::reset(&mut self, f32, f32)
+pub fn marbles_core::simulation::MarblesSim::update(&mut self, f32)
+pub fn marbles_core::simulation::MarblesSim::with_seed(marbles_core::simulation::SimConfig, f32, f32, u64) -> marbles_core::simulation::MarblesSim
+impl core::marker::Forget for marbles_core::simulation::MarblesSim
+impl core::marker::Freeze for marbles_core::simulation::MarblesSim
+impl core::marker::Move for marbles_core::simulation::MarblesSim
+impl core::marker::Send for marbles_core::simulation::MarblesSim
+impl core::marker::Sync for marbles_core::simulation::MarblesSim
+impl core::marker::Unpin for marbles_core::simulation::MarblesSim
+impl core::marker::UnsafeUnpin for marbles_core::simulation::MarblesSim
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::simulation::MarblesSim
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::simulation::MarblesSim
+impl<T, U> core::convert::Into<U> for marbles_core::simulation::MarblesSim where U: core::convert::From<T>
+pub fn marbles_core::simulation::MarblesSim::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::simulation::MarblesSim where U: core::convert::Into<T>
+pub type marbles_core::simulation::MarblesSim::Error = never
+pub fn marbles_core::simulation::MarblesSim::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::simulation::MarblesSim where U: core::convert::TryFrom<T>
+pub type marbles_core::simulation::MarblesSim::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::simulation::MarblesSim::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for marbles_core::simulation::MarblesSim where T: 'static + ?core::marker::Sized
+pub fn marbles_core::simulation::MarblesSim::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::simulation::MarblesSim where T: ?core::marker::Sized
+pub fn marbles_core::simulation::MarblesSim::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::simulation::MarblesSim where T: ?core::marker::Sized
+pub fn marbles_core::simulation::MarblesSim::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for marbles_core::simulation::MarblesSim
+pub fn marbles_core::simulation::MarblesSim::from(T) -> T
+pub struct marbles_core::Pin
+pub marbles_core::Pin::pos: (f32, f32)
+pub marbles_core::Pin::radius: f32
+impl marbles_core::pin::Pin
+pub fn marbles_core::pin::Pin::new((f32, f32), f32) -> marbles_core::pin::Pin
+impl core::clone::Clone for marbles_core::pin::Pin
+pub fn marbles_core::pin::Pin::clone(&self) -> Self
+impl core::fmt::Debug for marbles_core::pin::Pin
+pub fn marbles_core::pin::Pin::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for marbles_core::pin::Pin
+impl core::marker::Freeze for marbles_core::pin::Pin
+impl core::marker::Move for marbles_core::pin::Pin
+impl core::marker::Send for marbles_core::pin::Pin
+impl core::marker::Sync for marbles_core::pin::Pin
+impl core::marker::Unpin for marbles_core::pin::Pin
+impl core::marker::UnsafeUnpin for marbles_core::pin::Pin
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::pin::Pin
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::pin::Pin
+impl<T, U> core::convert::Into<U> for marbles_core::pin::Pin where U: core::convert::From<T>
+pub fn marbles_core::pin::Pin::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::pin::Pin where U: core::convert::Into<T>
+pub type marbles_core::pin::Pin::Error = never
+pub fn marbles_core::pin::Pin::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::pin::Pin where U: core::convert::TryFrom<T>
+pub type marbles_core::pin::Pin::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::pin::Pin::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for marbles_core::pin::Pin where T: core::clone::Clone
+pub type marbles_core::pin::Pin::Owned = T
+pub fn marbles_core::pin::Pin::clone_into(&self, &mut T)
+pub fn marbles_core::pin::Pin::to_owned(&self) -> T
+impl<T> core::any::Any for marbles_core::pin::Pin where T: 'static + ?core::marker::Sized
+pub fn marbles_core::pin::Pin::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::pin::Pin where T: ?core::marker::Sized
+pub fn marbles_core::pin::Pin::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::pin::Pin where T: ?core::marker::Sized
+pub fn marbles_core::pin::Pin::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for marbles_core::pin::Pin where T: core::clone::Clone
+pub unsafe fn marbles_core::pin::Pin::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for marbles_core::pin::Pin
+pub fn marbles_core::pin::Pin::from(T) -> T
+pub struct marbles_core::SimConfig
+pub marbles_core::SimConfig::drop_delay: f32
+pub marbles_core::SimConfig::max_concurrent: usize
+pub marbles_core::SimConfig::pin_count: marbles_core::simulation::PinCount
+pub marbles_core::SimConfig::pin_size: marbles_core::pin::PinSize
+pub marbles_core::SimConfig::redraw_interval: core::option::Option<f32>
+pub marbles_core::SimConfig::speed: marbles_core::simulation::Speed
+impl core::clone::Clone for marbles_core::simulation::SimConfig
+pub fn marbles_core::simulation::SimConfig::clone(&self) -> Self
+impl core::default::Default for marbles_core::simulation::SimConfig
+pub fn marbles_core::simulation::SimConfig::default() -> Self
+impl core::fmt::Debug for marbles_core::simulation::SimConfig
+pub fn marbles_core::simulation::SimConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for marbles_core::simulation::SimConfig
+impl core::marker::Freeze for marbles_core::simulation::SimConfig
+impl core::marker::Move for marbles_core::simulation::SimConfig
+impl core::marker::Send for marbles_core::simulation::SimConfig
+impl core::marker::Sync for marbles_core::simulation::SimConfig
+impl core::marker::Unpin for marbles_core::simulation::SimConfig
+impl core::marker::UnsafeUnpin for marbles_core::simulation::SimConfig
+impl core::panic::unwind_safe::RefUnwindSafe for marbles_core::simulation::SimConfig
+impl core::panic::unwind_safe::UnwindSafe for marbles_core::simulation::SimConfig
+impl<T, U> core::convert::Into<U> for marbles_core::simulation::SimConfig where U: core::convert::From<T>
+pub fn marbles_core::simulation::SimConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for marbles_core::simulation::SimConfig where U: core::convert::Into<T>
+pub type marbles_core::simulation::SimConfig::Error = never
+pub fn marbles_core::simulation::SimConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for marbles_core::simulation::SimConfig where U: core::convert::TryFrom<T>
+pub type marbles_core::simulation::SimConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn marbles_core::simulation::SimConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for marbles_core::simulation::SimConfig where T: core::clone::Clone
+pub type marbles_core::simulation::SimConfig::Owned = T
+pub fn marbles_core::simulation::SimConfig::clone_into(&self, &mut T)
+pub fn marbles_core::simulation::SimConfig::to_owned(&self) -> T
+impl<T> core::any::Any for marbles_core::simulation::SimConfig where T: 'static + ?core::marker::Sized
+pub fn marbles_core::simulation::SimConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for marbles_core::simulation::SimConfig where T: ?core::marker::Sized
+pub fn marbles_core::simulation::SimConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for marbles_core::simulation::SimConfig where T: ?core::marker::Sized
+pub fn marbles_core::simulation::SimConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for marbles_core::simulation::SimConfig where T: core::clone::Clone
+pub unsafe fn marbles_core::simulation::SimConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for marbles_core::simulation::SimConfig
+pub fn marbles_core::simulation::SimConfig::from(T) -> T

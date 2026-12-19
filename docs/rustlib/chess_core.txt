@@ -1,0 +1,1037 @@
+pub mod chess_core
+pub mod chess_core::ai
+pub enum chess_core::ai::Difficulty
+pub chess_core::ai::Difficulty::Casual = 2
+pub chess_core::ai::Difficulty::Expert = 4
+pub chess_core::ai::Difficulty::Master = 5
+pub chess_core::ai::Difficulty::Novice = 1
+pub chess_core::ai::Difficulty::Skilled = 3
+impl chess_core::ai::Difficulty
+pub const chess_core::ai::Difficulty::ALL: [chess_core::ai::Difficulty; 5]
+pub fn chess_core::ai::Difficulty::blunder_rate(self) -> f64
+pub fn chess_core::ai::Difficulty::depth(self) -> u32
+pub fn chess_core::ai::Difficulty::from_env() -> chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::from_level(u32) -> core::option::Option<chess_core::ai::Difficulty>
+pub fn chess_core::ai::Difficulty::level(self) -> u32
+pub fn chess_core::ai::Difficulty::name(self) -> &'static str
+pub fn chess_core::ai::Difficulty::next(self) -> chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::parse(&str) -> core::option::Option<chess_core::ai::Difficulty>
+pub fn chess_core::ai::Difficulty::prev(self) -> chess_core::ai::Difficulty
+impl core::clone::Clone for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::ai::Difficulty
+impl core::cmp::Ord for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::default() -> Self
+impl core::fmt::Debug for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for chess_core::ai::Difficulty
+impl core::marker::StructuralPartialEq for chess_core::ai::Difficulty
+impl core::str::traits::FromStr for chess_core::ai::Difficulty
+pub type chess_core::ai::Difficulty::Err = alloc::string::String
+pub fn chess_core::ai::Difficulty::from_str(&str) -> core::result::Result<Self, Self::Err>
+impl core::marker::Forget for chess_core::ai::Difficulty
+impl core::marker::Freeze for chess_core::ai::Difficulty
+impl core::marker::Move for chess_core::ai::Difficulty
+impl core::marker::Send for chess_core::ai::Difficulty
+impl core::marker::Sync for chess_core::ai::Difficulty
+impl core::marker::Unpin for chess_core::ai::Difficulty
+impl core::marker::UnsafeUnpin for chess_core::ai::Difficulty
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::ai::Difficulty
+impl core::panic::unwind_safe::UnwindSafe for chess_core::ai::Difficulty
+impl<T, U> core::convert::Into<U> for chess_core::ai::Difficulty where U: core::convert::From<T>
+pub fn chess_core::ai::Difficulty::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::ai::Difficulty where U: core::convert::Into<T>
+pub type chess_core::ai::Difficulty::Error = never
+pub fn chess_core::ai::Difficulty::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::ai::Difficulty where U: core::convert::TryFrom<T>
+pub type chess_core::ai::Difficulty::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::ai::Difficulty::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::ai::Difficulty where T: core::clone::Clone
+pub type chess_core::ai::Difficulty::Owned = T
+pub fn chess_core::ai::Difficulty::clone_into(&self, &mut T)
+pub fn chess_core::ai::Difficulty::to_owned(&self) -> T
+impl<T> alloc::string::ToString for chess_core::ai::Difficulty where T: core::fmt::Display + ?core::marker::Sized
+pub fn chess_core::ai::Difficulty::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for chess_core::ai::Difficulty where T: 'static + ?core::marker::Sized
+pub fn chess_core::ai::Difficulty::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::ai::Difficulty where T: ?core::marker::Sized
+pub fn chess_core::ai::Difficulty::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::ai::Difficulty where T: ?core::marker::Sized
+pub fn chess_core::ai::Difficulty::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::ai::Difficulty where T: core::clone::Clone
+pub unsafe fn chess_core::ai::Difficulty::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::from(T) -> T
+pub fn chess_core::ai::best_move(&chess_core::game::ChessGame, chess_core::game::Color) -> core::option::Option<chess_core::game::Move>
+pub fn chess_core::ai::best_move_with_depth(&chess_core::game::ChessGame, chess_core::game::Color, u32) -> core::option::Option<chess_core::game::Move>
+pub fn chess_core::ai::best_move_with_difficulty(&chess_core::game::ChessGame, chess_core::game::Color, chess_core::ai::Difficulty) -> core::option::Option<chess_core::game::Move>
+pub fn chess_core::ai::best_move_with_difficulty_seeded(&chess_core::game::ChessGame, chess_core::game::Color, chess_core::ai::Difficulty, u64) -> core::option::Option<chess_core::game::Move>
+pub mod chess_core::game
+pub enum chess_core::game::Color
+pub chess_core::game::Color::Black
+pub chess_core::game::Color::White
+impl chess_core::game::Color
+pub fn chess_core::game::Color::name(&self) -> &'static str
+pub fn chess_core::game::Color::opponent(&self) -> chess_core::game::Color
+impl core::clone::Clone for chess_core::game::Color
+pub fn chess_core::game::Color::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::Color
+impl core::cmp::PartialEq for chess_core::game::Color
+pub fn chess_core::game::Color::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chess_core::game::Color
+pub fn chess_core::game::Color::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for chess_core::game::Color
+pub fn chess_core::game::Color::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for chess_core::game::Color
+impl core::marker::StructuralPartialEq for chess_core::game::Color
+impl core::marker::Forget for chess_core::game::Color
+impl core::marker::Freeze for chess_core::game::Color
+impl core::marker::Move for chess_core::game::Color
+impl core::marker::Send for chess_core::game::Color
+impl core::marker::Sync for chess_core::game::Color
+impl core::marker::Unpin for chess_core::game::Color
+impl core::marker::UnsafeUnpin for chess_core::game::Color
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::Color
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::Color
+impl<T, U> core::convert::Into<U> for chess_core::game::Color where U: core::convert::From<T>
+pub fn chess_core::game::Color::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::Color where U: core::convert::Into<T>
+pub type chess_core::game::Color::Error = never
+pub fn chess_core::game::Color::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::Color where U: core::convert::TryFrom<T>
+pub type chess_core::game::Color::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::Color::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::Color where T: core::clone::Clone
+pub type chess_core::game::Color::Owned = T
+pub fn chess_core::game::Color::clone_into(&self, &mut T)
+pub fn chess_core::game::Color::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::Color where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::Color::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::Color where T: ?core::marker::Sized
+pub fn chess_core::game::Color::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::Color where T: ?core::marker::Sized
+pub fn chess_core::game::Color::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::Color where T: core::clone::Clone
+pub unsafe fn chess_core::game::Color::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::Color
+pub fn chess_core::game::Color::from(T) -> T
+pub enum chess_core::game::DrawReason
+pub chess_core::game::DrawReason::FiftyMoveRule
+pub chess_core::game::DrawReason::InsufficientMaterial
+pub chess_core::game::DrawReason::ThreefoldRepetition
+impl core::clone::Clone for chess_core::game::DrawReason
+pub fn chess_core::game::DrawReason::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::DrawReason
+impl core::cmp::PartialEq for chess_core::game::DrawReason
+pub fn chess_core::game::DrawReason::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chess_core::game::DrawReason
+pub fn chess_core::game::DrawReason::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for chess_core::game::DrawReason
+impl core::marker::StructuralPartialEq for chess_core::game::DrawReason
+impl core::marker::Forget for chess_core::game::DrawReason
+impl core::marker::Freeze for chess_core::game::DrawReason
+impl core::marker::Move for chess_core::game::DrawReason
+impl core::marker::Send for chess_core::game::DrawReason
+impl core::marker::Sync for chess_core::game::DrawReason
+impl core::marker::Unpin for chess_core::game::DrawReason
+impl core::marker::UnsafeUnpin for chess_core::game::DrawReason
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::DrawReason
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::DrawReason
+impl<T, U> core::convert::Into<U> for chess_core::game::DrawReason where U: core::convert::From<T>
+pub fn chess_core::game::DrawReason::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::DrawReason where U: core::convert::Into<T>
+pub type chess_core::game::DrawReason::Error = never
+pub fn chess_core::game::DrawReason::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::DrawReason where U: core::convert::TryFrom<T>
+pub type chess_core::game::DrawReason::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::DrawReason::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::DrawReason where T: core::clone::Clone
+pub type chess_core::game::DrawReason::Owned = T
+pub fn chess_core::game::DrawReason::clone_into(&self, &mut T)
+pub fn chess_core::game::DrawReason::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::DrawReason where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::DrawReason::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::DrawReason where T: ?core::marker::Sized
+pub fn chess_core::game::DrawReason::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::DrawReason where T: ?core::marker::Sized
+pub fn chess_core::game::DrawReason::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::DrawReason where T: core::clone::Clone
+pub unsafe fn chess_core::game::DrawReason::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::DrawReason
+pub fn chess_core::game::DrawReason::from(T) -> T
+pub enum chess_core::game::GameStatus
+pub chess_core::game::GameStatus::Checkmate(chess_core::game::Color)
+pub chess_core::game::GameStatus::Draw(chess_core::game::DrawReason)
+pub chess_core::game::GameStatus::Playing
+pub chess_core::game::GameStatus::Stalemate
+impl core::clone::Clone for chess_core::game::GameStatus
+pub fn chess_core::game::GameStatus::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::GameStatus
+impl core::cmp::PartialEq for chess_core::game::GameStatus
+pub fn chess_core::game::GameStatus::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chess_core::game::GameStatus
+pub fn chess_core::game::GameStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for chess_core::game::GameStatus
+impl core::marker::StructuralPartialEq for chess_core::game::GameStatus
+impl core::marker::Forget for chess_core::game::GameStatus
+impl core::marker::Freeze for chess_core::game::GameStatus
+impl core::marker::Move for chess_core::game::GameStatus
+impl core::marker::Send for chess_core::game::GameStatus
+impl core::marker::Sync for chess_core::game::GameStatus
+impl core::marker::Unpin for chess_core::game::GameStatus
+impl core::marker::UnsafeUnpin for chess_core::game::GameStatus
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::GameStatus
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::GameStatus
+impl<T, U> core::convert::Into<U> for chess_core::game::GameStatus where U: core::convert::From<T>
+pub fn chess_core::game::GameStatus::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::GameStatus where U: core::convert::Into<T>
+pub type chess_core::game::GameStatus::Error = never
+pub fn chess_core::game::GameStatus::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::GameStatus where U: core::convert::TryFrom<T>
+pub type chess_core::game::GameStatus::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::GameStatus::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::GameStatus where T: core::clone::Clone
+pub type chess_core::game::GameStatus::Owned = T
+pub fn chess_core::game::GameStatus::clone_into(&self, &mut T)
+pub fn chess_core::game::GameStatus::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::GameStatus where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::GameStatus::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::GameStatus where T: ?core::marker::Sized
+pub fn chess_core::game::GameStatus::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::GameStatus where T: ?core::marker::Sized
+pub fn chess_core::game::GameStatus::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::GameStatus where T: core::clone::Clone
+pub unsafe fn chess_core::game::GameStatus::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::GameStatus
+pub fn chess_core::game::GameStatus::from(T) -> T
+pub enum chess_core::game::MoveError
+pub chess_core::game::MoveError::GameOver
+pub chess_core::game::MoveError::IllegalMove
+pub chess_core::game::MoveError::NoPieceAtFrom
+pub chess_core::game::MoveError::WrongColor
+impl core::clone::Clone for chess_core::game::MoveError
+pub fn chess_core::game::MoveError::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::MoveError
+impl core::cmp::PartialEq for chess_core::game::MoveError
+pub fn chess_core::game::MoveError::eq(&self, &Self) -> bool
+impl core::error::Error for chess_core::game::MoveError
+impl core::fmt::Debug for chess_core::game::MoveError
+pub fn chess_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for chess_core::game::MoveError
+pub fn chess_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for chess_core::game::MoveError
+impl core::marker::Forget for chess_core::game::MoveError
+impl core::marker::Freeze for chess_core::game::MoveError
+impl core::marker::Move for chess_core::game::MoveError
+impl core::marker::Send for chess_core::game::MoveError
+impl core::marker::Sync for chess_core::game::MoveError
+impl core::marker::Unpin for chess_core::game::MoveError
+impl core::marker::UnsafeUnpin for chess_core::game::MoveError
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::MoveError
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::MoveError
+impl<T, U> core::convert::Into<U> for chess_core::game::MoveError where U: core::convert::From<T>
+pub fn chess_core::game::MoveError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::MoveError where U: core::convert::Into<T>
+pub type chess_core::game::MoveError::Error = never
+pub fn chess_core::game::MoveError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::MoveError where U: core::convert::TryFrom<T>
+pub type chess_core::game::MoveError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::MoveError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::MoveError where T: core::clone::Clone
+pub type chess_core::game::MoveError::Owned = T
+pub fn chess_core::game::MoveError::clone_into(&self, &mut T)
+pub fn chess_core::game::MoveError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for chess_core::game::MoveError where T: core::fmt::Display + ?core::marker::Sized
+pub fn chess_core::game::MoveError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for chess_core::game::MoveError where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::MoveError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::MoveError where T: ?core::marker::Sized
+pub fn chess_core::game::MoveError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::MoveError where T: ?core::marker::Sized
+pub fn chess_core::game::MoveError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::MoveError where T: core::clone::Clone
+pub unsafe fn chess_core::game::MoveError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::MoveError
+pub fn chess_core::game::MoveError::from(T) -> T
+pub enum chess_core::game::PieceKind
+pub chess_core::game::PieceKind::Bishop
+pub chess_core::game::PieceKind::King
+pub chess_core::game::PieceKind::Knight
+pub chess_core::game::PieceKind::Pawn
+pub chess_core::game::PieceKind::Queen
+pub chess_core::game::PieceKind::Rook
+impl chess_core::game::PieceKind
+pub fn chess_core::game::PieceKind::letter(self) -> char
+pub fn chess_core::game::PieceKind::value(self) -> i32
+impl core::clone::Clone for chess_core::game::PieceKind
+pub fn chess_core::game::PieceKind::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::PieceKind
+impl core::cmp::PartialEq for chess_core::game::PieceKind
+pub fn chess_core::game::PieceKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chess_core::game::PieceKind
+pub fn chess_core::game::PieceKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for chess_core::game::PieceKind
+pub fn chess_core::game::PieceKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for chess_core::game::PieceKind
+impl core::marker::StructuralPartialEq for chess_core::game::PieceKind
+impl core::marker::Forget for chess_core::game::PieceKind
+impl core::marker::Freeze for chess_core::game::PieceKind
+impl core::marker::Move for chess_core::game::PieceKind
+impl core::marker::Send for chess_core::game::PieceKind
+impl core::marker::Sync for chess_core::game::PieceKind
+impl core::marker::Unpin for chess_core::game::PieceKind
+impl core::marker::UnsafeUnpin for chess_core::game::PieceKind
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::PieceKind
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::PieceKind
+impl<T, U> core::convert::Into<U> for chess_core::game::PieceKind where U: core::convert::From<T>
+pub fn chess_core::game::PieceKind::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::PieceKind where U: core::convert::Into<T>
+pub type chess_core::game::PieceKind::Error = never
+pub fn chess_core::game::PieceKind::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::PieceKind where U: core::convert::TryFrom<T>
+pub type chess_core::game::PieceKind::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::PieceKind::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::PieceKind where T: core::clone::Clone
+pub type chess_core::game::PieceKind::Owned = T
+pub fn chess_core::game::PieceKind::clone_into(&self, &mut T)
+pub fn chess_core::game::PieceKind::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::PieceKind where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::PieceKind::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::PieceKind where T: ?core::marker::Sized
+pub fn chess_core::game::PieceKind::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::PieceKind where T: ?core::marker::Sized
+pub fn chess_core::game::PieceKind::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::PieceKind where T: core::clone::Clone
+pub unsafe fn chess_core::game::PieceKind::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::PieceKind
+pub fn chess_core::game::PieceKind::from(T) -> T
+pub struct chess_core::game::CastlingRights
+pub chess_core::game::CastlingRights::black_kingside: bool
+pub chess_core::game::CastlingRights::black_queenside: bool
+pub chess_core::game::CastlingRights::white_kingside: bool
+pub chess_core::game::CastlingRights::white_queenside: bool
+impl core::clone::Clone for chess_core::game::CastlingRights
+pub fn chess_core::game::CastlingRights::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::CastlingRights
+impl core::cmp::PartialEq for chess_core::game::CastlingRights
+pub fn chess_core::game::CastlingRights::eq(&self, &Self) -> bool
+impl core::default::Default for chess_core::game::CastlingRights
+pub fn chess_core::game::CastlingRights::default() -> Self
+impl core::fmt::Debug for chess_core::game::CastlingRights
+pub fn chess_core::game::CastlingRights::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for chess_core::game::CastlingRights
+impl core::marker::StructuralPartialEq for chess_core::game::CastlingRights
+impl core::marker::Forget for chess_core::game::CastlingRights
+impl core::marker::Freeze for chess_core::game::CastlingRights
+impl core::marker::Move for chess_core::game::CastlingRights
+impl core::marker::Send for chess_core::game::CastlingRights
+impl core::marker::Sync for chess_core::game::CastlingRights
+impl core::marker::Unpin for chess_core::game::CastlingRights
+impl core::marker::UnsafeUnpin for chess_core::game::CastlingRights
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::CastlingRights
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::CastlingRights
+impl<T, U> core::convert::Into<U> for chess_core::game::CastlingRights where U: core::convert::From<T>
+pub fn chess_core::game::CastlingRights::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::CastlingRights where U: core::convert::Into<T>
+pub type chess_core::game::CastlingRights::Error = never
+pub fn chess_core::game::CastlingRights::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::CastlingRights where U: core::convert::TryFrom<T>
+pub type chess_core::game::CastlingRights::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::CastlingRights::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::CastlingRights where T: core::clone::Clone
+pub type chess_core::game::CastlingRights::Owned = T
+pub fn chess_core::game::CastlingRights::clone_into(&self, &mut T)
+pub fn chess_core::game::CastlingRights::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::CastlingRights where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::CastlingRights::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::CastlingRights where T: ?core::marker::Sized
+pub fn chess_core::game::CastlingRights::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::CastlingRights where T: ?core::marker::Sized
+pub fn chess_core::game::CastlingRights::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::CastlingRights where T: core::clone::Clone
+pub unsafe fn chess_core::game::CastlingRights::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::CastlingRights
+pub fn chess_core::game::CastlingRights::from(T) -> T
+pub struct chess_core::game::ChessGame
+pub chess_core::game::ChessGame::current_player: chess_core::game::Color
+pub chess_core::game::ChessGame::fullmove_number: u32
+pub chess_core::game::ChessGame::halfmove_clock: u32
+impl chess_core::game::ChessGame
+pub fn chess_core::game::ChessGame::castling_rights(&self) -> chess_core::game::CastlingRights
+pub fn chess_core::game::ChessGame::en_passant_square(&self) -> core::option::Option<(usize, usize)>
+pub fn chess_core::game::ChessGame::from_position(&[(usize, usize, chess_core::game::PieceKind, chess_core::game::Color)], chess_core::game::Color) -> chess_core::game::ChessGame
+pub fn chess_core::game::ChessGame::has_legal_moves(&self) -> bool
+pub fn chess_core::game::ChessGame::in_check(&self, chess_core::game::Color) -> bool
+pub fn chess_core::game::ChessGame::is_game_over(&self) -> bool
+pub fn chess_core::game::ChessGame::is_square_attacked(&self, usize, usize, chess_core::game::Color) -> bool
+pub fn chess_core::game::ChessGame::legal_moves(&self) -> alloc::vec::Vec<chess_core::game::Move>
+pub fn chess_core::game::ChessGame::legal_moves_from(&self, usize, usize) -> alloc::vec::Vec<chess_core::game::Move>
+pub fn chess_core::game::ChessGame::make_move(&mut self, chess_core::game::Move) -> core::result::Result<chess_core::game::Move, chess_core::game::MoveError>
+pub fn chess_core::game::ChessGame::material_balance(&self, chess_core::game::Color) -> i32
+pub fn chess_core::game::ChessGame::new() -> chess_core::game::ChessGame
+pub fn chess_core::game::ChessGame::piece_at(&self, usize, usize) -> core::option::Option<chess_core::game::Piece>
+pub fn chess_core::game::ChessGame::status(&self) -> chess_core::game::GameStatus
+pub fn chess_core::game::ChessGame::to_fen(&self) -> alloc::string::String
+pub fn chess_core::game::ChessGame::undo(&mut self) -> bool
+pub fn chess_core::game::ChessGame::winner(&self) -> core::option::Option<chess_core::game::Color>
+pub fn chess_core::game::ChessGame::with_castling(self, chess_core::game::CastlingRights) -> chess_core::game::ChessGame
+pub fn chess_core::game::ChessGame::with_en_passant(self, core::option::Option<(usize, usize)>) -> chess_core::game::ChessGame
+impl core::clone::Clone for chess_core::game::ChessGame
+pub fn chess_core::game::ChessGame::clone(&self) -> Self
+impl core::default::Default for chess_core::game::ChessGame
+pub fn chess_core::game::ChessGame::default() -> Self
+impl core::marker::Forget for chess_core::game::ChessGame
+impl core::marker::Freeze for chess_core::game::ChessGame
+impl core::marker::Move for chess_core::game::ChessGame
+impl core::marker::Send for chess_core::game::ChessGame
+impl core::marker::Sync for chess_core::game::ChessGame
+impl core::marker::Unpin for chess_core::game::ChessGame
+impl core::marker::UnsafeUnpin for chess_core::game::ChessGame
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::ChessGame
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::ChessGame
+impl<T, U> core::convert::Into<U> for chess_core::game::ChessGame where U: core::convert::From<T>
+pub fn chess_core::game::ChessGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::ChessGame where U: core::convert::Into<T>
+pub type chess_core::game::ChessGame::Error = never
+pub fn chess_core::game::ChessGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::ChessGame where U: core::convert::TryFrom<T>
+pub type chess_core::game::ChessGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::ChessGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::ChessGame where T: core::clone::Clone
+pub type chess_core::game::ChessGame::Owned = T
+pub fn chess_core::game::ChessGame::clone_into(&self, &mut T)
+pub fn chess_core::game::ChessGame::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::ChessGame where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::ChessGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::ChessGame where T: ?core::marker::Sized
+pub fn chess_core::game::ChessGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::ChessGame where T: ?core::marker::Sized
+pub fn chess_core::game::ChessGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::ChessGame where T: core::clone::Clone
+pub unsafe fn chess_core::game::ChessGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::ChessGame
+pub fn chess_core::game::ChessGame::from(T) -> T
+pub struct chess_core::game::Move
+pub chess_core::game::Move::from: (usize, usize)
+pub chess_core::game::Move::promotion: core::option::Option<chess_core::game::PieceKind>
+pub chess_core::game::Move::to: (usize, usize)
+impl chess_core::game::Move
+pub fn chess_core::game::Move::new((usize, usize), (usize, usize)) -> chess_core::game::Move
+pub fn chess_core::game::Move::promotion((usize, usize), (usize, usize), chess_core::game::PieceKind) -> chess_core::game::Move
+pub fn chess_core::game::Move::to_coordinate(&self) -> alloc::string::String
+impl core::clone::Clone for chess_core::game::Move
+pub fn chess_core::game::Move::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::Move
+impl core::cmp::PartialEq for chess_core::game::Move
+pub fn chess_core::game::Move::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chess_core::game::Move
+pub fn chess_core::game::Move::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for chess_core::game::Move
+pub fn chess_core::game::Move::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for chess_core::game::Move
+impl core::marker::StructuralPartialEq for chess_core::game::Move
+impl core::marker::Forget for chess_core::game::Move
+impl core::marker::Freeze for chess_core::game::Move
+impl core::marker::Move for chess_core::game::Move
+impl core::marker::Send for chess_core::game::Move
+impl core::marker::Sync for chess_core::game::Move
+impl core::marker::Unpin for chess_core::game::Move
+impl core::marker::UnsafeUnpin for chess_core::game::Move
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::Move
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::Move
+impl<T, U> core::convert::Into<U> for chess_core::game::Move where U: core::convert::From<T>
+pub fn chess_core::game::Move::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::Move where U: core::convert::Into<T>
+pub type chess_core::game::Move::Error = never
+pub fn chess_core::game::Move::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::Move where U: core::convert::TryFrom<T>
+pub type chess_core::game::Move::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::Move::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::Move where T: core::clone::Clone
+pub type chess_core::game::Move::Owned = T
+pub fn chess_core::game::Move::clone_into(&self, &mut T)
+pub fn chess_core::game::Move::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::Move where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::Move::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::Move where T: ?core::marker::Sized
+pub fn chess_core::game::Move::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::Move where T: ?core::marker::Sized
+pub fn chess_core::game::Move::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::Move where T: core::clone::Clone
+pub unsafe fn chess_core::game::Move::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::Move
+pub fn chess_core::game::Move::from(T) -> T
+pub struct chess_core::game::Piece
+pub chess_core::game::Piece::color: chess_core::game::Color
+pub chess_core::game::Piece::kind: chess_core::game::PieceKind
+impl chess_core::game::Piece
+pub fn chess_core::game::Piece::new(chess_core::game::PieceKind, chess_core::game::Color) -> chess_core::game::Piece
+impl core::clone::Clone for chess_core::game::Piece
+pub fn chess_core::game::Piece::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::Piece
+impl core::cmp::PartialEq for chess_core::game::Piece
+pub fn chess_core::game::Piece::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chess_core::game::Piece
+pub fn chess_core::game::Piece::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for chess_core::game::Piece
+impl core::marker::StructuralPartialEq for chess_core::game::Piece
+impl core::marker::Forget for chess_core::game::Piece
+impl core::marker::Freeze for chess_core::game::Piece
+impl core::marker::Move for chess_core::game::Piece
+impl core::marker::Send for chess_core::game::Piece
+impl core::marker::Sync for chess_core::game::Piece
+impl core::marker::Unpin for chess_core::game::Piece
+impl core::marker::UnsafeUnpin for chess_core::game::Piece
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::Piece
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::Piece
+impl<T, U> core::convert::Into<U> for chess_core::game::Piece where U: core::convert::From<T>
+pub fn chess_core::game::Piece::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::Piece where U: core::convert::Into<T>
+pub type chess_core::game::Piece::Error = never
+pub fn chess_core::game::Piece::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::Piece where U: core::convert::TryFrom<T>
+pub type chess_core::game::Piece::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::Piece::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::Piece where T: core::clone::Clone
+pub type chess_core::game::Piece::Owned = T
+pub fn chess_core::game::Piece::clone_into(&self, &mut T)
+pub fn chess_core::game::Piece::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::Piece where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::Piece::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::Piece where T: ?core::marker::Sized
+pub fn chess_core::game::Piece::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::Piece where T: ?core::marker::Sized
+pub fn chess_core::game::Piece::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::Piece where T: core::clone::Clone
+pub unsafe fn chess_core::game::Piece::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::Piece
+pub fn chess_core::game::Piece::from(T) -> T
+pub const chess_core::game::BOARD_SIZE: usize
+pub fn chess_core::game::square_name((usize, usize)) -> alloc::string::String
+pub enum chess_core::Color
+pub chess_core::Color::Black
+pub chess_core::Color::White
+impl chess_core::game::Color
+pub fn chess_core::game::Color::name(&self) -> &'static str
+pub fn chess_core::game::Color::opponent(&self) -> chess_core::game::Color
+impl core::clone::Clone for chess_core::game::Color
+pub fn chess_core::game::Color::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::Color
+impl core::cmp::PartialEq for chess_core::game::Color
+pub fn chess_core::game::Color::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chess_core::game::Color
+pub fn chess_core::game::Color::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for chess_core::game::Color
+pub fn chess_core::game::Color::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for chess_core::game::Color
+impl core::marker::StructuralPartialEq for chess_core::game::Color
+impl core::marker::Forget for chess_core::game::Color
+impl core::marker::Freeze for chess_core::game::Color
+impl core::marker::Move for chess_core::game::Color
+impl core::marker::Send for chess_core::game::Color
+impl core::marker::Sync for chess_core::game::Color
+impl core::marker::Unpin for chess_core::game::Color
+impl core::marker::UnsafeUnpin for chess_core::game::Color
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::Color
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::Color
+impl<T, U> core::convert::Into<U> for chess_core::game::Color where U: core::convert::From<T>
+pub fn chess_core::game::Color::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::Color where U: core::convert::Into<T>
+pub type chess_core::game::Color::Error = never
+pub fn chess_core::game::Color::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::Color where U: core::convert::TryFrom<T>
+pub type chess_core::game::Color::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::Color::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::Color where T: core::clone::Clone
+pub type chess_core::game::Color::Owned = T
+pub fn chess_core::game::Color::clone_into(&self, &mut T)
+pub fn chess_core::game::Color::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::Color where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::Color::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::Color where T: ?core::marker::Sized
+pub fn chess_core::game::Color::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::Color where T: ?core::marker::Sized
+pub fn chess_core::game::Color::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::Color where T: core::clone::Clone
+pub unsafe fn chess_core::game::Color::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::Color
+pub fn chess_core::game::Color::from(T) -> T
+pub enum chess_core::Difficulty
+pub chess_core::Difficulty::Casual = 2
+pub chess_core::Difficulty::Expert = 4
+pub chess_core::Difficulty::Master = 5
+pub chess_core::Difficulty::Novice = 1
+pub chess_core::Difficulty::Skilled = 3
+impl chess_core::ai::Difficulty
+pub const chess_core::ai::Difficulty::ALL: [chess_core::ai::Difficulty; 5]
+pub fn chess_core::ai::Difficulty::blunder_rate(self) -> f64
+pub fn chess_core::ai::Difficulty::depth(self) -> u32
+pub fn chess_core::ai::Difficulty::from_env() -> chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::from_level(u32) -> core::option::Option<chess_core::ai::Difficulty>
+pub fn chess_core::ai::Difficulty::level(self) -> u32
+pub fn chess_core::ai::Difficulty::name(self) -> &'static str
+pub fn chess_core::ai::Difficulty::next(self) -> chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::parse(&str) -> core::option::Option<chess_core::ai::Difficulty>
+pub fn chess_core::ai::Difficulty::prev(self) -> chess_core::ai::Difficulty
+impl core::clone::Clone for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::ai::Difficulty
+impl core::cmp::Ord for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::default::Default for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::default() -> Self
+impl core::fmt::Debug for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for chess_core::ai::Difficulty
+impl core::marker::StructuralPartialEq for chess_core::ai::Difficulty
+impl core::str::traits::FromStr for chess_core::ai::Difficulty
+pub type chess_core::ai::Difficulty::Err = alloc::string::String
+pub fn chess_core::ai::Difficulty::from_str(&str) -> core::result::Result<Self, Self::Err>
+impl core::marker::Forget for chess_core::ai::Difficulty
+impl core::marker::Freeze for chess_core::ai::Difficulty
+impl core::marker::Move for chess_core::ai::Difficulty
+impl core::marker::Send for chess_core::ai::Difficulty
+impl core::marker::Sync for chess_core::ai::Difficulty
+impl core::marker::Unpin for chess_core::ai::Difficulty
+impl core::marker::UnsafeUnpin for chess_core::ai::Difficulty
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::ai::Difficulty
+impl core::panic::unwind_safe::UnwindSafe for chess_core::ai::Difficulty
+impl<T, U> core::convert::Into<U> for chess_core::ai::Difficulty where U: core::convert::From<T>
+pub fn chess_core::ai::Difficulty::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::ai::Difficulty where U: core::convert::Into<T>
+pub type chess_core::ai::Difficulty::Error = never
+pub fn chess_core::ai::Difficulty::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::ai::Difficulty where U: core::convert::TryFrom<T>
+pub type chess_core::ai::Difficulty::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::ai::Difficulty::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::ai::Difficulty where T: core::clone::Clone
+pub type chess_core::ai::Difficulty::Owned = T
+pub fn chess_core::ai::Difficulty::clone_into(&self, &mut T)
+pub fn chess_core::ai::Difficulty::to_owned(&self) -> T
+impl<T> alloc::string::ToString for chess_core::ai::Difficulty where T: core::fmt::Display + ?core::marker::Sized
+pub fn chess_core::ai::Difficulty::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for chess_core::ai::Difficulty where T: 'static + ?core::marker::Sized
+pub fn chess_core::ai::Difficulty::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::ai::Difficulty where T: ?core::marker::Sized
+pub fn chess_core::ai::Difficulty::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::ai::Difficulty where T: ?core::marker::Sized
+pub fn chess_core::ai::Difficulty::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::ai::Difficulty where T: core::clone::Clone
+pub unsafe fn chess_core::ai::Difficulty::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::ai::Difficulty
+pub fn chess_core::ai::Difficulty::from(T) -> T
+pub enum chess_core::DrawReason
+pub chess_core::DrawReason::FiftyMoveRule
+pub chess_core::DrawReason::InsufficientMaterial
+pub chess_core::DrawReason::ThreefoldRepetition
+impl core::clone::Clone for chess_core::game::DrawReason
+pub fn chess_core::game::DrawReason::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::DrawReason
+impl core::cmp::PartialEq for chess_core::game::DrawReason
+pub fn chess_core::game::DrawReason::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chess_core::game::DrawReason
+pub fn chess_core::game::DrawReason::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for chess_core::game::DrawReason
+impl core::marker::StructuralPartialEq for chess_core::game::DrawReason
+impl core::marker::Forget for chess_core::game::DrawReason
+impl core::marker::Freeze for chess_core::game::DrawReason
+impl core::marker::Move for chess_core::game::DrawReason
+impl core::marker::Send for chess_core::game::DrawReason
+impl core::marker::Sync for chess_core::game::DrawReason
+impl core::marker::Unpin for chess_core::game::DrawReason
+impl core::marker::UnsafeUnpin for chess_core::game::DrawReason
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::DrawReason
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::DrawReason
+impl<T, U> core::convert::Into<U> for chess_core::game::DrawReason where U: core::convert::From<T>
+pub fn chess_core::game::DrawReason::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::DrawReason where U: core::convert::Into<T>
+pub type chess_core::game::DrawReason::Error = never
+pub fn chess_core::game::DrawReason::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::DrawReason where U: core::convert::TryFrom<T>
+pub type chess_core::game::DrawReason::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::DrawReason::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::DrawReason where T: core::clone::Clone
+pub type chess_core::game::DrawReason::Owned = T
+pub fn chess_core::game::DrawReason::clone_into(&self, &mut T)
+pub fn chess_core::game::DrawReason::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::DrawReason where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::DrawReason::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::DrawReason where T: ?core::marker::Sized
+pub fn chess_core::game::DrawReason::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::DrawReason where T: ?core::marker::Sized
+pub fn chess_core::game::DrawReason::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::DrawReason where T: core::clone::Clone
+pub unsafe fn chess_core::game::DrawReason::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::DrawReason
+pub fn chess_core::game::DrawReason::from(T) -> T
+pub enum chess_core::GameStatus
+pub chess_core::GameStatus::Checkmate(chess_core::game::Color)
+pub chess_core::GameStatus::Draw(chess_core::game::DrawReason)
+pub chess_core::GameStatus::Playing
+pub chess_core::GameStatus::Stalemate
+impl core::clone::Clone for chess_core::game::GameStatus
+pub fn chess_core::game::GameStatus::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::GameStatus
+impl core::cmp::PartialEq for chess_core::game::GameStatus
+pub fn chess_core::game::GameStatus::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chess_core::game::GameStatus
+pub fn chess_core::game::GameStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for chess_core::game::GameStatus
+impl core::marker::StructuralPartialEq for chess_core::game::GameStatus
+impl core::marker::Forget for chess_core::game::GameStatus
+impl core::marker::Freeze for chess_core::game::GameStatus
+impl core::marker::Move for chess_core::game::GameStatus
+impl core::marker::Send for chess_core::game::GameStatus
+impl core::marker::Sync for chess_core::game::GameStatus
+impl core::marker::Unpin for chess_core::game::GameStatus
+impl core::marker::UnsafeUnpin for chess_core::game::GameStatus
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::GameStatus
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::GameStatus
+impl<T, U> core::convert::Into<U> for chess_core::game::GameStatus where U: core::convert::From<T>
+pub fn chess_core::game::GameStatus::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::GameStatus where U: core::convert::Into<T>
+pub type chess_core::game::GameStatus::Error = never
+pub fn chess_core::game::GameStatus::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::GameStatus where U: core::convert::TryFrom<T>
+pub type chess_core::game::GameStatus::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::GameStatus::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::GameStatus where T: core::clone::Clone
+pub type chess_core::game::GameStatus::Owned = T
+pub fn chess_core::game::GameStatus::clone_into(&self, &mut T)
+pub fn chess_core::game::GameStatus::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::GameStatus where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::GameStatus::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::GameStatus where T: ?core::marker::Sized
+pub fn chess_core::game::GameStatus::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::GameStatus where T: ?core::marker::Sized
+pub fn chess_core::game::GameStatus::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::GameStatus where T: core::clone::Clone
+pub unsafe fn chess_core::game::GameStatus::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::GameStatus
+pub fn chess_core::game::GameStatus::from(T) -> T
+pub enum chess_core::MoveError
+pub chess_core::MoveError::GameOver
+pub chess_core::MoveError::IllegalMove
+pub chess_core::MoveError::NoPieceAtFrom
+pub chess_core::MoveError::WrongColor
+impl core::clone::Clone for chess_core::game::MoveError
+pub fn chess_core::game::MoveError::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::MoveError
+impl core::cmp::PartialEq for chess_core::game::MoveError
+pub fn chess_core::game::MoveError::eq(&self, &Self) -> bool
+impl core::error::Error for chess_core::game::MoveError
+impl core::fmt::Debug for chess_core::game::MoveError
+pub fn chess_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for chess_core::game::MoveError
+pub fn chess_core::game::MoveError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for chess_core::game::MoveError
+impl core::marker::Forget for chess_core::game::MoveError
+impl core::marker::Freeze for chess_core::game::MoveError
+impl core::marker::Move for chess_core::game::MoveError
+impl core::marker::Send for chess_core::game::MoveError
+impl core::marker::Sync for chess_core::game::MoveError
+impl core::marker::Unpin for chess_core::game::MoveError
+impl core::marker::UnsafeUnpin for chess_core::game::MoveError
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::MoveError
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::MoveError
+impl<T, U> core::convert::Into<U> for chess_core::game::MoveError where U: core::convert::From<T>
+pub fn chess_core::game::MoveError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::MoveError where U: core::convert::Into<T>
+pub type chess_core::game::MoveError::Error = never
+pub fn chess_core::game::MoveError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::MoveError where U: core::convert::TryFrom<T>
+pub type chess_core::game::MoveError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::MoveError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::MoveError where T: core::clone::Clone
+pub type chess_core::game::MoveError::Owned = T
+pub fn chess_core::game::MoveError::clone_into(&self, &mut T)
+pub fn chess_core::game::MoveError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for chess_core::game::MoveError where T: core::fmt::Display + ?core::marker::Sized
+pub fn chess_core::game::MoveError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for chess_core::game::MoveError where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::MoveError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::MoveError where T: ?core::marker::Sized
+pub fn chess_core::game::MoveError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::MoveError where T: ?core::marker::Sized
+pub fn chess_core::game::MoveError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::MoveError where T: core::clone::Clone
+pub unsafe fn chess_core::game::MoveError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::MoveError
+pub fn chess_core::game::MoveError::from(T) -> T
+pub enum chess_core::PieceKind
+pub chess_core::PieceKind::Bishop
+pub chess_core::PieceKind::King
+pub chess_core::PieceKind::Knight
+pub chess_core::PieceKind::Pawn
+pub chess_core::PieceKind::Queen
+pub chess_core::PieceKind::Rook
+impl chess_core::game::PieceKind
+pub fn chess_core::game::PieceKind::letter(self) -> char
+pub fn chess_core::game::PieceKind::value(self) -> i32
+impl core::clone::Clone for chess_core::game::PieceKind
+pub fn chess_core::game::PieceKind::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::PieceKind
+impl core::cmp::PartialEq for chess_core::game::PieceKind
+pub fn chess_core::game::PieceKind::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chess_core::game::PieceKind
+pub fn chess_core::game::PieceKind::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for chess_core::game::PieceKind
+pub fn chess_core::game::PieceKind::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for chess_core::game::PieceKind
+impl core::marker::StructuralPartialEq for chess_core::game::PieceKind
+impl core::marker::Forget for chess_core::game::PieceKind
+impl core::marker::Freeze for chess_core::game::PieceKind
+impl core::marker::Move for chess_core::game::PieceKind
+impl core::marker::Send for chess_core::game::PieceKind
+impl core::marker::Sync for chess_core::game::PieceKind
+impl core::marker::Unpin for chess_core::game::PieceKind
+impl core::marker::UnsafeUnpin for chess_core::game::PieceKind
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::PieceKind
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::PieceKind
+impl<T, U> core::convert::Into<U> for chess_core::game::PieceKind where U: core::convert::From<T>
+pub fn chess_core::game::PieceKind::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::PieceKind where U: core::convert::Into<T>
+pub type chess_core::game::PieceKind::Error = never
+pub fn chess_core::game::PieceKind::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::PieceKind where U: core::convert::TryFrom<T>
+pub type chess_core::game::PieceKind::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::PieceKind::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::PieceKind where T: core::clone::Clone
+pub type chess_core::game::PieceKind::Owned = T
+pub fn chess_core::game::PieceKind::clone_into(&self, &mut T)
+pub fn chess_core::game::PieceKind::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::PieceKind where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::PieceKind::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::PieceKind where T: ?core::marker::Sized
+pub fn chess_core::game::PieceKind::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::PieceKind where T: ?core::marker::Sized
+pub fn chess_core::game::PieceKind::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::PieceKind where T: core::clone::Clone
+pub unsafe fn chess_core::game::PieceKind::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::PieceKind
+pub fn chess_core::game::PieceKind::from(T) -> T
+pub struct chess_core::CastlingRights
+pub chess_core::CastlingRights::black_kingside: bool
+pub chess_core::CastlingRights::black_queenside: bool
+pub chess_core::CastlingRights::white_kingside: bool
+pub chess_core::CastlingRights::white_queenside: bool
+impl core::clone::Clone for chess_core::game::CastlingRights
+pub fn chess_core::game::CastlingRights::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::CastlingRights
+impl core::cmp::PartialEq for chess_core::game::CastlingRights
+pub fn chess_core::game::CastlingRights::eq(&self, &Self) -> bool
+impl core::default::Default for chess_core::game::CastlingRights
+pub fn chess_core::game::CastlingRights::default() -> Self
+impl core::fmt::Debug for chess_core::game::CastlingRights
+pub fn chess_core::game::CastlingRights::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for chess_core::game::CastlingRights
+impl core::marker::StructuralPartialEq for chess_core::game::CastlingRights
+impl core::marker::Forget for chess_core::game::CastlingRights
+impl core::marker::Freeze for chess_core::game::CastlingRights
+impl core::marker::Move for chess_core::game::CastlingRights
+impl core::marker::Send for chess_core::game::CastlingRights
+impl core::marker::Sync for chess_core::game::CastlingRights
+impl core::marker::Unpin for chess_core::game::CastlingRights
+impl core::marker::UnsafeUnpin for chess_core::game::CastlingRights
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::CastlingRights
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::CastlingRights
+impl<T, U> core::convert::Into<U> for chess_core::game::CastlingRights where U: core::convert::From<T>
+pub fn chess_core::game::CastlingRights::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::CastlingRights where U: core::convert::Into<T>
+pub type chess_core::game::CastlingRights::Error = never
+pub fn chess_core::game::CastlingRights::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::CastlingRights where U: core::convert::TryFrom<T>
+pub type chess_core::game::CastlingRights::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::CastlingRights::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::CastlingRights where T: core::clone::Clone
+pub type chess_core::game::CastlingRights::Owned = T
+pub fn chess_core::game::CastlingRights::clone_into(&self, &mut T)
+pub fn chess_core::game::CastlingRights::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::CastlingRights where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::CastlingRights::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::CastlingRights where T: ?core::marker::Sized
+pub fn chess_core::game::CastlingRights::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::CastlingRights where T: ?core::marker::Sized
+pub fn chess_core::game::CastlingRights::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::CastlingRights where T: core::clone::Clone
+pub unsafe fn chess_core::game::CastlingRights::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::CastlingRights
+pub fn chess_core::game::CastlingRights::from(T) -> T
+pub struct chess_core::ChessGame
+pub chess_core::ChessGame::current_player: chess_core::game::Color
+pub chess_core::ChessGame::fullmove_number: u32
+pub chess_core::ChessGame::halfmove_clock: u32
+impl chess_core::game::ChessGame
+pub fn chess_core::game::ChessGame::castling_rights(&self) -> chess_core::game::CastlingRights
+pub fn chess_core::game::ChessGame::en_passant_square(&self) -> core::option::Option<(usize, usize)>
+pub fn chess_core::game::ChessGame::from_position(&[(usize, usize, chess_core::game::PieceKind, chess_core::game::Color)], chess_core::game::Color) -> chess_core::game::ChessGame
+pub fn chess_core::game::ChessGame::has_legal_moves(&self) -> bool
+pub fn chess_core::game::ChessGame::in_check(&self, chess_core::game::Color) -> bool
+pub fn chess_core::game::ChessGame::is_game_over(&self) -> bool
+pub fn chess_core::game::ChessGame::is_square_attacked(&self, usize, usize, chess_core::game::Color) -> bool
+pub fn chess_core::game::ChessGame::legal_moves(&self) -> alloc::vec::Vec<chess_core::game::Move>
+pub fn chess_core::game::ChessGame::legal_moves_from(&self, usize, usize) -> alloc::vec::Vec<chess_core::game::Move>
+pub fn chess_core::game::ChessGame::make_move(&mut self, chess_core::game::Move) -> core::result::Result<chess_core::game::Move, chess_core::game::MoveError>
+pub fn chess_core::game::ChessGame::material_balance(&self, chess_core::game::Color) -> i32
+pub fn chess_core::game::ChessGame::new() -> chess_core::game::ChessGame
+pub fn chess_core::game::ChessGame::piece_at(&self, usize, usize) -> core::option::Option<chess_core::game::Piece>
+pub fn chess_core::game::ChessGame::status(&self) -> chess_core::game::GameStatus
+pub fn chess_core::game::ChessGame::to_fen(&self) -> alloc::string::String
+pub fn chess_core::game::ChessGame::undo(&mut self) -> bool
+pub fn chess_core::game::ChessGame::winner(&self) -> core::option::Option<chess_core::game::Color>
+pub fn chess_core::game::ChessGame::with_castling(self, chess_core::game::CastlingRights) -> chess_core::game::ChessGame
+pub fn chess_core::game::ChessGame::with_en_passant(self, core::option::Option<(usize, usize)>) -> chess_core::game::ChessGame
+impl core::clone::Clone for chess_core::game::ChessGame
+pub fn chess_core::game::ChessGame::clone(&self) -> Self
+impl core::default::Default for chess_core::game::ChessGame
+pub fn chess_core::game::ChessGame::default() -> Self
+impl core::marker::Forget for chess_core::game::ChessGame
+impl core::marker::Freeze for chess_core::game::ChessGame
+impl core::marker::Move for chess_core::game::ChessGame
+impl core::marker::Send for chess_core::game::ChessGame
+impl core::marker::Sync for chess_core::game::ChessGame
+impl core::marker::Unpin for chess_core::game::ChessGame
+impl core::marker::UnsafeUnpin for chess_core::game::ChessGame
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::ChessGame
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::ChessGame
+impl<T, U> core::convert::Into<U> for chess_core::game::ChessGame where U: core::convert::From<T>
+pub fn chess_core::game::ChessGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::ChessGame where U: core::convert::Into<T>
+pub type chess_core::game::ChessGame::Error = never
+pub fn chess_core::game::ChessGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::ChessGame where U: core::convert::TryFrom<T>
+pub type chess_core::game::ChessGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::ChessGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::ChessGame where T: core::clone::Clone
+pub type chess_core::game::ChessGame::Owned = T
+pub fn chess_core::game::ChessGame::clone_into(&self, &mut T)
+pub fn chess_core::game::ChessGame::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::ChessGame where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::ChessGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::ChessGame where T: ?core::marker::Sized
+pub fn chess_core::game::ChessGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::ChessGame where T: ?core::marker::Sized
+pub fn chess_core::game::ChessGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::ChessGame where T: core::clone::Clone
+pub unsafe fn chess_core::game::ChessGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::ChessGame
+pub fn chess_core::game::ChessGame::from(T) -> T
+pub struct chess_core::Move
+pub chess_core::Move::from: (usize, usize)
+pub chess_core::Move::promotion: core::option::Option<chess_core::game::PieceKind>
+pub chess_core::Move::to: (usize, usize)
+impl chess_core::game::Move
+pub fn chess_core::game::Move::new((usize, usize), (usize, usize)) -> chess_core::game::Move
+pub fn chess_core::game::Move::promotion((usize, usize), (usize, usize), chess_core::game::PieceKind) -> chess_core::game::Move
+pub fn chess_core::game::Move::to_coordinate(&self) -> alloc::string::String
+impl core::clone::Clone for chess_core::game::Move
+pub fn chess_core::game::Move::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::Move
+impl core::cmp::PartialEq for chess_core::game::Move
+pub fn chess_core::game::Move::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chess_core::game::Move
+pub fn chess_core::game::Move::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for chess_core::game::Move
+pub fn chess_core::game::Move::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for chess_core::game::Move
+impl core::marker::StructuralPartialEq for chess_core::game::Move
+impl core::marker::Forget for chess_core::game::Move
+impl core::marker::Freeze for chess_core::game::Move
+impl core::marker::Move for chess_core::game::Move
+impl core::marker::Send for chess_core::game::Move
+impl core::marker::Sync for chess_core::game::Move
+impl core::marker::Unpin for chess_core::game::Move
+impl core::marker::UnsafeUnpin for chess_core::game::Move
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::Move
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::Move
+impl<T, U> core::convert::Into<U> for chess_core::game::Move where U: core::convert::From<T>
+pub fn chess_core::game::Move::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::Move where U: core::convert::Into<T>
+pub type chess_core::game::Move::Error = never
+pub fn chess_core::game::Move::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::Move where U: core::convert::TryFrom<T>
+pub type chess_core::game::Move::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::Move::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::Move where T: core::clone::Clone
+pub type chess_core::game::Move::Owned = T
+pub fn chess_core::game::Move::clone_into(&self, &mut T)
+pub fn chess_core::game::Move::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::Move where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::Move::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::Move where T: ?core::marker::Sized
+pub fn chess_core::game::Move::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::Move where T: ?core::marker::Sized
+pub fn chess_core::game::Move::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::Move where T: core::clone::Clone
+pub unsafe fn chess_core::game::Move::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::Move
+pub fn chess_core::game::Move::from(T) -> T
+pub struct chess_core::Piece
+pub chess_core::Piece::color: chess_core::game::Color
+pub chess_core::Piece::kind: chess_core::game::PieceKind
+impl chess_core::game::Piece
+pub fn chess_core::game::Piece::new(chess_core::game::PieceKind, chess_core::game::Color) -> chess_core::game::Piece
+impl core::clone::Clone for chess_core::game::Piece
+pub fn chess_core::game::Piece::clone(&self) -> Self
+impl core::cmp::Eq for chess_core::game::Piece
+impl core::cmp::PartialEq for chess_core::game::Piece
+pub fn chess_core::game::Piece::eq(&self, &Self) -> bool
+impl core::fmt::Debug for chess_core::game::Piece
+pub fn chess_core::game::Piece::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for chess_core::game::Piece
+impl core::marker::StructuralPartialEq for chess_core::game::Piece
+impl core::marker::Forget for chess_core::game::Piece
+impl core::marker::Freeze for chess_core::game::Piece
+impl core::marker::Move for chess_core::game::Piece
+impl core::marker::Send for chess_core::game::Piece
+impl core::marker::Sync for chess_core::game::Piece
+impl core::marker::Unpin for chess_core::game::Piece
+impl core::marker::UnsafeUnpin for chess_core::game::Piece
+impl core::panic::unwind_safe::RefUnwindSafe for chess_core::game::Piece
+impl core::panic::unwind_safe::UnwindSafe for chess_core::game::Piece
+impl<T, U> core::convert::Into<U> for chess_core::game::Piece where U: core::convert::From<T>
+pub fn chess_core::game::Piece::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for chess_core::game::Piece where U: core::convert::Into<T>
+pub type chess_core::game::Piece::Error = never
+pub fn chess_core::game::Piece::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for chess_core::game::Piece where U: core::convert::TryFrom<T>
+pub type chess_core::game::Piece::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn chess_core::game::Piece::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for chess_core::game::Piece where T: core::clone::Clone
+pub type chess_core::game::Piece::Owned = T
+pub fn chess_core::game::Piece::clone_into(&self, &mut T)
+pub fn chess_core::game::Piece::to_owned(&self) -> T
+impl<T> core::any::Any for chess_core::game::Piece where T: 'static + ?core::marker::Sized
+pub fn chess_core::game::Piece::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for chess_core::game::Piece where T: ?core::marker::Sized
+pub fn chess_core::game::Piece::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for chess_core::game::Piece where T: ?core::marker::Sized
+pub fn chess_core::game::Piece::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for chess_core::game::Piece where T: core::clone::Clone
+pub unsafe fn chess_core::game::Piece::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for chess_core::game::Piece
+pub fn chess_core::game::Piece::from(T) -> T
+pub const chess_core::BOARD_SIZE: usize
+pub fn chess_core::best_move(&chess_core::game::ChessGame, chess_core::game::Color) -> core::option::Option<chess_core::game::Move>
+pub fn chess_core::best_move_with_depth(&chess_core::game::ChessGame, chess_core::game::Color, u32) -> core::option::Option<chess_core::game::Move>
+pub fn chess_core::best_move_with_difficulty(&chess_core::game::ChessGame, chess_core::game::Color, chess_core::ai::Difficulty) -> core::option::Option<chess_core::game::Move>
+pub fn chess_core::best_move_with_difficulty_seeded(&chess_core::game::ChessGame, chess_core::game::Color, chess_core::ai::Difficulty, u64) -> core::option::Option<chess_core::game::Move>
+pub fn chess_core::square_name((usize, usize)) -> alloc::string::String

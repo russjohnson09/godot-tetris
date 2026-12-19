@@ -8,6 +8,13 @@ on:
         type: string
         required: true
         default: "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion."
+      order:
+        description: "Which tool to run first (the other is the fallback)"
+        type: choice
+        options:
+          - opencode
+          - devin
+        default: opencode
 
 # Pinned toolchain versions (same names/values as the source workflow).
 # Harmless to the implement job (no name collisions with its env).
@@ -20,9 +27,11 @@ env:
   OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
   # GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-  OPENCODE_CONFIG: .github/opencode.json # I think this the default?
-  PROMPT: ${{ inputs.prompt }}
+  OPENCODE_CONFIG: .github/opencode.jsonc # I think this the default?
+  PROMPT: "${{ inputs.prompt }}. commit any changes made"
+  ORDER: ${{ inputs.order }}
   GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+  DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
   FALLBACK_MODELS: google/gemini-3.5-flash-lite,groq/qwen/qwen3.8-27b # TODO not in use
 
 # One run of this workflow per branch at a time: an in-progress run is
@@ -39,7 +48,7 @@ jobs:
     permissions:
       contents: write # required for push to work.
     steps:
-      - name: Check openrouter user
+      - name: Check openrouter use
         run: |
           curl -sS https://openrouter.ai/api/v1/key -H "Authorization: Bearer $OPENROUTER_API_KEY" | jq
 
@@ -55,6 +64,37 @@ jobs:
           sudo modprobe snd-dummy || true
           aplay -l || true
 
+      - name: Install Godot editor 4.8 stable
+        shell: bash
+        run: |
+          set -x
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb
+          base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          full_url="${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+
+          tmp_dir="$(mktemp -d)"
+          curl -fL -o "${tmp_dir}/godot.zip" "$full_url"
+          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
+          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
+
+          # Export templates (may be needed by Godot-based tasks)
+          curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$templates_dir"
+          unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"
+          find "${tmp_dir}/templates" -type f -exec cp {} "$templates_dir/" \;
+
+          "$HOME/.local/bin/godot" --version
+
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check godot version
+        run: |
+          which godot
+          godot --version
+
       - uses: actions/setup-node@v4
         with:
           node-version: "22.19"
@@ -65,29 +105,14 @@ jobs:
           npm install -g @opencode/cli@latest
           opencode --version
           opencode plugin add opencode-runtime-fallback
-
-      # - name: Configure OpenCode fallback
-      #   run: |
-      #     opencode plugin opencode-runtime-fallback
-
-      #     # OPENCODE_CONFIG="$RUNNER_TEMP/opencode.json"
-      #     # echo "OPENCODE_CONFIG=$OPENCODE_CONFIG" >> "$GITHUB_ENV"
-      #     # jq -n \
-      #     #   --arg primary "$OPENCODE_MODEL" \
-      #     #   --arg fallbacks "$FALLBACK_MODELS" \
-      #     #   '($fallbacks | split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length > 0))) as $chain |
-      #     #   {
-      #     #     "plugin": [
-      #     #       "opencode-runtime-fallback"
-      #     #     ],
-      #     #     agent: {
-      #     #       build: {
-      #     #         model: $primary,
-      #     #         fallback_models: $chain
-      #     #       }
-      #     #     }
-      #     #   }' > "$OPENCODE_CONFIG"
-      #     #   cat "$OPENCODE_CONFIG"
+          opencode plugin add @cognitionai/opencode-devin
+          npm install -g devin
+          devin --version
+          # devin CLI ignores DEVIN_API_KEY env; it reads credentials.toml instead
+          mkdir -p "$HOME/.local/share/devin"
+          printf 'windsurf_api_key = "%s"\n' "$DEVIN_API_KEY" > "$HOME/.local/share/devin/credentials.toml"
+          # --respect-workspace-trust false: -p fails in untrusted dirs (fresh CI runner)
+          devin -p "say hello" --respect-workspace-trust false
 
       - name: Start slack thread
         run: |
@@ -95,8 +120,10 @@ jobs:
           OPENCODE_VERSION=$(opencode --version)
           ./scripts/send-slack-message "$LATEST_COMMIT"
           ./scripts/send-slack-message "OPENCODE_VERSION: $OPENCODE_VERSION"
+          ./scripts/send-slack-message "$PROMPT"
 
-      - name: Run OpenCode
+
+      - name: Run implement opencode/devin
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -108,28 +135,63 @@ jobs:
           git config core.hooksPath .githooks
 
           opencode --version
-          opencode run --print-logs --log-level debug "$PROMPT" 2>&1
+          run_with_retry() {
+            local max_attempts="${RETRY_MAX_ATTEMPTS:-5}"
+            local base_delay="${RETRY_BASE_DELAY:-5}"
+            local max_delay="${RETRY_MAX_DELAY:-60}"
 
-      - name: Package repository backup zip
-        if: always()
-        run: |
-          set -e
-          git status --short > git-status.txt || true
-          git diff HEAD > uncommitted.patch || true
-          zip -r repo-recovery.zip . \
-            -x ".git/*" \
-            -x "target/*" \
-            -x "node_modules/*"
-          ls -lh repo-recovery.zip
+            local attempt=1
+            local exit_code=0
 
-      - name: Upload repository recovery artifact
+            while (( attempt <= max_attempts )); do
+              "$@"
+              exit_code=$?
+
+              if (( exit_code == 0 )); then
+                return 0
+              fi
+
+              if (( attempt == max_attempts )); then
+                echo "[retry] Exhausted all $max_attempts attempts." >&2
+                return "$exit_code"
+              fi
+
+              local exp_delay=$(( base_delay * (1 << (attempt - 1)) ))
+              (( exp_delay > max_delay )) && exp_delay=$max_delay
+              local sleep_time=$(( exp_delay + (RANDOM % 4) ))
+
+              echo "[retry] Attempt $attempt/$max_attempts failed (exit=$exit_code). Retrying in ${sleep_time}s..." >&2
+              sleep "$sleep_time"
+              (( attempt++ ))
+            done
+
+            return "$exit_code"
+          }
+
+          run_opencode() {
+            run_with_retry opencode run --print-logs --log-level debug "$PROMPT" 2>&1
+          }
+          run_devin() {
+            devin -p "$PROMPT" --export devin-session.atif.json --respect-workspace-trust false
+          }
+
+          if [[ "$ORDER" == "devin" ]]; then
+            if ! run_devin; then
+              echo "devin cli failed; falling back to opencode" >&2
+              run_opencode
+            fi
+          else
+            if ! run_opencode; then
+              echo "opencode failed after retries; falling back to devin cli" >&2
+              run_devin
+            fi
+          fi
+
+      - name: Upload devin conversation export
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: repo-recovery-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            repo-recovery.zip
-            uncommitted.patch
-            git-status.txt
+          name: devin-session-${{ github.run_id }}-${{ github.run_attempt }}
+          path: devin-session.atif.json
           if-no-files-found: ignore
           retention-days: 3

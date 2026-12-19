@@ -1,0 +1,912 @@
+pub mod canasta_core
+pub mod canasta_core::ai
+pub enum canasta_core::ai::AiAction
+pub canasta_core::ai::AiAction::Discard(canasta_core::card::Card)
+pub canasta_core::ai::AiAction::DrawPile
+pub canasta_core::ai::AiAction::DrawStock
+pub canasta_core::ai::AiAction::Meld(alloc::vec::Vec<canasta_core::card::Card>)
+impl core::clone::Clone for canasta_core::ai::AiAction
+pub fn canasta_core::ai::AiAction::clone(&self) -> Self
+impl core::cmp::Eq for canasta_core::ai::AiAction
+impl core::cmp::PartialEq for canasta_core::ai::AiAction
+pub fn canasta_core::ai::AiAction::eq(&self, &Self) -> bool
+impl core::fmt::Debug for canasta_core::ai::AiAction
+pub fn canasta_core::ai::AiAction::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for canasta_core::ai::AiAction
+impl core::marker::Forget for canasta_core::ai::AiAction
+impl core::marker::Freeze for canasta_core::ai::AiAction
+impl core::marker::Move for canasta_core::ai::AiAction
+impl core::marker::Send for canasta_core::ai::AiAction
+impl core::marker::Sync for canasta_core::ai::AiAction
+impl core::marker::Unpin for canasta_core::ai::AiAction
+impl core::marker::UnsafeUnpin for canasta_core::ai::AiAction
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::ai::AiAction
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::ai::AiAction
+impl<T, U> core::convert::Into<U> for canasta_core::ai::AiAction where U: core::convert::From<T>
+pub fn canasta_core::ai::AiAction::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::ai::AiAction where U: core::convert::Into<T>
+pub type canasta_core::ai::AiAction::Error = never
+pub fn canasta_core::ai::AiAction::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::ai::AiAction where U: core::convert::TryFrom<T>
+pub type canasta_core::ai::AiAction::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::ai::AiAction::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::ai::AiAction where T: core::clone::Clone
+pub type canasta_core::ai::AiAction::Owned = T
+pub fn canasta_core::ai::AiAction::clone_into(&self, &mut T)
+pub fn canasta_core::ai::AiAction::to_owned(&self) -> T
+impl<T> core::any::Any for canasta_core::ai::AiAction where T: 'static + ?core::marker::Sized
+pub fn canasta_core::ai::AiAction::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::ai::AiAction where T: ?core::marker::Sized
+pub fn canasta_core::ai::AiAction::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::ai::AiAction where T: ?core::marker::Sized
+pub fn canasta_core::ai::AiAction::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::ai::AiAction where T: core::clone::Clone
+pub unsafe fn canasta_core::ai::AiAction::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::ai::AiAction
+pub fn canasta_core::ai::AiAction::from(T) -> T
+pub fn canasta_core::ai::apply_action(&mut canasta_core::game::CanastaGame, canasta_core::ai::AiAction) -> core::result::Result<(), canasta_core::game::CanastaError>
+pub fn canasta_core::ai::decide_action(&canasta_core::game::CanastaGame) -> core::option::Option<canasta_core::ai::AiAction>
+pub fn canasta_core::ai::take_turn(&mut canasta_core::game::CanastaGame) -> usize
+pub mod canasta_core::card
+pub enum canasta_core::card::Rank
+pub canasta_core::card::Rank::Ace
+pub canasta_core::card::Rank::Eight
+pub canasta_core::card::Rank::Five
+pub canasta_core::card::Rank::Four
+pub canasta_core::card::Rank::Jack
+pub canasta_core::card::Rank::Joker
+pub canasta_core::card::Rank::King
+pub canasta_core::card::Rank::Nine
+pub canasta_core::card::Rank::Queen
+pub canasta_core::card::Rank::Seven
+pub canasta_core::card::Rank::Six
+pub canasta_core::card::Rank::Ten
+pub canasta_core::card::Rank::Three
+pub canasta_core::card::Rank::Two
+impl canasta_core::card::Rank
+pub fn canasta_core::card::Rank::is_meldable(self) -> bool
+pub fn canasta_core::card::Rank::is_wild(self) -> bool
+pub fn canasta_core::card::Rank::label(self) -> &'static str
+pub fn canasta_core::card::Rank::points(self) -> i32
+impl core::clone::Clone for canasta_core::card::Rank
+pub fn canasta_core::card::Rank::clone(&self) -> Self
+impl core::cmp::Eq for canasta_core::card::Rank
+impl core::cmp::Ord for canasta_core::card::Rank
+pub fn canasta_core::card::Rank::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for canasta_core::card::Rank
+pub fn canasta_core::card::Rank::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for canasta_core::card::Rank
+pub fn canasta_core::card::Rank::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for canasta_core::card::Rank
+pub fn canasta_core::card::Rank::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for canasta_core::card::Rank
+pub fn canasta_core::card::Rank::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for canasta_core::card::Rank
+impl core::marker::StructuralPartialEq for canasta_core::card::Rank
+impl core::marker::Forget for canasta_core::card::Rank
+impl core::marker::Freeze for canasta_core::card::Rank
+impl core::marker::Move for canasta_core::card::Rank
+impl core::marker::Send for canasta_core::card::Rank
+impl core::marker::Sync for canasta_core::card::Rank
+impl core::marker::Unpin for canasta_core::card::Rank
+impl core::marker::UnsafeUnpin for canasta_core::card::Rank
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::card::Rank
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::card::Rank
+impl<T, U> core::convert::Into<U> for canasta_core::card::Rank where U: core::convert::From<T>
+pub fn canasta_core::card::Rank::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::card::Rank where U: core::convert::Into<T>
+pub type canasta_core::card::Rank::Error = never
+pub fn canasta_core::card::Rank::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::card::Rank where U: core::convert::TryFrom<T>
+pub type canasta_core::card::Rank::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::card::Rank::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::card::Rank where T: core::clone::Clone
+pub type canasta_core::card::Rank::Owned = T
+pub fn canasta_core::card::Rank::clone_into(&self, &mut T)
+pub fn canasta_core::card::Rank::to_owned(&self) -> T
+impl<T> core::any::Any for canasta_core::card::Rank where T: 'static + ?core::marker::Sized
+pub fn canasta_core::card::Rank::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::card::Rank where T: ?core::marker::Sized
+pub fn canasta_core::card::Rank::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::card::Rank where T: ?core::marker::Sized
+pub fn canasta_core::card::Rank::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::card::Rank where T: core::clone::Clone
+pub unsafe fn canasta_core::card::Rank::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::card::Rank
+pub fn canasta_core::card::Rank::from(T) -> T
+pub enum canasta_core::card::Suit
+pub canasta_core::card::Suit::Clubs
+pub canasta_core::card::Suit::Diamonds
+pub canasta_core::card::Suit::Hearts
+pub canasta_core::card::Suit::Spades
+impl canasta_core::card::Suit
+pub const canasta_core::card::Suit::ALL: [canasta_core::card::Suit; 4]
+pub fn canasta_core::card::Suit::is_red(self) -> bool
+pub fn canasta_core::card::Suit::letter(self) -> char
+pub fn canasta_core::card::Suit::name(self) -> &'static str
+impl core::clone::Clone for canasta_core::card::Suit
+pub fn canasta_core::card::Suit::clone(&self) -> Self
+impl core::cmp::Eq for canasta_core::card::Suit
+impl core::cmp::PartialEq for canasta_core::card::Suit
+pub fn canasta_core::card::Suit::eq(&self, &Self) -> bool
+impl core::fmt::Debug for canasta_core::card::Suit
+pub fn canasta_core::card::Suit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for canasta_core::card::Suit
+pub fn canasta_core::card::Suit::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for canasta_core::card::Suit
+impl core::marker::StructuralPartialEq for canasta_core::card::Suit
+impl core::marker::Forget for canasta_core::card::Suit
+impl core::marker::Freeze for canasta_core::card::Suit
+impl core::marker::Move for canasta_core::card::Suit
+impl core::marker::Send for canasta_core::card::Suit
+impl core::marker::Sync for canasta_core::card::Suit
+impl core::marker::Unpin for canasta_core::card::Suit
+impl core::marker::UnsafeUnpin for canasta_core::card::Suit
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::card::Suit
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::card::Suit
+impl<T, U> core::convert::Into<U> for canasta_core::card::Suit where U: core::convert::From<T>
+pub fn canasta_core::card::Suit::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::card::Suit where U: core::convert::Into<T>
+pub type canasta_core::card::Suit::Error = never
+pub fn canasta_core::card::Suit::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::card::Suit where U: core::convert::TryFrom<T>
+pub type canasta_core::card::Suit::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::card::Suit::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::card::Suit where T: core::clone::Clone
+pub type canasta_core::card::Suit::Owned = T
+pub fn canasta_core::card::Suit::clone_into(&self, &mut T)
+pub fn canasta_core::card::Suit::to_owned(&self) -> T
+impl<T> core::any::Any for canasta_core::card::Suit where T: 'static + ?core::marker::Sized
+pub fn canasta_core::card::Suit::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::card::Suit where T: ?core::marker::Sized
+pub fn canasta_core::card::Suit::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::card::Suit where T: ?core::marker::Sized
+pub fn canasta_core::card::Suit::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::card::Suit where T: core::clone::Clone
+pub unsafe fn canasta_core::card::Suit::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::card::Suit
+pub fn canasta_core::card::Suit::from(T) -> T
+pub struct canasta_core::card::Card
+pub canasta_core::card::Card::rank: canasta_core::card::Rank
+pub canasta_core::card::Card::suit: core::option::Option<canasta_core::card::Suit>
+impl canasta_core::card::Card
+pub fn canasta_core::card::Card::is_black_three(&self) -> bool
+pub fn canasta_core::card::Card::is_joker(&self) -> bool
+pub fn canasta_core::card::Card::is_red_three(&self) -> bool
+pub fn canasta_core::card::Card::is_wild(&self) -> bool
+pub fn canasta_core::card::Card::joker() -> canasta_core::card::Card
+pub fn canasta_core::card::Card::label(&self) -> alloc::string::String
+pub fn canasta_core::card::Card::new(canasta_core::card::Suit, canasta_core::card::Rank) -> canasta_core::card::Card
+pub fn canasta_core::card::Card::points(&self) -> i32
+pub fn canasta_core::card::Card::svg_filename(&self) -> core::option::Option<alloc::string::String>
+impl core::clone::Clone for canasta_core::card::Card
+pub fn canasta_core::card::Card::clone(&self) -> Self
+impl core::cmp::Eq for canasta_core::card::Card
+impl core::cmp::PartialEq for canasta_core::card::Card
+pub fn canasta_core::card::Card::eq(&self, &Self) -> bool
+impl core::fmt::Debug for canasta_core::card::Card
+pub fn canasta_core::card::Card::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for canasta_core::card::Card
+pub fn canasta_core::card::Card::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for canasta_core::card::Card
+impl core::marker::StructuralPartialEq for canasta_core::card::Card
+impl core::marker::Forget for canasta_core::card::Card
+impl core::marker::Freeze for canasta_core::card::Card
+impl core::marker::Move for canasta_core::card::Card
+impl core::marker::Send for canasta_core::card::Card
+impl core::marker::Sync for canasta_core::card::Card
+impl core::marker::Unpin for canasta_core::card::Card
+impl core::marker::UnsafeUnpin for canasta_core::card::Card
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::card::Card
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::card::Card
+impl<T, U> core::convert::Into<U> for canasta_core::card::Card where U: core::convert::From<T>
+pub fn canasta_core::card::Card::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::card::Card where U: core::convert::Into<T>
+pub type canasta_core::card::Card::Error = never
+pub fn canasta_core::card::Card::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::card::Card where U: core::convert::TryFrom<T>
+pub type canasta_core::card::Card::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::card::Card::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::card::Card where T: core::clone::Clone
+pub type canasta_core::card::Card::Owned = T
+pub fn canasta_core::card::Card::clone_into(&self, &mut T)
+pub fn canasta_core::card::Card::to_owned(&self) -> T
+impl<T> core::any::Any for canasta_core::card::Card where T: 'static + ?core::marker::Sized
+pub fn canasta_core::card::Card::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::card::Card where T: ?core::marker::Sized
+pub fn canasta_core::card::Card::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::card::Card where T: ?core::marker::Sized
+pub fn canasta_core::card::Card::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::card::Card where T: core::clone::Clone
+pub unsafe fn canasta_core::card::Card::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::card::Card
+pub fn canasta_core::card::Card::from(T) -> T
+pub fn canasta_core::card::hand_sort_key(&canasta_core::card::Card) -> (u8, u8)
+pub fn canasta_core::card::new_deck(&mut dyn core::ops::function::FnMut() -> u64) -> alloc::vec::Vec<canasta_core::card::Card>
+pub fn canasta_core::card::shuffle(&mut [canasta_core::card::Card], &mut dyn core::ops::function::FnMut() -> u64)
+pub fn canasta_core::card::sort_hand(&mut [canasta_core::card::Card])
+pub mod canasta_core::game
+pub enum canasta_core::game::CanastaError
+pub canasta_core::game::CanastaError::BelowMinimum
+pub canasta_core::game::CanastaError::BelowMinimum::actual: i32
+pub canasta_core::game::CanastaError::BelowMinimum::needed: i32
+pub canasta_core::game::CanastaError::CardNotInHand(canasta_core::card::Card)
+pub canasta_core::game::CanastaError::EmptyPile
+pub canasta_core::game::CanastaError::HandInProgress
+pub canasta_core::game::CanastaError::HandOver
+pub canasta_core::game::CanastaError::InvalidMeld(alloc::string::String)
+pub canasta_core::game::CanastaError::NotDrawPhase
+pub canasta_core::game::CanastaError::NotMeldPhase
+pub canasta_core::game::CanastaError::PileFrozenNeedsPair
+pub canasta_core::game::CanastaError::PileTopBlackThree
+pub canasta_core::game::CanastaError::WouldEmptyHand
+impl core::clone::Clone for canasta_core::game::CanastaError
+pub fn canasta_core::game::CanastaError::clone(&self) -> Self
+impl core::cmp::Eq for canasta_core::game::CanastaError
+impl core::cmp::PartialEq for canasta_core::game::CanastaError
+pub fn canasta_core::game::CanastaError::eq(&self, &Self) -> bool
+impl core::error::Error for canasta_core::game::CanastaError
+impl core::fmt::Debug for canasta_core::game::CanastaError
+pub fn canasta_core::game::CanastaError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for canasta_core::game::CanastaError
+pub fn canasta_core::game::CanastaError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for canasta_core::game::CanastaError
+impl core::marker::Forget for canasta_core::game::CanastaError
+impl core::marker::Freeze for canasta_core::game::CanastaError
+impl core::marker::Move for canasta_core::game::CanastaError
+impl core::marker::Send for canasta_core::game::CanastaError
+impl core::marker::Sync for canasta_core::game::CanastaError
+impl core::marker::Unpin for canasta_core::game::CanastaError
+impl core::marker::UnsafeUnpin for canasta_core::game::CanastaError
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::game::CanastaError
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::game::CanastaError
+impl<T, U> core::convert::Into<U> for canasta_core::game::CanastaError where U: core::convert::From<T>
+pub fn canasta_core::game::CanastaError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::game::CanastaError where U: core::convert::Into<T>
+pub type canasta_core::game::CanastaError::Error = never
+pub fn canasta_core::game::CanastaError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::game::CanastaError where U: core::convert::TryFrom<T>
+pub type canasta_core::game::CanastaError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::game::CanastaError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::game::CanastaError where T: core::clone::Clone
+pub type canasta_core::game::CanastaError::Owned = T
+pub fn canasta_core::game::CanastaError::clone_into(&self, &mut T)
+pub fn canasta_core::game::CanastaError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for canasta_core::game::CanastaError where T: core::fmt::Display + ?core::marker::Sized
+pub fn canasta_core::game::CanastaError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for canasta_core::game::CanastaError where T: 'static + ?core::marker::Sized
+pub fn canasta_core::game::CanastaError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::game::CanastaError where T: ?core::marker::Sized
+pub fn canasta_core::game::CanastaError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::game::CanastaError where T: ?core::marker::Sized
+pub fn canasta_core::game::CanastaError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::game::CanastaError where T: core::clone::Clone
+pub unsafe fn canasta_core::game::CanastaError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::game::CanastaError
+pub fn canasta_core::game::CanastaError::from(T) -> T
+pub enum canasta_core::game::Phase
+pub canasta_core::game::Phase::Draw
+pub canasta_core::game::Phase::HandOver
+pub canasta_core::game::Phase::MatchOver
+pub canasta_core::game::Phase::Meld
+impl core::clone::Clone for canasta_core::game::Phase
+pub fn canasta_core::game::Phase::clone(&self) -> Self
+impl core::cmp::Eq for canasta_core::game::Phase
+impl core::cmp::PartialEq for canasta_core::game::Phase
+pub fn canasta_core::game::Phase::eq(&self, &Self) -> bool
+impl core::fmt::Debug for canasta_core::game::Phase
+pub fn canasta_core::game::Phase::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for canasta_core::game::Phase
+impl core::marker::StructuralPartialEq for canasta_core::game::Phase
+impl core::marker::Forget for canasta_core::game::Phase
+impl core::marker::Freeze for canasta_core::game::Phase
+impl core::marker::Move for canasta_core::game::Phase
+impl core::marker::Send for canasta_core::game::Phase
+impl core::marker::Sync for canasta_core::game::Phase
+impl core::marker::Unpin for canasta_core::game::Phase
+impl core::marker::UnsafeUnpin for canasta_core::game::Phase
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::game::Phase
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::game::Phase
+impl<T, U> core::convert::Into<U> for canasta_core::game::Phase where U: core::convert::From<T>
+pub fn canasta_core::game::Phase::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::game::Phase where U: core::convert::Into<T>
+pub type canasta_core::game::Phase::Error = never
+pub fn canasta_core::game::Phase::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::game::Phase where U: core::convert::TryFrom<T>
+pub type canasta_core::game::Phase::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::game::Phase::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::game::Phase where T: core::clone::Clone
+pub type canasta_core::game::Phase::Owned = T
+pub fn canasta_core::game::Phase::clone_into(&self, &mut T)
+pub fn canasta_core::game::Phase::to_owned(&self) -> T
+impl<T> core::any::Any for canasta_core::game::Phase where T: 'static + ?core::marker::Sized
+pub fn canasta_core::game::Phase::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::game::Phase where T: ?core::marker::Sized
+pub fn canasta_core::game::Phase::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::game::Phase where T: ?core::marker::Sized
+pub fn canasta_core::game::Phase::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::game::Phase where T: core::clone::Clone
+pub unsafe fn canasta_core::game::Phase::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::game::Phase
+pub fn canasta_core::game::Phase::from(T) -> T
+pub struct canasta_core::game::CanastaGame
+pub canasta_core::game::CanastaGame::current_player: usize
+pub canasta_core::game::CanastaGame::discard_pile: alloc::vec::Vec<canasta_core::card::Card>
+pub canasta_core::game::CanastaGame::hand_number: u32
+pub canasta_core::game::CanastaGame::hands: [alloc::vec::Vec<canasta_core::card::Card>; 4]
+pub canasta_core::game::CanastaGame::last_hand_scores: core::option::Option<[i32; 2]>
+pub canasta_core::game::CanastaGame::log: alloc::vec::Vec<alloc::string::String>
+pub canasta_core::game::CanastaGame::melds: [alloc::vec::Vec<canasta_core::game::Meld>; 2]
+pub canasta_core::game::CanastaGame::phase: canasta_core::game::Phase
+pub canasta_core::game::CanastaGame::pile_frozen: bool
+pub canasta_core::game::CanastaGame::red_threes_down: [u8; 2]
+pub canasta_core::game::CanastaGame::scores: [i32; 2]
+pub canasta_core::game::CanastaGame::stock: alloc::vec::Vec<canasta_core::card::Card>
+pub canasta_core::game::CanastaGame::went_out: core::option::Option<usize>
+pub canasta_core::game::CanastaGame::winner_team: core::option::Option<usize>
+impl canasta_core::game::CanastaGame
+pub fn canasta_core::game::CanastaGame::can_go_out(&self, usize) -> bool
+pub fn canasta_core::game::CanastaGame::current_team(&self) -> usize
+pub fn canasta_core::game::CanastaGame::discard(&mut self, canasta_core::card::Card) -> core::result::Result<(), canasta_core::game::CanastaError>
+pub fn canasta_core::game::CanastaGame::draw_from_pile(&mut self) -> core::result::Result<(), canasta_core::game::CanastaError>
+pub fn canasta_core::game::CanastaGame::draw_from_stock(&mut self) -> core::result::Result<(), canasta_core::game::CanastaError>
+pub fn canasta_core::game::CanastaGame::meld(&mut self, &[canasta_core::card::Card]) -> core::result::Result<(), canasta_core::game::CanastaError>
+pub fn canasta_core::game::CanastaGame::natural_count(&[canasta_core::card::Card], canasta_core::card::Rank) -> usize
+pub fn canasta_core::game::CanastaGame::new_match(u64) -> canasta_core::game::CanastaGame
+pub fn canasta_core::game::CanastaGame::next_hand(&mut self) -> core::result::Result<(), canasta_core::game::CanastaError>
+pub fn canasta_core::game::CanastaGame::pile_block_reason(&self, usize) -> core::option::Option<canasta_core::game::CanastaError>
+pub fn canasta_core::game::CanastaGame::recent_log(&self, usize) -> &[alloc::string::String]
+pub fn canasta_core::game::CanastaGame::score_hand(&self, core::option::Option<usize>) -> [i32; 2]
+pub fn canasta_core::game::CanastaGame::team_has_melded(&self, usize) -> bool
+pub fn canasta_core::game::CanastaGame::top_discard(&self) -> core::option::Option<canasta_core::card::Card>
+pub fn canasta_core::game::CanastaGame::wild_count(&[canasta_core::card::Card]) -> usize
+impl core::clone::Clone for canasta_core::game::CanastaGame
+pub fn canasta_core::game::CanastaGame::clone(&self) -> Self
+impl core::fmt::Debug for canasta_core::game::CanastaGame
+pub fn canasta_core::game::CanastaGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for canasta_core::game::CanastaGame
+impl core::marker::Freeze for canasta_core::game::CanastaGame
+impl core::marker::Move for canasta_core::game::CanastaGame
+impl core::marker::Send for canasta_core::game::CanastaGame
+impl core::marker::Sync for canasta_core::game::CanastaGame
+impl core::marker::Unpin for canasta_core::game::CanastaGame
+impl core::marker::UnsafeUnpin for canasta_core::game::CanastaGame
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::game::CanastaGame
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::game::CanastaGame
+impl<T, U> core::convert::Into<U> for canasta_core::game::CanastaGame where U: core::convert::From<T>
+pub fn canasta_core::game::CanastaGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::game::CanastaGame where U: core::convert::Into<T>
+pub type canasta_core::game::CanastaGame::Error = never
+pub fn canasta_core::game::CanastaGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::game::CanastaGame where U: core::convert::TryFrom<T>
+pub type canasta_core::game::CanastaGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::game::CanastaGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::game::CanastaGame where T: core::clone::Clone
+pub type canasta_core::game::CanastaGame::Owned = T
+pub fn canasta_core::game::CanastaGame::clone_into(&self, &mut T)
+pub fn canasta_core::game::CanastaGame::to_owned(&self) -> T
+impl<T> core::any::Any for canasta_core::game::CanastaGame where T: 'static + ?core::marker::Sized
+pub fn canasta_core::game::CanastaGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::game::CanastaGame where T: ?core::marker::Sized
+pub fn canasta_core::game::CanastaGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::game::CanastaGame where T: ?core::marker::Sized
+pub fn canasta_core::game::CanastaGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::game::CanastaGame where T: core::clone::Clone
+pub unsafe fn canasta_core::game::CanastaGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::game::CanastaGame
+pub fn canasta_core::game::CanastaGame::from(T) -> T
+pub struct canasta_core::game::Meld
+pub canasta_core::game::Meld::cards: alloc::vec::Vec<canasta_core::card::Card>
+pub canasta_core::game::Meld::rank: canasta_core::card::Rank
+impl canasta_core::game::Meld
+pub fn canasta_core::game::Meld::is_canasta(&self) -> bool
+pub fn canasta_core::game::Meld::is_clean(&self) -> bool
+pub fn canasta_core::game::Meld::natural_count(&self) -> usize
+pub fn canasta_core::game::Meld::new(canasta_core::card::Rank, alloc::vec::Vec<canasta_core::card::Card>) -> canasta_core::game::Meld
+pub fn canasta_core::game::Meld::points(&self) -> i32
+pub fn canasta_core::game::Meld::wild_count(&self) -> usize
+impl core::clone::Clone for canasta_core::game::Meld
+pub fn canasta_core::game::Meld::clone(&self) -> Self
+impl core::cmp::Eq for canasta_core::game::Meld
+impl core::cmp::PartialEq for canasta_core::game::Meld
+pub fn canasta_core::game::Meld::eq(&self, &Self) -> bool
+impl core::fmt::Debug for canasta_core::game::Meld
+pub fn canasta_core::game::Meld::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for canasta_core::game::Meld
+impl core::marker::Forget for canasta_core::game::Meld
+impl core::marker::Freeze for canasta_core::game::Meld
+impl core::marker::Move for canasta_core::game::Meld
+impl core::marker::Send for canasta_core::game::Meld
+impl core::marker::Sync for canasta_core::game::Meld
+impl core::marker::Unpin for canasta_core::game::Meld
+impl core::marker::UnsafeUnpin for canasta_core::game::Meld
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::game::Meld
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::game::Meld
+impl<T, U> core::convert::Into<U> for canasta_core::game::Meld where U: core::convert::From<T>
+pub fn canasta_core::game::Meld::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::game::Meld where U: core::convert::Into<T>
+pub type canasta_core::game::Meld::Error = never
+pub fn canasta_core::game::Meld::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::game::Meld where U: core::convert::TryFrom<T>
+pub type canasta_core::game::Meld::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::game::Meld::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::game::Meld where T: core::clone::Clone
+pub type canasta_core::game::Meld::Owned = T
+pub fn canasta_core::game::Meld::clone_into(&self, &mut T)
+pub fn canasta_core::game::Meld::to_owned(&self) -> T
+impl<T> core::any::Any for canasta_core::game::Meld where T: 'static + ?core::marker::Sized
+pub fn canasta_core::game::Meld::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::game::Meld where T: ?core::marker::Sized
+pub fn canasta_core::game::Meld::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::game::Meld where T: ?core::marker::Sized
+pub fn canasta_core::game::Meld::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::game::Meld where T: core::clone::Clone
+pub unsafe fn canasta_core::game::Meld::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::game::Meld
+pub fn canasta_core::game::Meld::from(T) -> T
+pub const canasta_core::game::ALL_RED_THREES_POINTS: i32
+pub const canasta_core::game::CANASTA_SIZE: usize
+pub const canasta_core::game::CLEAN_CANASTA_BONUS: i32
+pub const canasta_core::game::DIRTY_CANASTA_BONUS: i32
+pub const canasta_core::game::GOING_OUT_BONUS: i32
+pub const canasta_core::game::HAND_SIZE: usize
+pub const canasta_core::game::MATCH_TARGET_SCORE: i32
+pub const canasta_core::game::NUM_PLAYERS: usize
+pub const canasta_core::game::NUM_TEAMS: usize
+pub const canasta_core::game::RED_THREE_POINTS: i32
+pub fn canasta_core::game::minimum_meld(i32) -> i32
+pub fn canasta_core::game::partner_of(usize) -> usize
+pub fn canasta_core::game::player_name(usize) -> &'static str
+pub fn canasta_core::game::team_of(usize) -> usize
+pub enum canasta_core::AiAction
+pub canasta_core::AiAction::Discard(canasta_core::card::Card)
+pub canasta_core::AiAction::DrawPile
+pub canasta_core::AiAction::DrawStock
+pub canasta_core::AiAction::Meld(alloc::vec::Vec<canasta_core::card::Card>)
+impl core::clone::Clone for canasta_core::ai::AiAction
+pub fn canasta_core::ai::AiAction::clone(&self) -> Self
+impl core::cmp::Eq for canasta_core::ai::AiAction
+impl core::cmp::PartialEq for canasta_core::ai::AiAction
+pub fn canasta_core::ai::AiAction::eq(&self, &Self) -> bool
+impl core::fmt::Debug for canasta_core::ai::AiAction
+pub fn canasta_core::ai::AiAction::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for canasta_core::ai::AiAction
+impl core::marker::Forget for canasta_core::ai::AiAction
+impl core::marker::Freeze for canasta_core::ai::AiAction
+impl core::marker::Move for canasta_core::ai::AiAction
+impl core::marker::Send for canasta_core::ai::AiAction
+impl core::marker::Sync for canasta_core::ai::AiAction
+impl core::marker::Unpin for canasta_core::ai::AiAction
+impl core::marker::UnsafeUnpin for canasta_core::ai::AiAction
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::ai::AiAction
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::ai::AiAction
+impl<T, U> core::convert::Into<U> for canasta_core::ai::AiAction where U: core::convert::From<T>
+pub fn canasta_core::ai::AiAction::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::ai::AiAction where U: core::convert::Into<T>
+pub type canasta_core::ai::AiAction::Error = never
+pub fn canasta_core::ai::AiAction::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::ai::AiAction where U: core::convert::TryFrom<T>
+pub type canasta_core::ai::AiAction::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::ai::AiAction::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::ai::AiAction where T: core::clone::Clone
+pub type canasta_core::ai::AiAction::Owned = T
+pub fn canasta_core::ai::AiAction::clone_into(&self, &mut T)
+pub fn canasta_core::ai::AiAction::to_owned(&self) -> T
+impl<T> core::any::Any for canasta_core::ai::AiAction where T: 'static + ?core::marker::Sized
+pub fn canasta_core::ai::AiAction::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::ai::AiAction where T: ?core::marker::Sized
+pub fn canasta_core::ai::AiAction::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::ai::AiAction where T: ?core::marker::Sized
+pub fn canasta_core::ai::AiAction::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::ai::AiAction where T: core::clone::Clone
+pub unsafe fn canasta_core::ai::AiAction::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::ai::AiAction
+pub fn canasta_core::ai::AiAction::from(T) -> T
+pub enum canasta_core::CanastaError
+pub canasta_core::CanastaError::BelowMinimum
+pub canasta_core::CanastaError::BelowMinimum::actual: i32
+pub canasta_core::CanastaError::BelowMinimum::needed: i32
+pub canasta_core::CanastaError::CardNotInHand(canasta_core::card::Card)
+pub canasta_core::CanastaError::EmptyPile
+pub canasta_core::CanastaError::HandInProgress
+pub canasta_core::CanastaError::HandOver
+pub canasta_core::CanastaError::InvalidMeld(alloc::string::String)
+pub canasta_core::CanastaError::NotDrawPhase
+pub canasta_core::CanastaError::NotMeldPhase
+pub canasta_core::CanastaError::PileFrozenNeedsPair
+pub canasta_core::CanastaError::PileTopBlackThree
+pub canasta_core::CanastaError::WouldEmptyHand
+impl core::clone::Clone for canasta_core::game::CanastaError
+pub fn canasta_core::game::CanastaError::clone(&self) -> Self
+impl core::cmp::Eq for canasta_core::game::CanastaError
+impl core::cmp::PartialEq for canasta_core::game::CanastaError
+pub fn canasta_core::game::CanastaError::eq(&self, &Self) -> bool
+impl core::error::Error for canasta_core::game::CanastaError
+impl core::fmt::Debug for canasta_core::game::CanastaError
+pub fn canasta_core::game::CanastaError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for canasta_core::game::CanastaError
+pub fn canasta_core::game::CanastaError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for canasta_core::game::CanastaError
+impl core::marker::Forget for canasta_core::game::CanastaError
+impl core::marker::Freeze for canasta_core::game::CanastaError
+impl core::marker::Move for canasta_core::game::CanastaError
+impl core::marker::Send for canasta_core::game::CanastaError
+impl core::marker::Sync for canasta_core::game::CanastaError
+impl core::marker::Unpin for canasta_core::game::CanastaError
+impl core::marker::UnsafeUnpin for canasta_core::game::CanastaError
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::game::CanastaError
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::game::CanastaError
+impl<T, U> core::convert::Into<U> for canasta_core::game::CanastaError where U: core::convert::From<T>
+pub fn canasta_core::game::CanastaError::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::game::CanastaError where U: core::convert::Into<T>
+pub type canasta_core::game::CanastaError::Error = never
+pub fn canasta_core::game::CanastaError::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::game::CanastaError where U: core::convert::TryFrom<T>
+pub type canasta_core::game::CanastaError::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::game::CanastaError::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::game::CanastaError where T: core::clone::Clone
+pub type canasta_core::game::CanastaError::Owned = T
+pub fn canasta_core::game::CanastaError::clone_into(&self, &mut T)
+pub fn canasta_core::game::CanastaError::to_owned(&self) -> T
+impl<T> alloc::string::ToString for canasta_core::game::CanastaError where T: core::fmt::Display + ?core::marker::Sized
+pub fn canasta_core::game::CanastaError::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for canasta_core::game::CanastaError where T: 'static + ?core::marker::Sized
+pub fn canasta_core::game::CanastaError::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::game::CanastaError where T: ?core::marker::Sized
+pub fn canasta_core::game::CanastaError::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::game::CanastaError where T: ?core::marker::Sized
+pub fn canasta_core::game::CanastaError::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::game::CanastaError where T: core::clone::Clone
+pub unsafe fn canasta_core::game::CanastaError::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::game::CanastaError
+pub fn canasta_core::game::CanastaError::from(T) -> T
+pub enum canasta_core::Phase
+pub canasta_core::Phase::Draw
+pub canasta_core::Phase::HandOver
+pub canasta_core::Phase::MatchOver
+pub canasta_core::Phase::Meld
+impl core::clone::Clone for canasta_core::game::Phase
+pub fn canasta_core::game::Phase::clone(&self) -> Self
+impl core::cmp::Eq for canasta_core::game::Phase
+impl core::cmp::PartialEq for canasta_core::game::Phase
+pub fn canasta_core::game::Phase::eq(&self, &Self) -> bool
+impl core::fmt::Debug for canasta_core::game::Phase
+pub fn canasta_core::game::Phase::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for canasta_core::game::Phase
+impl core::marker::StructuralPartialEq for canasta_core::game::Phase
+impl core::marker::Forget for canasta_core::game::Phase
+impl core::marker::Freeze for canasta_core::game::Phase
+impl core::marker::Move for canasta_core::game::Phase
+impl core::marker::Send for canasta_core::game::Phase
+impl core::marker::Sync for canasta_core::game::Phase
+impl core::marker::Unpin for canasta_core::game::Phase
+impl core::marker::UnsafeUnpin for canasta_core::game::Phase
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::game::Phase
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::game::Phase
+impl<T, U> core::convert::Into<U> for canasta_core::game::Phase where U: core::convert::From<T>
+pub fn canasta_core::game::Phase::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::game::Phase where U: core::convert::Into<T>
+pub type canasta_core::game::Phase::Error = never
+pub fn canasta_core::game::Phase::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::game::Phase where U: core::convert::TryFrom<T>
+pub type canasta_core::game::Phase::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::game::Phase::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::game::Phase where T: core::clone::Clone
+pub type canasta_core::game::Phase::Owned = T
+pub fn canasta_core::game::Phase::clone_into(&self, &mut T)
+pub fn canasta_core::game::Phase::to_owned(&self) -> T
+impl<T> core::any::Any for canasta_core::game::Phase where T: 'static + ?core::marker::Sized
+pub fn canasta_core::game::Phase::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::game::Phase where T: ?core::marker::Sized
+pub fn canasta_core::game::Phase::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::game::Phase where T: ?core::marker::Sized
+pub fn canasta_core::game::Phase::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::game::Phase where T: core::clone::Clone
+pub unsafe fn canasta_core::game::Phase::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::game::Phase
+pub fn canasta_core::game::Phase::from(T) -> T
+pub enum canasta_core::Rank
+pub canasta_core::Rank::Ace
+pub canasta_core::Rank::Eight
+pub canasta_core::Rank::Five
+pub canasta_core::Rank::Four
+pub canasta_core::Rank::Jack
+pub canasta_core::Rank::Joker
+pub canasta_core::Rank::King
+pub canasta_core::Rank::Nine
+pub canasta_core::Rank::Queen
+pub canasta_core::Rank::Seven
+pub canasta_core::Rank::Six
+pub canasta_core::Rank::Ten
+pub canasta_core::Rank::Three
+pub canasta_core::Rank::Two
+impl canasta_core::card::Rank
+pub fn canasta_core::card::Rank::is_meldable(self) -> bool
+pub fn canasta_core::card::Rank::is_wild(self) -> bool
+pub fn canasta_core::card::Rank::label(self) -> &'static str
+pub fn canasta_core::card::Rank::points(self) -> i32
+impl core::clone::Clone for canasta_core::card::Rank
+pub fn canasta_core::card::Rank::clone(&self) -> Self
+impl core::cmp::Eq for canasta_core::card::Rank
+impl core::cmp::Ord for canasta_core::card::Rank
+pub fn canasta_core::card::Rank::cmp(&self, &Self) -> core::cmp::Ordering
+impl core::cmp::PartialEq for canasta_core::card::Rank
+pub fn canasta_core::card::Rank::eq(&self, &Self) -> bool
+impl core::cmp::PartialOrd for canasta_core::card::Rank
+pub fn canasta_core::card::Rank::partial_cmp(&self, &Self) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for canasta_core::card::Rank
+pub fn canasta_core::card::Rank::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for canasta_core::card::Rank
+pub fn canasta_core::card::Rank::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for canasta_core::card::Rank
+impl core::marker::StructuralPartialEq for canasta_core::card::Rank
+impl core::marker::Forget for canasta_core::card::Rank
+impl core::marker::Freeze for canasta_core::card::Rank
+impl core::marker::Move for canasta_core::card::Rank
+impl core::marker::Send for canasta_core::card::Rank
+impl core::marker::Sync for canasta_core::card::Rank
+impl core::marker::Unpin for canasta_core::card::Rank
+impl core::marker::UnsafeUnpin for canasta_core::card::Rank
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::card::Rank
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::card::Rank
+impl<T, U> core::convert::Into<U> for canasta_core::card::Rank where U: core::convert::From<T>
+pub fn canasta_core::card::Rank::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::card::Rank where U: core::convert::Into<T>
+pub type canasta_core::card::Rank::Error = never
+pub fn canasta_core::card::Rank::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::card::Rank where U: core::convert::TryFrom<T>
+pub type canasta_core::card::Rank::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::card::Rank::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::card::Rank where T: core::clone::Clone
+pub type canasta_core::card::Rank::Owned = T
+pub fn canasta_core::card::Rank::clone_into(&self, &mut T)
+pub fn canasta_core::card::Rank::to_owned(&self) -> T
+impl<T> core::any::Any for canasta_core::card::Rank where T: 'static + ?core::marker::Sized
+pub fn canasta_core::card::Rank::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::card::Rank where T: ?core::marker::Sized
+pub fn canasta_core::card::Rank::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::card::Rank where T: ?core::marker::Sized
+pub fn canasta_core::card::Rank::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::card::Rank where T: core::clone::Clone
+pub unsafe fn canasta_core::card::Rank::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::card::Rank
+pub fn canasta_core::card::Rank::from(T) -> T
+pub enum canasta_core::Suit
+pub canasta_core::Suit::Clubs
+pub canasta_core::Suit::Diamonds
+pub canasta_core::Suit::Hearts
+pub canasta_core::Suit::Spades
+impl canasta_core::card::Suit
+pub const canasta_core::card::Suit::ALL: [canasta_core::card::Suit; 4]
+pub fn canasta_core::card::Suit::is_red(self) -> bool
+pub fn canasta_core::card::Suit::letter(self) -> char
+pub fn canasta_core::card::Suit::name(self) -> &'static str
+impl core::clone::Clone for canasta_core::card::Suit
+pub fn canasta_core::card::Suit::clone(&self) -> Self
+impl core::cmp::Eq for canasta_core::card::Suit
+impl core::cmp::PartialEq for canasta_core::card::Suit
+pub fn canasta_core::card::Suit::eq(&self, &Self) -> bool
+impl core::fmt::Debug for canasta_core::card::Suit
+pub fn canasta_core::card::Suit::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for canasta_core::card::Suit
+pub fn canasta_core::card::Suit::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for canasta_core::card::Suit
+impl core::marker::StructuralPartialEq for canasta_core::card::Suit
+impl core::marker::Forget for canasta_core::card::Suit
+impl core::marker::Freeze for canasta_core::card::Suit
+impl core::marker::Move for canasta_core::card::Suit
+impl core::marker::Send for canasta_core::card::Suit
+impl core::marker::Sync for canasta_core::card::Suit
+impl core::marker::Unpin for canasta_core::card::Suit
+impl core::marker::UnsafeUnpin for canasta_core::card::Suit
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::card::Suit
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::card::Suit
+impl<T, U> core::convert::Into<U> for canasta_core::card::Suit where U: core::convert::From<T>
+pub fn canasta_core::card::Suit::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::card::Suit where U: core::convert::Into<T>
+pub type canasta_core::card::Suit::Error = never
+pub fn canasta_core::card::Suit::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::card::Suit where U: core::convert::TryFrom<T>
+pub type canasta_core::card::Suit::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::card::Suit::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::card::Suit where T: core::clone::Clone
+pub type canasta_core::card::Suit::Owned = T
+pub fn canasta_core::card::Suit::clone_into(&self, &mut T)
+pub fn canasta_core::card::Suit::to_owned(&self) -> T
+impl<T> core::any::Any for canasta_core::card::Suit where T: 'static + ?core::marker::Sized
+pub fn canasta_core::card::Suit::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::card::Suit where T: ?core::marker::Sized
+pub fn canasta_core::card::Suit::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::card::Suit where T: ?core::marker::Sized
+pub fn canasta_core::card::Suit::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::card::Suit where T: core::clone::Clone
+pub unsafe fn canasta_core::card::Suit::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::card::Suit
+pub fn canasta_core::card::Suit::from(T) -> T
+pub struct canasta_core::CanastaGame
+pub canasta_core::CanastaGame::current_player: usize
+pub canasta_core::CanastaGame::discard_pile: alloc::vec::Vec<canasta_core::card::Card>
+pub canasta_core::CanastaGame::hand_number: u32
+pub canasta_core::CanastaGame::hands: [alloc::vec::Vec<canasta_core::card::Card>; 4]
+pub canasta_core::CanastaGame::last_hand_scores: core::option::Option<[i32; 2]>
+pub canasta_core::CanastaGame::log: alloc::vec::Vec<alloc::string::String>
+pub canasta_core::CanastaGame::melds: [alloc::vec::Vec<canasta_core::game::Meld>; 2]
+pub canasta_core::CanastaGame::phase: canasta_core::game::Phase
+pub canasta_core::CanastaGame::pile_frozen: bool
+pub canasta_core::CanastaGame::red_threes_down: [u8; 2]
+pub canasta_core::CanastaGame::scores: [i32; 2]
+pub canasta_core::CanastaGame::stock: alloc::vec::Vec<canasta_core::card::Card>
+pub canasta_core::CanastaGame::went_out: core::option::Option<usize>
+pub canasta_core::CanastaGame::winner_team: core::option::Option<usize>
+impl canasta_core::game::CanastaGame
+pub fn canasta_core::game::CanastaGame::can_go_out(&self, usize) -> bool
+pub fn canasta_core::game::CanastaGame::current_team(&self) -> usize
+pub fn canasta_core::game::CanastaGame::discard(&mut self, canasta_core::card::Card) -> core::result::Result<(), canasta_core::game::CanastaError>
+pub fn canasta_core::game::CanastaGame::draw_from_pile(&mut self) -> core::result::Result<(), canasta_core::game::CanastaError>
+pub fn canasta_core::game::CanastaGame::draw_from_stock(&mut self) -> core::result::Result<(), canasta_core::game::CanastaError>
+pub fn canasta_core::game::CanastaGame::meld(&mut self, &[canasta_core::card::Card]) -> core::result::Result<(), canasta_core::game::CanastaError>
+pub fn canasta_core::game::CanastaGame::natural_count(&[canasta_core::card::Card], canasta_core::card::Rank) -> usize
+pub fn canasta_core::game::CanastaGame::new_match(u64) -> canasta_core::game::CanastaGame
+pub fn canasta_core::game::CanastaGame::next_hand(&mut self) -> core::result::Result<(), canasta_core::game::CanastaError>
+pub fn canasta_core::game::CanastaGame::pile_block_reason(&self, usize) -> core::option::Option<canasta_core::game::CanastaError>
+pub fn canasta_core::game::CanastaGame::recent_log(&self, usize) -> &[alloc::string::String]
+pub fn canasta_core::game::CanastaGame::score_hand(&self, core::option::Option<usize>) -> [i32; 2]
+pub fn canasta_core::game::CanastaGame::team_has_melded(&self, usize) -> bool
+pub fn canasta_core::game::CanastaGame::top_discard(&self) -> core::option::Option<canasta_core::card::Card>
+pub fn canasta_core::game::CanastaGame::wild_count(&[canasta_core::card::Card]) -> usize
+impl core::clone::Clone for canasta_core::game::CanastaGame
+pub fn canasta_core::game::CanastaGame::clone(&self) -> Self
+impl core::fmt::Debug for canasta_core::game::CanastaGame
+pub fn canasta_core::game::CanastaGame::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for canasta_core::game::CanastaGame
+impl core::marker::Freeze for canasta_core::game::CanastaGame
+impl core::marker::Move for canasta_core::game::CanastaGame
+impl core::marker::Send for canasta_core::game::CanastaGame
+impl core::marker::Sync for canasta_core::game::CanastaGame
+impl core::marker::Unpin for canasta_core::game::CanastaGame
+impl core::marker::UnsafeUnpin for canasta_core::game::CanastaGame
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::game::CanastaGame
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::game::CanastaGame
+impl<T, U> core::convert::Into<U> for canasta_core::game::CanastaGame where U: core::convert::From<T>
+pub fn canasta_core::game::CanastaGame::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::game::CanastaGame where U: core::convert::Into<T>
+pub type canasta_core::game::CanastaGame::Error = never
+pub fn canasta_core::game::CanastaGame::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::game::CanastaGame where U: core::convert::TryFrom<T>
+pub type canasta_core::game::CanastaGame::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::game::CanastaGame::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::game::CanastaGame where T: core::clone::Clone
+pub type canasta_core::game::CanastaGame::Owned = T
+pub fn canasta_core::game::CanastaGame::clone_into(&self, &mut T)
+pub fn canasta_core::game::CanastaGame::to_owned(&self) -> T
+impl<T> core::any::Any for canasta_core::game::CanastaGame where T: 'static + ?core::marker::Sized
+pub fn canasta_core::game::CanastaGame::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::game::CanastaGame where T: ?core::marker::Sized
+pub fn canasta_core::game::CanastaGame::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::game::CanastaGame where T: ?core::marker::Sized
+pub fn canasta_core::game::CanastaGame::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::game::CanastaGame where T: core::clone::Clone
+pub unsafe fn canasta_core::game::CanastaGame::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::game::CanastaGame
+pub fn canasta_core::game::CanastaGame::from(T) -> T
+pub struct canasta_core::Card
+pub canasta_core::Card::rank: canasta_core::card::Rank
+pub canasta_core::Card::suit: core::option::Option<canasta_core::card::Suit>
+impl canasta_core::card::Card
+pub fn canasta_core::card::Card::is_black_three(&self) -> bool
+pub fn canasta_core::card::Card::is_joker(&self) -> bool
+pub fn canasta_core::card::Card::is_red_three(&self) -> bool
+pub fn canasta_core::card::Card::is_wild(&self) -> bool
+pub fn canasta_core::card::Card::joker() -> canasta_core::card::Card
+pub fn canasta_core::card::Card::label(&self) -> alloc::string::String
+pub fn canasta_core::card::Card::new(canasta_core::card::Suit, canasta_core::card::Rank) -> canasta_core::card::Card
+pub fn canasta_core::card::Card::points(&self) -> i32
+pub fn canasta_core::card::Card::svg_filename(&self) -> core::option::Option<alloc::string::String>
+impl core::clone::Clone for canasta_core::card::Card
+pub fn canasta_core::card::Card::clone(&self) -> Self
+impl core::cmp::Eq for canasta_core::card::Card
+impl core::cmp::PartialEq for canasta_core::card::Card
+pub fn canasta_core::card::Card::eq(&self, &Self) -> bool
+impl core::fmt::Debug for canasta_core::card::Card
+pub fn canasta_core::card::Card::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for canasta_core::card::Card
+pub fn canasta_core::card::Card::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for canasta_core::card::Card
+impl core::marker::StructuralPartialEq for canasta_core::card::Card
+impl core::marker::Forget for canasta_core::card::Card
+impl core::marker::Freeze for canasta_core::card::Card
+impl core::marker::Move for canasta_core::card::Card
+impl core::marker::Send for canasta_core::card::Card
+impl core::marker::Sync for canasta_core::card::Card
+impl core::marker::Unpin for canasta_core::card::Card
+impl core::marker::UnsafeUnpin for canasta_core::card::Card
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::card::Card
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::card::Card
+impl<T, U> core::convert::Into<U> for canasta_core::card::Card where U: core::convert::From<T>
+pub fn canasta_core::card::Card::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::card::Card where U: core::convert::Into<T>
+pub type canasta_core::card::Card::Error = never
+pub fn canasta_core::card::Card::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::card::Card where U: core::convert::TryFrom<T>
+pub type canasta_core::card::Card::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::card::Card::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::card::Card where T: core::clone::Clone
+pub type canasta_core::card::Card::Owned = T
+pub fn canasta_core::card::Card::clone_into(&self, &mut T)
+pub fn canasta_core::card::Card::to_owned(&self) -> T
+impl<T> core::any::Any for canasta_core::card::Card where T: 'static + ?core::marker::Sized
+pub fn canasta_core::card::Card::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::card::Card where T: ?core::marker::Sized
+pub fn canasta_core::card::Card::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::card::Card where T: ?core::marker::Sized
+pub fn canasta_core::card::Card::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::card::Card where T: core::clone::Clone
+pub unsafe fn canasta_core::card::Card::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::card::Card
+pub fn canasta_core::card::Card::from(T) -> T
+pub struct canasta_core::Meld
+pub canasta_core::Meld::cards: alloc::vec::Vec<canasta_core::card::Card>
+pub canasta_core::Meld::rank: canasta_core::card::Rank
+impl canasta_core::game::Meld
+pub fn canasta_core::game::Meld::is_canasta(&self) -> bool
+pub fn canasta_core::game::Meld::is_clean(&self) -> bool
+pub fn canasta_core::game::Meld::natural_count(&self) -> usize
+pub fn canasta_core::game::Meld::new(canasta_core::card::Rank, alloc::vec::Vec<canasta_core::card::Card>) -> canasta_core::game::Meld
+pub fn canasta_core::game::Meld::points(&self) -> i32
+pub fn canasta_core::game::Meld::wild_count(&self) -> usize
+impl core::clone::Clone for canasta_core::game::Meld
+pub fn canasta_core::game::Meld::clone(&self) -> Self
+impl core::cmp::Eq for canasta_core::game::Meld
+impl core::cmp::PartialEq for canasta_core::game::Meld
+pub fn canasta_core::game::Meld::eq(&self, &Self) -> bool
+impl core::fmt::Debug for canasta_core::game::Meld
+pub fn canasta_core::game::Meld::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::StructuralPartialEq for canasta_core::game::Meld
+impl core::marker::Forget for canasta_core::game::Meld
+impl core::marker::Freeze for canasta_core::game::Meld
+impl core::marker::Move for canasta_core::game::Meld
+impl core::marker::Send for canasta_core::game::Meld
+impl core::marker::Sync for canasta_core::game::Meld
+impl core::marker::Unpin for canasta_core::game::Meld
+impl core::marker::UnsafeUnpin for canasta_core::game::Meld
+impl core::panic::unwind_safe::RefUnwindSafe for canasta_core::game::Meld
+impl core::panic::unwind_safe::UnwindSafe for canasta_core::game::Meld
+impl<T, U> core::convert::Into<U> for canasta_core::game::Meld where U: core::convert::From<T>
+pub fn canasta_core::game::Meld::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for canasta_core::game::Meld where U: core::convert::Into<T>
+pub type canasta_core::game::Meld::Error = never
+pub fn canasta_core::game::Meld::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for canasta_core::game::Meld where U: core::convert::TryFrom<T>
+pub type canasta_core::game::Meld::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn canasta_core::game::Meld::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for canasta_core::game::Meld where T: core::clone::Clone
+pub type canasta_core::game::Meld::Owned = T
+pub fn canasta_core::game::Meld::clone_into(&self, &mut T)
+pub fn canasta_core::game::Meld::to_owned(&self) -> T
+impl<T> core::any::Any for canasta_core::game::Meld where T: 'static + ?core::marker::Sized
+pub fn canasta_core::game::Meld::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for canasta_core::game::Meld where T: ?core::marker::Sized
+pub fn canasta_core::game::Meld::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for canasta_core::game::Meld where T: ?core::marker::Sized
+pub fn canasta_core::game::Meld::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for canasta_core::game::Meld where T: core::clone::Clone
+pub unsafe fn canasta_core::game::Meld::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for canasta_core::game::Meld
+pub fn canasta_core::game::Meld::from(T) -> T
+pub const canasta_core::ALL_RED_THREES_POINTS: i32
+pub const canasta_core::CANASTA_SIZE: usize
+pub const canasta_core::CLEAN_CANASTA_BONUS: i32
+pub const canasta_core::DIRTY_CANASTA_BONUS: i32
+pub const canasta_core::GOING_OUT_BONUS: i32
+pub const canasta_core::HAND_SIZE: usize
+pub const canasta_core::MATCH_TARGET_SCORE: i32
+pub const canasta_core::NUM_PLAYERS: usize
+pub const canasta_core::NUM_TEAMS: usize
+pub const canasta_core::RED_THREE_POINTS: i32
+pub fn canasta_core::apply_action(&mut canasta_core::game::CanastaGame, canasta_core::ai::AiAction) -> core::result::Result<(), canasta_core::game::CanastaError>
+pub fn canasta_core::decide_action(&canasta_core::game::CanastaGame) -> core::option::Option<canasta_core::ai::AiAction>
+pub fn canasta_core::minimum_meld(i32) -> i32
+pub fn canasta_core::partner_of(usize) -> usize
+pub fn canasta_core::player_name(usize) -> &'static str
+pub fn canasta_core::take_turn(&mut canasta_core::game::CanastaGame) -> usize
+pub fn canasta_core::team_of(usize) -> usize

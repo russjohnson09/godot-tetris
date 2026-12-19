@@ -5,7 +5,7 @@ build/
 
 # Mobile screenshots are generated on demand by
 # tools/capture-mobile-screenshots.sh (locally, or in CI via
-# example_workflows/capture-godot-checkers-mobile-screenshots.yml,
+# capture-godot-checkers-mobile-screenshots.yml,
 # which uploads them as a workflow artifact and posts the
 # artifact link to Slack). They are not committed to the
 # repository, so ignore the whole generated tree -- including

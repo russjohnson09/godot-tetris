@@ -1,0 +1,377 @@
+pub mod racing_core
+pub enum racing_core::RaceState
+pub racing_core::RaceState::Finished
+pub racing_core::RaceState::Finished::winner: racing_core::Winner
+pub racing_core::RaceState::Racing
+impl core::clone::Clone for racing_core::RaceState
+pub fn racing_core::RaceState::clone(&self) -> Self
+impl core::cmp::Eq for racing_core::RaceState
+impl core::cmp::PartialEq for racing_core::RaceState
+pub fn racing_core::RaceState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for racing_core::RaceState
+pub fn racing_core::RaceState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for racing_core::RaceState
+impl core::marker::StructuralPartialEq for racing_core::RaceState
+impl core::marker::Forget for racing_core::RaceState
+impl core::marker::Freeze for racing_core::RaceState
+impl core::marker::Move for racing_core::RaceState
+impl core::marker::Send for racing_core::RaceState
+impl core::marker::Sync for racing_core::RaceState
+impl core::marker::Unpin for racing_core::RaceState
+impl core::marker::UnsafeUnpin for racing_core::RaceState
+impl core::panic::unwind_safe::RefUnwindSafe for racing_core::RaceState
+impl core::panic::unwind_safe::UnwindSafe for racing_core::RaceState
+impl<T, U> core::convert::Into<U> for racing_core::RaceState where U: core::convert::From<T>
+pub fn racing_core::RaceState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for racing_core::RaceState where U: core::convert::Into<T>
+pub type racing_core::RaceState::Error = never
+pub fn racing_core::RaceState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for racing_core::RaceState where U: core::convert::TryFrom<T>
+pub type racing_core::RaceState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn racing_core::RaceState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for racing_core::RaceState where T: core::clone::Clone
+pub type racing_core::RaceState::Owned = T
+pub fn racing_core::RaceState::clone_into(&self, &mut T)
+pub fn racing_core::RaceState::to_owned(&self) -> T
+impl<T> core::any::Any for racing_core::RaceState where T: 'static + ?core::marker::Sized
+pub fn racing_core::RaceState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for racing_core::RaceState where T: ?core::marker::Sized
+pub fn racing_core::RaceState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for racing_core::RaceState where T: ?core::marker::Sized
+pub fn racing_core::RaceState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for racing_core::RaceState where T: core::clone::Clone
+pub unsafe fn racing_core::RaceState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for racing_core::RaceState
+pub fn racing_core::RaceState::from(T) -> T
+pub enum racing_core::Winner
+pub racing_core::Winner::Ai
+pub racing_core::Winner::Player
+impl core::clone::Clone for racing_core::Winner
+pub fn racing_core::Winner::clone(&self) -> Self
+impl core::cmp::Eq for racing_core::Winner
+impl core::cmp::PartialEq for racing_core::Winner
+pub fn racing_core::Winner::eq(&self, &Self) -> bool
+impl core::fmt::Debug for racing_core::Winner
+pub fn racing_core::Winner::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for racing_core::Winner
+impl core::marker::StructuralPartialEq for racing_core::Winner
+impl core::marker::Forget for racing_core::Winner
+impl core::marker::Freeze for racing_core::Winner
+impl core::marker::Move for racing_core::Winner
+impl core::marker::Send for racing_core::Winner
+impl core::marker::Sync for racing_core::Winner
+impl core::marker::Unpin for racing_core::Winner
+impl core::marker::UnsafeUnpin for racing_core::Winner
+impl core::panic::unwind_safe::RefUnwindSafe for racing_core::Winner
+impl core::panic::unwind_safe::UnwindSafe for racing_core::Winner
+impl<T, U> core::convert::Into<U> for racing_core::Winner where U: core::convert::From<T>
+pub fn racing_core::Winner::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for racing_core::Winner where U: core::convert::Into<T>
+pub type racing_core::Winner::Error = never
+pub fn racing_core::Winner::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for racing_core::Winner where U: core::convert::TryFrom<T>
+pub type racing_core::Winner::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn racing_core::Winner::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for racing_core::Winner where T: core::clone::Clone
+pub type racing_core::Winner::Owned = T
+pub fn racing_core::Winner::clone_into(&self, &mut T)
+pub fn racing_core::Winner::to_owned(&self) -> T
+impl<T> core::any::Any for racing_core::Winner where T: 'static + ?core::marker::Sized
+pub fn racing_core::Winner::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for racing_core::Winner where T: ?core::marker::Sized
+pub fn racing_core::Winner::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for racing_core::Winner where T: ?core::marker::Sized
+pub fn racing_core::Winner::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for racing_core::Winner where T: core::clone::Clone
+pub unsafe fn racing_core::Winner::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for racing_core::Winner
+pub fn racing_core::Winner::from(T) -> T
+pub struct racing_core::AiCar
+pub racing_core::AiCar::angular_speed: f64
+pub racing_core::AiCar::heading: f64
+pub racing_core::AiCar::pos: racing_core::Vec2
+pub racing_core::AiCar::start_theta: f64
+pub racing_core::AiCar::theta: f64
+impl racing_core::AiCar
+pub fn racing_core::AiCar::new(&racing_core::Track, f64) -> Self
+pub fn racing_core::AiCar::progress(&self) -> f64
+pub fn racing_core::AiCar::update(&mut self, &racing_core::Track, f64, f64)
+impl core::clone::Clone for racing_core::AiCar
+pub fn racing_core::AiCar::clone(&self) -> Self
+impl core::fmt::Debug for racing_core::AiCar
+pub fn racing_core::AiCar::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for racing_core::AiCar
+impl core::marker::Freeze for racing_core::AiCar
+impl core::marker::Move for racing_core::AiCar
+impl core::marker::Send for racing_core::AiCar
+impl core::marker::Sync for racing_core::AiCar
+impl core::marker::Unpin for racing_core::AiCar
+impl core::marker::UnsafeUnpin for racing_core::AiCar
+impl core::panic::unwind_safe::RefUnwindSafe for racing_core::AiCar
+impl core::panic::unwind_safe::UnwindSafe for racing_core::AiCar
+impl<T, U> core::convert::Into<U> for racing_core::AiCar where U: core::convert::From<T>
+pub fn racing_core::AiCar::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for racing_core::AiCar where U: core::convert::Into<T>
+pub type racing_core::AiCar::Error = never
+pub fn racing_core::AiCar::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for racing_core::AiCar where U: core::convert::TryFrom<T>
+pub type racing_core::AiCar::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn racing_core::AiCar::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for racing_core::AiCar where T: core::clone::Clone
+pub type racing_core::AiCar::Owned = T
+pub fn racing_core::AiCar::clone_into(&self, &mut T)
+pub fn racing_core::AiCar::to_owned(&self) -> T
+impl<T> core::any::Any for racing_core::AiCar where T: 'static + ?core::marker::Sized
+pub fn racing_core::AiCar::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for racing_core::AiCar where T: ?core::marker::Sized
+pub fn racing_core::AiCar::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for racing_core::AiCar where T: ?core::marker::Sized
+pub fn racing_core::AiCar::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for racing_core::AiCar where T: core::clone::Clone
+pub unsafe fn racing_core::AiCar::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for racing_core::AiCar
+pub fn racing_core::AiCar::from(T) -> T
+pub struct racing_core::Car
+pub racing_core::Car::heading: f64
+pub racing_core::Car::pos: racing_core::Vec2
+pub racing_core::Car::speed: f64
+pub racing_core::Car::total_angle: f64
+impl racing_core::Car
+pub fn racing_core::Car::completed_laps(&self) -> i32
+pub fn racing_core::Car::new_at(racing_core::Vec2, f64, racing_core::Vec2) -> Self
+pub fn racing_core::Car::speed(&self) -> f64
+pub fn racing_core::Car::update(&mut self, &racing_core::Track, racing_core::Input, f64)
+pub fn racing_core::Car::update_progress(&mut self, racing_core::Vec2)
+pub fn racing_core::Car::velocity(&self) -> racing_core::Vec2
+impl core::clone::Clone for racing_core::Car
+pub fn racing_core::Car::clone(&self) -> Self
+impl core::fmt::Debug for racing_core::Car
+pub fn racing_core::Car::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for racing_core::Car
+impl core::marker::Freeze for racing_core::Car
+impl core::marker::Move for racing_core::Car
+impl core::marker::Send for racing_core::Car
+impl core::marker::Sync for racing_core::Car
+impl core::marker::Unpin for racing_core::Car
+impl core::marker::UnsafeUnpin for racing_core::Car
+impl core::panic::unwind_safe::RefUnwindSafe for racing_core::Car
+impl core::panic::unwind_safe::UnwindSafe for racing_core::Car
+impl<T, U> core::convert::Into<U> for racing_core::Car where U: core::convert::From<T>
+pub fn racing_core::Car::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for racing_core::Car where U: core::convert::Into<T>
+pub type racing_core::Car::Error = never
+pub fn racing_core::Car::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for racing_core::Car where U: core::convert::TryFrom<T>
+pub type racing_core::Car::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn racing_core::Car::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for racing_core::Car where T: core::clone::Clone
+pub type racing_core::Car::Owned = T
+pub fn racing_core::Car::clone_into(&self, &mut T)
+pub fn racing_core::Car::to_owned(&self) -> T
+impl<T> core::any::Any for racing_core::Car where T: 'static + ?core::marker::Sized
+pub fn racing_core::Car::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for racing_core::Car where T: ?core::marker::Sized
+pub fn racing_core::Car::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for racing_core::Car where T: ?core::marker::Sized
+pub fn racing_core::Car::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for racing_core::Car where T: core::clone::Clone
+pub unsafe fn racing_core::Car::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for racing_core::Car
+pub fn racing_core::Car::from(T) -> T
+pub struct racing_core::Input
+pub racing_core::Input::brake: f64
+pub racing_core::Input::steer: f64
+pub racing_core::Input::throttle: f64
+impl core::clone::Clone for racing_core::Input
+pub fn racing_core::Input::clone(&self) -> Self
+impl core::cmp::PartialEq for racing_core::Input
+pub fn racing_core::Input::eq(&self, &Self) -> bool
+impl core::default::Default for racing_core::Input
+pub fn racing_core::Input::default() -> Self
+impl core::fmt::Debug for racing_core::Input
+pub fn racing_core::Input::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for racing_core::Input
+impl core::marker::StructuralPartialEq for racing_core::Input
+impl core::marker::Forget for racing_core::Input
+impl core::marker::Freeze for racing_core::Input
+impl core::marker::Move for racing_core::Input
+impl core::marker::Send for racing_core::Input
+impl core::marker::Sync for racing_core::Input
+impl core::marker::Unpin for racing_core::Input
+impl core::marker::UnsafeUnpin for racing_core::Input
+impl core::panic::unwind_safe::RefUnwindSafe for racing_core::Input
+impl core::panic::unwind_safe::UnwindSafe for racing_core::Input
+impl<T, U> core::convert::Into<U> for racing_core::Input where U: core::convert::From<T>
+pub fn racing_core::Input::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for racing_core::Input where U: core::convert::Into<T>
+pub type racing_core::Input::Error = never
+pub fn racing_core::Input::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for racing_core::Input where U: core::convert::TryFrom<T>
+pub type racing_core::Input::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn racing_core::Input::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for racing_core::Input where T: core::clone::Clone
+pub type racing_core::Input::Owned = T
+pub fn racing_core::Input::clone_into(&self, &mut T)
+pub fn racing_core::Input::to_owned(&self) -> T
+impl<T> core::any::Any for racing_core::Input where T: 'static + ?core::marker::Sized
+pub fn racing_core::Input::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for racing_core::Input where T: ?core::marker::Sized
+pub fn racing_core::Input::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for racing_core::Input where T: ?core::marker::Sized
+pub fn racing_core::Input::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for racing_core::Input where T: core::clone::Clone
+pub unsafe fn racing_core::Input::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for racing_core::Input
+pub fn racing_core::Input::from(T) -> T
+pub struct racing_core::Race
+pub racing_core::Race::ai: racing_core::AiCar
+pub racing_core::Race::elapsed: f64
+pub racing_core::Race::player: racing_core::Car
+pub racing_core::Race::state: racing_core::RaceState
+pub racing_core::Race::track: racing_core::Track
+impl racing_core::Race
+pub fn racing_core::Race::ai_progress(&self) -> f64
+pub fn racing_core::Race::new() -> Self
+pub fn racing_core::Race::player_lap_display(&self) -> i32
+pub fn racing_core::Race::player_position(&self) -> usize
+pub fn racing_core::Race::player_progress(&self) -> f64
+pub fn racing_core::Race::reset(&mut self)
+pub fn racing_core::Race::step(&mut self, racing_core::Input, f64)
+impl core::default::Default for racing_core::Race
+pub fn racing_core::Race::default() -> Self
+impl core::marker::Forget for racing_core::Race
+impl core::marker::Freeze for racing_core::Race
+impl core::marker::Move for racing_core::Race
+impl core::marker::Send for racing_core::Race
+impl core::marker::Sync for racing_core::Race
+impl core::marker::Unpin for racing_core::Race
+impl core::marker::UnsafeUnpin for racing_core::Race
+impl core::panic::unwind_safe::RefUnwindSafe for racing_core::Race
+impl core::panic::unwind_safe::UnwindSafe for racing_core::Race
+impl<T, U> core::convert::Into<U> for racing_core::Race where U: core::convert::From<T>
+pub fn racing_core::Race::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for racing_core::Race where U: core::convert::Into<T>
+pub type racing_core::Race::Error = never
+pub fn racing_core::Race::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for racing_core::Race where U: core::convert::TryFrom<T>
+pub type racing_core::Race::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn racing_core::Race::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> core::any::Any for racing_core::Race where T: 'static + ?core::marker::Sized
+pub fn racing_core::Race::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for racing_core::Race where T: ?core::marker::Sized
+pub fn racing_core::Race::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for racing_core::Race where T: ?core::marker::Sized
+pub fn racing_core::Race::borrow_mut(&mut self) -> &mut T
+impl<T> core::convert::From<T> for racing_core::Race
+pub fn racing_core::Race::from(T) -> T
+pub struct racing_core::Track
+pub racing_core::Track::a: f64
+pub racing_core::Track::b: f64
+pub racing_core::Track::center: racing_core::Vec2
+pub racing_core::Track::road_half_width: f64
+impl racing_core::Track
+pub fn racing_core::Track::angle_at(&self, racing_core::Vec2) -> f64
+pub fn racing_core::Track::centerline(&self) -> &[racing_core::Vec2]
+pub fn racing_core::Track::default_oval() -> Self
+pub fn racing_core::Track::distance_to_centerline(&self, racing_core::Vec2) -> f64
+pub fn racing_core::Track::local_radius(&self, f64) -> f64
+pub fn racing_core::Track::nearest_centerline(&self, racing_core::Vec2) -> (racing_core::Vec2, f64)
+pub fn racing_core::Track::new(racing_core::Vec2, f64, f64, f64) -> Self
+pub fn racing_core::Track::on_road(&self, racing_core::Vec2) -> bool
+pub fn racing_core::Track::point_at(&self, f64, f64) -> (racing_core::Vec2, f64)
+impl core::clone::Clone for racing_core::Track
+pub fn racing_core::Track::clone(&self) -> Self
+impl core::fmt::Debug for racing_core::Track
+pub fn racing_core::Track::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for racing_core::Track
+impl core::marker::Freeze for racing_core::Track
+impl core::marker::Move for racing_core::Track
+impl core::marker::Send for racing_core::Track
+impl core::marker::Sync for racing_core::Track
+impl core::marker::Unpin for racing_core::Track
+impl core::marker::UnsafeUnpin for racing_core::Track
+impl core::panic::unwind_safe::RefUnwindSafe for racing_core::Track
+impl core::panic::unwind_safe::UnwindSafe for racing_core::Track
+impl<T, U> core::convert::Into<U> for racing_core::Track where U: core::convert::From<T>
+pub fn racing_core::Track::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for racing_core::Track where U: core::convert::Into<T>
+pub type racing_core::Track::Error = never
+pub fn racing_core::Track::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for racing_core::Track where U: core::convert::TryFrom<T>
+pub type racing_core::Track::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn racing_core::Track::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for racing_core::Track where T: core::clone::Clone
+pub type racing_core::Track::Owned = T
+pub fn racing_core::Track::clone_into(&self, &mut T)
+pub fn racing_core::Track::to_owned(&self) -> T
+impl<T> core::any::Any for racing_core::Track where T: 'static + ?core::marker::Sized
+pub fn racing_core::Track::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for racing_core::Track where T: ?core::marker::Sized
+pub fn racing_core::Track::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for racing_core::Track where T: ?core::marker::Sized
+pub fn racing_core::Track::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for racing_core::Track where T: core::clone::Clone
+pub unsafe fn racing_core::Track::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for racing_core::Track
+pub fn racing_core::Track::from(T) -> T
+pub struct racing_core::Vec2
+pub racing_core::Vec2::x: f64
+pub racing_core::Vec2::y: f64
+impl racing_core::Vec2
+pub const racing_core::Vec2::ZERO: racing_core::Vec2
+impl racing_core::Vec2
+pub fn racing_core::Vec2::dot(self, racing_core::Vec2) -> f64
+pub fn racing_core::Vec2::from_angle(f64) -> racing_core::Vec2
+pub fn racing_core::Vec2::len(self) -> f64
+pub const fn racing_core::Vec2::new(f64, f64) -> Self
+pub fn racing_core::Vec2::normalize(self) -> racing_core::Vec2
+impl core::clone::Clone for racing_core::Vec2
+pub fn racing_core::Vec2::clone(&self) -> Self
+impl core::cmp::PartialEq for racing_core::Vec2
+pub fn racing_core::Vec2::eq(&self, &Self) -> bool
+impl core::fmt::Debug for racing_core::Vec2
+pub fn racing_core::Vec2::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for racing_core::Vec2
+impl core::marker::StructuralPartialEq for racing_core::Vec2
+impl core::ops::arith::Add for racing_core::Vec2
+pub type racing_core::Vec2::Output = racing_core::Vec2
+pub fn racing_core::Vec2::add(self, racing_core::Vec2) -> racing_core::Vec2
+impl core::ops::arith::Mul<f64> for racing_core::Vec2
+pub type racing_core::Vec2::Output = racing_core::Vec2
+pub fn racing_core::Vec2::mul(self, f64) -> racing_core::Vec2
+impl core::ops::arith::Sub for racing_core::Vec2
+pub type racing_core::Vec2::Output = racing_core::Vec2
+pub fn racing_core::Vec2::sub(self, racing_core::Vec2) -> racing_core::Vec2
+impl core::marker::Forget for racing_core::Vec2
+impl core::marker::Freeze for racing_core::Vec2
+impl core::marker::Move for racing_core::Vec2
+impl core::marker::Send for racing_core::Vec2
+impl core::marker::Sync for racing_core::Vec2
+impl core::marker::Unpin for racing_core::Vec2
+impl core::marker::UnsafeUnpin for racing_core::Vec2
+impl core::panic::unwind_safe::RefUnwindSafe for racing_core::Vec2
+impl core::panic::unwind_safe::UnwindSafe for racing_core::Vec2
+impl<T, U> core::convert::Into<U> for racing_core::Vec2 where U: core::convert::From<T>
+pub fn racing_core::Vec2::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for racing_core::Vec2 where U: core::convert::Into<T>
+pub type racing_core::Vec2::Error = never
+pub fn racing_core::Vec2::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for racing_core::Vec2 where U: core::convert::TryFrom<T>
+pub type racing_core::Vec2::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn racing_core::Vec2::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for racing_core::Vec2 where T: core::clone::Clone
+pub type racing_core::Vec2::Owned = T
+pub fn racing_core::Vec2::clone_into(&self, &mut T)
+pub fn racing_core::Vec2::to_owned(&self) -> T
+impl<T> core::any::Any for racing_core::Vec2 where T: 'static + ?core::marker::Sized
+pub fn racing_core::Vec2::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for racing_core::Vec2 where T: ?core::marker::Sized
+pub fn racing_core::Vec2::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for racing_core::Vec2 where T: ?core::marker::Sized
+pub fn racing_core::Vec2::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for racing_core::Vec2 where T: core::clone::Clone
+pub unsafe fn racing_core::Vec2::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for racing_core::Vec2
+pub fn racing_core::Vec2::from(T) -> T
+pub const racing_core::TOTAL_LAPS: i32
+pub const racing_core::ZERO_VEC: racing_core::Vec2

@@ -9,13 +9,16 @@
 //! * `openrouter-hypothetical-cost [BEFORE.json AFTER.json]` — hypothetical paid cost
 //! * `print-hours-til-midnight` — time helper from `opencode-common.sh`
 //! * `run-opencode-safely CONFIG PROMPT ACTION` — `run_opencode_safely`
+//! * `setup-git-config` — git setup helper
+//! * `opencode-stats` — print opencode stats
+//! * `pretty-json [FILE...]` — format JSON files (or stdin) with indentation
 //!
 //! The bash wrappers invoke `cargo run -- <subcommand>` (or the
 //! built binary) so all bulk logic lives here, in Rust, with unit tests.
 
-use std::io::{self, Read};
 use std::path::PathBuf;
-use std::process::ExitCode;
+use std::process::{Command, ExitCode};
+use std::io::{self, Read, Write};
 
 use script_tools::file;
 use script_tools::git_helpers;
@@ -255,7 +258,7 @@ fn cmd_run_opencode_safely(args: &[String]) -> Result<i32, String> {
 }
 
 fn cmd_setup_git_config() -> Result<(), String> {
-    // Mirrors the setup in opencode-implement.sh / opencode-review.sh:
+    // Mirrors the setup in opencode-review.sh:
     // safe.directory for CI checkouts, hooks path, then bot identity.
     let _ = git_helpers::mark_safe_directory();
     git_helpers::git(&["config", "core.hooksPath", ".githooks"])?;
@@ -277,6 +280,36 @@ fn cmd_opencode_stats() -> Result<(), String> {
     Ok(())
 }
 
+fn cmd_pretty_json() -> Result<(), String> {
+    // Read all of stdin
+    let mut buf = String::new();
+    io::stdin()
+        .read_to_string(&mut buf)
+        .map_err(|e| format!("failed to read stdin: {}", e))?;
+
+    // Format using jq
+    let mut child = Command::new("jq")
+        .args(["."])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("failed to spawn jq: {}", e))?;
+    if let Some(ref mut stdin) = child.stdin {
+        stdin.write_all(buf.as_bytes()).map_err(|e| format!("failed to write to jq stdin: {}", e))?;
+    }
+    let output_result = child.wait_with_output().map_err(|e| format!("failed to wait jq: {}", e))?;
+    if !output_result.status.success() {
+        let stderr = String::from_utf8_lossy(&output_result.stderr).into_owned();
+        return Err(format!("jq failed with status {}: {}", output_result.status, stderr.trim()));
+    }
+    // Print the formatted JSON to stdout
+    std::io::stdout()
+        .write_all(&output_result.stdout)
+        .map_err(|e| format!("failed to write to stdout: {}", e))?;
+    Ok(())
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     if args.len() < 2 {
@@ -290,6 +323,7 @@ fn main() -> ExitCode {
         println!("  run-opencode-safely CONFIG PROMPT ACTION");
         println!("  setup-git-config");
         println!("  opencode-stats");
+        println!("  pretty-json");
         return ExitCode::from(2);
     }
     let cmd = args[1].as_str();
@@ -304,6 +338,7 @@ fn main() -> ExitCode {
         "run-opencode-safely" => cmd_run_opencode_safely(rest),
         "setup-git-config" => cmd_setup_git_config().map(|_| 0),
         "opencode-stats" => cmd_opencode_stats().map(|_| 0),
+        "pretty-json" => cmd_pretty_json().map(|_| 0),
         "--help" | "-h" | "help" => usage(),
         _ => {
             eprintln!("Unknown command: {}", cmd);

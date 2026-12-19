@@ -1,0 +1,745 @@
+pub mod math_quiz_core
+pub mod math_quiz_core::quiz
+pub enum math_quiz_core::quiz::Operation
+pub math_quiz_core::quiz::Operation::Addition
+pub math_quiz_core::quiz::Operation::Subtraction
+impl math_quiz_core::quiz::Operation
+pub fn math_quiz_core::quiz::Operation::symbol(self) -> char
+impl core::clone::Clone for math_quiz_core::quiz::Operation
+pub fn math_quiz_core::quiz::Operation::clone(&self) -> Self
+impl core::cmp::Eq for math_quiz_core::quiz::Operation
+impl core::cmp::PartialEq for math_quiz_core::quiz::Operation
+pub fn math_quiz_core::quiz::Operation::eq(&self, &Self) -> bool
+impl core::fmt::Debug for math_quiz_core::quiz::Operation
+pub fn math_quiz_core::quiz::Operation::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_quiz_core::quiz::Operation
+impl core::marker::StructuralPartialEq for math_quiz_core::quiz::Operation
+impl core::marker::Forget for math_quiz_core::quiz::Operation
+impl core::marker::Freeze for math_quiz_core::quiz::Operation
+impl core::marker::Move for math_quiz_core::quiz::Operation
+impl core::marker::Send for math_quiz_core::quiz::Operation
+impl core::marker::Sync for math_quiz_core::quiz::Operation
+impl core::marker::Unpin for math_quiz_core::quiz::Operation
+impl core::marker::UnsafeUnpin for math_quiz_core::quiz::Operation
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::quiz::Operation
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::quiz::Operation
+impl<T, U> core::convert::Into<U> for math_quiz_core::quiz::Operation where U: core::convert::From<T>
+pub fn math_quiz_core::quiz::Operation::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::quiz::Operation where U: core::convert::Into<T>
+pub type math_quiz_core::quiz::Operation::Error = never
+pub fn math_quiz_core::quiz::Operation::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::quiz::Operation where U: core::convert::TryFrom<T>
+pub type math_quiz_core::quiz::Operation::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::quiz::Operation::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::quiz::Operation where T: core::clone::Clone
+pub type math_quiz_core::quiz::Operation::Owned = T
+pub fn math_quiz_core::quiz::Operation::clone_into(&self, &mut T)
+pub fn math_quiz_core::quiz::Operation::to_owned(&self) -> T
+impl<T> core::any::Any for math_quiz_core::quiz::Operation where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::quiz::Operation::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::quiz::Operation where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::Operation::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::quiz::Operation where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::Operation::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::quiz::Operation where T: core::clone::Clone
+pub unsafe fn math_quiz_core::quiz::Operation::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::quiz::Operation
+pub fn math_quiz_core::quiz::Operation::from(T) -> T
+pub enum math_quiz_core::quiz::QuizState
+pub math_quiz_core::quiz::QuizState::Finished
+pub math_quiz_core::quiz::QuizState::Playing
+impl core::clone::Clone for math_quiz_core::quiz::QuizState
+pub fn math_quiz_core::quiz::QuizState::clone(&self) -> Self
+impl core::cmp::Eq for math_quiz_core::quiz::QuizState
+impl core::cmp::PartialEq for math_quiz_core::quiz::QuizState
+pub fn math_quiz_core::quiz::QuizState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for math_quiz_core::quiz::QuizState
+pub fn math_quiz_core::quiz::QuizState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_quiz_core::quiz::QuizState
+impl core::marker::StructuralPartialEq for math_quiz_core::quiz::QuizState
+impl core::marker::Forget for math_quiz_core::quiz::QuizState
+impl core::marker::Freeze for math_quiz_core::quiz::QuizState
+impl core::marker::Move for math_quiz_core::quiz::QuizState
+impl core::marker::Send for math_quiz_core::quiz::QuizState
+impl core::marker::Sync for math_quiz_core::quiz::QuizState
+impl core::marker::Unpin for math_quiz_core::quiz::QuizState
+impl core::marker::UnsafeUnpin for math_quiz_core::quiz::QuizState
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::quiz::QuizState
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::quiz::QuizState
+impl<T, U> core::convert::Into<U> for math_quiz_core::quiz::QuizState where U: core::convert::From<T>
+pub fn math_quiz_core::quiz::QuizState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::quiz::QuizState where U: core::convert::Into<T>
+pub type math_quiz_core::quiz::QuizState::Error = never
+pub fn math_quiz_core::quiz::QuizState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::quiz::QuizState where U: core::convert::TryFrom<T>
+pub type math_quiz_core::quiz::QuizState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::quiz::QuizState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::quiz::QuizState where T: core::clone::Clone
+pub type math_quiz_core::quiz::QuizState::Owned = T
+pub fn math_quiz_core::quiz::QuizState::clone_into(&self, &mut T)
+pub fn math_quiz_core::quiz::QuizState::to_owned(&self) -> T
+impl<T> core::any::Any for math_quiz_core::quiz::QuizState where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::quiz::QuizState where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::quiz::QuizState where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::quiz::QuizState where T: core::clone::Clone
+pub unsafe fn math_quiz_core::quiz::QuizState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::quiz::QuizState
+pub fn math_quiz_core::quiz::QuizState::from(T) -> T
+pub enum math_quiz_core::quiz::SubmitOutcome
+pub math_quiz_core::quiz::SubmitOutcome::AlreadyFinished
+pub math_quiz_core::quiz::SubmitOutcome::Correct
+pub math_quiz_core::quiz::SubmitOutcome::Correct::points: u32
+pub math_quiz_core::quiz::SubmitOutcome::Correct::streak: u32
+pub math_quiz_core::quiz::SubmitOutcome::Wrong
+pub math_quiz_core::quiz::SubmitOutcome::Wrong::correct_answer: i64
+impl core::clone::Clone for math_quiz_core::quiz::SubmitOutcome
+pub fn math_quiz_core::quiz::SubmitOutcome::clone(&self) -> Self
+impl core::cmp::Eq for math_quiz_core::quiz::SubmitOutcome
+impl core::cmp::PartialEq for math_quiz_core::quiz::SubmitOutcome
+pub fn math_quiz_core::quiz::SubmitOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for math_quiz_core::quiz::SubmitOutcome
+pub fn math_quiz_core::quiz::SubmitOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::StructuralPartialEq for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::Forget for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::Freeze for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::Move for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::Send for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::Sync for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::Unpin for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::UnsafeUnpin for math_quiz_core::quiz::SubmitOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::quiz::SubmitOutcome
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::quiz::SubmitOutcome
+impl<T, U> core::convert::Into<U> for math_quiz_core::quiz::SubmitOutcome where U: core::convert::From<T>
+pub fn math_quiz_core::quiz::SubmitOutcome::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::quiz::SubmitOutcome where U: core::convert::Into<T>
+pub type math_quiz_core::quiz::SubmitOutcome::Error = never
+pub fn math_quiz_core::quiz::SubmitOutcome::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::quiz::SubmitOutcome where U: core::convert::TryFrom<T>
+pub type math_quiz_core::quiz::SubmitOutcome::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::quiz::SubmitOutcome::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::quiz::SubmitOutcome where T: core::clone::Clone
+pub type math_quiz_core::quiz::SubmitOutcome::Owned = T
+pub fn math_quiz_core::quiz::SubmitOutcome::clone_into(&self, &mut T)
+pub fn math_quiz_core::quiz::SubmitOutcome::to_owned(&self) -> T
+impl<T> core::any::Any for math_quiz_core::quiz::SubmitOutcome where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::quiz::SubmitOutcome::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::quiz::SubmitOutcome where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::SubmitOutcome::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::quiz::SubmitOutcome where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::SubmitOutcome::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::quiz::SubmitOutcome where T: core::clone::Clone
+pub unsafe fn math_quiz_core::quiz::SubmitOutcome::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::quiz::SubmitOutcome
+pub fn math_quiz_core::quiz::SubmitOutcome::from(T) -> T
+pub struct math_quiz_core::quiz::MathQuiz
+impl math_quiz_core::quiz::MathQuiz
+pub fn math_quiz_core::quiz::MathQuiz::best_streak(&self) -> u32
+pub fn math_quiz_core::quiz::MathQuiz::config(&self) -> math_quiz_core::quiz::QuizConfig
+pub fn math_quiz_core::quiz::MathQuiz::current_question(&self) -> core::option::Option<math_quiz_core::quiz::Question>
+pub fn math_quiz_core::quiz::MathQuiz::is_finished(&self) -> bool
+pub fn math_quiz_core::quiz::MathQuiz::new(math_quiz_core::quiz::QuizConfig, u64) -> Self
+pub fn math_quiz_core::quiz::MathQuiz::progress(&self) -> (usize, usize)
+pub fn math_quiz_core::quiz::MathQuiz::reset(&mut self, math_quiz_core::quiz::QuizConfig, u64)
+pub fn math_quiz_core::quiz::MathQuiz::score(&self) -> u32
+pub fn math_quiz_core::quiz::MathQuiz::state(&self) -> math_quiz_core::quiz::QuizState
+pub fn math_quiz_core::quiz::MathQuiz::streak(&self) -> u32
+pub fn math_quiz_core::quiz::MathQuiz::submit(&mut self, i64) -> math_quiz_core::quiz::SubmitOutcome
+pub fn math_quiz_core::quiz::MathQuiz::summary(&self) -> math_quiz_core::quiz::QuizSummary
+impl core::clone::Clone for math_quiz_core::quiz::MathQuiz
+pub fn math_quiz_core::quiz::MathQuiz::clone(&self) -> Self
+impl core::fmt::Debug for math_quiz_core::quiz::MathQuiz
+pub fn math_quiz_core::quiz::MathQuiz::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for math_quiz_core::quiz::MathQuiz
+impl core::marker::Freeze for math_quiz_core::quiz::MathQuiz
+impl core::marker::Move for math_quiz_core::quiz::MathQuiz
+impl core::marker::Send for math_quiz_core::quiz::MathQuiz
+impl core::marker::Sync for math_quiz_core::quiz::MathQuiz
+impl core::marker::Unpin for math_quiz_core::quiz::MathQuiz
+impl core::marker::UnsafeUnpin for math_quiz_core::quiz::MathQuiz
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::quiz::MathQuiz
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::quiz::MathQuiz
+impl<T, U> core::convert::Into<U> for math_quiz_core::quiz::MathQuiz where U: core::convert::From<T>
+pub fn math_quiz_core::quiz::MathQuiz::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::quiz::MathQuiz where U: core::convert::Into<T>
+pub type math_quiz_core::quiz::MathQuiz::Error = never
+pub fn math_quiz_core::quiz::MathQuiz::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::quiz::MathQuiz where U: core::convert::TryFrom<T>
+pub type math_quiz_core::quiz::MathQuiz::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::quiz::MathQuiz::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::quiz::MathQuiz where T: core::clone::Clone
+pub type math_quiz_core::quiz::MathQuiz::Owned = T
+pub fn math_quiz_core::quiz::MathQuiz::clone_into(&self, &mut T)
+pub fn math_quiz_core::quiz::MathQuiz::to_owned(&self) -> T
+impl<T> core::any::Any for math_quiz_core::quiz::MathQuiz where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::quiz::MathQuiz::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::quiz::MathQuiz where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::MathQuiz::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::quiz::MathQuiz where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::MathQuiz::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::quiz::MathQuiz where T: core::clone::Clone
+pub unsafe fn math_quiz_core::quiz::MathQuiz::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::quiz::MathQuiz
+pub fn math_quiz_core::quiz::MathQuiz::from(T) -> T
+pub struct math_quiz_core::quiz::Question
+pub math_quiz_core::quiz::Question::a: i64
+pub math_quiz_core::quiz::Question::b: i64
+pub math_quiz_core::quiz::Question::op: math_quiz_core::quiz::Operation
+impl math_quiz_core::quiz::Question
+pub fn math_quiz_core::quiz::Question::answer(&self) -> i64
+impl core::clone::Clone for math_quiz_core::quiz::Question
+pub fn math_quiz_core::quiz::Question::clone(&self) -> Self
+impl core::cmp::Eq for math_quiz_core::quiz::Question
+impl core::cmp::PartialEq for math_quiz_core::quiz::Question
+pub fn math_quiz_core::quiz::Question::eq(&self, &Self) -> bool
+impl core::fmt::Debug for math_quiz_core::quiz::Question
+pub fn math_quiz_core::quiz::Question::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for math_quiz_core::quiz::Question
+pub fn math_quiz_core::quiz::Question::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_quiz_core::quiz::Question
+impl core::marker::StructuralPartialEq for math_quiz_core::quiz::Question
+impl core::marker::Forget for math_quiz_core::quiz::Question
+impl core::marker::Freeze for math_quiz_core::quiz::Question
+impl core::marker::Move for math_quiz_core::quiz::Question
+impl core::marker::Send for math_quiz_core::quiz::Question
+impl core::marker::Sync for math_quiz_core::quiz::Question
+impl core::marker::Unpin for math_quiz_core::quiz::Question
+impl core::marker::UnsafeUnpin for math_quiz_core::quiz::Question
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::quiz::Question
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::quiz::Question
+impl<T, U> core::convert::Into<U> for math_quiz_core::quiz::Question where U: core::convert::From<T>
+pub fn math_quiz_core::quiz::Question::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::quiz::Question where U: core::convert::Into<T>
+pub type math_quiz_core::quiz::Question::Error = never
+pub fn math_quiz_core::quiz::Question::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::quiz::Question where U: core::convert::TryFrom<T>
+pub type math_quiz_core::quiz::Question::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::quiz::Question::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::quiz::Question where T: core::clone::Clone
+pub type math_quiz_core::quiz::Question::Owned = T
+pub fn math_quiz_core::quiz::Question::clone_into(&self, &mut T)
+pub fn math_quiz_core::quiz::Question::to_owned(&self) -> T
+impl<T> alloc::string::ToString for math_quiz_core::quiz::Question where T: core::fmt::Display + ?core::marker::Sized
+pub fn math_quiz_core::quiz::Question::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for math_quiz_core::quiz::Question where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::quiz::Question::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::quiz::Question where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::Question::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::quiz::Question where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::Question::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::quiz::Question where T: core::clone::Clone
+pub unsafe fn math_quiz_core::quiz::Question::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::quiz::Question
+pub fn math_quiz_core::quiz::Question::from(T) -> T
+pub struct math_quiz_core::quiz::QuizConfig
+pub math_quiz_core::quiz::QuizConfig::level: u8
+pub math_quiz_core::quiz::QuizConfig::questions_per_round: usize
+impl math_quiz_core::quiz::QuizConfig
+pub fn math_quiz_core::quiz::QuizConfig::for_level(u8) -> Self
+pub fn math_quiz_core::quiz::QuizConfig::max_operand(&self) -> i64
+impl core::clone::Clone for math_quiz_core::quiz::QuizConfig
+pub fn math_quiz_core::quiz::QuizConfig::clone(&self) -> Self
+impl core::cmp::Eq for math_quiz_core::quiz::QuizConfig
+impl core::cmp::PartialEq for math_quiz_core::quiz::QuizConfig
+pub fn math_quiz_core::quiz::QuizConfig::eq(&self, &Self) -> bool
+impl core::default::Default for math_quiz_core::quiz::QuizConfig
+pub fn math_quiz_core::quiz::QuizConfig::default() -> Self
+impl core::fmt::Debug for math_quiz_core::quiz::QuizConfig
+pub fn math_quiz_core::quiz::QuizConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_quiz_core::quiz::QuizConfig
+impl core::marker::StructuralPartialEq for math_quiz_core::quiz::QuizConfig
+impl core::marker::Forget for math_quiz_core::quiz::QuizConfig
+impl core::marker::Freeze for math_quiz_core::quiz::QuizConfig
+impl core::marker::Move for math_quiz_core::quiz::QuizConfig
+impl core::marker::Send for math_quiz_core::quiz::QuizConfig
+impl core::marker::Sync for math_quiz_core::quiz::QuizConfig
+impl core::marker::Unpin for math_quiz_core::quiz::QuizConfig
+impl core::marker::UnsafeUnpin for math_quiz_core::quiz::QuizConfig
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::quiz::QuizConfig
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::quiz::QuizConfig
+impl<T, U> core::convert::Into<U> for math_quiz_core::quiz::QuizConfig where U: core::convert::From<T>
+pub fn math_quiz_core::quiz::QuizConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::quiz::QuizConfig where U: core::convert::Into<T>
+pub type math_quiz_core::quiz::QuizConfig::Error = never
+pub fn math_quiz_core::quiz::QuizConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::quiz::QuizConfig where U: core::convert::TryFrom<T>
+pub type math_quiz_core::quiz::QuizConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::quiz::QuizConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::quiz::QuizConfig where T: core::clone::Clone
+pub type math_quiz_core::quiz::QuizConfig::Owned = T
+pub fn math_quiz_core::quiz::QuizConfig::clone_into(&self, &mut T)
+pub fn math_quiz_core::quiz::QuizConfig::to_owned(&self) -> T
+impl<T> core::any::Any for math_quiz_core::quiz::QuizConfig where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::quiz::QuizConfig where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::quiz::QuizConfig where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::quiz::QuizConfig where T: core::clone::Clone
+pub unsafe fn math_quiz_core::quiz::QuizConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::quiz::QuizConfig
+pub fn math_quiz_core::quiz::QuizConfig::from(T) -> T
+pub struct math_quiz_core::quiz::QuizSummary
+pub math_quiz_core::quiz::QuizSummary::accuracy: f64
+pub math_quiz_core::quiz::QuizSummary::asked: usize
+pub math_quiz_core::quiz::QuizSummary::best_streak: u32
+pub math_quiz_core::quiz::QuizSummary::correct: usize
+pub math_quiz_core::quiz::QuizSummary::level: u8
+pub math_quiz_core::quiz::QuizSummary::score: u32
+impl core::clone::Clone for math_quiz_core::quiz::QuizSummary
+pub fn math_quiz_core::quiz::QuizSummary::clone(&self) -> Self
+impl core::cmp::PartialEq for math_quiz_core::quiz::QuizSummary
+pub fn math_quiz_core::quiz::QuizSummary::eq(&self, &Self) -> bool
+impl core::fmt::Debug for math_quiz_core::quiz::QuizSummary
+pub fn math_quiz_core::quiz::QuizSummary::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_quiz_core::quiz::QuizSummary
+impl core::marker::StructuralPartialEq for math_quiz_core::quiz::QuizSummary
+impl core::marker::Forget for math_quiz_core::quiz::QuizSummary
+impl core::marker::Freeze for math_quiz_core::quiz::QuizSummary
+impl core::marker::Move for math_quiz_core::quiz::QuizSummary
+impl core::marker::Send for math_quiz_core::quiz::QuizSummary
+impl core::marker::Sync for math_quiz_core::quiz::QuizSummary
+impl core::marker::Unpin for math_quiz_core::quiz::QuizSummary
+impl core::marker::UnsafeUnpin for math_quiz_core::quiz::QuizSummary
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::quiz::QuizSummary
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::quiz::QuizSummary
+impl<T, U> core::convert::Into<U> for math_quiz_core::quiz::QuizSummary where U: core::convert::From<T>
+pub fn math_quiz_core::quiz::QuizSummary::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::quiz::QuizSummary where U: core::convert::Into<T>
+pub type math_quiz_core::quiz::QuizSummary::Error = never
+pub fn math_quiz_core::quiz::QuizSummary::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::quiz::QuizSummary where U: core::convert::TryFrom<T>
+pub type math_quiz_core::quiz::QuizSummary::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::quiz::QuizSummary::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::quiz::QuizSummary where T: core::clone::Clone
+pub type math_quiz_core::quiz::QuizSummary::Owned = T
+pub fn math_quiz_core::quiz::QuizSummary::clone_into(&self, &mut T)
+pub fn math_quiz_core::quiz::QuizSummary::to_owned(&self) -> T
+impl<T> core::any::Any for math_quiz_core::quiz::QuizSummary where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizSummary::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::quiz::QuizSummary where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizSummary::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::quiz::QuizSummary where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizSummary::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::quiz::QuizSummary where T: core::clone::Clone
+pub unsafe fn math_quiz_core::quiz::QuizSummary::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::quiz::QuizSummary
+pub fn math_quiz_core::quiz::QuizSummary::from(T) -> T
+pub const math_quiz_core::quiz::MAX_LEVEL: u8
+pub const math_quiz_core::quiz::POINTS_PER_CORRECT: u32
+pub mod math_quiz_core::rng
+pub struct math_quiz_core::rng::SmallRng
+impl math_quiz_core::rng::SmallRng
+pub fn math_quiz_core::rng::SmallRng::below(&mut self, u64) -> u64
+pub fn math_quiz_core::rng::SmallRng::coin_flip(&mut self) -> bool
+pub fn math_quiz_core::rng::SmallRng::new(u64) -> math_quiz_core::rng::SmallRng
+pub fn math_quiz_core::rng::SmallRng::range_inclusive(&mut self, u64, u64) -> u64
+impl core::clone::Clone for math_quiz_core::rng::SmallRng
+pub fn math_quiz_core::rng::SmallRng::clone(&self) -> Self
+impl core::fmt::Debug for math_quiz_core::rng::SmallRng
+pub fn math_quiz_core::rng::SmallRng::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for math_quiz_core::rng::SmallRng
+impl core::marker::Freeze for math_quiz_core::rng::SmallRng
+impl core::marker::Move for math_quiz_core::rng::SmallRng
+impl core::marker::Send for math_quiz_core::rng::SmallRng
+impl core::marker::Sync for math_quiz_core::rng::SmallRng
+impl core::marker::Unpin for math_quiz_core::rng::SmallRng
+impl core::marker::UnsafeUnpin for math_quiz_core::rng::SmallRng
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::rng::SmallRng
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::rng::SmallRng
+impl<T, U> core::convert::Into<U> for math_quiz_core::rng::SmallRng where U: core::convert::From<T>
+pub fn math_quiz_core::rng::SmallRng::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::rng::SmallRng where U: core::convert::Into<T>
+pub type math_quiz_core::rng::SmallRng::Error = never
+pub fn math_quiz_core::rng::SmallRng::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::rng::SmallRng where U: core::convert::TryFrom<T>
+pub type math_quiz_core::rng::SmallRng::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::rng::SmallRng::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::rng::SmallRng where T: core::clone::Clone
+pub type math_quiz_core::rng::SmallRng::Owned = T
+pub fn math_quiz_core::rng::SmallRng::clone_into(&self, &mut T)
+pub fn math_quiz_core::rng::SmallRng::to_owned(&self) -> T
+impl<T> core::any::Any for math_quiz_core::rng::SmallRng where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::rng::SmallRng::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::rng::SmallRng where T: ?core::marker::Sized
+pub fn math_quiz_core::rng::SmallRng::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::rng::SmallRng where T: ?core::marker::Sized
+pub fn math_quiz_core::rng::SmallRng::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::rng::SmallRng where T: core::clone::Clone
+pub unsafe fn math_quiz_core::rng::SmallRng::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::rng::SmallRng
+pub fn math_quiz_core::rng::SmallRng::from(T) -> T
+pub enum math_quiz_core::Operation
+pub math_quiz_core::Operation::Addition
+pub math_quiz_core::Operation::Subtraction
+impl math_quiz_core::quiz::Operation
+pub fn math_quiz_core::quiz::Operation::symbol(self) -> char
+impl core::clone::Clone for math_quiz_core::quiz::Operation
+pub fn math_quiz_core::quiz::Operation::clone(&self) -> Self
+impl core::cmp::Eq for math_quiz_core::quiz::Operation
+impl core::cmp::PartialEq for math_quiz_core::quiz::Operation
+pub fn math_quiz_core::quiz::Operation::eq(&self, &Self) -> bool
+impl core::fmt::Debug for math_quiz_core::quiz::Operation
+pub fn math_quiz_core::quiz::Operation::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_quiz_core::quiz::Operation
+impl core::marker::StructuralPartialEq for math_quiz_core::quiz::Operation
+impl core::marker::Forget for math_quiz_core::quiz::Operation
+impl core::marker::Freeze for math_quiz_core::quiz::Operation
+impl core::marker::Move for math_quiz_core::quiz::Operation
+impl core::marker::Send for math_quiz_core::quiz::Operation
+impl core::marker::Sync for math_quiz_core::quiz::Operation
+impl core::marker::Unpin for math_quiz_core::quiz::Operation
+impl core::marker::UnsafeUnpin for math_quiz_core::quiz::Operation
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::quiz::Operation
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::quiz::Operation
+impl<T, U> core::convert::Into<U> for math_quiz_core::quiz::Operation where U: core::convert::From<T>
+pub fn math_quiz_core::quiz::Operation::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::quiz::Operation where U: core::convert::Into<T>
+pub type math_quiz_core::quiz::Operation::Error = never
+pub fn math_quiz_core::quiz::Operation::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::quiz::Operation where U: core::convert::TryFrom<T>
+pub type math_quiz_core::quiz::Operation::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::quiz::Operation::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::quiz::Operation where T: core::clone::Clone
+pub type math_quiz_core::quiz::Operation::Owned = T
+pub fn math_quiz_core::quiz::Operation::clone_into(&self, &mut T)
+pub fn math_quiz_core::quiz::Operation::to_owned(&self) -> T
+impl<T> core::any::Any for math_quiz_core::quiz::Operation where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::quiz::Operation::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::quiz::Operation where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::Operation::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::quiz::Operation where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::Operation::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::quiz::Operation where T: core::clone::Clone
+pub unsafe fn math_quiz_core::quiz::Operation::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::quiz::Operation
+pub fn math_quiz_core::quiz::Operation::from(T) -> T
+pub enum math_quiz_core::QuizState
+pub math_quiz_core::QuizState::Finished
+pub math_quiz_core::QuizState::Playing
+impl core::clone::Clone for math_quiz_core::quiz::QuizState
+pub fn math_quiz_core::quiz::QuizState::clone(&self) -> Self
+impl core::cmp::Eq for math_quiz_core::quiz::QuizState
+impl core::cmp::PartialEq for math_quiz_core::quiz::QuizState
+pub fn math_quiz_core::quiz::QuizState::eq(&self, &Self) -> bool
+impl core::fmt::Debug for math_quiz_core::quiz::QuizState
+pub fn math_quiz_core::quiz::QuizState::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_quiz_core::quiz::QuizState
+impl core::marker::StructuralPartialEq for math_quiz_core::quiz::QuizState
+impl core::marker::Forget for math_quiz_core::quiz::QuizState
+impl core::marker::Freeze for math_quiz_core::quiz::QuizState
+impl core::marker::Move for math_quiz_core::quiz::QuizState
+impl core::marker::Send for math_quiz_core::quiz::QuizState
+impl core::marker::Sync for math_quiz_core::quiz::QuizState
+impl core::marker::Unpin for math_quiz_core::quiz::QuizState
+impl core::marker::UnsafeUnpin for math_quiz_core::quiz::QuizState
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::quiz::QuizState
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::quiz::QuizState
+impl<T, U> core::convert::Into<U> for math_quiz_core::quiz::QuizState where U: core::convert::From<T>
+pub fn math_quiz_core::quiz::QuizState::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::quiz::QuizState where U: core::convert::Into<T>
+pub type math_quiz_core::quiz::QuizState::Error = never
+pub fn math_quiz_core::quiz::QuizState::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::quiz::QuizState where U: core::convert::TryFrom<T>
+pub type math_quiz_core::quiz::QuizState::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::quiz::QuizState::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::quiz::QuizState where T: core::clone::Clone
+pub type math_quiz_core::quiz::QuizState::Owned = T
+pub fn math_quiz_core::quiz::QuizState::clone_into(&self, &mut T)
+pub fn math_quiz_core::quiz::QuizState::to_owned(&self) -> T
+impl<T> core::any::Any for math_quiz_core::quiz::QuizState where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizState::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::quiz::QuizState where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizState::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::quiz::QuizState where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizState::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::quiz::QuizState where T: core::clone::Clone
+pub unsafe fn math_quiz_core::quiz::QuizState::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::quiz::QuizState
+pub fn math_quiz_core::quiz::QuizState::from(T) -> T
+pub enum math_quiz_core::SubmitOutcome
+pub math_quiz_core::SubmitOutcome::AlreadyFinished
+pub math_quiz_core::SubmitOutcome::Correct
+pub math_quiz_core::SubmitOutcome::Correct::points: u32
+pub math_quiz_core::SubmitOutcome::Correct::streak: u32
+pub math_quiz_core::SubmitOutcome::Wrong
+pub math_quiz_core::SubmitOutcome::Wrong::correct_answer: i64
+impl core::clone::Clone for math_quiz_core::quiz::SubmitOutcome
+pub fn math_quiz_core::quiz::SubmitOutcome::clone(&self) -> Self
+impl core::cmp::Eq for math_quiz_core::quiz::SubmitOutcome
+impl core::cmp::PartialEq for math_quiz_core::quiz::SubmitOutcome
+pub fn math_quiz_core::quiz::SubmitOutcome::eq(&self, &Self) -> bool
+impl core::fmt::Debug for math_quiz_core::quiz::SubmitOutcome
+pub fn math_quiz_core::quiz::SubmitOutcome::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::StructuralPartialEq for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::Forget for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::Freeze for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::Move for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::Send for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::Sync for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::Unpin for math_quiz_core::quiz::SubmitOutcome
+impl core::marker::UnsafeUnpin for math_quiz_core::quiz::SubmitOutcome
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::quiz::SubmitOutcome
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::quiz::SubmitOutcome
+impl<T, U> core::convert::Into<U> for math_quiz_core::quiz::SubmitOutcome where U: core::convert::From<T>
+pub fn math_quiz_core::quiz::SubmitOutcome::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::quiz::SubmitOutcome where U: core::convert::Into<T>
+pub type math_quiz_core::quiz::SubmitOutcome::Error = never
+pub fn math_quiz_core::quiz::SubmitOutcome::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::quiz::SubmitOutcome where U: core::convert::TryFrom<T>
+pub type math_quiz_core::quiz::SubmitOutcome::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::quiz::SubmitOutcome::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::quiz::SubmitOutcome where T: core::clone::Clone
+pub type math_quiz_core::quiz::SubmitOutcome::Owned = T
+pub fn math_quiz_core::quiz::SubmitOutcome::clone_into(&self, &mut T)
+pub fn math_quiz_core::quiz::SubmitOutcome::to_owned(&self) -> T
+impl<T> core::any::Any for math_quiz_core::quiz::SubmitOutcome where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::quiz::SubmitOutcome::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::quiz::SubmitOutcome where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::SubmitOutcome::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::quiz::SubmitOutcome where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::SubmitOutcome::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::quiz::SubmitOutcome where T: core::clone::Clone
+pub unsafe fn math_quiz_core::quiz::SubmitOutcome::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::quiz::SubmitOutcome
+pub fn math_quiz_core::quiz::SubmitOutcome::from(T) -> T
+pub struct math_quiz_core::MathQuiz
+impl math_quiz_core::quiz::MathQuiz
+pub fn math_quiz_core::quiz::MathQuiz::best_streak(&self) -> u32
+pub fn math_quiz_core::quiz::MathQuiz::config(&self) -> math_quiz_core::quiz::QuizConfig
+pub fn math_quiz_core::quiz::MathQuiz::current_question(&self) -> core::option::Option<math_quiz_core::quiz::Question>
+pub fn math_quiz_core::quiz::MathQuiz::is_finished(&self) -> bool
+pub fn math_quiz_core::quiz::MathQuiz::new(math_quiz_core::quiz::QuizConfig, u64) -> Self
+pub fn math_quiz_core::quiz::MathQuiz::progress(&self) -> (usize, usize)
+pub fn math_quiz_core::quiz::MathQuiz::reset(&mut self, math_quiz_core::quiz::QuizConfig, u64)
+pub fn math_quiz_core::quiz::MathQuiz::score(&self) -> u32
+pub fn math_quiz_core::quiz::MathQuiz::state(&self) -> math_quiz_core::quiz::QuizState
+pub fn math_quiz_core::quiz::MathQuiz::streak(&self) -> u32
+pub fn math_quiz_core::quiz::MathQuiz::submit(&mut self, i64) -> math_quiz_core::quiz::SubmitOutcome
+pub fn math_quiz_core::quiz::MathQuiz::summary(&self) -> math_quiz_core::quiz::QuizSummary
+impl core::clone::Clone for math_quiz_core::quiz::MathQuiz
+pub fn math_quiz_core::quiz::MathQuiz::clone(&self) -> Self
+impl core::fmt::Debug for math_quiz_core::quiz::MathQuiz
+pub fn math_quiz_core::quiz::MathQuiz::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for math_quiz_core::quiz::MathQuiz
+impl core::marker::Freeze for math_quiz_core::quiz::MathQuiz
+impl core::marker::Move for math_quiz_core::quiz::MathQuiz
+impl core::marker::Send for math_quiz_core::quiz::MathQuiz
+impl core::marker::Sync for math_quiz_core::quiz::MathQuiz
+impl core::marker::Unpin for math_quiz_core::quiz::MathQuiz
+impl core::marker::UnsafeUnpin for math_quiz_core::quiz::MathQuiz
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::quiz::MathQuiz
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::quiz::MathQuiz
+impl<T, U> core::convert::Into<U> for math_quiz_core::quiz::MathQuiz where U: core::convert::From<T>
+pub fn math_quiz_core::quiz::MathQuiz::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::quiz::MathQuiz where U: core::convert::Into<T>
+pub type math_quiz_core::quiz::MathQuiz::Error = never
+pub fn math_quiz_core::quiz::MathQuiz::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::quiz::MathQuiz where U: core::convert::TryFrom<T>
+pub type math_quiz_core::quiz::MathQuiz::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::quiz::MathQuiz::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::quiz::MathQuiz where T: core::clone::Clone
+pub type math_quiz_core::quiz::MathQuiz::Owned = T
+pub fn math_quiz_core::quiz::MathQuiz::clone_into(&self, &mut T)
+pub fn math_quiz_core::quiz::MathQuiz::to_owned(&self) -> T
+impl<T> core::any::Any for math_quiz_core::quiz::MathQuiz where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::quiz::MathQuiz::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::quiz::MathQuiz where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::MathQuiz::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::quiz::MathQuiz where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::MathQuiz::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::quiz::MathQuiz where T: core::clone::Clone
+pub unsafe fn math_quiz_core::quiz::MathQuiz::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::quiz::MathQuiz
+pub fn math_quiz_core::quiz::MathQuiz::from(T) -> T
+pub struct math_quiz_core::Question
+pub math_quiz_core::Question::a: i64
+pub math_quiz_core::Question::b: i64
+pub math_quiz_core::Question::op: math_quiz_core::quiz::Operation
+impl math_quiz_core::quiz::Question
+pub fn math_quiz_core::quiz::Question::answer(&self) -> i64
+impl core::clone::Clone for math_quiz_core::quiz::Question
+pub fn math_quiz_core::quiz::Question::clone(&self) -> Self
+impl core::cmp::Eq for math_quiz_core::quiz::Question
+impl core::cmp::PartialEq for math_quiz_core::quiz::Question
+pub fn math_quiz_core::quiz::Question::eq(&self, &Self) -> bool
+impl core::fmt::Debug for math_quiz_core::quiz::Question
+pub fn math_quiz_core::quiz::Question::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for math_quiz_core::quiz::Question
+pub fn math_quiz_core::quiz::Question::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_quiz_core::quiz::Question
+impl core::marker::StructuralPartialEq for math_quiz_core::quiz::Question
+impl core::marker::Forget for math_quiz_core::quiz::Question
+impl core::marker::Freeze for math_quiz_core::quiz::Question
+impl core::marker::Move for math_quiz_core::quiz::Question
+impl core::marker::Send for math_quiz_core::quiz::Question
+impl core::marker::Sync for math_quiz_core::quiz::Question
+impl core::marker::Unpin for math_quiz_core::quiz::Question
+impl core::marker::UnsafeUnpin for math_quiz_core::quiz::Question
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::quiz::Question
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::quiz::Question
+impl<T, U> core::convert::Into<U> for math_quiz_core::quiz::Question where U: core::convert::From<T>
+pub fn math_quiz_core::quiz::Question::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::quiz::Question where U: core::convert::Into<T>
+pub type math_quiz_core::quiz::Question::Error = never
+pub fn math_quiz_core::quiz::Question::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::quiz::Question where U: core::convert::TryFrom<T>
+pub type math_quiz_core::quiz::Question::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::quiz::Question::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::quiz::Question where T: core::clone::Clone
+pub type math_quiz_core::quiz::Question::Owned = T
+pub fn math_quiz_core::quiz::Question::clone_into(&self, &mut T)
+pub fn math_quiz_core::quiz::Question::to_owned(&self) -> T
+impl<T> alloc::string::ToString for math_quiz_core::quiz::Question where T: core::fmt::Display + ?core::marker::Sized
+pub fn math_quiz_core::quiz::Question::to_string(&self) -> alloc::string::String
+impl<T> core::any::Any for math_quiz_core::quiz::Question where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::quiz::Question::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::quiz::Question where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::Question::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::quiz::Question where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::Question::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::quiz::Question where T: core::clone::Clone
+pub unsafe fn math_quiz_core::quiz::Question::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::quiz::Question
+pub fn math_quiz_core::quiz::Question::from(T) -> T
+pub struct math_quiz_core::QuizConfig
+pub math_quiz_core::QuizConfig::level: u8
+pub math_quiz_core::QuizConfig::questions_per_round: usize
+impl math_quiz_core::quiz::QuizConfig
+pub fn math_quiz_core::quiz::QuizConfig::for_level(u8) -> Self
+pub fn math_quiz_core::quiz::QuizConfig::max_operand(&self) -> i64
+impl core::clone::Clone for math_quiz_core::quiz::QuizConfig
+pub fn math_quiz_core::quiz::QuizConfig::clone(&self) -> Self
+impl core::cmp::Eq for math_quiz_core::quiz::QuizConfig
+impl core::cmp::PartialEq for math_quiz_core::quiz::QuizConfig
+pub fn math_quiz_core::quiz::QuizConfig::eq(&self, &Self) -> bool
+impl core::default::Default for math_quiz_core::quiz::QuizConfig
+pub fn math_quiz_core::quiz::QuizConfig::default() -> Self
+impl core::fmt::Debug for math_quiz_core::quiz::QuizConfig
+pub fn math_quiz_core::quiz::QuizConfig::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_quiz_core::quiz::QuizConfig
+impl core::marker::StructuralPartialEq for math_quiz_core::quiz::QuizConfig
+impl core::marker::Forget for math_quiz_core::quiz::QuizConfig
+impl core::marker::Freeze for math_quiz_core::quiz::QuizConfig
+impl core::marker::Move for math_quiz_core::quiz::QuizConfig
+impl core::marker::Send for math_quiz_core::quiz::QuizConfig
+impl core::marker::Sync for math_quiz_core::quiz::QuizConfig
+impl core::marker::Unpin for math_quiz_core::quiz::QuizConfig
+impl core::marker::UnsafeUnpin for math_quiz_core::quiz::QuizConfig
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::quiz::QuizConfig
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::quiz::QuizConfig
+impl<T, U> core::convert::Into<U> for math_quiz_core::quiz::QuizConfig where U: core::convert::From<T>
+pub fn math_quiz_core::quiz::QuizConfig::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::quiz::QuizConfig where U: core::convert::Into<T>
+pub type math_quiz_core::quiz::QuizConfig::Error = never
+pub fn math_quiz_core::quiz::QuizConfig::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::quiz::QuizConfig where U: core::convert::TryFrom<T>
+pub type math_quiz_core::quiz::QuizConfig::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::quiz::QuizConfig::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::quiz::QuizConfig where T: core::clone::Clone
+pub type math_quiz_core::quiz::QuizConfig::Owned = T
+pub fn math_quiz_core::quiz::QuizConfig::clone_into(&self, &mut T)
+pub fn math_quiz_core::quiz::QuizConfig::to_owned(&self) -> T
+impl<T> core::any::Any for math_quiz_core::quiz::QuizConfig where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizConfig::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::quiz::QuizConfig where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizConfig::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::quiz::QuizConfig where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizConfig::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::quiz::QuizConfig where T: core::clone::Clone
+pub unsafe fn math_quiz_core::quiz::QuizConfig::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::quiz::QuizConfig
+pub fn math_quiz_core::quiz::QuizConfig::from(T) -> T
+pub struct math_quiz_core::QuizSummary
+pub math_quiz_core::QuizSummary::accuracy: f64
+pub math_quiz_core::QuizSummary::asked: usize
+pub math_quiz_core::QuizSummary::best_streak: u32
+pub math_quiz_core::QuizSummary::correct: usize
+pub math_quiz_core::QuizSummary::level: u8
+pub math_quiz_core::QuizSummary::score: u32
+impl core::clone::Clone for math_quiz_core::quiz::QuizSummary
+pub fn math_quiz_core::quiz::QuizSummary::clone(&self) -> Self
+impl core::cmp::PartialEq for math_quiz_core::quiz::QuizSummary
+pub fn math_quiz_core::quiz::QuizSummary::eq(&self, &Self) -> bool
+impl core::fmt::Debug for math_quiz_core::quiz::QuizSummary
+pub fn math_quiz_core::quiz::QuizSummary::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for math_quiz_core::quiz::QuizSummary
+impl core::marker::StructuralPartialEq for math_quiz_core::quiz::QuizSummary
+impl core::marker::Forget for math_quiz_core::quiz::QuizSummary
+impl core::marker::Freeze for math_quiz_core::quiz::QuizSummary
+impl core::marker::Move for math_quiz_core::quiz::QuizSummary
+impl core::marker::Send for math_quiz_core::quiz::QuizSummary
+impl core::marker::Sync for math_quiz_core::quiz::QuizSummary
+impl core::marker::Unpin for math_quiz_core::quiz::QuizSummary
+impl core::marker::UnsafeUnpin for math_quiz_core::quiz::QuizSummary
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::quiz::QuizSummary
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::quiz::QuizSummary
+impl<T, U> core::convert::Into<U> for math_quiz_core::quiz::QuizSummary where U: core::convert::From<T>
+pub fn math_quiz_core::quiz::QuizSummary::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::quiz::QuizSummary where U: core::convert::Into<T>
+pub type math_quiz_core::quiz::QuizSummary::Error = never
+pub fn math_quiz_core::quiz::QuizSummary::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::quiz::QuizSummary where U: core::convert::TryFrom<T>
+pub type math_quiz_core::quiz::QuizSummary::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::quiz::QuizSummary::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::quiz::QuizSummary where T: core::clone::Clone
+pub type math_quiz_core::quiz::QuizSummary::Owned = T
+pub fn math_quiz_core::quiz::QuizSummary::clone_into(&self, &mut T)
+pub fn math_quiz_core::quiz::QuizSummary::to_owned(&self) -> T
+impl<T> core::any::Any for math_quiz_core::quiz::QuizSummary where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizSummary::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::quiz::QuizSummary where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizSummary::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::quiz::QuizSummary where T: ?core::marker::Sized
+pub fn math_quiz_core::quiz::QuizSummary::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::quiz::QuizSummary where T: core::clone::Clone
+pub unsafe fn math_quiz_core::quiz::QuizSummary::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::quiz::QuizSummary
+pub fn math_quiz_core::quiz::QuizSummary::from(T) -> T
+pub struct math_quiz_core::SmallRng
+impl math_quiz_core::rng::SmallRng
+pub fn math_quiz_core::rng::SmallRng::below(&mut self, u64) -> u64
+pub fn math_quiz_core::rng::SmallRng::coin_flip(&mut self) -> bool
+pub fn math_quiz_core::rng::SmallRng::new(u64) -> math_quiz_core::rng::SmallRng
+pub fn math_quiz_core::rng::SmallRng::range_inclusive(&mut self, u64, u64) -> u64
+impl core::clone::Clone for math_quiz_core::rng::SmallRng
+pub fn math_quiz_core::rng::SmallRng::clone(&self) -> Self
+impl core::fmt::Debug for math_quiz_core::rng::SmallRng
+pub fn math_quiz_core::rng::SmallRng::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for math_quiz_core::rng::SmallRng
+impl core::marker::Freeze for math_quiz_core::rng::SmallRng
+impl core::marker::Move for math_quiz_core::rng::SmallRng
+impl core::marker::Send for math_quiz_core::rng::SmallRng
+impl core::marker::Sync for math_quiz_core::rng::SmallRng
+impl core::marker::Unpin for math_quiz_core::rng::SmallRng
+impl core::marker::UnsafeUnpin for math_quiz_core::rng::SmallRng
+impl core::panic::unwind_safe::RefUnwindSafe for math_quiz_core::rng::SmallRng
+impl core::panic::unwind_safe::UnwindSafe for math_quiz_core::rng::SmallRng
+impl<T, U> core::convert::Into<U> for math_quiz_core::rng::SmallRng where U: core::convert::From<T>
+pub fn math_quiz_core::rng::SmallRng::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for math_quiz_core::rng::SmallRng where U: core::convert::Into<T>
+pub type math_quiz_core::rng::SmallRng::Error = never
+pub fn math_quiz_core::rng::SmallRng::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for math_quiz_core::rng::SmallRng where U: core::convert::TryFrom<T>
+pub type math_quiz_core::rng::SmallRng::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn math_quiz_core::rng::SmallRng::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for math_quiz_core::rng::SmallRng where T: core::clone::Clone
+pub type math_quiz_core::rng::SmallRng::Owned = T
+pub fn math_quiz_core::rng::SmallRng::clone_into(&self, &mut T)
+pub fn math_quiz_core::rng::SmallRng::to_owned(&self) -> T
+impl<T> core::any::Any for math_quiz_core::rng::SmallRng where T: 'static + ?core::marker::Sized
+pub fn math_quiz_core::rng::SmallRng::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for math_quiz_core::rng::SmallRng where T: ?core::marker::Sized
+pub fn math_quiz_core::rng::SmallRng::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for math_quiz_core::rng::SmallRng where T: ?core::marker::Sized
+pub fn math_quiz_core::rng::SmallRng::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for math_quiz_core::rng::SmallRng where T: core::clone::Clone
+pub unsafe fn math_quiz_core::rng::SmallRng::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for math_quiz_core::rng::SmallRng
+pub fn math_quiz_core::rng::SmallRng::from(T) -> T
+pub const math_quiz_core::MAX_LEVEL: u8
+pub const math_quiz_core::POINTS_PER_CORRECT: u32
