@@ -8,14 +8,20 @@ extends Control
 ## here (see main.gd's back navigation).
 
 @onready var checkers_button: Button = $Center/VBox/CheckersButton
+@onready var klondike_button: Button = $Center/VBox/KlondikeButton
 
 
 func _ready() -> void:
 	checkers_button.pressed.connect(_on_checkers_pressed)
+	klondike_button.pressed.connect(_on_klondike_pressed)
 
 
 func _on_checkers_pressed() -> void:
 	get_tree().change_scene_to_file("res://main.tscn")
+
+
+func _on_klondike_pressed() -> void:
+	get_tree().change_scene_to_file("res://klondike/main.tscn")
 
 
 func _unhandled_input(event: InputEvent) -> void:

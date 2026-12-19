@@ -336,6 +336,11 @@ impl KlondikeGame {
         }
     }
 
+    /// Whether [`undo`](Self::undo) would currently succeed.
+    pub fn can_undo(&self) -> bool {
+        !self.history.is_empty()
+    }
+
     /// Restores the state before the last successful action.
     pub fn undo(&mut self) -> bool {
         let Some(snapshot) = self.history.pop() else {

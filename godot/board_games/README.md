@@ -11,6 +11,14 @@ same game as the ggez app in `rust/checkers/app`: English draughts (checkers) wi
 Human/AI play and online peer-to-peer play over WebRTC, signalled
 through Firebase/Firestore.
 
+The Klondike game (`klondike/`) is an original Godot front-end over
+the shared `klondike_core` rules crate: stock/waste draws, tableau
+and foundation moves, undo, auto-to-foundations, and win/lose
+detection, with card art loaded from the shared
+`assets/cards/` SVG set. Its logic lives in the `klondike_godot`
+GDExtension (`KlondikeCore` node); all presentation is in
+`klondike/board.tscn` + `klondike/main.tscn`.
+
 All rules live in the shared `checkers_core` crate
 (`rust/checkers/core`) and all online play in the shared
 `checkers_network` crate (`rust/checkers/network`). The Godot
@@ -112,8 +120,14 @@ it, exactly as in the ggez app.
 - `Dockerfile` — builds the Android APK in one image (adapted from `godot_secure_password_store/Dockerfile` / `build-scripts/Dockerfile`)
 - `tools/capture-mobile-screenshots.sh` + `tools/capture_mobile_screenshots.tscn`/`.gd` — regenerates the mobile screenshots under `screenshots/` (see "Mobile screenshots" below); in CI, `capture-godot-checkers-mobile-screenshots.yml` runs the same script on demand and publishes the PNGs as a workflow artifact instead
 - `screenshots/mobile-1080x2400/`, `screenshots/mobile-2400x1080/` — generated mobile-size screenshots (portrait/landscape) for spotting mobile layout regressions without a device; **not committed** — the directory is git-ignored (the `screenshots/` entry in this directory's `.gitignore`) and the PNGs are distributed as the `godot-checkers-mobile-screenshots` workflow artifact
+- `game_select.tscn` / `game_select.gd` — the game-select main page (`run/main_scene`); one button per game
+- `klondike/main.tscn` / `main.gd` — Klondike coordinator: top bar (New game / Undo / Auto to foundations, moves + stock counts), game-over overlay, Esc → game select
+- `klondike/board.tscn` / `board.gd` — Klondike board: stock/waste fan, four foundation slots, seven tableau piles, card rendering from `assets/cards/`, click-to-pick/drop input
+- `KlondikeGodot.gdextension` — registers the `klondike_godot` extension; points at the built library under `rust/klondike/klondike_godot/target/...`
+- `assets/cards/` — the shared 52-face + 4-back card SVG set (`res://assets/cards/<name>.svg`), also read by the Rust ggez card games; refreshed by `rust/klondike/update_cards`
+- `tests/test_klondike.gd` — headless smoke test for the Klondike front-end (see "Headless checks" below)
 
-## Building the Rust extension (required first!)
+## Building the Rust extensions (required first!)
 
 The `CheckersCore` node only exists once the GDExtension library
 has been compiled. If the library is missing, Godot replaces the
@@ -127,11 +141,16 @@ From the repository root:
 cargo build --manifest-path rust/checkers/checkers_godot/Cargo.toml
 # debug library: rust/checkers/checkers_godot/target/debug/libcheckers_godot.so
 # (checkers_godot.dll on Windows)
+
+# Klondike (needed for the Klondike button on the select page):
+cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml
+# debug library: rust/klondike/klondike_godot/target/debug/libklondike_godot.so
+# (klondike_godot.dll on Windows)
 ```
 
-For a release build use `--release` instead; the `.gdextension`
-file already lists the matching debug/release paths for Windows,
-Linux and Android.
+For a release build use `--release` instead; each `.gdextension`
+file already lists the matching debug/release paths for Windows
+and Linux (CheckersGodot also lists Android).
 
 ## Running the game
 
@@ -304,7 +323,16 @@ cargo build --manifest-path rust/checkers/checkers_godot/Cargo.toml
 xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy \
   --import --path godot/checkers
 xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy \
-  --path godot/checkers   # prints "CheckersCore ready", shows the menu
+  --path godot/board_games   # prints "CheckersCore ready", shows the menu
+```
+
+The Klondike front-end has a dependency-free headless test
+(`tests/test_klondike.gd`, house style: prints `ok -`/`FAIL -`,
+exit code 0/1). It needs the `klondike_godot` library built:
+
+```bash
+cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml
+godot --headless --path godot/board_games -s res://tests/test_klondike.gd
 ```
 
 ## Mobile screenshots

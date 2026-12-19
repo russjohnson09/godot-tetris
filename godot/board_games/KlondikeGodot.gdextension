@@ -1,0 +1,18 @@
+[configuration]
+
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.1
+reloadable = true
+
+[libraries]
+
+windows.debug.x86_64 = "res://../../rust/klondike/klondike_godot/target/debug/klondike_godot.dll"
+windows.release.x86_64 = "res://../../rust/klondike/klondike_godot/target/release/klondike_godot.dll"
+
+linux.debug.x86_64 = "res://../../rust/klondike/klondike_godot/target/debug/libklondike_godot.so"
+linux.release.x86_64 = "res://../../rust/klondike/klondike_godot/target/release/libklondike_godot.so"
+
+; Android entries are intentionally absent for now: there is no
+; klondike_godot Android build (unlike CheckersGodot, which the
+; Dockerfile cross-compiles). Add android.debug/release.arm64 here
+; and a matching cargo-ndk step when mobile export is needed.
