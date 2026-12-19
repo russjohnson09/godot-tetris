@@ -9,7 +9,9 @@ pub enum Zone {
     Stock,
     Waste,
     /// A column in the pyramid.
-    Tableau { col: usize },
+    Tableau {
+        col: usize,
+    },
 }
 
 /// Constants for the app layout.

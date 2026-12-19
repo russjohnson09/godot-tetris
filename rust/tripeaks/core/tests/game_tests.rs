@@ -62,11 +62,20 @@ fn peak_top_exposed_only_when_both_middle_cards_gone() {
     assert!(!game.is_available(Location::Peak(1)));
     game.peaks[3] = None;
     game.peaks[4] = None;
-    assert!(game.is_available(Location::Peak(1)), "middle-left uncovered");
-    assert!(!game.is_available(Location::Peak(0)), "middle-right remains");
+    assert!(
+        game.is_available(Location::Peak(1)),
+        "middle-left uncovered"
+    );
+    assert!(
+        !game.is_available(Location::Peak(0)),
+        "middle-right remains"
+    );
     game.peaks[5] = None;
     assert!(game.is_available(Location::Peak(2)));
-    assert!(!game.is_available(Location::Peak(0)), "both mids remain present flag no: they are present");
+    assert!(
+        !game.is_available(Location::Peak(0)),
+        "both mids remain present flag no: they are present"
+    );
     game.peaks[1] = None;
     game.peaks[2] = None;
     assert!(game.is_available(Location::Peak(0)));
@@ -87,7 +96,10 @@ fn adjacent_and_wrap_moves_to_waste() {
     let mut wrap = TriPeaksGame::empty(TriPeaksConfig::default());
     wrap.waste = vec![card(Suit::Spades, 1)];
     wrap.base[0] = Some(card(Suit::Hearts, 13));
-    assert!(wrap.can_move_to_waste(Location::Base(0)), "King on Ace wraps");
+    assert!(
+        wrap.can_move_to_waste(Location::Base(0)),
+        "King on Ace wraps"
+    );
 }
 
 #[test]

@@ -267,9 +267,7 @@ impl GolfGame {
     /// Whether any action remains: a pile move, a draw, or a redeal.
     pub fn has_legal_moves(&self) -> bool {
         !self.is_won()
-            && (!self.legal_moves().is_empty()
-                || !self.stock.is_empty()
-                || self.can_redeal())
+            && (!self.legal_moves().is_empty() || !self.stock.is_empty() || self.can_redeal())
     }
 
     /// Restores the state before the last successful action.

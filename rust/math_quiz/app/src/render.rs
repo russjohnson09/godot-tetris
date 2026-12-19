@@ -123,7 +123,15 @@ fn draw_hud(ctx: &mut Context, canvas: &mut Canvas, quiz: &MathQuiz) {
     // Single-color HUD line; gold streak is highlighted by drawing
     // the streak segment separately when hot.
     if quiz.streak() >= 3 {
-        draw_centered(ctx, canvas, layout::center_x(), layout::hud_y(), &hud, 20.0, gold_color());
+        draw_centered(
+            ctx,
+            canvas,
+            layout::center_x(),
+            layout::hud_y(),
+            &hud,
+            20.0,
+            gold_color(),
+        );
     } else {
         draw_centered(
             ctx,
@@ -222,11 +230,27 @@ fn draw_feedback(ctx: &mut Context, canvas: &mut Canvas, view: &GameView) {
             } else {
                 format!("Correct! +{points}")
             };
-            draw_centered(ctx, canvas, cx, layout::feedback_y(), &text, 26.0, correct_color());
+            draw_centered(
+                ctx,
+                canvas,
+                cx,
+                layout::feedback_y(),
+                &text,
+                26.0,
+                correct_color(),
+            );
         }
         Some((SubmitOutcome::Wrong { correct_answer }, question)) => {
             let text = format!("{question} = {correct_answer}");
-            draw_centered(ctx, canvas, cx, layout::feedback_y(), &text, 26.0, wrong_color());
+            draw_centered(
+                ctx,
+                canvas,
+                cx,
+                layout::feedback_y(),
+                &text,
+                26.0,
+                wrong_color(),
+            );
         }
         _ => {}
     }
@@ -299,7 +323,10 @@ fn draw_summary(ctx: &mut Context, canvas: &mut Canvas, summary: QuizSummary) ->
         canvas,
         cx,
         y,
-        &format!("Best streak: {}    Level: {}", summary.best_streak, summary.level),
+        &format!(
+            "Best streak: {}    Level: {}",
+            summary.best_streak, summary.level
+        ),
         24.0,
         subtitle_color(),
     );
@@ -323,5 +350,13 @@ fn draw_help(ctx: &mut Context, canvas: &mut Canvas, quiz: &MathQuiz) {
     } else {
         "Type your answer, Enter to check  |  [ ]: level  |  N: new round  |  Esc/Q: quit"
     };
-    draw_centered(ctx, canvas, layout::center_x(), layout::help_y(), help, 15.0, subtitle_color());
+    draw_centered(
+        ctx,
+        canvas,
+        layout::center_x(),
+        layout::help_y(),
+        help,
+        15.0,
+        subtitle_color(),
+    );
 }

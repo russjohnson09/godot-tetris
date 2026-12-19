@@ -62,7 +62,10 @@ impl HanoiGame {
     ///
     /// All disks start on peg 0 (leftmost), largest at bottom.
     pub fn new(num_disks: u8) -> Self {
-        assert!((1..=10).contains(&num_disks), "Number of disks must be 1..=10");
+        assert!(
+            (1..=10).contains(&num_disks),
+            "Number of disks must be 1..=10"
+        );
         let mut peg0 = Vec::with_capacity(num_disks as usize);
         // Largest disk (n) at bottom, smallest (1) at top
         for disk in (1..=num_disks).rev() {
@@ -234,7 +237,11 @@ impl HanoiGame {
 
 impl fmt::Display for HanoiGame {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        writeln!(f, "Tower of Hanoi ({} disks, {} moves):", self.num_disks, self.moves_made)?;
+        writeln!(
+            f,
+            "Tower of Hanoi ({} disks, {} moves):",
+            self.num_disks, self.moves_made
+        )?;
         for (i, peg) in self.pegs.iter().enumerate() {
             let label = match i {
                 0 => "Left  ",

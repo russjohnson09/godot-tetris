@@ -18,9 +18,7 @@
 //!   avoiding ranks the opponents have melded; wilds last.
 
 use crate::card::{Card, Rank};
-use crate::game::{
-    CanastaError, CanastaGame, Phase, minimum_meld, team_of,
-};
+use crate::game::{CanastaError, CanastaGame, Phase, minimum_meld, team_of};
 use std::collections::HashSet;
 
 /// One atomic move for the current seat.
@@ -40,10 +38,7 @@ pub fn decide_action(game: &CanastaGame) -> Option<AiAction> {
         Phase::Draw => Some(decide_draw(game)),
         Phase::Meld => match best_meld(game, game.current_player) {
             Some(cards) => Some(AiAction::Meld(cards)),
-            None => Some(AiAction::Discard(choose_discard(
-                game,
-                game.current_player,
-            ))),
+            None => Some(AiAction::Discard(choose_discard(game, game.current_player))),
         },
     }
 }
@@ -91,8 +86,7 @@ fn decide_draw(game: &CanastaGame) -> AiAction {
     {
         let pile_size = game.discard_pile.len();
         let can_meld_top = top.is_wild() && pile_size >= 3
-            || (top.rank.is_meldable()
-                && CanastaGame::natural_count(hand, top.rank) >= 2);
+            || (top.rank.is_meldable() && CanastaGame::natural_count(hand, top.rank) >= 2);
         if pile_size >= 4 || can_meld_top {
             return AiAction::DrawPile;
         }
@@ -103,7 +97,11 @@ fn decide_draw(game: &CanastaGame) -> AiAction {
 /// Wild cards in `hand`, 2s before jokers (spend the cheaper wild
 /// first; jokers are kept as flexible as possible).
 fn wilds_in_preference_order(hand: &[Card]) -> Vec<Card> {
-    let mut twos: Vec<Card> = hand.iter().copied().filter(|c| c.rank == Rank::Two).collect();
+    let mut twos: Vec<Card> = hand
+        .iter()
+        .copied()
+        .filter(|c| c.rank == Rank::Two)
+        .collect();
     let mut jokers: Vec<Card> = hand.iter().copied().filter(|c| c.is_joker()).collect();
     twos.append(&mut jokers);
     sort_by_points(&mut twos);
@@ -164,8 +162,7 @@ fn best_meld(game: &CanastaGame, player: usize) -> Option<Vec<Card>> {
         Rank::Five,
         Rank::Four,
     ] {
-        let naturals: Vec<Card> =
-            hand.iter().copied().filter(|c| c.rank == rank).collect();
+        let naturals: Vec<Card> = hand.iter().copied().filter(|c| c.rank == rank).collect();
         if naturals.len() >= 2 {
             groups.push((rank, naturals));
         }
@@ -226,10 +223,7 @@ fn choose_discard(game: &CanastaGame, player: usize) -> Card {
     }
 
     let team = team_of(player);
-    let opp_ranks: HashSet<Rank> = game.melds[1 - team]
-        .iter()
-        .map(|m| m.rank)
-        .collect();
+    let opp_ranks: HashSet<Rank> = game.melds[1 - team].iter().map(|m| m.rank).collect();
 
     // Non-wild, non-three candidates (black threes already returned).
     let mut naturals: Vec<Card> = hand
@@ -254,10 +248,7 @@ fn choose_discard(game: &CanastaGame, player: usize) -> Card {
         return *card;
     }
     // ...cheapest natural that does not feed an opponent meld...
-    if let Some(card) = naturals
-        .iter()
-        .find(|c| !opp_ranks.contains(&c.rank))
-    {
+    if let Some(card) = naturals.iter().find(|c| !opp_ranks.contains(&c.rank)) {
         return *card;
     }
     // ...any natural...
@@ -353,17 +344,16 @@ mod tests {
                     let acted = take_turn(&mut game);
                     turns += 1;
                     assert!(
-                        acted > 0
-                            || matches!(game.phase, Phase::HandOver | Phase::MatchOver),
+                        acted > 0 || matches!(game.phase, Phase::HandOver | Phase::MatchOver),
                         "AI turn made no progress: player {before}, phase {:?}, hand {:?}",
                         game.phase,
-                        game.hands[before].iter().map(|c| c.label()).collect::<Vec<_>>()
+                        game.hands[before]
+                            .iter()
+                            .map(|c| c.label())
+                            .collect::<Vec<_>>()
                     );
                     if game.phase == Phase::Draw {
-                        assert_ne!(
-                            game.current_player, before,
-                            "turn did not advance"
-                        );
+                        assert_ne!(game.current_player, before, "turn did not advance");
                     }
                 }
             }

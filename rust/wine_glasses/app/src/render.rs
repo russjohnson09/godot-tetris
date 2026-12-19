@@ -103,7 +103,15 @@ fn draw_centered_text(
 
 fn draw_title(ctx: &mut Context, canvas: &mut Canvas, game: &WineGlassGame) {
     let cx = layout::WINDOW_WIDTH / 2.0;
-    draw_centered_text(ctx, canvas, cx, layout::title_y(), "The Wine Glasses", 44.0, text_color());
+    draw_centered_text(
+        ctx,
+        canvas,
+        cx,
+        layout::title_y(),
+        "The Wine Glasses",
+        44.0,
+        text_color(),
+    );
 
     let subtitle = format!(
         "Moves: {}   |   Upright: {}/{}   |   Best possible: {}",
@@ -112,7 +120,15 @@ fn draw_title(ctx: &mut Context, canvas: &mut Canvas, game: &WineGlassGame) {
         GLASS_COUNT,
         OPTIMAL_MOVES
     );
-    draw_centered_text(ctx, canvas, cx, layout::title_y() + 52.0, &subtitle, 19.0, subtitle_color());
+    draw_centered_text(
+        ctx,
+        canvas,
+        cx,
+        layout::title_y() + 52.0,
+        &subtitle,
+        19.0,
+        subtitle_color(),
+    );
 }
 
 /// Convenience: convert a height-above-table point to screen coords.
@@ -186,8 +202,18 @@ fn draw_glass(
         let mut liquid = vec![
             pt(cx, -layout::LIQUID_TOP_HALF, layout::LIQUID_TOP_H, true),
             pt(cx, layout::LIQUID_TOP_HALF, layout::LIQUID_TOP_H, true),
-            pt(cx, layout::LIQUID_BOTTOM_HALF, layout::LIQUID_BOTTOM_H, true),
-            pt(cx, -layout::LIQUID_BOTTOM_HALF, layout::LIQUID_BOTTOM_H, true),
+            pt(
+                cx,
+                layout::LIQUID_BOTTOM_HALF,
+                layout::LIQUID_BOTTOM_H,
+                true,
+            ),
+            pt(
+                cx,
+                -layout::LIQUID_BOTTOM_HALF,
+                layout::LIQUID_BOTTOM_H,
+                true,
+            ),
         ];
         liquid.reverse(); // keep clockwise winding on screen
         let wine = Mesh::new_polygon(ctx, DrawMode::fill(), &liquid, wine_color())?;

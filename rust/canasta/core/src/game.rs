@@ -238,7 +238,11 @@ impl CanastaGame {
             log: Vec::new(),
             meld_started: [false, false],
             stock_reshuffled: false,
-            rng_state: if seed == 0 { 0x853c_49e6_748f_ea9b } else { seed },
+            rng_state: if seed == 0 {
+                0x853c_49e6_748f_ea9b
+            } else {
+                seed
+            },
         };
         game.deal_hand();
         game
@@ -346,10 +350,7 @@ impl CanastaGame {
     /// red-three area, drawing replacements from the stock (which
     /// may themselves be red threes, hence the loop).
     fn lay_red_threes(&mut self, player: usize) {
-        while let Some(pos) = self.hands[player]
-            .iter()
-            .position(|c| c.is_red_three())
-        {
+        while let Some(pos) = self.hands[player].iter().position(|c| c.is_red_three()) {
             self.hands[player].remove(pos);
             let team = team_of(player);
             self.red_threes_down[team] += 1;
@@ -371,8 +372,7 @@ impl CanastaGame {
     /// Whether the team may go out right now: all four red threes down
     /// and at least one complete canasta.
     pub fn can_go_out(&self, team: usize) -> bool {
-        self.red_threes_down[team] == 4
-            && self.melds[team].iter().any(|m| m.is_canasta())
+        self.red_threes_down[team] == 4 && self.melds[team].iter().any(|m| m.is_canasta())
     }
 
     /// Naturals of `rank` in a hand (wild cards excluded).
@@ -485,10 +485,7 @@ impl CanastaGame {
 
     /// Remove one copy of each card in `cards` from `hand`, or report
     /// the first missing one. Multiplicity-aware (two decks!).
-    fn take_from_hand(
-        hand: &mut Vec<Card>,
-        cards: &[Card],
-    ) -> Result<(), CanastaError> {
+    fn take_from_hand(hand: &mut Vec<Card>, cards: &[Card]) -> Result<(), CanastaError> {
         let mut remaining = hand.clone();
         for &card in cards {
             match remaining.iter().position(|c| *c == card) {
@@ -517,9 +514,7 @@ impl CanastaGame {
 
         // Classify the selection.
         if cards.iter().any(|c| c.rank == Rank::Three) {
-            return Err(CanastaError::InvalidMeld(
-                "threes cannot be melded".into(),
-            ));
+            return Err(CanastaError::InvalidMeld("threes cannot be melded".into()));
         }
         let naturals: Vec<Card> = cards.iter().copied().filter(|c| !c.is_wild()).collect();
         let wilds: Vec<Card> = cards.iter().copied().filter(|c| c.is_wild()).collect();
@@ -576,9 +571,7 @@ impl CanastaGame {
             }
             (_, Some(idx)) => {
                 let meld = &self.melds[team][idx];
-                if meld.natural_count() + naturals.len()
-                    < meld.wild_count() + wilds.len()
-                {
+                if meld.natural_count() + naturals.len() < meld.wild_count() + wilds.len() {
                     return Err(CanastaError::InvalidMeld(
                         "wild cards cannot outnumber naturals in a meld".into(),
                     ));
@@ -714,8 +707,7 @@ impl CanastaGame {
         self.scores[0] += hand_scores[0];
         self.scores[1] += hand_scores[1];
         let (s0, s1) = (self.scores[0], self.scores[1]);
-        let tied_at_target =
-            s0 >= MATCH_TARGET_SCORE && s1 >= MATCH_TARGET_SCORE && s0 == s1;
+        let tied_at_target = s0 >= MATCH_TARGET_SCORE && s1 >= MATCH_TARGET_SCORE && s0 == s1;
         if (s0 >= MATCH_TARGET_SCORE || s1 >= MATCH_TARGET_SCORE) && !tied_at_target {
             self.winner_team = Some(if s0 >= s1 { 0 } else { 1 });
             self.phase = Phase::MatchOver;
@@ -788,7 +780,11 @@ mod tests {
         let total: usize = game.hands.iter().map(|h| h.len()).sum::<usize>()
             + game.stock.len()
             + game.discard_pile.len()
-            + game.red_threes_down.iter().map(|&n| n as usize).sum::<usize>();
+            + game
+                .red_threes_down
+                .iter()
+                .map(|&n| n as usize)
+                .sum::<usize>();
         assert_eq!(total, 108);
         assert!(!game.discard_pile.is_empty());
         // Everyone holds 11 cards (red threes are replaced).
@@ -812,7 +808,11 @@ mod tests {
     fn new_meld_shape_rules() {
         let k = |s: Suit| card(s, Rank::King);
         // Two naturals + nothing else: only two cards.
-        let mut game = game_in_meld(vec![k(Suit::Spades), k(Suit::Hearts), card(Suit::Clubs, Rank::Seven)]);
+        let mut game = game_in_meld(vec![
+            k(Suit::Spades),
+            k(Suit::Hearts),
+            card(Suit::Clubs, Rank::Seven),
+        ]);
         assert!(matches!(
             game.meld(&[k(Suit::Spades), k(Suit::Hearts)]),
             Err(CanastaError::InvalidMeld(_))
@@ -838,8 +838,13 @@ mod tests {
             card(Suit::Clubs, Rank::Two),
             card(Suit::Clubs, Rank::Seven),
         ]);
-        game.meld(&[k(Suit::Spades), k(Suit::Hearts), k(Suit::Diamonds), card(Suit::Clubs, Rank::Two)])
-            .expect("KKK+2 totals 50 and is a legal first meld");
+        game.meld(&[
+            k(Suit::Spades),
+            k(Suit::Hearts),
+            k(Suit::Diamonds),
+            card(Suit::Clubs, Rank::Two),
+        ])
+        .expect("KKK+2 totals 50 and is a legal first meld");
         assert_eq!(game.melds[0].len(), 1);
         assert_eq!(game.melds[0][0].natural_count(), 3);
         assert_eq!(game.melds[0][0].wild_count(), 1);
@@ -856,7 +861,11 @@ mod tests {
         ]);
         // 777 = 15 points < 50 minimum at score 0.
         let err = game
-            .meld(&[seven(Suit::Spades), seven(Suit::Hearts), seven(Suit::Diamonds)])
+            .meld(&[
+                seven(Suit::Spades),
+                seven(Suit::Hearts),
+                seven(Suit::Diamonds),
+            ])
             .unwrap_err();
         assert_eq!(
             err,
@@ -867,8 +876,12 @@ mod tests {
         );
         // After the team has melded once, small melds are fine.
         game.meld_started[0] = true;
-        game.meld(&[seven(Suit::Spades), seven(Suit::Hearts), seven(Suit::Diamonds)])
-            .expect("minimum cleared after first meld");
+        game.meld(&[
+            seven(Suit::Spades),
+            seven(Suit::Hearts),
+            seven(Suit::Diamonds),
+        ])
+        .expect("minimum cleared after first meld");
     }
 
     #[test]
@@ -937,10 +950,7 @@ mod tests {
         game.discard_pile = vec![card(Suit::Spades, Rank::Three)];
         game.phase = Phase::Draw;
         game.current_player = 0;
-        assert_eq!(
-            game.draw_from_pile(),
-            Err(CanastaError::PileTopBlackThree)
-        );
+        assert_eq!(game.draw_from_pile(), Err(CanastaError::PileTopBlackThree));
     }
 
     #[test]
@@ -950,9 +960,7 @@ mod tests {
         // A clean canasta of kings.
         game.melds[0].push(Meld::new(
             Rank::King,
-            (0..7)
-                .map(|i| card(Suit::ALL[i % 4], Rank::King))
-                .collect(),
+            (0..7).map(|i| card(Suit::ALL[i % 4], Rank::King)).collect(),
         ));
         game.discard(card(Suit::Clubs, Rank::Five)).unwrap();
         assert_eq!(game.went_out, Some(0));
@@ -975,10 +983,12 @@ mod tests {
             ),
             Meld::new(
                 Rank::King,
-                [(0..7)
-                    .map(|i| card(Suit::ALL[i % 4], Rank::King))
-                    .collect::<Vec<_>>(),
-                vec![Card::joker()]]
+                [
+                    (0..7)
+                        .map(|i| card(Suit::ALL[i % 4], Rank::King))
+                        .collect::<Vec<_>>(),
+                    vec![Card::joker()],
+                ]
                 .concat(),
             ),
         ];
@@ -1055,14 +1065,8 @@ mod tests {
     }
 }
 
-
 /// Compact meld label for the log, e.g. `KKK` or `7×K` incl. wilds
 /// shown as `+J`/`+2` suffixes.
 fn meld_cards_label(meld: &Meld) -> String {
-    format!(
-        "{}×{}",
-        meld.natural_count(),
-        meld.rank.label()
-    )
+    format!("{}×{}", meld.natural_count(), meld.rank.label())
 }
-

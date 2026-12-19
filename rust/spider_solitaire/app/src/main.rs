@@ -48,10 +48,7 @@ struct SpiderApp {
 
 /// First click selects a face-up card/run; second click moves it if
 /// legal. Clicking the same card again cancels selection.
-fn handle_column_click(
-    app: &mut SpiderApp,
-    col: usize,
-) -> ClickOutcome {
+fn handle_column_click(app: &mut SpiderApp, col: usize) -> ClickOutcome {
     let game = &mut app.game;
     if game.tableau[col].is_empty() {
         return ClickOutcome::Ignored;
@@ -187,8 +184,7 @@ impl SpiderApp {
             1,
         );
         let image = screen.image(ctx);
-        let mut canvas =
-            graphics::Canvas::from_screen_image(ctx, &mut screen, render::window_bg());
+        let mut canvas = graphics::Canvas::from_screen_image(ctx, &mut screen, render::window_bg());
         self.draw_frame(ctx, &mut canvas)?;
         canvas.finish(ctx)?;
         self.pending_screenshot = Some((image, destination));
@@ -311,7 +307,11 @@ mod tests {
     fn moving_single_card_onto_empty_column_works() {
         let mut game = empty_game();
         game.tableau[0] = vec![card(Suit::Hearts, 7, true)];
-        assert!(game.apply_move(SpiderMove::MoveRun { src: 0, start: 0, dest: 1 }));
+        assert!(game.apply_move(SpiderMove::MoveRun {
+            src: 0,
+            start: 0,
+            dest: 1
+        }));
         assert_eq!(game.tableau[1].len(), 1);
         assert_eq!(game.tableau[0].len(), 0);
     }
@@ -321,7 +321,11 @@ mod tests {
         let mut game = empty_game();
         game.tableau[0] = vec![card(Suit::Hearts, 7, true)];
         game.tableau[1] = vec![card(Suit::Spades, 5, true)];
-        assert!(!game.apply_move(SpiderMove::MoveRun { src: 0, start: 0, dest: 1 }));
+        assert!(!game.apply_move(SpiderMove::MoveRun {
+            src: 0,
+            start: 0,
+            dest: 1
+        }));
         assert_eq!(game.tableau[0].len(), 1);
     }
 }

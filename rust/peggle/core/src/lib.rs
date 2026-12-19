@@ -6,12 +6,12 @@
 //! pegs that must be cleared to advance, limited balls per level,
 //! and score tracking. It has no rendering or windowing dependencies.
 
-pub mod peg;
 pub mod ball;
-pub mod level;
 pub mod game;
+pub mod level;
+pub mod peg;
 
-pub use peg::{Peg, PegColor, PegId};
 pub use ball::Ball;
+pub use game::{GameState, PeggleGame};
 pub use level::{Level, LevelConfig};
-pub use game::{PeggleGame, GameState};
+pub use peg::{Peg, PegColor, PegId};

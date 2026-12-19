@@ -384,10 +384,12 @@ fn draw_card_face(
     let svg_loaded = if let Ok(img) = get_or_load_card_image(ctx, card) {
         canvas.draw(
             &img,
-            DrawParam::default().dest(Vec2::new(rect.x, rect.y)).scale(Vec2::new(
-                rect.w / img.width() as f32,
-                rect.h / img.height() as f32,
-            )),
+            DrawParam::default()
+                .dest(Vec2::new(rect.x, rect.y))
+                .scale(Vec2::new(
+                    rect.w / img.width() as f32,
+                    rect.h / img.height() as f32,
+                )),
         );
         true
     } else {

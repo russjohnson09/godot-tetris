@@ -137,7 +137,12 @@ fn draw_tableau(
         if cards.is_empty() {
             // Draw empty column slot
             let x = layout::column_x(col);
-            let rect = Rect::new(x, layout::TABLEAU_Y, layout::CARD_WIDTH, layout::CARD_HEIGHT);
+            let rect = Rect::new(
+                x,
+                layout::TABLEAU_Y,
+                layout::CARD_WIDTH,
+                layout::CARD_HEIGHT,
+            );
             draw_empty_slot(ctx, canvas, rect, false)?;
             continue;
         }
@@ -204,7 +209,12 @@ fn draw_stock(
     game: &SpiderGame,
     hovered: bool,
 ) -> GameResult {
-    let rect = Rect::new(layout::STOCK_POS.0, layout::STOCK_POS.1, layout::CARD_WIDTH, layout::CARD_HEIGHT);
+    let rect = Rect::new(
+        layout::STOCK_POS.0,
+        layout::STOCK_POS.1,
+        layout::CARD_WIDTH,
+        layout::CARD_HEIGHT,
+    );
     if game.stock.is_empty() {
         return draw_empty_slot(ctx, canvas, rect, hovered);
     }
@@ -229,7 +239,12 @@ fn draw_waste(
     _game: &SpiderGame,
     view: &GameView,
 ) -> GameResult {
-    let rect = Rect::new(layout::WASTE_POS.0, layout::WASTE_POS.1, layout::CARD_WIDTH, layout::CARD_HEIGHT);
+    let rect = Rect::new(
+        layout::WASTE_POS.0,
+        layout::WASTE_POS.1,
+        layout::CARD_WIDTH,
+        layout::CARD_HEIGHT,
+    );
     // Spider Solitaire doesn't have a waste pile in the traditional sense,
     // but we draw the last dealt card if there's a recent deal, or just an empty slot
     // For now, just draw an empty slot since Spider deals to all columns
@@ -347,10 +362,12 @@ fn draw_card_face(
     let svg_loaded = if let Ok(img) = get_or_load_card_image(ctx, card) {
         canvas.draw(
             &img,
-            DrawParam::default().dest(Vec2::new(rect.x, rect.y)).scale(Vec2::new(
-                rect.w / img.width() as f32,
-                rect.h / img.height() as f32,
-            )),
+            DrawParam::default()
+                .dest(Vec2::new(rect.x, rect.y))
+                .scale(Vec2::new(
+                    rect.w / img.width() as f32,
+                    rect.h / img.height() as f32,
+                )),
         );
         true
     } else {
@@ -398,7 +415,11 @@ fn draw_game_over(ctx: &mut Context, canvas: &mut Canvas, game: &SpiderGame) -> 
     let panel = Rect::new(layout::WINDOW_WIDTH / 2.0 - 230.0, 260.0, 460.0, 170.0);
     fill_rect(ctx, canvas, panel, Color::from_rgba(40, 40, 40, 230))?;
     stroke_rect(ctx, canvas, panel, 3.0, gold())?;
-    let headline = if game.is_won() { "You Win!" } else { "No Moves Left" };
+    let headline = if game.is_won() {
+        "You Win!"
+    } else {
+        "No Moves Left"
+    };
     draw_centered_text(
         ctx,
         canvas,

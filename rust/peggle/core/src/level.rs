@@ -53,7 +53,10 @@ impl Level {
 
     /// Total orange pegs in the level.
     pub fn total_orange(&self) -> usize {
-        self.pegs.iter().filter(|p| p.color == PegColor::Orange).count()
+        self.pegs
+            .iter()
+            .filter(|p| p.color == PegColor::Orange)
+            .count()
     }
 }
 

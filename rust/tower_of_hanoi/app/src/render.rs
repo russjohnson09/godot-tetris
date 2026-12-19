@@ -180,12 +180,7 @@ fn draw_disks(ctx: &mut Context, canvas: &mut Canvas, game: &HanoiGame) -> GameR
             let color = Color::from_rgb(r, g, b);
 
             // Disk body
-            let rect = Mesh::new_rectangle(
-                ctx,
-                DrawMode::fill(),
-                Rect::new(x, y, w, h),
-                color,
-            )?;
+            let rect = Mesh::new_rectangle(ctx, DrawMode::fill(), Rect::new(x, y, w, h), color)?;
             canvas.draw(&rect, DrawParam::default());
 
             // Disk border
@@ -240,8 +235,7 @@ fn draw_status(ctx: &mut Context, canvas: &mut Canvas, game: &HanoiGame, view: &
         )
     } else {
         (
-            "Move all disks to the rightmost peg. Click a peg to pick up its top disk."
-                .to_string(),
+            "Move all disks to the rightmost peg. Click a peg to pick up its top disk.".to_string(),
             subtitle_color(),
         )
     };

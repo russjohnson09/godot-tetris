@@ -9,9 +9,7 @@
 
 use ggez::event::{self, EventHandler};
 use ggez::glam::Vec2;
-use ggez::graphics::{
-    self, Canvas, Color, DrawMode, DrawParam, Drawable, Mesh, Rect, Text,
-};
+use ggez::graphics::{self, Canvas, Color, DrawMode, DrawParam, Drawable, Mesh, Rect, Text};
 use ggez::input::keyboard::{Key, KeyInput};
 use ggez::winit::event::MouseButton;
 use ggez::winit::keyboard::NamedKey;
@@ -200,10 +198,7 @@ impl PeggleApp {
         let (headline, subline) = match self.game.state {
             GameState::LevelWon => (
                 "Level Cleared!",
-                format!(
-                    "Score: {}   [N] Next Level",
-                    self.game.score
-                ),
+                format!("Score: {}   [N] Next Level", self.game.score),
             ),
             GameState::LevelLost => (
                 "Out of Balls!",
@@ -425,9 +420,7 @@ fn draw_centered_text(
 pub fn main() -> GameResult {
     let cb = ContextBuilder::new("peggle", "ggez")
         .window_setup(ggez::conf::WindowSetup::default().title("Peggle"))
-        .window_mode(
-            ggez::conf::WindowMode::default().dimensions(WINDOW_WIDTH, WINDOW_HEIGHT),
-        );
+        .window_mode(ggez::conf::WindowMode::default().dimensions(WINDOW_WIDTH, WINDOW_HEIGHT));
     let (ctx, event_loop) = cb.build()?;
     let app = PeggleApp::new();
     event::run(ctx, event_loop, app)

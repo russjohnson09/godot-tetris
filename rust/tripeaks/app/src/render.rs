@@ -389,10 +389,12 @@ fn draw_card_face(
     let svg_loaded = if let Ok(img) = get_or_load_card_image(ctx, card) {
         canvas.draw(
             &img,
-            DrawParam::default().dest(Vec2::new(rect.x, rect.y)).scale(Vec2::new(
-                rect.w / img.width() as f32,
-                rect.h / img.height() as f32,
-            )),
+            DrawParam::default()
+                .dest(Vec2::new(rect.x, rect.y))
+                .scale(Vec2::new(
+                    rect.w / img.width() as f32,
+                    rect.h / img.height() as f32,
+                )),
         );
         true
     } else {
@@ -440,7 +442,11 @@ fn draw_game_over(ctx: &mut Context, canvas: &mut Canvas, game: &TriPeaksGame) -
     let panel = Rect::new(layout::WINDOW_WIDTH / 2.0 - 230.0, 260.0, 460.0, 170.0);
     fill_rect(ctx, canvas, panel, Color::from_rgba(40, 40, 40, 230))?;
     stroke_rect(ctx, canvas, panel, 3.0, gold())?;
-    let headline = if game.is_won() { "You Win!" } else { "No Moves Left" };
+    let headline = if game.is_won() {
+        "You Win!"
+    } else {
+        "No Moves Left"
+    };
     draw_centered_text(
         ctx,
         canvas,

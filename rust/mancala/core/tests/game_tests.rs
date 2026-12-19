@@ -274,7 +274,8 @@ fn ai_self_play_conserves_seeds_and_terminates() {
 fn stepwise_move(game: &mut MancalaGame, pit: usize) -> MoveOutcome {
     game.begin_move(pit).expect("pit is playable");
     while game.sow_next_seed().is_some() {}
-    game.finish_move().expect("hand empty after sowing all seeds")
+    game.finish_move()
+        .expect("hand empty after sowing all seeds")
 }
 
 #[test]
@@ -407,13 +408,17 @@ fn no_moves_are_legal_while_sowing() {
     let mut game = MancalaGame::new();
     game.begin_move(0).expect("pit 0 is playable");
     for pit in 0..PIT_COUNT {
-        assert!(!game.is_legal_move(pit), "pit {pit} must not be legal mid-sow");
+        assert!(
+            !game.is_legal_move(pit),
+            "pit {pit} must not be legal mid-sow"
+        );
     }
     assert!(game.legal_moves(Player::South).is_empty());
     assert!(game.legal_moves(Player::North).is_empty());
 
     while game.sow_next_seed().is_some() {}
-    game.finish_move().expect("hand empty after sowing all seeds");
+    game.finish_move()
+        .expect("hand empty after sowing all seeds");
     assert!(!game.legal_moves(Player::North).is_empty());
 }
 

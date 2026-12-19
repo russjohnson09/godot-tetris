@@ -16,14 +16,12 @@
 use ggez::conf::FullscreenType;
 use ggez::event::{self, EventHandler};
 use ggez::glam::Vec2;
-use ggez::graphics::{
-    self, Canvas, Color, DrawMode, DrawParam, Mesh, Rect, Text,
-};
+use ggez::graphics::{self, Canvas, Color, DrawMode, DrawParam, Mesh, Rect, Text};
 use ggez::input::keyboard::{Key, KeyInput};
 use ggez::winit::keyboard::NamedKey;
 use ggez::{Context, ContextBuilder, GameResult};
-use marbles_core::{MarblesSim, PinCount, PinSize, SimConfig, Speed};
 use marbles_core::marble::{RADIUS, SHOCKED, SMILEY};
+use marbles_core::{MarblesSim, PinCount, PinSize, SimConfig, Speed};
 use std::path::{Path, PathBuf};
 
 /// Environment variable that turns a run into a screenshot capture.
@@ -36,14 +34,14 @@ const WINDOW_HEIGHT: f32 = 768.0;
 /// Colours for marble types 0-7, plus smiley (yellow) and shocked (orange).
 fn marble_color(marble_type: usize) -> Color {
     match marble_type {
-        0 => Color::from_rgb(255, 80, 80),   // red
-        1 => Color::from_rgb(80, 200, 80),   // green
-        2 => Color::from_rgb(80, 120, 255),  // blue
-        3 => Color::from_rgb(255, 220, 80),  // yellow
-        4 => Color::from_rgb(200, 80, 255),  // purple
-        5 => Color::from_rgb(80, 220, 220),  // cyan
-        6 => Color::from_rgb(255, 140, 40),  // orange
-        7 => Color::from_rgb(255, 160, 200), // pink
+        0 => Color::from_rgb(255, 80, 80),        // red
+        1 => Color::from_rgb(80, 200, 80),        // green
+        2 => Color::from_rgb(80, 120, 255),       // blue
+        3 => Color::from_rgb(255, 220, 80),       // yellow
+        4 => Color::from_rgb(200, 80, 255),       // purple
+        5 => Color::from_rgb(80, 220, 220),       // cyan
+        6 => Color::from_rgb(255, 140, 40),       // orange
+        7 => Color::from_rgb(255, 160, 200),      // pink
         SMILEY => Color::from_rgb(255, 230, 100), // smiley yellow
         SHOCKED => Color::from_rgb(255, 120, 40), // shocked orange
         _ => Color::from_rgb(200, 200, 200),
@@ -187,13 +185,7 @@ impl MarblesApp {
             if self.paused { "[PAUSED]" } else { "" }
         );
         let hud_color = Color::from_rgba(150, 150, 150, 180);
-        draw_text(
-            canvas,
-            &hud,
-            (10.0, self.height - 22.0),
-            16.0,
-            hud_color,
-        );
+        draw_text(canvas, &hud, (10.0, self.height - 22.0), 16.0, hud_color);
         draw_text(
             canvas,
             "[F] fullscreen  [,]/.] max falling  [[]/[]] delay  [Space] pause  [R] reset",
@@ -233,13 +225,7 @@ impl MarblesApp {
             draw_circle(ctx, canvas, (pos.0 + eye_dx, eye_y), 1.8, eye_color)?;
             if marble_type == SHOCKED {
                 // Open "O" mouth
-                draw_circle(
-                    ctx,
-                    canvas,
-                    (pos.0, pos.1 + 3.5),
-                    2.2,
-                    eye_color,
-                )?;
+                draw_circle(ctx, canvas, (pos.0, pos.1 + 3.5), 2.2, eye_color)?;
             } else {
                 // Smile arc approximated with small dots
                 for i in 0..5 {
@@ -266,8 +252,7 @@ impl MarblesApp {
             1,
         );
         let image = screen.image(ctx);
-        let mut canvas =
-            graphics::Canvas::from_screen_image(ctx, &mut screen, Color::BLACK);
+        let mut canvas = graphics::Canvas::from_screen_image(ctx, &mut screen, Color::BLACK);
         self.draw_frame(ctx, &mut canvas)?;
         canvas.finish(ctx)?;
         self.pending_screenshot = Some((image, destination));
@@ -368,12 +353,10 @@ impl EventHandler for MarblesApp {
             }
             // Drop delay: [/] halves/doubles (applies from next release).
             Key::Character(ref s) if s == "[" => {
-                self.sim.config.drop_delay =
-                    (self.sim.config.drop_delay * 0.5).clamp(0.02, 10.0);
+                self.sim.config.drop_delay = (self.sim.config.drop_delay * 0.5).clamp(0.02, 10.0);
             }
             Key::Character(ref s) if s == "]" => {
-                self.sim.config.drop_delay =
-                    (self.sim.config.drop_delay * 2.0).clamp(0.02, 10.0);
+                self.sim.config.drop_delay = (self.sim.config.drop_delay * 2.0).clamp(0.02, 10.0);
             }
             // Max concurrent marbles: ,/. -- (live, no reset needed).
             Key::Character(ref s) if s == "," => {

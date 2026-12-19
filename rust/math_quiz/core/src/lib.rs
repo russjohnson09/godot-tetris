@@ -17,7 +17,7 @@ pub mod quiz;
 pub mod rng;
 
 pub use quiz::{
-    MathQuiz, Operation, Question, QuizConfig, QuizState, QuizSummary, SubmitOutcome,
-    MAX_LEVEL, POINTS_PER_CORRECT,
+    MathQuiz, Operation, Question, QuizConfig, QuizState, QuizSummary, SubmitOutcome, MAX_LEVEL,
+    POINTS_PER_CORRECT,
 };
 pub use rng::SmallRng;

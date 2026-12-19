@@ -222,19 +222,19 @@ fn draw_tableau(
             text_color(),
         );
         if game.tableau[pile].is_empty() {
-            draw_empty_slot(
-                ctx,
-                canvas,
-                card_rect(layout::pile_pos(pile)),
-                "—",
-                false,
-            )?;
+            draw_empty_slot(ctx, canvas, card_rect(layout::pile_pos(pile)), "—", false)?;
             continue;
         }
         for (depth, card) in game.tableau[pile].iter().enumerate() {
             let is_top = depth + 1 == game.tableau[pile].len();
             let state = pile_card_state(game, view, pile, is_top);
-            draw_card_face(ctx, canvas, card_rect(layout::card_pos(pile, depth)), *card, state)?;
+            draw_card_face(
+                ctx,
+                canvas,
+                card_rect(layout::card_pos(pile, depth)),
+                *card,
+                state,
+            )?;
         }
         // Re-stroke the top card so its outline is not covered by the
         // cards drawn underneath it.
@@ -371,22 +371,19 @@ fn draw_card_face(
     let svg_loaded = if let Ok(img) = get_or_load_card_image(ctx, card) {
         canvas.draw(
             &img,
-            DrawParam::default().dest(Vec2::new(rect.x, rect.y)).scale(Vec2::new(
-                rect.w / img.width() as f32,
-                rect.h / img.height() as f32,
-            )),
+            DrawParam::default()
+                .dest(Vec2::new(rect.x, rect.y))
+                .scale(Vec2::new(
+                    rect.w / img.width() as f32,
+                    rect.h / img.height() as f32,
+                )),
         );
         true
     } else {
         false
     };
     if !svg_loaded {
-        fill_rect(
-            ctx,
-            canvas,
-            rect,
-            Color::from_rgb(246, 244, 238),
-        )?;
+        fill_rect(ctx, canvas, rect, Color::from_rgb(246, 244, 238))?;
         draw_card_labels(ctx, canvas, rect, card);
     }
     if let Some((width, color)) = state_border(state) {
@@ -444,7 +441,11 @@ fn draw_game_over(ctx: &mut Context, canvas: &mut Canvas, game: &GolfGame) -> Ga
         ctx,
         canvas,
         (panel_center(panel).0, 370.0),
-        &format!("Score (cards left): {}    Moves: {}", game.score(), game.moves_made),
+        &format!(
+            "Score (cards left): {}    Moves: {}",
+            game.score(),
+            game.moves_made
+        ),
         24.0,
         Color::from_rgb(240, 220, 180),
     );

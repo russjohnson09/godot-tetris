@@ -144,9 +144,12 @@ impl PyramidGame {
     pub fn card_at(&self, loc: Location) -> Option<Card> {
         match loc {
             Location::Waste => self.waste.last().copied(),
-            Location::Pyramid { row, col } => {
-                self.pyramid.get(row).and_then(|r| r.get(col)).copied().flatten()
-            }
+            Location::Pyramid { row, col } => self
+                .pyramid
+                .get(row)
+                .and_then(|r| r.get(col))
+                .copied()
+                .flatten(),
         }
     }
 
@@ -175,8 +178,7 @@ impl PyramidGame {
 
     /// Whether `loc` currently holds a King that may be removed alone.
     pub fn can_remove_king(&self, loc: Location) -> bool {
-        self.is_available(loc)
-            && self.card_at(loc).is_some_and(|card| card.is_king())
+        self.is_available(loc) && self.card_at(loc).is_some_and(|card| card.is_king())
     }
 
     /// Whether two exposed cards of `a` and `b` sum to 13. The two
@@ -321,9 +323,7 @@ impl PyramidGame {
     /// redeal.
     pub fn has_legal_moves(&self) -> bool {
         !self.is_won()
-            && (!self.legal_moves().is_empty()
-                || !self.stock.is_empty()
-                || self.can_redeal())
+            && (!self.legal_moves().is_empty() || !self.stock.is_empty() || self.can_redeal())
     }
 
     /// Restores the state before the last successful action.
@@ -345,11 +345,7 @@ impl PyramidGame {
                 self.waste.pop();
             }
             Location::Pyramid { row, col } => {
-                if let Some(slot) = self
-                    .pyramid
-                    .get_mut(row)
-                    .and_then(|r| r.get_mut(col))
-                {
+                if let Some(slot) = self.pyramid.get_mut(row).and_then(|r| r.get_mut(col)) {
                     *slot = None;
                 }
             }
