@@ -1,0 +1,126 @@
+name: test
+
+# PR gate: Rust workspace tests + headless Godot project tests.
+#
+# Environment setup is templated on .github/workflows/opencode-implement.yml
+# (same pinned GODOT_VERSION, same Godot editor download/install steps).
+#
+# Rust: `cargo test --workspace` for each workspace in the list
+# scripts/check.sh uses. fmt/clippy are intentionally NOT gated here --
+# `cargo fmt --check` already fails on pre-existing drift in rust/ and
+# rust/openrouter_chat; run scripts/check.sh locally for the full gate.
+#
+# Godot: discovers godot/<project>/tests/test_*.gd automatically, imports
+# each project once (under xvfb-run, matching build-scripts/Dockerfile.record
+# -- headless --import can abort on projects with GDExtensions), then runs
+# each test script with `godot --headless -s` (the pattern documented in
+# AGENTS.md "Testing Godot projects").
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  # v4.8.stable.official [6b1d9928d] -- same pin as opencode-implement.yml
+  GODOT_VERSION: "4.8"
+
+jobs:
+  rust:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config clang libclang-dev perl cmake ninja-build \
+            libssl-dev \
+            libsdl2-dev libasound2-dev libpulse-dev libudev-dev
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust
+            rust/tetris
+            rust/microphone
+            rust/othello
+            rust/soundboard
+            rust/openrouter_chat
+
+      - name: Run Rust tests
+        run: |
+          set -euo pipefail
+          # Same workspace list as scripts/check.sh (klondike has no
+          # Cargo.toml of its own -- it is a member of the rust/ workspace).
+          for ws in rust rust/tetris rust/microphone rust/othello rust/soundboard rust/openrouter_chat rust/klondike; do
+            if [ ! -f "$ws/Cargo.toml" ]; then
+              echo "=== skipping $ws (no Cargo.toml) ==="
+              continue
+            fi
+            echo "=== cargo test --workspace ($ws) ==="
+            cargo test --workspace --manifest-path "$ws/Cargo.toml"
+          done
+
+  godot:
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      # Godot editor install -- copied from opencode-implement.yml
+      # ("Install Godot editor" step), minus the export templates which
+      # headless tests don't need.
+      - name: Install Godot editor
+        shell: bash
+        run: |
+          set -x
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri
+          base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          full_url="${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+
+          tmp_dir="$(mktemp -d)"
+          curl -fL -o "${tmp_dir}/godot.zip" "$full_url"
+          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
+          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
+          rm -rf "${tmp_dir}"
+
+          "$HOME/.local/bin/godot" --version
+
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Check godot version
+        run: |
+          which godot
+          godot --version
+
+      - name: Run headless Godot tests
+        run: |
+          set -euo pipefail
+          found=0
+          # One import per project that has tests, then every test_*.gd.
+          # (the -e guard keeps an unmatched glob from becoming a bogus path)
+          for proj in $(for t in godot/*/tests/test_*.gd; do [ -e "$t" ] && dirname "$(dirname "$t")" || true; done | sort -u); do
+            found=1
+            echo "=== importing $proj ==="
+            # xvfb-run + opengl3 + Dummy audio: same recipe as
+            # Dockerfile.record; --headless --import can SIGABRT on
+            # projects that load GDExtension scenes.
+            xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy \
+              --import --path "$proj"
+            for t in "$proj"/tests/test_*.gd; do
+              echo "=== godot --headless -s res://tests/$(basename "$t") ($proj) ==="
+              godot --headless --path "$proj" -s "res://tests/$(basename "$t")"
+            done
+          done
+          if [ "$found" = "0" ]; then
+            echo "No godot/*/tests/test_*.gd found; nothing to run"
+          fi
