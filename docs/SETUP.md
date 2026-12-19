@@ -61,7 +61,25 @@ Then in Git Bash run `chmod +x ~/bin/godot` once, and
 and PowerShell. Use the `_console.exe` build — the plain
 `Godot_v4.8-stable_win64.exe` is GUI-subsystem and produces no stdout.
 
-For recording gameplay video (`scripts/record-bpm-video.ps1`,
+For recording gameplay video, the standard path is Docker — it is
+headless (no window, GPU, or sound card needed), captures audio, and
+runs in CI (`.github/workflows/record-videos.yml` uploads MP4s as
+artifacts). See `build-scripts/Dockerfile.record` and
+`build-scripts/README.MD`:
+
+```bash
+# From Git Bash on Windows: MSYS_NO_PATHCONV=1 is required or Git Bash
+# rewrites the container paths (/workspace, /out) to Windows paths.
+docker build -f build-scripts/Dockerfile.record -t godot-tetris/record:latest .
+MSYS_NO_PATHCONV=1 docker run --rm \
+  -v "$PWD:/workspace" -v "$PWD/recordings:/out" \
+  -e GODOT_PROJECT_DIR=/workspace/godot/marbles \
+  -e WIDTH=1024 -e HEIGHT=768 \
+  -e RECORD_OUTPUT=/out/marbles.mp4 \
+  godot-tetris/record:latest
+```
+
+For native Windows captures without Docker (`scripts/record-bpm-video.ps1`,
 `scripts/record-bpm-movie.ps1`, `scripts/record-marbles-movie.ps1`):
 
 - `winget install Gyan.FFmpeg` for `ffmpeg`/`ffprobe`

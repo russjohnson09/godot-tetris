@@ -16,10 +16,13 @@ The Dockerfile copies nothing from the build context; everything is
 downloaded and installed during the image build, so you mount this
 repository into the container at run time (see below).
 
-For a focused example that builds one Godot project in the image and
-records a video of it being played, see
-[`Dockerfile.record-video`](#dockerfilerecord-video--example-build-a-godot-project-and-record-gameplay)
-below.
+For recording videos of Godot projects being played, headlessly and
+with audio, see
+[`Dockerfile.record`](#dockerfilerecord--generic-headless-video-recorder)
+below — the standard recorder used by `.github/workflows/record-videos.yml`.
+For a focused example that bakes `godot_othello` (with its Rust
+GDExtension) into the image, see
+[`Dockerfile.record-video`](#dockerfilerecord-video--example-build-a-godot-project-and-record-gameplay).
 
 ### What is installed
 
@@ -214,10 +217,12 @@ docker run --rm -v "$PWD/recordings:/out" godot-tetris/record-video:example
    (`x11grab` → libx264 MP4), and launches the project on that display
    (Mesa llvmpipe provides software OpenGL).
 3. It then plays the game by sending keystrokes with `xdotool`. For
-   `godot_othello` the default sequence `1 2 Return` toggles both
-   players to AI and starts the game, so the recording shows a full
-   AI-vs-AI match playing itself. Keyboard focus is verified with
-   `xdotool getwindowfocus` before every key — see the gotchas below.
+   `godot_othello` `INPUT_KEYS="1 2 Return"` (set via the image's `ENV`)
+   toggles both players to AI and starts the game, so the recording
+   shows a full AI-vs-AI match playing itself. The game window is found
+   by the Godot process ID (with `GODOT_WINDOW_TITLE` as fallback), and
+   keyboard focus is verified with `xdotool getwindowfocus` before
+   every key — see the gotchas below.
 4. After the gameplay seconds elapse it stops Godot and `ffmpeg`
    (SIGINT) so the MP4 is finalised, and prints an `ffprobe` summary.
 
@@ -227,14 +232,16 @@ All settings are environment variables read by `record-game-video.sh`:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `RECORD_SECONDS` | `20` | Seconds of gameplay recorded after the keys are sent |
-| `INPUT_KEYS` | `1 2 Return` | Space-separated `xdotool` key names sent, in order |
-| `RECORD_OUTPUT` | `/out/godot_othello_gameplay.mp4` | Output path inside the container (mount a host dir at `/out`) |
-| `GODOT_PROJECT_DIR` | `/workspace/godot_othello` | Project to run |
-| `GODOT_WINDOW_TITLE` | `Godot Othello` | Substring matched against the game window title |
+| `GODOT_PROJECT_DIR` | *(required)* | Project to run (the image sets `/workspace/godot/othello`) |
+| `RECORD_SECONDS` | `20` | Seconds recorded after startup/keys |
+| `INPUT_KEYS` | `1 2 Return` (image `ENV`) | Space-separated `xdotool` key names sent, in order; empty sends nothing |
+| `RECORD_OUTPUT` | `/out/godot_othello_gameplay.mp4` (image `ENV`) | Output path inside the container (mount a host dir at `/out`) |
+| `GODOT_WINDOW_TITLE` | *(unset)* | Optional window-title substring fallback; the window is normally found by process ID |
 | `STARTUP_WAIT` | `6` | Seconds to let Godot open before sending keys |
 | `KEY_DELAY` | `0.7` | Seconds between keystrokes |
 | `WIDTH` / `HEIGHT` / `FPS` | `1152` / `648` / `30` | Virtual display and capture size/framerate — match the project's window size |
+| `AUDIO` | `1` | Record audio via a PulseAudio null sink; auto-disabled when pulseaudio is not installed (this image has none, so it stays video-only) |
+| `IMPORT` | `0` (image `ENV`) | `1` runs `godot --import` before recording (for freshly mounted sources) |
 
 Shorter/longer clips, e.g.:
 
@@ -281,11 +288,13 @@ docker run --rm -e RECORD_SECONDS=60 -v "$PWD/recordings:/out" \
   instead, install the matching export templates as in `Dockerfile`
   above and launch the exported executable on the Xvfb display.
 
-Limitations: video only (no audio track — containers have no sound
-device to capture from, and the game's sounds are discarded via the
-null device); rendering is software OpenGL (llvmpipe), so heavy games
-may run slower than real time on weak CI machines; the recording
-length is wall-clock (`RECORD_SECONDS` plus startup/key time).
+Limitations: this example image has no PulseAudio, so its recordings
+stay video-only (the script auto-disables audio when `pulseaudio` is
+absent — use `Dockerfile.record` for audio); the game's Rust-side
+sounds are discarded via the ALSA `null` device regardless; rendering
+is software OpenGL (llvmpipe), so heavy games may run slower than real
+time on weak CI machines; the recording length is wall-clock
+(`RECORD_SECONDS` plus startup/key time).
 
 For games that need no input at all, Godot's built-in `--write-movie`
 mode (`godot --help`) renders frames to a video file directly and is
@@ -312,6 +321,69 @@ input-driven play.
 - Nothing in the image is tied to this repository layout beyond the
   versions above — the defaults are mostly useful for the projects and
   workflows in this repo; override the build args for other projects.
+
+## `Dockerfile.record` — generic headless video recorder
+
+`Dockerfile.record` is the standard way to record videos of the
+Godot projects in this repo: a toolchain-only image (Godot editor +
+Xvfb + ffmpeg + xdotool + PulseAudio + Mesa llvmpipe, no Rust, no
+baked-in project sources) that records whatever repo is mounted at
+`/workspace` at run time. It is what
+[`.github/workflows/record-videos.yml`](../.github/workflows/record-videos.yml)
+uses to produce per-project MP4 artifacts on demand.
+
+```bash
+docker build -f build-scripts/Dockerfile.record -t godot-tetris/record:latest .
+docker run --rm \
+  -v "$PWD:/workspace" -v "$PWD/recordings:/out" \
+  -e GODOT_PROJECT_DIR=/workspace/godot/marbles \
+  -e WIDTH=1024 -e HEIGHT=768 \
+  -e RECORD_OUTPUT=/out/marbles.mp4 \
+  -e RECORD_SECONDS=20 \
+  godot-tetris/record:latest
+# -> ./recordings/marbles.mp4  (H.264 1024x768 + AAC audio track)
+```
+
+On Git Bash (Windows), prefix `docker run` arguments containing
+container paths with `MSYS_NO_PATHCONV=1`, or Git Bash rewrites
+`/workspace` and `/out` into Windows paths.
+
+### How it differs from `Dockerfile.record-video`
+
+- **No sources baked in** — the repo is mounted at `/workspace`, so a
+  single image records any project. `record-game-video.sh` runs
+  `godot --import` first (`IMPORT=1`, the default) so a fresh checkout
+  is runnable; the resulting `.godot/` cache is gitignored.
+- **Audio is recorded.** When `AUDIO=1` (default) and `pulseaudio` is
+  installed, the script starts a PulseAudio daemon with a `null` sink
+  (no sound card needed), makes it the default sink, and captures its
+  monitor with ffmpeg's `pulse` input alongside the `x11grab` video.
+  Godot runs with its normal PulseAudio driver, so in-engine sounds
+  (e.g. `godot/bpm`'s `tap.wav`) are audible in the MP4. `/etc/asound.conf`
+  additionally routes ALSA clients through PulseAudio for extensions
+  that use ALSA directly.
+- **Window lookup by PID.** The game window is found via
+  `xdotool search --pid` on the Godot process, so window titles with
+  suffixes like `(DEBUG)` can't break focus; `GODOT_WINDOW_TITLE`
+  remains as a fallback.
+- **No input needed by default.** `INPUT_KEYS` defaults to empty —
+  projects that play themselves (marbles, ui_examples) need nothing;
+  set `INPUT_KEYS` (or a repeated key) for interactive ones.
+
+Projects with a Rust GDExtension (`godot/othello`, `godot/tetris`, …)
+still need their Linux `.so` built before recording — either use the
+project-specific image pattern of `Dockerfile.record-video`, or build
+the extension in a builder stage/container and mount the repo with the
+libraries in place.
+
+| Build arg | Default | Meaning |
+| --- | --- | --- |
+| `GODOT_VERSION` | `4.8` | Godot `<major.minor>` stable release (`github.com/godotengine/godot/releases`) |
+
+All other recorder settings (`GODOT_PROJECT_DIR`, `WIDTH`/`HEIGHT`,
+`RECORD_SECONDS`, `INPUT_KEYS`, `AUDIO`, `IMPORT`, …) are run-time
+environment variables — see the `record-game-video.sh` header and the
+configuration table above.
 
 ## `rust/example_godot_extension/Dockerfile.android` — example: build just the Android `.so` for a Rust GDExtension
 

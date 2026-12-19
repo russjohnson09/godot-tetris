@@ -1,0 +1,111 @@
+# Generic headless Godot video recorder.
+#
+# Unlike Dockerfile.record-video (a self-contained example that bakes
+# godot_othello's sources and Rust GDExtension into the image), this
+# image contains only the toolchain: the Godot editor, an Xvfb virtual
+# display, ffmpeg/x11grab screen capture, xdotool keystroke injection,
+# PulseAudio (for recording the game's audio through a null sink), and
+# Mesa software OpenGL. The repository is mounted at runtime, so one
+# image records any project -- including GDScript-only ones that need
+# no build step (godot/bpm, godot/marbles, godot/ui_examples).
+#
+# Build and run (from the repository root):
+#
+#   docker build -f build-scripts/Dockerfile.record \
+#     -t godot-tetris/record:latest .
+#   docker run --rm \
+#     -v "$PWD:/workspace" -v "$PWD/recordings:/out" \
+#     -e GODOT_PROJECT_DIR=/workspace/godot/marbles \
+#     -e WIDTH=1024 -e HEIGHT=768 \
+#     -e RECORD_OUTPUT=/out/marbles.mp4 \
+#     -e RECORD_SECONDS=20 \
+#     godot-tetris/record:latest
+#
+# All recorder settings are environment variables read by
+# build-scripts/record-game-video.sh (copied into the image) -- see its
+# header and the "Recording ..." section of build-scripts/README.MD.
+# Mounting the repo read-write lets `godot --import` (IMPORT=1, the
+# default) create each project's .godot/ cache on first run; .godot/ is
+# gitignored.
+#
+# Projects whose GDExtension needs a Rust build (godot/othello,
+# godot/tetris, ...) cannot run from a bare mount -- their .so must be
+# built for Linux first. Use Dockerfile.record-video for othello, or
+# build the extension in a builder stage/container and mount the repo
+# with the resulting libraries in place.
+#
+# Useful build args:
+#   GODOT_VERSION   Godot "<major.minor>" stable release (default 4.8,
+#                   matching the config/features of the godot/ projects)
+
+FROM ubuntu:24.04
+
+ARG GODOT_VERSION=4.8
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    TZ=Etc/UTC
+
+# System dependencies, in groups:
+#   * base tools: curl/wget/unzip/... for the Godot download;
+#   * runtime libraries the Godot editor binary needs: X11 client libs,
+#     fontconfig, dbus, GL/EGL, ALSA/PulseAudio, udev, fonts;
+#   * recording stack: Xvfb (virtual display), ffmpeg (x11grab video +
+#     pulse audio capture + libx264 encoding), xdotool (keystrokes),
+#     x11-utils (xdpyinfo, used to wait for the display), Mesa's
+#     software DRI driver (llvmpipe OpenGL, no GPU required);
+#   * audio stack: pulseaudio + pulseaudio-utils (pactl) provide the
+#     virtual sink the game's audio is routed into and captured from;
+#     libasound2-plugins lets ALSA clients (e.g. Rust/rodio extensions)
+#     route through PulseAudio via the /etc/asound.conf below.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+        ca-certificates curl wget file unzip xz-utils tar gzip \
+        libgl1 libegl1 libgl1-mesa-dri \
+        libx11-6 libxext6 libxrandr2 libxcursor1 libxfixes3 libxi6 \
+        libxinerama1 libxkbcommon0 libfontconfig1 libdbus-1-3 \
+        libasound2t64 libpulse0 libudev1 \
+        fonts-dejavu-core \
+        xvfb x11-utils xdotool ffmpeg \
+        pulseaudio pulseaudio-utils libasound2-plugins alsa-utils \
+ && rm -rf /var/lib/apt/lists/*
+
+# Godot editor (official non-mono Linux build). No export templates:
+# projects run with the editor binary, so no export preset is needed.
+RUN set -eux; \
+    base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"; \
+    tmp_dir="$(mktemp -d)"; \
+    curl -fL -o "${tmp_dir}/godot.zip" \
+        "${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"; \
+    unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"; \
+    install -D -m 0755 \
+        "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" \
+        /usr/local/bin/godot; \
+    ln -sf godot /usr/local/bin/godot-4; \
+    rm -rf "${tmp_dir}"; \
+    godot --version; \
+    ffmpeg -hide_banner -formats 2>/dev/null | grep -q pulse
+
+# Route ALSA's default device through PulseAudio so any ALSA client
+# (Godot uses its own PulseAudio driver, but Rust/rodio extensions open
+# ALSA directly) lands in the PulseAudio graph and is captured. Godot's
+# own audio goes straight to the PulseAudio driver.
+RUN printf '%s\n' \
+        'pcm.!default { type pulse }' \
+        'ctl.!default { type pulse }' \
+        > /etc/asound.conf
+
+# The recording/playback script. It is mounted-run against whatever
+# repo is mounted at /workspace, so no project sources are baked in.
+COPY build-scripts/record-game-video.sh /usr/local/bin/record-game-video.sh
+RUN chmod +x /usr/local/bin/record-game-video.sh
+
+# Mount the repository at /workspace and a host directory at /out to
+# collect the video, e.g.
+#   docker run --rm -v "$PWD:/workspace" -v "$PWD/recordings:/out" \
+#     -e GODOT_PROJECT_DIR=/workspace/godot/marbles godot-tetris/record:latest
+ENV RECORD_OUTPUT=/out/gameplay.mp4
+VOLUME ["/out"]
+
+ENTRYPOINT ["/usr/local/bin/record-game-video.sh"]

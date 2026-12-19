@@ -145,7 +145,9 @@ RUN chmod +x /usr/local/bin/record-game-video.sh
 # Mount a host directory here to collect the video, e.g.
 #   docker run --rm -v "$PWD/recordings:/out" godot-tetris/record-video:example
 ENV GODOT_PROJECT_DIR=/workspace/godot/othello \
-    RECORD_OUTPUT=/out/godot_othello_gameplay.mp4
+    RECORD_OUTPUT=/out/godot_othello_gameplay.mp4 \
+    INPUT_KEYS="1 2 Return" \
+    IMPORT=0
 VOLUME ["/out"]
 
 ENTRYPOINT ["/usr/local/bin/record-game-video.sh"]
