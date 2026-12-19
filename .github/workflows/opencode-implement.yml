@@ -7,7 +7,6 @@ on:
         description: "Instructions for OpenCode"
         type: string
         required: true
-        default: "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion."
       order:
         description: "Which tool to run first (the other is the fallback)"
         type: choice
