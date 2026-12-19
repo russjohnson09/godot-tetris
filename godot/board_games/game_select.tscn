@@ -1,6 +1,7 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://game_select.gd" id="1_select"]
+[ext_resource type="FontFile" path="res://assets/fonts/IM_Fell_English.ttf" id="2_title_font"]
 
 [node name="GameSelect" type="Control"]
 layout_mode = 3
@@ -25,7 +26,9 @@ theme_override_constants/separation = 14
 
 [node name="TitleLabel" type="Label" parent="Center/VBox"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
 theme_override_font_sizes/font_size = 72
+theme_override_fonts/font = ExtResource("2_title_font")
 text = "BOARD GAMES"
 horizontal_alignment = 1
 

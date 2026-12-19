@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://klondike/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://klondike/board.tscn" id="2_board"]
+[ext_resource type="FontFile" path="res://assets/fonts/IM_Fell_English.ttf" id="3_title_font"]
 
 [node name="KlondikeMain" type="Control"]
 layout_mode = 3
@@ -29,7 +30,9 @@ theme_override_constants/separation = 10
 
 [node name="TitleLabel" type="Label" parent="VBox/TopBar"]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
 theme_override_font_sizes/font_size = 26
+theme_override_fonts/font = ExtResource("3_title_font")
 text = "Klondike"
 vertical_alignment = 1
 
@@ -92,7 +95,9 @@ theme_override_constants/separation = 18
 
 [node name="ResultLabel" type="Label" parent="GameOver/Center/VBox" unique_name_in_owner=true]
 layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
 theme_override_font_sizes/font_size = 56
+theme_override_fonts/font = ExtResource("3_title_font")
 text = "You win!"
 horizontal_alignment = 1
 

@@ -14,6 +14,10 @@ config/name="Board Games"
 run/main_scene="res://game_select.tscn"
 config/features=PackedStringArray("4.8")
 
+[gui]
+
+theme/custom="res://ui_theme.tres"
+
 [display]
 
 window/size/viewport_width=880
