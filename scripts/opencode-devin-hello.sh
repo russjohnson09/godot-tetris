@@ -3,6 +3,10 @@
 # (.github/opencode-devin.jsonc). Runs a trivial prompt through
 # devin/swe-2-flash via @cognitionai/opencode-devin.
 #
+# Note: opencode v2 ignores OPENCODE_CONFIG (known regression,
+# anomalyco/opencode#48853). OPENCODE_CONFIG_DIR still works, so we
+# stage the config as <tmpdir>/opencode.jsonc and point there.
+#
 # Requires:
 #   - opencode installed (npm install -g @opencode/cli)
 #   - DEVIN_API_KEY set in the environment
@@ -16,7 +20,11 @@ if [[ -z "${DEVIN_API_KEY:-}" ]]; then
     exit 1
 fi
 
-export OPENCODE_CONFIG="$repo_root/.github/opencode-devin.jsonc"
+config_dir="$(mktemp -d)"
+trap 'rm -rf "$config_dir"' EXIT
+cp "$repo_root/.github/opencode-devin.jsonc" "$config_dir/opencode.jsonc"
+# opencode is a native Windows binary; hand it a Windows-style path.
+export OPENCODE_CONFIG_DIR="$(cygpath -w "$config_dir" 2>/dev/null || echo "$config_dir")"
 
 opencode plugin add @cognitionai/opencode-devin
 opencode run --print-logs --log-level debug "say hello"
