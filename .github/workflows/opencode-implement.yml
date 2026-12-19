@@ -193,3 +193,23 @@ jobs:
           path: devin-session.atif.json
           if-no-files-found: ignore
           retention-days: 3
+
+      - name: Commit any changes
+        if: always()
+        run: |
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "auto commit: changes from implement action" || echo "No changes to commit"
+          fi
+
+      - name: Send Slack summary
+        if: always()
+        run: |
+          if [[ "${{ job.status }}" == "success" ]]; then
+            STATUS="Passed"
+          else
+            STATUS="Failed"
+          fi
+          LINK="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          ./scripts/send-slack-message "Action summary: $LINK - Status: $STATUS"
+
