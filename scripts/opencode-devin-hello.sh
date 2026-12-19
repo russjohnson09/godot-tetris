@@ -5,7 +5,6 @@
 #
 # Requires:
 #   - opencode installed (npm install -g @opencode/cli)
-#   - @cognitionai/opencode-devin plugin added once (opencode plugin add @cognitionai/opencode-devin)
 #   - DEVIN_API_KEY set in the environment
 set -euo pipefail
 
@@ -19,4 +18,5 @@ fi
 
 export OPENCODE_CONFIG="$repo_root/.github/opencode-devin.jsonc"
 
+opencode plugin add @cognitionai/opencode-devin
 opencode run --print-logs --log-level debug "say hello"
