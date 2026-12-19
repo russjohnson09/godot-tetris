@@ -1,25 +1,26 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3 uid="uid://dmvo1n8q8dlg2"]
 
-[ext_resource type="Texture2D" path="res://assets/cards/Ace_of_Spades.svg" id="1_preview"]
-[ext_resource type="Script" path="res://klondike/card.gd" id="2_card"]
+[ext_resource type="Texture2D" uid="uid://mqjjgr57jroe" path="res://assets/cards/Ace_of_Spades.svg" id="1_preview"]
+[ext_resource type="Script" uid="uid://bu3q4yr5k0ddg" path="res://klondike/card.gd" id="2_card"]
 
-[node name="Card" type="TextureRect"]
+[node name="Card" type="TextureRect" unique_id=1098810017]
+custom_minimum_size = Vector2(36, 50)
 texture = ExtResource("1_preview")
-custom_minimum_size = Vector2(72, 100)
+expand_mode = 1
 script = ExtResource("2_card")
 
-[node name="Badge" type="Label" parent="."]
+[node name="Badge" type="Label" parent="." unique_id=961677127]
 visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 offset_left = 6.0
 offset_top = 4.0
 offset_right = -6.0
 offset_bottom = -4.0
-mouse_filter = 2
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 168
 horizontal_alignment = 2
 vertical_alignment = 2
