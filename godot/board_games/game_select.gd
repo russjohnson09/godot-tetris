@@ -17,6 +17,10 @@ func _ready() -> void:
 	if OS.get_name() == "Android":
 		get_tree().change_scene_to_file("res://game_select_android.tscn")
 		return
+	# The project viewport is sized for phones (844x390); on desktop
+	# open a normal window instead — stretch/aspect=expand scales the
+	# layout to fit.
+	DisplayServer.window_set_size(Vector2i(1280, 800))
 	checkers_button.pressed.connect(_on_checkers_pressed)
 	klondike_button.pressed.connect(_on_klondike_pressed)
 
