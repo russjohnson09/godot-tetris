@@ -12,6 +12,11 @@ extends Control
 
 
 func _ready() -> void:
+	# Android gets its own menu scene (game_select_android.tscn) so it
+	# can diverge from the desktop page; identical for now.
+	if OS.get_name() == "Android":
+		get_tree().change_scene_to_file("res://game_select_android.tscn")
+		return
 	checkers_button.pressed.connect(_on_checkers_pressed)
 	klondike_button.pressed.connect(_on_klondike_pressed)
 
