@@ -162,6 +162,10 @@ jobs:
 
           run_with_retry opencode run --print-logs --log-level debug "$PROMPT" 2>&1
 
+      - name: Verify devin model can run
+        run: |
+          set -e
+          opencode run --print-logs --log-level debug "test devin model can run successfully" 2>&1
 
       # This includes target which is too much.
       # - name: Package repository backup zip
