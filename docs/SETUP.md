@@ -61,13 +61,16 @@ Then in Git Bash run `chmod +x ~/bin/godot` once, and
 and PowerShell. Use the `_console.exe` build — the plain
 `Godot_v4.8-stable_win64.exe` is GUI-subsystem and produces no stdout.
 
-For recording gameplay video (`scripts/record-bpm-video.ps1`):
+For recording gameplay video (`scripts/record-bpm-video.ps1`,
+`scripts/record-bpm-movie.ps1`, `scripts/record-marbles-movie.ps1`):
 
 - `winget install Gyan.FFmpeg` for `ffmpeg`/`ffprobe`
 - OBS Studio (`winget install OBSProject.OBSStudio`) — the script's
   default `obs` mode needs a `bpm-rec` scene collection + profile under
   `%APPDATA%\obs-studio\basic\` (Window Capture on the Godot window +
   Desktop Audio). `-Mode gdigrab` skips OBS but records video only.
+- The `*-movie.ps1` scripts use Godot's built-in `--write-movie` AVI
+  export (video only, renders ~3x real-time) and need no OBS.
 
 ## Docker Build
 
