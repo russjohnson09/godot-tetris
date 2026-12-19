@@ -112,7 +112,6 @@ jobs:
           mkdir -p "$HOME/.local/share/devin"
           printf 'windsurf_api_key = "%s"\n' "$DEVIN_API_KEY" > "$HOME/.local/share/devin/credentials.toml"
           # --respect-workspace-trust false: -p fails in untrusted dirs (fresh CI runner)
-          devin -p "say hello" --respect-workspace-trust false
 
       - name: Start slack thread
         run: |
