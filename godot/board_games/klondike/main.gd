@@ -15,6 +15,7 @@ extends Control
 @onready var auto_button: Button = $VBox/TopBar/AutoButton
 @onready var autoplay_button: Button = $VBox/TopBar/AutoplayButton
 @onready var autoplay_timer: Timer = $AutoplayTimer
+@onready var sound_player: Node = $VBox/Board/SoundPlayer
 @onready var moves_label: Label = $VBox/TopBar/MovesLabel
 @onready var stock_label: Label = $VBox/TopBar/StockLabel
 @onready var game_over_panel: ColorRect = $GameOver
@@ -60,7 +61,8 @@ func _on_undo() -> void:
 
 func _on_auto() -> void:
 	_set_autoplay(false)
-	core.auto_to_foundations()
+	if core.auto_to_foundations() > 0:
+		sound_player.play_place()
 
 
 func _on_autoplay_toggle() -> void:
@@ -84,7 +86,9 @@ func _on_autoplay_timeout() -> void:
 	_in_autoplay_step = true
 	var moved: bool = core.autoplay_step()
 	_in_autoplay_step = false
-	if not moved:
+	if moved:
+		sound_player.play_place()
+	else:
 		_set_autoplay(false)
 
 

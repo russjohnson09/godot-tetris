@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bdej6ndbf2myi" path="res://klondike/board.gd" id="1_board"]
 [ext_resource type="Texture2D" path="res://assets/textures/card_table_felt.png" id="2_felt"]
+[ext_resource type="PackedScene" path="res://klondike/sound_player.tscn" id="3_sound"]
 
 [node name="Board" type="Control" unique_id=1562370142]
 layout_mode = 3
@@ -11,6 +12,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_board")
+
+[node name="SoundPlayer" parent="." instance=ExtResource("3_sound")]
 
 [node name="Felt" type="TextureRect" parent="."]
 layout_mode = 1

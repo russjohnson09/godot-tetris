@@ -31,6 +31,8 @@ const CARD_SCENE := preload("res://klondike/card.tscn")
 
 var core: Node = null
 
+@onready var sound_player: Node = $SoundPlayer
+
 ## Exported so card size can be tuned without touching layout code.
 @export_range(44.0, 160.0, 1.0) var max_card_width := 72.0 :
 	set(value):
@@ -415,20 +417,22 @@ func _activate(kind: String, pile: int, index: int) -> void:
 
 func _click_tableau(pile: int, index: int) -> void:
 	if core.has_selection() and core.drop_on_tableau(pile):
+		sound_player.play_place()
 		return
 	core.pick_tableau(pile, index)
 
 
 func _click_foundation(suit: int) -> void:
 	if core.has_selection():
-		core.drop_on_foundation(suit)
+		if core.drop_on_foundation(suit):
+			sound_player.play_place()
 	else:
 		core.pick_foundation(suit)
 
 
 func _click_slot(pile: int) -> void:
-	if core.has_selection():
-		core.drop_on_tableau(pile)
+	if core.has_selection() and core.drop_on_tableau(pile):
+		sound_player.play_place()
 
 
 ## Double-click sends the waste top or a tableau top card straight
@@ -447,4 +451,5 @@ func _double_click(kind: String, pile: int, _index: int) -> void:
 				core.pick_tableau(pile, n - 1)
 				suit = int(top.get("suit", -1))
 	if suit >= 0 and core.has_selection():
-		core.drop_on_foundation(suit)
+		if core.drop_on_foundation(suit):
+			sound_player.play_place()
