@@ -3,6 +3,12 @@ name = "klondike_update_cards"
 version = "0.1.0"
 edition = "2024"
 
+[lints.clippy]
+all = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
 [[bin]]
 name = "klondike_update_cards"
 path = "src/main.rs"

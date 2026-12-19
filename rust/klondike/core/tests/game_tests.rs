@@ -23,7 +23,8 @@ fn deal_has_expected_pile_sizes_and_stock() {
             pile[..pile.len() - 1].iter().all(|c| !c.face_up),
             "pile {i}"
         );
-        assert!(pile.last().expect("non-empty").face_up, "pile {i}");
+        let Some(card) = pile.last() else { unreachable!("non-empty") };
+        assert!(card.face_up, "pile {i}");
     }
     assert_eq!(game.stock.len(), 24);
     assert!(game.stock.iter().all(|c| !c.face_up));
@@ -231,11 +232,13 @@ fn draw_three_turns_packets_and_the_last_card_is_on_top() {
     ];
     assert!(game.draw_from_stock());
     assert_eq!(game.waste.len(), 3);
-    assert_eq!(game.waste.last().expect("top").rank, 3);
+    let Some(top) = game.waste.last() else { unreachable!("top") };
+    assert_eq!(top.rank, 3);
     // Short final packet turns what remains.
     assert!(game.draw_from_stock());
     assert_eq!(game.waste.len(), 4);
-    assert_eq!(game.waste.last().expect("top").rank, 2);
+    let Some(top) = game.waste.last() else { unreachable!("top") };
+    assert_eq!(top.rank, 2);
 }
 
 #[test]
@@ -341,13 +344,8 @@ fn debug_position_is_one_foundation_move_from_winning() {
     assert!(game.has_legal_moves());
     // Spades stop at the Queen; the other foundations are complete.
     assert_eq!(game.foundations[Suit::Spades.index()].len(), 12);
-    assert_eq!(
-        game.foundations[Suit::Spades.index()]
-            .last()
-            .expect("top")
-            .label(),
-        "QS"
-    );
+    let Some(top_card) = game.foundations[Suit::Spades.index()].last() else { unreachable!("top") };
+    assert_eq!(top_card.label(), "QS");
     for suit in [Suit::Hearts, Suit::Diamonds, Suit::Clubs] {
         assert_eq!(game.foundations[suit.index()].len(), 13, "{suit:?}");
     }

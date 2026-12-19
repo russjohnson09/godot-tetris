@@ -4,6 +4,12 @@ version = "0.1.0"
 edition = "2024"
 default-run = "klondike"
 
+[lints.clippy]
+all = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
 [dependencies]
 ggez.workspace = true
 klondike_core = { path = "../core" }
