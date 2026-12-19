@@ -124,8 +124,8 @@ fn print_board(game: &SpiderGame) {
 
     // Face-up counts per column
     let mut counts = String::from("  ");
-    for col in 0..NUM_TABLEAU {
-        let pile = &game.tableau[col];
+    for item in game.tableau.iter().take(NUM_TABLEAU) {
+        let pile = item;
         let face_up_count = pile.iter().filter(|c| c.face_up).count();
         counts.push_str(&format!("{}/{:>2} ", face_up_count, pile.len()));
     }
@@ -298,10 +298,8 @@ fn print_help() {
 fn seed_from_args() -> u64 {
     let args: Vec<String> = std::env::args().collect();
     for pair in args.windows(2) {
-        if pair[0] == "--seed" {
-            if let Ok(seed) = pair[1].parse::<u64>() {
-                return seed;
-            }
+        if pair[0] == "--seed" && let Ok(seed) = pair[1].parse::<u64>() {
+            return seed;
         }
     }
     let nanos = std::time::SystemTime::now()
