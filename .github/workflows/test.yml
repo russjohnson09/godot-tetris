@@ -5,10 +5,10 @@ name: test
 # Environment setup is templated on .github/workflows/opencode-implement.yml
 # (same pinned GODOT_VERSION, same Godot editor download/install steps).
 #
-# Rust: `cargo test --workspace` for each workspace in the list
-# scripts/check.sh uses. fmt/clippy are intentionally NOT gated here --
-# `cargo fmt --check` already fails on pre-existing drift in rust/ and
-# rust/openrouter_chat; run scripts/check.sh locally for the full gate.
+# Rust: `cargo fmt --check` (own job; currently fails on pre-existing
+# drift in rust/ and rust/openrouter_chat) plus `cargo test --workspace`
+# for each workspace in the list scripts/check.sh uses. clippy is not
+# gated here -- run scripts/check.sh locally for the full gate.
 #
 # Godot: discovers godot/<project>/tests/test_*.gd automatically, imports
 # each project once (under xvfb-run, matching build-scripts/Dockerfile.record
@@ -27,6 +27,28 @@ env:
   GODOT_VERSION: "4.8"
 
 jobs:
+  # Separate job so a fmt failure is visible without skipping the test
+  # jobs. Known to fail today: rust/ and rust/openrouter_chat have
+  # pre-existing fmt drift -- fix with `cargo fmt` in those dirs.
+  rust-fmt:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+
+      - name: cargo fmt --check
+        run: |
+          set -euo pipefail
+          for ws in rust rust/tetris rust/microphone rust/othello rust/soundboard rust/openrouter_chat rust/klondike; do
+            if [ ! -f "$ws/Cargo.toml" ]; then
+              continue
+            fi
+            echo "=== cargo fmt --check ($ws) ==="
+            (cd "$ws" && cargo fmt --all -- --check)
+          done
+
   rust:
     timeout-minutes: 60
     runs-on: ubuntu-latest
