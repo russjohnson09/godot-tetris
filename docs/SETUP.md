@@ -36,6 +36,39 @@ cargo fmt --manifest-path rust/Cargo.toml -- --check
 source scripts/opencode-common.sh
 ```
 
+## Windows setup
+
+The repo's scripts assume a `godot` executable on `PATH`. On Windows
+the editor lives outside the repo; put a shim on `PATH` once:
+
+```powershell
+# Godot 4.8 stable Windows binaries (console build so --version and
+# headless output reach the terminal)
+mkdir "$env:USERPROFILE\bin"   # already on PATH in Git Bash
+
+# Git Bash shim: ~/bin/godot (WriteAllText keeps LF endings;
+# CRLF breaks the shebang)
+[IO.File]::WriteAllText("$env:USERPROFILE\bin\godot",
+  "#!/usr/bin/env bash`nexec `"/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe`" `"`$@`"`n")
+
+# cmd/PowerShell shim: ~/bin/godot.cmd
+[IO.File]::WriteAllText("$env:USERPROFILE\bin\godot.cmd",
+  "@echo off`r`n`"C:\Godot_v4.8-stable_win64.exe\Godot_v4.8-stable_win64_console.exe`" %*`r`n")
+```
+
+Then in Git Bash run `chmod +x ~/bin/godot` once, and
+`godot --version` should print `4.8.stable...` in Git Bash, cmd,
+and PowerShell. Use the `_console.exe` build — the plain
+`Godot_v4.8-stable_win64.exe` is GUI-subsystem and produces no stdout.
+
+For recording gameplay video (`scripts/record-bpm-video.ps1`):
+
+- `winget install Gyan.FFmpeg` for `ffmpeg`/`ffprobe`
+- OBS Studio (`winget install OBSProject.OBSStudio`) — the script's
+  default `obs` mode needs a `bpm-rec` scene collection + profile under
+  `%APPDATA%\obs-studio\basic\` (Window Capture on the Godot window +
+  Desktop Audio). `-Mode gdigrab` skips OBS but records video only.
+
 ## Docker Build
 
 The repository can be built in a single Ubuntu image:
