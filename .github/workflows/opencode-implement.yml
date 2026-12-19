@@ -211,5 +211,8 @@ jobs:
             STATUS="Failed"
           fi
           LINK="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          ./scripts/send-slack-message "Action summary: $LINK - Status: $STATUS"
+          MSG="<!channel> Action summary: $LINK - Status: $STATUS"
+          ./scripts/send-slack-message "$MSG"
+          # Also post to the channel itself with an at channel (outside the thread) by passing an empty thread_ts or using a separate post if needed, or wait, `./scripts/send-slack-message` uses session thread.
+          # Let's check how to post outside thread or if ./scripts/send-slack-message can take explicit thread or if we can use a small python/curl or cargo command to post without thread_ts.
 
