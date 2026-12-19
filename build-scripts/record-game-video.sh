@@ -42,6 +42,11 @@
 #   WIDTH / HEIGHT      Xvfb screen = video size; match the project's
 #                       window size                (default 1152x648)
 #   FPS                 Capture framerate          (default 30)
+#   GODOT_MAX_FPS       Cap the game's rendered fps (default: same as
+#                       FPS). llvmpipe renders far faster than the capture
+#                       rate; uncapped, x11grab samples unevenly-spaced
+#                       game frames and the video judders. Matching the
+#                       two gives one captured frame per rendered frame.
 #   AUDIO               Record game audio via a PulseAudio null sink
 #                       (default 1; silently disabled when pulseaudio is
 #                       not installed, e.g. the othello example image)
@@ -71,6 +76,7 @@ WINDOW_TITLE="${GODOT_WINDOW_TITLE:-}"
 WIDTH="${WIDTH:-1152}"
 HEIGHT="${HEIGHT:-648}"
 FPS="${FPS:-30}"
+GODOT_MAX_FPS="${GODOT_MAX_FPS:-${FPS}}"
 AUDIO="${AUDIO:-1}"
 IMPORT="${IMPORT:-1}"
 IMPORT_TIMEOUT="${IMPORT_TIMEOUT:-600}"
@@ -161,7 +167,8 @@ else
 fi
 FFMPEG_ARGS=(
     -hide_banner -loglevel warning -y
-    -f x11grab -video_size "${WIDTH}x${HEIGHT}" -framerate "${FPS}" -i "${DISPLAY}"
+    -f x11grab -video_size "${WIDTH}x${HEIGHT}" -framerate "${FPS}" \
+    -thread_queue_size 512 -i "${DISPLAY}"
 )
 if [ "${AUDIO_ENABLED}" = "1" ]; then
     FFMPEG_ARGS+=(-f pulse -i "${PULSE_MONITOR}")
@@ -176,7 +183,7 @@ FFMPEG_ARGS+=(
 ffmpeg "${FFMPEG_ARGS[@]}" &
 FFMPEG_PID=$!
 
-GODOT_ARGS=(--path "${PROJECT_DIR}")
+GODOT_ARGS=(--path "${PROJECT_DIR}" --max-fps "${GODOT_MAX_FPS}")
 if [ "${AUDIO_ENABLED}" != "1" ]; then
     # No PulseAudio sink to play into: use the dummy driver so the game
     # does not fail trying to open a sound device.

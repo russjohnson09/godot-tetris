@@ -240,6 +240,7 @@ All settings are environment variables read by `record-game-video.sh`:
 | `STARTUP_WAIT` | `6` | Seconds to let Godot open before sending keys |
 | `KEY_DELAY` | `0.7` | Seconds between keystrokes |
 | `WIDTH` / `HEIGHT` / `FPS` | `1152` / `648` / `30` | Virtual display and capture size/framerate — match the project's window size |
+| `GODOT_MAX_FPS` | same as `FPS` | Caps the game's rendered fps; llvmpipe renders ~180 fps uncapped and x11grab then samples unevenly-spaced frames (judder). Matching it to `FPS` gives one captured frame per rendered frame |
 | `AUDIO` | `1` | Record audio via a PulseAudio null sink; auto-disabled when pulseaudio is not installed (this image has none, so it stays video-only) |
 | `IMPORT` | `0` (image `ENV`) | `1` runs `godot --import` before recording (for freshly mounted sources) |
 
