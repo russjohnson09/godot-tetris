@@ -5,7 +5,7 @@
 
 [node name="Card" type="TextureRect"]
 texture = ExtResource("1_preview")
-custom_minimum_size = Vector2(90, 126)
+custom_minimum_size = Vector2(72, 100)
 script = ExtResource("2_card")
 
 [node name="Badge" type="Label" parent="."]

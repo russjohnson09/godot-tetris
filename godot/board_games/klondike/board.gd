@@ -31,8 +31,20 @@ const CARD_SCENE := preload("res://klondike/card.tscn")
 
 var core: Node = null
 
-var card_w := 90.0
-var card_h := 126.0
+## Exported so card size can be tuned without touching layout code.
+@export_range(44.0, 160.0, 1.0) var max_card_width := 72.0 :
+	set(value):
+		max_card_width = value
+		if is_node_ready():
+			refresh()
+@export var card_aspect := CARD_ASPECT :
+	set(value):
+		card_aspect = value
+		if is_node_ready():
+			refresh()
+
+var card_w := 72.0
+var card_h := 100.8
 var stock_rect := Rect2()
 var waste_origin := Vector2()
 var foundation_rects: Array[Rect2] = []
@@ -238,9 +250,9 @@ func _build_preview_data() -> void:
 func _compute_layout() -> void:
 	var w := size.x
 	var h := size.y
-	card_w = minf(96.0, (w - MARGIN * 2.0 - PILE_GAP * 6.0) / 7.0)
+	card_w = minf(max_card_width, (w - MARGIN * 2.0 - PILE_GAP * 6.0) / 7.0)
 	card_w = maxf(card_w, 44.0)
-	card_h = card_w * CARD_ASPECT
+	card_h = card_w * card_aspect
 	var top := 10.0
 	stock_rect = Rect2(MARGIN, top, card_w, card_h)
 	waste_origin = Vector2(MARGIN + card_w + 14.0, top)
