@@ -4,12 +4,12 @@
 [ext_resource type="Script" uid="uid://bu3q4yr5k0ddg" path="res://klondike/card.gd" id="2_card"]
 
 [node name="Card" type="TextureRect" unique_id=1098810017]
-custom_minimum_size = Vector2(64.8, 90)
+custom_minimum_size = Vector2(115, 159.72223)
 texture = ExtResource("1_preview")
 expand_mode = 1
 script = ExtResource("2_card")
-min_card_width = 64.8
-min_card_height = 90.0
+min_card_width = 115.0
+min_card_height = 159.72222222222223
 
 [node name="Badge" type="Label" parent="." unique_id=961677127]
 visible = false
@@ -23,6 +23,6 @@ offset_right = -6.0
 offset_bottom = -4.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_font_sizes/font_size = 168
+theme_override_font_sizes/font_size = 14
 horizontal_alignment = 2
 vertical_alignment = 2
