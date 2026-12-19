@@ -6,6 +6,7 @@ for tasks across the codebase.
 ## Git hygiene
 - Never derive requirements from git log/commits; inspect the current checkout.
 - Commit all changes made during the session.
+- During automated implements (`opencode-implement`), store a summary of actions taken in `OPENCODE_IMPLEMENT.MD` which should remain untracked in git. This file is included in GitHub artifacts.
 
 
 
