@@ -1,3 +1,4 @@
+@tool
 extends Control
 ## Klondike board: renders the stock/waste, the four foundation
 ## piles and the seven tableau piles from `KlondikeCore` board
@@ -12,6 +13,10 @@ extends Control
 ## then click a destination pile/foundation to drop it. Clicking
 ## the stock draws; double-clicking the waste top or a tableau top
 ## tries to send that card to its foundation.
+##
+## The script is @tool: in the editor (no bound core) it renders a
+## static sample deal so the layout and card art can be reviewed
+## without running the game; all input is inert there.
 
 const CARD_ASPECT := 1.4 ## card height / width
 const WASTE_FAN := 3 ## waste cards visible at once
@@ -41,6 +46,11 @@ var _all_cards: Array = []
 ## "waste_top", "foundation_<suit>", "tableau_<pile>" (bottom-to-top).
 var _pick_nodes := {}
 
+## Editor preview deal (see _build_preview_data): populated only
+## when running under @tool with no bound core.
+var _preview := false
+var _pv := {}
+
 
 func _ready() -> void:
 	_layer = Control.new()
@@ -48,10 +58,12 @@ func _ready() -> void:
 	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_layer)
 	resized.connect(refresh)
+	refresh()
 
 
 func bind_core(new_core: Node) -> void:
 	core = new_core
+	_preview = false
 	core.board_changed.connect(refresh)
 	refresh()
 
@@ -123,7 +135,13 @@ func _placeholder(rect: Rect2, text: String) -> void:
 
 
 func refresh() -> void:
-	if core == null or _layer == null:
+	if _layer == null:
+		return
+	if core == null and Engine.is_editor_hint():
+		_preview = true
+		if _pv.is_empty():
+			_build_preview_data()
+	elif core == null:
 		return
 	_compute_layout()
 	for child in _layer.get_children():
@@ -135,6 +153,86 @@ func refresh() -> void:
 	_build_foundations()
 	_build_tableau()
 	_apply_highlight()
+
+
+## Board-state accessors: delegate to KlondikeCore at runtime, or
+## to the static `_pv` preview deal in the editor. Keeping the build
+## functions on these wrappers is what lets one code path render
+## both the live game and the @tool preview.
+func _stock_count() -> int:
+	return _pv["stock"] if _preview else core.stock_count()
+
+
+func _can_draw() -> bool:
+	return _pv["can_draw"] if _preview else core.can_draw_stock()
+
+
+func _waste_len() -> int:
+	return (_pv["waste"] as Array).size() if _preview else core.waste_len()
+
+
+func _waste_card(index: int) -> Dictionary:
+	return (_pv["waste"] as Array)[index] if _preview else core.waste_card(index)
+
+
+func _foundation_len(suit: int) -> int:
+	return (_pv["foundations"] as Array)[suit]["count"] if _preview else core.foundation_len(suit)
+
+
+func _foundation_card(suit: int, index: int) -> Dictionary:
+	var pile: Array = (_pv["foundations"] as Array)[suit]["cards"]
+	return pile[index] if _preview else core.foundation_card(suit, index)
+
+
+func _tableau_len(pile: int) -> int:
+	return (_pv["tableau"] as Array)[pile].size() if _preview else core.tableau_len(pile)
+
+
+func _tableau_card(pile: int, index: int) -> Dictionary:
+	return (_pv["tableau"] as Array)[pile][index] if _preview else core.tableau_card(pile, index)
+
+
+const _SUIT_NAMES := ["Spades", "Hearts", "Diamonds", "Clubs"]
+const _RANK_NAMES := {
+	1: "Ace", 11: "Jack", 12: "Queen", 13: "King",
+}
+
+
+func _pv_card(suit: int, rank: int, face_up: bool = true) -> Dictionary:
+	var rank_name: String = _RANK_NAMES.get(rank, str(rank))
+	return {
+		"rank": rank, "suit": suit, "suit_name": _SUIT_NAMES[suit],
+		"face_up": face_up,
+		"svg": "%s_of_%s.svg" % [rank_name, _SUIT_NAMES[suit]],
+		"label": "", "is_red": suit == 1 or suit == 2,
+	}
+
+
+## A small hand-picked sample deal for the editor preview: stock
+## with a count badge, a three-card waste fan, one foundation in
+## progress, and tableau piles mixing face-up runs and face-down
+## cards. Purely visual — no rules are exercised.
+func _build_preview_data() -> void:
+	_pv["stock"] = 18
+	_pv["can_draw"] = true
+	_pv["waste"] = [
+		_pv_card(0, 9), _pv_card(1, 7), _pv_card(2, 5),
+	]
+	_pv["foundations"] = [
+		{"count": 4, "cards": [_pv_card(0, 1), _pv_card(0, 2), _pv_card(0, 3), _pv_card(0, 4)]},
+		{"count": 0, "cards": []},
+		{"count": 1, "cards": [_pv_card(2, 1)]},
+		{"count": 0, "cards": []},
+	]
+	_pv["tableau"] = [
+		[_pv_card(0, 6, false), _pv_card(1, 5)],
+		[_pv_card(2, 9, false), _pv_card(3, 8), _pv_card(0, 7)],
+		[_pv_card(1, 4, false), _pv_card(2, 3, false), _pv_card(3, 2), _pv_card(0, 1)],
+		[_pv_card(3, 12, false), _pv_card(0, 11), _pv_card(1, 10), _pv_card(2, 9)],
+		[_pv_card(1, 13, false), _pv_card(2, 12), _pv_card(3, 11), _pv_card(0, 10), _pv_card(1, 9)],
+		[_pv_card(2, 7, false), _pv_card(3, 6, false), _pv_card(0, 5), _pv_card(1, 4), _pv_card(2, 3), _pv_card(3, 2)],
+		[_pv_card(0, 8, false), _pv_card(1, 7, false), _pv_card(2, 6, false), _pv_card(3, 5), _pv_card(0, 4), _pv_card(1, 3), _pv_card(2, 2)],
+	]
 
 
 func _compute_layout() -> void:
@@ -158,7 +256,7 @@ func _compute_layout() -> void:
 	for i in 7:
 		var x := MARGIN + i * (card_w + PILE_GAP)
 		pile_rects.append(Rect2(x, pile_top, card_w, card_h))
-		var count: int = core.tableau_len(i)
+		var count: int = _tableau_len(i)
 		var step := 34.0
 		if count > 1:
 			step = minf(34.0, avail / float(count - 1))
@@ -166,20 +264,20 @@ func _compute_layout() -> void:
 
 
 func _build_stock() -> void:
-	if not core.can_draw_stock():
+	if not _can_draw():
 		return
 	var info := {"face_up": false, "svg": "Back01.svg"}
 	var tr := _card_node(info, stock_rect.position, "Back01.svg", "stock", -1, -1, true)
 	_pick_nodes["stock"] = tr
-	if core.stock_count() > 0:
-		tr.set_badge(str(core.stock_count()))
+	if _stock_count() > 0:
+		tr.set_badge(str(_stock_count()))
 
 
 func _build_waste() -> void:
-	var n: int = core.waste_len()
+	var n: int = _waste_len()
 	var first := maxi(0, n - WASTE_FAN)
 	for j in range(first, n):
-		var info: Dictionary = core.waste_card(j)
+		var info: Dictionary = _waste_card(j)
 		if info.is_empty():
 			continue
 		var pos := waste_origin + Vector2((j - (n - 1)) * WASTE_FAN_OFFSET, 0)
@@ -191,12 +289,12 @@ func _build_waste() -> void:
 func _build_foundations() -> void:
 	for suit in 4:
 		var rect: Rect2 = foundation_rects[suit]
-		var count: int = core.foundation_len(suit)
+		var count: int = _foundation_len(suit)
 		# Empty foundations still need a drop target.
 		if count == 0:
 			_slot_rect(Rect2(rect.position, Vector2(card_w, card_h)), "foundation_hit", suit)
 		if count > 0:
-			var info: Dictionary = core.foundation_card(suit, count - 1)
+			var info: Dictionary = _foundation_card(suit, count - 1)
 			var tr := _card_node(info, rect.position, "Back01.svg", "foundation", suit, -1, true)
 			_pick_nodes["foundation_%d" % suit] = tr
 		else:
@@ -206,14 +304,14 @@ func _build_foundations() -> void:
 func _build_tableau() -> void:
 	for pile in 7:
 		var rect: Rect2 = pile_rects[pile]
-		var count: int = core.tableau_len(pile)
+		var count: int = _tableau_len(pile)
 		# Tall invisible hit area: catches drops on the pile's empty
 		# lower region (cards only cover the top card_h of it).
 		var hit := Rect2(rect.position, Vector2(card_w, size.y - rect.position.y + card_h))
 		_slot_rect(hit, "slot", pile)
 		var nodes: Array[TextureRect] = []
 		for i in count:
-			var info: Dictionary = core.tableau_card(pile, i)
+			var info: Dictionary = _tableau_card(pile, i)
 			if info.is_empty():
 				continue
 			var pos := Vector2(rect.position.x, rect.position.y + i * pile_steps[pile])
@@ -228,6 +326,8 @@ func _build_tableau() -> void:
 func _apply_highlight() -> void:
 	for card in _all_cards:
 		card.set_highlighted(false)
+	if _preview or core == null:
+		return
 	var sel: Dictionary = core.get_selection()
 	var kind := str(sel.get("kind", ""))
 	match kind:
@@ -249,6 +349,8 @@ func _set_pick_highlight(node) -> void:
 
 
 func _on_card_input(event: InputEvent, kind: String, pile: int, index: int) -> void:
+	if _preview or core == null:
+		return
 	if not (event is InputEventMouseButton):
 		return
 	var mb := event as InputEventMouseButton

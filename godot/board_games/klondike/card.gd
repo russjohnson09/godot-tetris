@@ -1,7 +1,11 @@
+@tool
 extends TextureRect
 ## A single Klondike card: face or back, sized and positioned by the
 ## board scene, styled here so card appearance can be tweaked in one
 ## place (texture choice, highlight colour, badge).
+##
+## The script is @tool so the board's editor preview can instance
+## and configure cards without running the game.
 ##
 ## The board calls `setup(card_info, back_file)` with the dictionary
 ## from `KlondikeCore.tableau_card`/`waste_card`/`foundation_card`
