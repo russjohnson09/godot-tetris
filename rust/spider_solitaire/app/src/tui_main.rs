@@ -298,7 +298,9 @@ fn print_help() {
 fn seed_from_args() -> u64 {
     let args: Vec<String> = std::env::args().collect();
     for pair in args.windows(2) {
-        if pair[0] == "--seed" && let Ok(seed) = pair[1].parse::<u64>() {
+        if pair[0] == "--seed"
+            && let Ok(seed) = pair[1].parse::<u64>()
+        {
             return seed;
         }
     }

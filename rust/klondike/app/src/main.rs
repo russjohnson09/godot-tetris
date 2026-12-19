@@ -54,6 +54,15 @@ const DRAG_THRESHOLD: f32 = 6.0;
 /// fall back to [`DEFAULT_AUTOPLAY_DELAY`].
 const AUTOPLAY_DELAY_ENV_VAR: &str = "KLONDIKE_AUTOPLAY_DELAY_MS";
 
+/// Environment variable for a fixed game seed (e.g. `KLONDIKE_SEED=42`).
+/// If set, overrides the `--seed` command-line argument. Useful for
+/// daily challenges or reproducible deals without modifying the launch
+/// command.
+const SEED_ENV_VAR: &str = "KLONDIKE_SEED";
+
+/// Command-line flag for a fixed game seed: `--seed 42`.
+const SEED_FLAG: &str = "--seed";
+
 /// Default pause between two autoplay moves: none, so the AI runs as
 /// fast as it can instead of waiting between moves. Set
 /// [`AUTOPLAY_DELAY_ENV_VAR`] to pace it out (one move per interval)
@@ -100,6 +109,8 @@ struct Drag {
 
 struct KlondikeApp {
     game: KlondikeGame,
+    /// The random seed used for the current game deal.
+    seed: u64,
     winnable: Option<bool>,
     winnable_receiver: Option<mpsc::Receiver<bool>>,
     selection: Option<Source>,
@@ -153,8 +164,8 @@ struct KlondikeApp {
 }
 
 impl KlondikeApp {
-    fn new() -> KlondikeApp {
-        let game = KlondikeGame::new_game(GameConfig::default(), seed_from_time());
+    fn new(seed: u64) -> KlondikeApp {
+        let game = KlondikeGame::new_game(GameConfig::default(), seed);
         let (tx, rx) = mpsc::channel();
         {
             let game_for_check = game.clone();
@@ -165,6 +176,7 @@ impl KlondikeApp {
         }
         let mut app = KlondikeApp {
             game,
+            seed,
             winnable: None,
             winnable_receiver: Some(rx),
             selection: None,
@@ -178,7 +190,7 @@ impl KlondikeApp {
             soundboard: Soundboard::new().ok(),
             deck_style: DeckStyle::Classic,
             show_card_debug: false,
-            startup_fun_fact: Some(random_fun_fact(seed_from_time())),
+            startup_fun_fact: Some(random_fun_fact(seed)),
             screenshot_path: screenshot_destination(),
             screenshot_frames: 0,
             pending_screenshot: None,
@@ -191,9 +203,15 @@ impl KlondikeApp {
     }
 
     fn new_game(&mut self, draw_count: usize) {
+        let seed = seed_from_time();
+        self.new_game_with_seed(draw_count, seed);
+    }
+
+    fn new_game_with_seed(&mut self, draw_count: usize, seed: u64) {
         let mut config = self.game.config;
         config.draw_count = draw_count;
-        self.game = KlondikeGame::new_game(config, seed_from_time());
+        self.game = KlondikeGame::new_game(config, seed);
+        self.seed = seed;
         self.winnable = None;
         {
             let (tx, rx) = mpsc::channel();
@@ -210,6 +228,7 @@ impl KlondikeApp {
         self.drag = None;
         self.autoplay = None;
         self.win_animation = None;
+        println!("New game dealt with seed: {seed}");
     }
 
     /// Debug shortcut (`D`): jump to a position one foundation move
@@ -671,7 +690,7 @@ impl KlondikeApp {
                 self.game.auto_to_foundations();
                 self.selection = None;
             }
-            "r" | "R" => self.new_game(self.game.config.draw_count),
+            "r" | "R" => self.new_game_with_seed(self.game.config.draw_count, self.seed),
             "1" => self.new_game(1),
             "3" => self.new_game(3),
             "t" | "T" => {
@@ -686,6 +705,31 @@ impl KlondikeApp {
             _ => {}
         }
     }
+}
+
+/// Resolves the game seed from [`SEED_ENV_VAR`], command-line arguments
+/// (`--seed` or `--seed=VALUE`), or falls back to time-based seed.
+fn parse_seed() -> u64 {
+    if let Ok(val) = std::env::var(SEED_ENV_VAR) {
+        if let Ok(seed) = val.trim().parse::<u64>() {
+            return seed;
+        }
+    }
+    let mut args = std::env::args().peekable();
+    while let Some(arg) = args.next() {
+        if arg == SEED_FLAG {
+            if let Some(val) = args.next() {
+                if let Ok(seed) = val.trim().parse::<u64>() {
+                    return seed;
+                }
+            }
+        } else if let Some(val) = arg.strip_prefix("--seed=") {
+            if let Ok(seed) = val.trim().parse::<u64>() {
+                return seed;
+            }
+        }
+    }
+    seed_from_time()
 }
 
 fn seed_from_time() -> u64 {
@@ -835,7 +879,7 @@ pub fn main() -> GameResult {
         .window_mode(window_mode)
         .window_setup(window_setup);
     let (ctx, event_loop) = cb.build()?;
-    let state = KlondikeApp::new();
+    let state = KlondikeApp::new(parse_seed());
     if let Some(fact) = state.startup_fun_fact {
         println!("Fun fact: {fact}");
     }
@@ -853,6 +897,7 @@ mod tests {
         let winnable = Some(is_winnable(&game));
         KlondikeApp {
             game,
+            seed: 0,
             winnable_receiver: None,
             selection: None,
             last_click: None,
