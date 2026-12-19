@@ -17,7 +17,7 @@
             "model": "openrouter/openrouter/free",
             "fallback_models": [
                 // Devin SWE-2 Flash via @cognitionai/opencode-devin (devin provider).
-                "devin/swe-2-flash",
+                // "devin/swe-2-flash", // having trouble actually getting this working as a fallback here so using devin cli instead.
                 // fallbacks don't really have much on them but just the use of the opencode-runtime-fallback helps with
                 // just openrouter/openrouter/free
                 // "google/gemini-3.8-flash",
