@@ -160,7 +160,10 @@ jobs:
             return "$exit_code"
           }
 
-          run_with_retry opencode run --print-logs --log-level debug "$PROMPT" 2>&1
+          if ! run_with_retry opencode run --print-logs --log-level debug "$PROMPT" 2>&1; then
+            echo "opencode failed after retries; falling back to devin cli" >&2
+            devin -p "$PROMPT" --respect-workspace-trust false
+          fi
 
       - name: Verify devin model can run
         env:
