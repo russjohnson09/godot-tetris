@@ -5,3 +5,6 @@ edition = "2024"
 description = "Canasta card game rules, scoring and AI (display-independent core)"
 
 [dependencies]
+
+[lints]
+workspace = true

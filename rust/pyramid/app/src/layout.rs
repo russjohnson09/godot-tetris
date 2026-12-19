@@ -89,6 +89,9 @@ fn pyramid_zone(game: &PyramidGame, point: (f32, f32)) -> Option<Zone> {
     None
 }
 
+// The whole pile row must fit above the help line.
+const _: () = assert!(PILE_Y + CARD_HEIGHT <= WINDOW_HEIGHT - 24.0);
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -165,7 +168,5 @@ mod tests {
             PILE_Y - 24.0,
             bottom_row_bottom
         );
-        // And the whole pile row must fit above the help line.
-        assert!(PILE_Y + CARD_HEIGHT <= WINDOW_HEIGHT - 24.0);
     }
 }

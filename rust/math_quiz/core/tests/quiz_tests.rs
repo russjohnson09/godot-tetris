@@ -6,7 +6,7 @@ use math_quiz_core::{
 
 /// Answers the current question correctly and returns the outcome.
 fn answer_correctly(quiz: &mut MathQuiz) -> SubmitOutcome {
-    let answer = quiz.current_question().expect("round in progress").answer();
+    let answer = quiz.current_question().map_or(-1, |q| q.answer());
     quiz.submit(answer)
 }
 

@@ -11,3 +11,6 @@ peggle_core = { path = "../core" }
 [[bin]]
 name = "peggle"
 path = "src/main.rs"
+
+[lints]
+workspace = true

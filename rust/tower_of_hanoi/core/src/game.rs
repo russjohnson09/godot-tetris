@@ -144,8 +144,11 @@ impl HanoiGame {
 
     /// Undoes the last move. Returns `true` if a move was undone.
     pub fn undo(&mut self) -> bool {
-        if let Some((from, to, _disk)) = self.history.pop() {
-            let disk = self.pegs[to].pop().expect("history disk must exist");
+        if let Some((from, to, moved)) = self.history.pop() {
+            let Some(disk) = self.pegs[to].pop() else {
+                self.history.push((from, to, moved));
+                return false;
+            };
             self.pegs[from].push(disk);
             self.moves_made = self.moves_made.saturating_sub(1);
             self.state = GameState::Playing;

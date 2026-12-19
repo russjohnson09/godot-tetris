@@ -8,8 +8,8 @@ fn card(suit: Suit, rank: u8) -> Card {
 
 /// Peak 0 cards: top=0, mid=1,2, lower=3,4,5.
 fn fill_peak0(game: &mut TriPeaksGame) {
-    for i in 0..6 {
-        game.peaks[i] = Some(card(Suit::Spades, 5));
+    for peak in game.peaks.iter_mut().take(6) {
+        *peak = Some(card(Suit::Spades, 5));
     }
 }
 
@@ -25,7 +25,7 @@ fn new_game_deals_18_peaks_10_base_and_starts_waste() {
     for index in 0..10 {
         assert!(game.is_available(Location::Base(index)));
     }
-    assert_eq!(game.is_available(Location::Peak(3)), false);
+    assert!(!game.is_available(Location::Peak(3)));
 }
 
 #[test]

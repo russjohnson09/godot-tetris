@@ -660,7 +660,7 @@ mod tests {
             }
         }
         assert!(
-            first_settle.map_or(false, |t| t < 30.0),
+            first_settle.is_some_and(|t| t < 30.0),
             "first marble took too long to settle under jittered dt: {first_settle:?}"
         );
         assert!(

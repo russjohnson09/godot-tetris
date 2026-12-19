@@ -295,7 +295,9 @@ impl CanastaGame {
         for hand in &mut self.hands {
             hand.clear();
             for _ in 0..HAND_SIZE {
-                hand.push(deck.pop().expect("deck has 108 cards for 44 dealt"));
+                if let Some(card) = deck.pop() {
+                    hand.push(card);
+                }
             }
         }
         self.stock = deck;
@@ -468,7 +470,9 @@ impl CanastaGame {
     fn replenish_stock(&mut self) {
         if !self.stock_reshuffled && self.discard_pile.len() > 1 {
             self.stock_reshuffled = true;
-            let top = self.discard_pile.pop().expect("len > 1");
+            let Some(top) = self.discard_pile.pop() else {
+                return;
+            };
             self.stock.append(&mut self.discard_pile);
             let mut stock = std::mem::take(&mut self.stock);
             let mut rng = || self.next_rng();
@@ -601,7 +605,15 @@ impl CanastaGame {
 
         // Apply.
         Self::take_from_hand(&mut self.hands[player], cards)?;
-        let rank = target_rank.unwrap_or_else(|| self.melds[team][existing_idx.unwrap()].rank);
+        let rank = match (target_rank, existing_idx) {
+            (Some(rank), _) => rank,
+            (None, Some(idx)) => self.melds[team][idx].rank,
+            (None, None) => {
+                return Err(CanastaError::InvalidMeld(
+                    "wild cards need a meld to join".into(),
+                ));
+            }
+        };
         match existing_idx {
             Some(idx) => self.melds[team][idx].cards.extend_from_slice(cards),
             None => self.melds[team].push(Meld::new(rank, cards.to_vec())),
@@ -751,6 +763,12 @@ impl CanastaGame {
     }
 
     // __PART3__
+}
+
+/// Compact meld label for the log, e.g. `KKK` or `7×K` incl. wilds
+/// shown as `+J`/`+2` suffixes.
+fn meld_cards_label(meld: &Meld) -> String {
+    format!("{}×{}", meld.natural_count(), meld.rank.label())
 }
 
 #[cfg(test)]
@@ -1063,10 +1081,4 @@ mod tests {
         assert_eq!(game.winner_team, Some(0));
         assert!(game.scores[0] >= MATCH_TARGET_SCORE);
     }
-}
-
-/// Compact meld label for the log, e.g. `KKK` or `7×K` incl. wilds
-/// shown as `+J`/`+2` suffixes.
-fn meld_cards_label(meld: &Meld) -> String {
-    format!("{}×{}", meld.natural_count(), meld.rank.label())
 }

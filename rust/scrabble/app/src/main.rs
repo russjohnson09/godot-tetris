@@ -156,11 +156,10 @@ impl ScrabbleApp {
         } else {
             (tiles[0].y, tiles[0].x)
         };
-        let end = if horizontal {
-            tiles.last().unwrap().x
-        } else {
-            tiles.last().unwrap().y
+        let Some(last) = tiles.last() else {
+            return Err("no tiles placed".to_string());
         };
+        let end = if horizontal { last.x } else { last.y };
         let mut word = String::new();
         for pos in start..=end {
             let (x, y) = if horizontal {
@@ -514,8 +513,9 @@ impl EventHandler for ScrabbleApp {
                     // Choose the letter for a just-placed blank tile.
                     if let Some(last) = self.tentative.last_mut()
                         && last.from_blank
+                        && let Some(c) = s.chars().next()
                     {
-                        last.letter = s.chars().next().unwrap().to_ascii_uppercase();
+                        last.letter = c.to_ascii_uppercase();
                     }
                 }
                 _ => {}

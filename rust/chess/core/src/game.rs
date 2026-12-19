@@ -696,7 +696,9 @@ impl ChessGame {
     }
 
     fn apply_on_board(board: &mut Board, mv: Move, en_passant: Option<(usize, usize)>) {
-        let piece = board[mv.from.1][mv.from.0].expect("move from occupied square");
+        let Some(piece) = board[mv.from.1][mv.from.0] else {
+            return;
+        };
         board[mv.from.1][mv.from.0] = None;
         // En-passant capture: the captured pawn sits beside the mover.
         if piece.kind == PieceKind::Pawn

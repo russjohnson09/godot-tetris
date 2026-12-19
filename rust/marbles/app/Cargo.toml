@@ -11,3 +11,6 @@ marbles_core = { path = "../core" }
 [[bin]]
 name = "marbles"
 path = "src/main.rs"
+
+[lints]
+workspace = true

@@ -240,13 +240,14 @@ impl SpiderGame {
         // (apply_move and the app both funnel through here).
         self.push_history();
         for col in 0..NUM_TABLEAU {
-            let card = self
-                .stock
-                .pop()
-                .expect("can_deal_stock guarantees enough cards");
+            let Some(card) = self.stock.pop() else {
+                break;
+            };
             self.tableau[col].push(card);
             // Cards dealt from stock go face-up.
-            self.tableau[col].last_mut().expect("pushed card").face_up = true;
+            if let Some(top) = self.tableau[col].last_mut() {
+                top.face_up = true;
+            }
         }
         // One applied move; a stock deal also consumes one pass.
         self.moves_made += 1;
@@ -365,7 +366,9 @@ fn deal(mut deck: Vec<Card>) -> ([Vec<Card>; NUM_TABLEAU], Vec<Card>) {
     for (col, pile) in tableau.iter_mut().enumerate() {
         let count = if col < 4 { 6 } else { 5 };
         for _ in 0..count {
-            let card = deck.pop().expect("deck should have enough cards");
+            let Some(card) = deck.pop() else {
+                break;
+            };
             pile.push(card);
         }
         if let Some(top) = pile.last_mut() {

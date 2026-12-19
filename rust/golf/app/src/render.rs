@@ -304,7 +304,7 @@ fn get_or_load_card_image(
     static CACHE: Mutex<Option<HashMap<String, ggez::graphics::Image>>> = Mutex::new(None);
 
     let filename = card.svg_filename();
-    let mut cache_guard = CACHE.lock().unwrap();
+    let mut cache_guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     let map = cache_guard.get_or_insert_with(HashMap::new);
 
     if let Some(img) = map.get(&filename) {

@@ -96,8 +96,8 @@ impl Melody {
         Melody {
             notes,
             // Literal non-zero format values (rodio 0.23 uses NonZero types).
-            channels: NonZero::new(1).expect("jingle is mono"),
-            sample_rate: NonZero::new(JINGLE_SAMPLE_RATE).expect("jingle sample rate is non-zero"),
+            channels: NonZero::<u16>::MIN,
+            sample_rate: NonZero::new(JINGLE_SAMPLE_RATE).unwrap_or(NonZero::<u32>::MIN),
             note_index: 0,
             sample_in_note: 0,
             phase: 0.0,

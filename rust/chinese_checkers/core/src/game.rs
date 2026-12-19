@@ -143,11 +143,14 @@ impl ChineseCheckersGame {
     /// Standard two-player game (bottom point vs top point; player 0
     /// starts at the bottom).
     pub fn new() -> ChineseCheckersGame {
-        Self::new_with_player_count(2).expect("2 is a supported count")
+        Self::from_corners(vec![Corner::ZMinus, Corner::ZPlus])
     }
 
     pub fn new_with_player_count(count: usize) -> Option<ChineseCheckersGame> {
-        let corners = corners_for_count(count)?;
+        Some(Self::from_corners(corners_for_count(count)?))
+    }
+
+    fn from_corners(corners: Vec<Corner>) -> ChineseCheckersGame {
         let mut board = HashMap::new();
         for (player, corner) in corners.iter().enumerate() {
             for cell in corner.cells() {
@@ -164,7 +167,7 @@ impl ChineseCheckersGame {
             history: Vec::new(),
         };
         game.record_position();
-        Some(game)
+        game
     }
 
     /// Build a position from `(hole, player)` pieces for the given
@@ -496,13 +499,16 @@ impl ChineseCheckersGame {
         turns: &mut Vec<Turn>,
     ) {
         for step in self.jump_steps_from(pos, jumped, visited) {
+            let Some(over) = step.jumped else {
+                continue;
+            };
             let mut next_path = path.clone();
             next_path.push(step.to);
             turns.push(Turn {
                 path: next_path.clone(),
             });
             let mut next_jumped = jumped.to_vec();
-            next_jumped.push(step.jumped.expect("jump step"));
+            next_jumped.push(over);
             let mut next_visited = visited.to_vec();
             next_visited.push(step.to);
             self.extend_jumps(step.to, &next_jumped, &next_visited, next_path, turns);

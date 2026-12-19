@@ -162,7 +162,7 @@ pub const BUTTON_WIDTH: f32 = 132.0;
 pub const BUTTON_GAP: f32 = 12.0;
 
 pub fn button_rect(button: Button) -> Rect {
-    let index = ALL_BUTTONS.iter().position(|&b| b == button).unwrap() as f32;
+    let index = ALL_BUTTONS.iter().position(|&b| b == button).unwrap_or(0) as f32;
     let x = 16.0 + index * (BUTTON_WIDTH + BUTTON_GAP);
     Rect::new(x, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT)
 }

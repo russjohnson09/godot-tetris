@@ -11,3 +11,6 @@ scrabble_core = { path = "../core" }
 [[bin]]
 name = "scrabble"
 path = "src/main.rs"
+
+[lints]
+workspace = true

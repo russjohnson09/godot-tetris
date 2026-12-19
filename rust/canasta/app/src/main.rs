@@ -168,7 +168,9 @@ impl CanastaApp {
             self.status = "Select exactly one card to discard.".into();
             return;
         }
-        let idx = *self.selected.iter().next().unwrap();
+        let Some(&idx) = self.selected.iter().next() else {
+            return;
+        };
         let Some(card) = self.game.hands[0].get(idx).copied() else {
             self.selected.clear();
             return;

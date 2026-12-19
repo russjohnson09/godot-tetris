@@ -5,3 +5,6 @@ edition = "2021"
 description = "After Dark Marbles screensaver core: marble physics through pins, lattice stacking at bottom. Display-independent simulation for the ggez front-end."
 
 [dependencies]
+
+[lints]
+workspace = true

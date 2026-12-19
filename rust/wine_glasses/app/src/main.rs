@@ -211,8 +211,9 @@ impl EventHandler for WineApp {
                 self.new_game();
             }
             Key::Character(ref c) if ("1".."5").contains(&c.as_str()) => {
-                let index = c.as_str().parse::<usize>().unwrap() - 1;
-                self.click_glass(index);
+                if let Ok(index) = c.as_str().parse::<usize>() {
+                    self.click_glass(index - 1);
+                }
             }
             _ => {}
         }

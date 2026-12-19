@@ -5,3 +5,6 @@ edition = "2021"
 description = "Display-independent top-down racing simulation (track, cars, laps, AI)"
 
 [dependencies]
+
+[lints]
+workspace = true

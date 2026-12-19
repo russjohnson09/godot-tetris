@@ -5,3 +5,6 @@ edition = "2021"
 description = "Tower of Hanoi core game logic"
 
 [dependencies]
+
+[lints]
+workspace = true

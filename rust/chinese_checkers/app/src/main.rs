@@ -97,8 +97,10 @@ impl App {
     }
 
     fn start_game(&mut self) {
-        self.game =
-            ChineseCheckersGame::new_with_player_count(self.player_count).expect("supported count");
+        let Some(game) = ChineseCheckersGame::new_with_player_count(self.player_count) else {
+            return;
+        };
+        self.game = game;
         self.selected = None;
         self.hover = None;
         self.message = None;
@@ -120,8 +122,10 @@ impl App {
             .position(|&c| c == self.player_count)
             .unwrap_or(0);
         self.player_count = PLAYER_COUNTS[(idx + 1) % PLAYER_COUNTS.len()];
-        self.game =
-            ChineseCheckersGame::new_with_player_count(self.player_count).expect("supported count");
+        let Some(game) = ChineseCheckersGame::new_with_player_count(self.player_count) else {
+            return;
+        };
+        self.game = game;
     }
 
     fn destinations(&self) -> Vec<(Cube, bool)> {

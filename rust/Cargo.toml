@@ -98,6 +98,20 @@ exclude = [
     "webrtc_firebase",
 ]
 
+# Lints shared by every member crate: each member opts in with
+# `[lints] workspace = true`. Mirrors the standalone workspaces under
+# rust/ (microphone, othello, tetris, ...); `scripts/check.sh` and the
+# test workflow run `cargo clippy --all-targets -- -D warnings`, so any
+# violation is a hard error.
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+
 # Shared dependencies: member crates use `ggez.workspace = true` /
 # `resvg.workspace = true` so version bumps happen in one place.
 # (Task 108: use more shared dependencies where practical.)

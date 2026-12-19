@@ -676,8 +676,8 @@ struct Parts {
     dc_rx: Option<oneshot::Receiver<Arc<dyn DataChannel>>>,
 }
 
-fn parts() -> Parts {
-    let runtime = default_runtime().expect("webrtc runtime feature not enabled");
+fn parts() -> Result<Parts> {
+    let runtime = default_runtime().context("webrtc runtime feature not enabled")?;
     let (gather_tx, gather_rx) = mpsc::channel::<()>(1);
     let (msg_tx, msg_rx) = mpsc::channel::<String>(64);
     let (open_tx, opened_rx) = oneshot::channel::<()>();
@@ -689,14 +689,14 @@ fn parts() -> Parts {
         open_tx: Arc::new(Mutex::new(Some(open_tx))),
         msg_tx,
     });
-    Parts {
+    Ok(Parts {
         handler,
         runtime,
         gather_rx,
         msg_rx,
         opened_rx,
         dc_rx: Some(dc_rx),
-    }
+    })
 }
 
 async fn build_peer_connection(
@@ -752,7 +752,7 @@ async fn offer_flow(
     stun_servers: &[String],
     timeout: Duration,
 ) -> Result<(Arc<dyn DataChannel>, Parts, String)> {
-    let mut parts = parts();
+    let mut parts = parts()?;
     let pc =
         build_peer_connection(stun_servers, parts.handler.clone(), parts.runtime.clone()).await?;
     let dc = pc
@@ -851,7 +851,7 @@ async fn answer_flow(
         tokio::time::sleep(POLL_INTERVAL).await;
     };
 
-    let mut parts = parts();
+    let mut parts = parts()?;
     let pc =
         build_peer_connection(stun_servers, parts.handler.clone(), parts.runtime.clone()).await?;
     let offer: RTCSessionDescription =
@@ -867,7 +867,7 @@ async fn answer_flow(
     client.set_answer(session, &answer_json, name).await?;
     println!("Answer published. Waiting for the data channel to open...");
 
-    let dc_rx = parts.dc_rx.take().expect("dc_rx taken once");
+    let dc_rx = parts.dc_rx.take().context("dc_rx taken once")?;
     let dc = tokio::time::timeout(Duration::from_secs(30), dc_rx)
         .await
         .context("timed out waiting for the host's data channel")?
