@@ -34,8 +34,9 @@ WORKDIR /app
 # Copy files
 COPY README.md .
 COPY run.sh .
-COPY MMX.snes .
-COPY MMX.tmkv .
+
+# Note: MMX.snes and MMX.tmkv are NOT copied here.
+# They are copyrighted files you must provide yourself and mount at runtime.
 
 # Make run script executable
 RUN chmod +x run.sh

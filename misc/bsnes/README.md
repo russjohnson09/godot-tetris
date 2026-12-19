@@ -73,12 +73,18 @@ docker build -t megaman-x-tas .
 
 ### Running the Docker Container
 
+Before running, place the two required files in your current directory:
+- `MMX.snes` — the Mega Man X SNES ROM (obtain legally from your own cartridge)
+- `MMX.tmkv` — the Mega Man X TAS movie file from TASVideos
+
+Then run:
+
 ```bash
 docker run --rm -v $(pwd)/:/app megaman-x-tas
 ```
 
 This will:
-1. Start bsnes in a virtual framebuffer
-2. Play back the TAS movie (files must be mounted/available inside the container)
-3. Output `out.mp4` (video) and `out.wav` (audio) to the working directory
+1. Start bsnes in a virtual framebuffer (headless)
+2. Play back the TAS movie (`MMX.tmkv`) against the ROM (`MMX.snes`)
+3. Output `out.mp4` (video) and `out.wav` (audio) to your current directory
 4. Exit when playback completes
