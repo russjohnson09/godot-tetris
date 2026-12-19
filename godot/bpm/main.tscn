@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dhfhf5ruphj44"]
 
 [ext_resource type="Script" uid="uid://b8pagc7j3ev3o" path="res://main.gd" id="1"]
+[ext_resource type="AudioStream" path="res://tap.wav" id="2"]
 
 [node name="Main" type="Control" unique_id=1031934513]
 layout_mode = 3
@@ -61,6 +62,9 @@ theme_override_colors/font_color = Color(0.7, 0.75, 0.85, 1)
 theme_override_font_sizes/font_size = 20
 text = "0 taps in last 5s × 12"
 horizontal_alignment = 1
+
+[node name="TapSound" type="AudioStreamPlayer" parent="." unique_id=734219845]
+stream = ExtResource("2")
 
 [node name="TapButton" type="Button" parent="Margin/VBox" unique_id=1655441549]
 custom_minimum_size = Vector2(280, 180)
