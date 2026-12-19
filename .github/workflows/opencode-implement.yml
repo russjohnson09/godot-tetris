@@ -8,6 +8,13 @@ on:
         type: string
         required: true
         default: "Implement the unchecked tasks in BOT_TASKS.MD. Mark them as checked on completion."
+      order:
+        description: "Which tool to run first (the other is the fallback)"
+        type: choice
+        options:
+          - opencode
+          - devin
+        default: opencode
 
 # Pinned toolchain versions (same names/values as the source workflow).
 # Harmless to the implement job (no name collisions with its env).
@@ -22,6 +29,7 @@ env:
   GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   OPENCODE_CONFIG: .github/opencode.jsonc # I think this the default?
   PROMPT: "${{ inputs.prompt }}. commit any changes made"
+  ORDER: ${{ inputs.order }}
   GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
   DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
   FALLBACK_MODELS: google/gemini-3.5-flash-lite,groq/qwen/qwen3.8-27b # TODO not in use
@@ -160,9 +168,23 @@ jobs:
             return "$exit_code"
           }
 
-          if ! run_with_retry opencode run --print-logs --log-level debug "$PROMPT" 2>&1; then
-            echo "opencode failed after retries; falling back to devin cli" >&2
+          run_opencode() {
+            run_with_retry opencode run --print-logs --log-level debug "$PROMPT" 2>&1
+          }
+          run_devin() {
             devin -p "$PROMPT" --respect-workspace-trust false
+          }
+
+          if [[ "$ORDER" == "devin" ]]; then
+            if ! run_devin; then
+              echo "devin cli failed; falling back to opencode" >&2
+              run_opencode
+            fi
+          else
+            if ! run_opencode; then
+              echo "opencode failed after retries; falling back to devin cli" >&2
+              run_devin
+            fi
           fi
 
       - name: Verify devin model can run
