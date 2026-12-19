@@ -204,8 +204,10 @@ func _foundation_len(suit: int) -> int:
 
 
 func _foundation_card(suit: int, index: int) -> Dictionary:
-	var pile: Array = (_pv["foundations"] as Array)[suit]["cards"]
-	return pile[index] if _preview else core.foundation_card(suit, index)
+	if _preview:
+		var pile: Array = (_pv["foundations"] as Array)[suit]["cards"]
+		return pile[index]
+	return core.foundation_card(suit, index)
 
 
 func _tableau_len(pile: int) -> int:

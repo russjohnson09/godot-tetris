@@ -51,6 +51,11 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Auto to foundations"
 
+[node name="AutoplayButton" type="Button" parent="VBox/TopBar" unique_name_in_owner=true]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Autoplay"
+
 [node name="Spacer" type="Control" parent="VBox/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -70,6 +75,9 @@ vertical_alignment = 1
 [node name="Board" parent="VBox" instance=ExtResource("2_board")]
 layout_mode = 2
 size_flags_vertical = 3
+
+[node name="AutoplayTimer" type="Timer" parent="."]
+wait_time = 0.4
 
 [node name="GameOver" type="ColorRect" parent="."]
 visible = false

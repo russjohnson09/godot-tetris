@@ -31,7 +31,7 @@ use godot::builtin::{Dictionary, StringName, Variant};
 use godot::classes::{INode, Node};
 use godot::prelude::*;
 
-use klondike_core::{Card, GameConfig, KlondikeGame, Source, is_valid_sequence};
+use klondike_core::{Autoplay, Card, GameConfig, KlondikeGame, Source, apply_move, is_valid_sequence};
 
 struct KlondikeGodotExtension;
 
@@ -69,6 +69,9 @@ pub struct KlondikeCore {
     /// True while the current position is won or lost, so `game_over`
     /// fires once per end state (undo back into play re-arms it).
     ended: bool,
+    /// Greedy autoplay player; reset whenever the deal is replaced or
+    /// rewound so its visited-position memory matches the position.
+    autoplay: Autoplay,
 }
 
 #[godot_api]
@@ -79,6 +82,7 @@ impl INode for KlondikeCore {
             game: KlondikeGame::empty(GameConfig::default()),
             selection: None,
             ended: false,
+            autoplay: Autoplay::new(),
         }
     }
 }
@@ -222,6 +226,7 @@ impl KlondikeCore {
         self.game = KlondikeGame::new_game(GameConfig::default(), seed);
         self.selection = None;
         self.ended = false;
+        self.autoplay = Autoplay::new();
         self.after_change();
     }
 
@@ -234,6 +239,7 @@ impl KlondikeCore {
         self.game.set_debug_one_move_from_win();
         self.selection = None;
         self.ended = false;
+        self.autoplay = Autoplay::new();
         self.after_change();
     }
 
@@ -256,6 +262,7 @@ impl KlondikeCore {
     fn undo(&mut self) -> bool {
         if self.game.undo() {
             self.selection = None;
+            self.autoplay = Autoplay::new();
             self.after_change();
             true
         } else {
@@ -273,6 +280,24 @@ impl KlondikeCore {
             self.after_change();
         }
         moved as i64
+    }
+
+    /// Apply the greedy autoplay AI's next move (see
+    /// `klondike_core::ai`). Returns whether a move was applied;
+    /// false means the AI is finished — the game is won or every
+    /// remaining move revisits a known position.
+    #[func]
+    fn autoplay_step(&mut self) -> bool {
+        let Some(mv) = self.autoplay.next_move(&self.game) else {
+            return false;
+        };
+        if apply_move(&mut self.game, mv) {
+            self.clear_pickup();
+            self.after_change();
+            true
+        } else {
+            false
+        }
     }
 
     // -- Picking up cards ----------------------------------------

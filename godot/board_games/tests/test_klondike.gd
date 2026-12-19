@@ -91,6 +91,19 @@ func _run() -> void:
 	_check(core.is_won(), "game is won after final move")
 	_check(won_flag[0] == true, "game_over signal fired with won=true")
 
+	# Autoplay: steps apply legal moves until the AI stops (won or
+	# stuck). The debug position is one move from a win, so a fresh
+	# deal's autoplay run should at least make progress without
+	# erroring; on the debug position it must finish the game.
+	core.debug_one_move_from_win()
+	won_flag[0] = false
+	var steps := 0
+	while core.autoplay_step() and steps < 10:
+		steps += 1
+	_check(steps >= 1, "autoplay_step applies at least one move")
+	_check(core.is_won(), "autoplay wins the debug position")
+	_check(not core.autoplay_step(), "autoplay_step returns false when done")
+
 	if failures == 0:
 		print("ok - all klondike checks passed")
 		quit(0)

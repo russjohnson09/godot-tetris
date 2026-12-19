@@ -13,6 +13,8 @@ extends Control
 @onready var new_game_button: Button = $VBox/TopBar/NewGameButton
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
 @onready var auto_button: Button = $VBox/TopBar/AutoButton
+@onready var autoplay_button: Button = $VBox/TopBar/AutoplayButton
+@onready var autoplay_timer: Timer = $AutoplayTimer
 @onready var moves_label: Label = $VBox/TopBar/MovesLabel
 @onready var stock_label: Label = $VBox/TopBar/StockLabel
 @onready var game_over_panel: ColorRect = $GameOver
@@ -21,6 +23,10 @@ extends Control
 @onready var menu_button: Button = $GameOver/Center/VBox/Buttons/MenuButton
 
 var core: Node = null
+var _autoplaying := false
+## True only while autoplay_step() runs, so its board_changed
+## emission doesn't count as manual input and stop the run.
+var _in_autoplay_step := false
 
 
 func _ready() -> void:
@@ -32,6 +38,8 @@ func _ready() -> void:
 	new_game_button.pressed.connect(_on_new_game)
 	undo_button.pressed.connect(_on_undo)
 	auto_button.pressed.connect(_on_auto)
+	autoplay_button.pressed.connect(_on_autoplay_toggle)
+	autoplay_timer.timeout.connect(_on_autoplay_timeout)
 	again_button.pressed.connect(_on_new_game)
 	menu_button.pressed.connect(_on_menu)
 	core.board_changed.connect(_on_board_changed)
@@ -40,16 +48,44 @@ func _ready() -> void:
 
 
 func _on_new_game() -> void:
+	_set_autoplay(false)
 	game_over_panel.visible = false
 	core.new_game(0)
 
 
 func _on_undo() -> void:
+	_set_autoplay(false)
 	core.undo()
 
 
 func _on_auto() -> void:
+	_set_autoplay(false)
 	core.auto_to_foundations()
+
+
+func _on_autoplay_toggle() -> void:
+	_set_autoplay(not _autoplaying)
+
+
+func _set_autoplay(on: bool) -> void:
+	_autoplaying = on
+	autoplay_timer.stop()
+	if on:
+		autoplay_button.text = "Stop"
+		autoplay_timer.start()
+	else:
+		autoplay_button.text = "Autoplay"
+
+
+func _on_autoplay_timeout() -> void:
+	if core.is_won() or core.is_lost():
+		_set_autoplay(false)
+		return
+	_in_autoplay_step = true
+	var moved: bool = core.autoplay_step()
+	_in_autoplay_step = false
+	if not moved:
+		_set_autoplay(false)
 
 
 func _on_menu() -> void:
@@ -57,12 +93,17 @@ func _on_menu() -> void:
 
 
 func _on_board_changed() -> void:
+	# Any board change that didn't come from autoplay_step() is
+	# manual input — stop the run so it doesn't fight the player.
+	if _autoplaying and not _in_autoplay_step:
+		_set_autoplay(false)
 	undo_button.disabled = not core.can_undo()
 	moves_label.text = "Moves: %d" % core.get_moves_made()
 	stock_label.text = "Stock: %d" % core.stock_count()
 
 
 func _on_game_over(won: bool) -> void:
+	_set_autoplay(false)
 	result_label.text = "You win!" if won else "No more moves."
 	game_over_panel.visible = true
 
