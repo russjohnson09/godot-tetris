@@ -9,6 +9,8 @@ name: test
 # drift in rust/ and rust/openrouter_chat) plus `cargo test --workspace`
 # for each workspace in the list scripts/check.sh uses. clippy is not
 # gated here -- run scripts/check.sh locally for the full gate.
+# A separate `rust-coverage` job generates cargo-llvm-cov reports
+# (LCOV + HTML) as workflow artifacts via scripts/rust-coverage.sh.
 #
 # Godot: discovers godot/<project>/tests/test_*.gd automatically, imports
 # each project once (under xvfb-run, matching build-scripts/Dockerfile.record
@@ -89,6 +91,57 @@ jobs:
             echo "=== cargo test --workspace ($ws) ==="
             cargo test --workspace --manifest-path "$ws/Cargo.toml"
           done
+
+  # Coverage reports (not a gate): runs the same workspace set as the
+  # rust test job under cargo-llvm-cov instrumentation and uploads the
+  # LCOV + HTML reports as artifacts. See scripts/rust-coverage.sh.
+  rust-coverage:
+    timeout-minutes: 90
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          # llvm-tools-preview provides the llvm-cov/llvm-profdata
+          # binaries cargo-llvm-cov shells out to.
+          components: llvm-tools-preview
+
+      - name: Install native dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config clang libclang-dev perl cmake ninja-build \
+            libssl-dev \
+            libsdl2-dev libasound2-dev libpulse-dev libudev-dev
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust
+            rust/tetris
+            rust/microphone
+            rust/othello
+            rust/soundboard
+            rust/openrouter_chat
+
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+
+      - name: Generate coverage reports
+        run: |
+          ./scripts/rust-coverage.sh \
+            rust rust/tetris rust/microphone rust/othello rust/soundboard rust/openrouter_chat
+
+      - name: Upload coverage artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-coverage
+          path: coverage/
+          retention-days: 14
 
   godot:
     timeout-minutes: 30

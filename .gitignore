@@ -22,3 +22,6 @@ out
 *.db
 opencode.log
 pi.jsonl
+
+# cargo-llvm-cov report output (scripts/rust-coverage.sh)
+coverage/
