@@ -6,6 +6,10 @@ FROM ubuntu:22.04
 # Set environment variables
 ENV DEBIAN_FRONTEND=noninteractive
 ENV BSNES_DIR=/opt/bsnes
+ENV ROM_FILE=MMX.snes
+ENV MOVIE_FILE=MMX.tmkv
+ENV OUTPUT_VIDEO=out.mp4
+ENV OUTPUT_AUDIO=out.wav
 
 # Install dependencies
 RUN apt-get update && \
@@ -27,13 +31,14 @@ RUN wget -O /tmp/bsnes-ubuntu.zip https://github.com/bsnes-emu/bsnes/releases/do
 # Set working directory
 WORKDIR /app
 
-# Copy README and create run script
+# Copy files
 COPY README.md .
-COPY run.sh /app/run.sh
-RUN chmod +x run.sh
+COPY run.sh .
+COPY MMX.snes .
+COPY MMX.tmkv .
 
-# Expose ports (if needed)
-# Note: This container runs headless, no ports exposed by default
+# Make run script executable
+RUN chmod +x run.sh
 
 # Entry point
 CMD ["/app/run.sh"]

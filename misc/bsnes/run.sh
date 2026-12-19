@@ -4,11 +4,12 @@
 
 set -e
 
-# Configuration - adjust these paths as needed
-ROM_FILE="MMX.snes"        # Mega Man X SNES ROM
-MOVIE_FILE="MMX.tmkv"      # TAS movie file
-OUTPUT_VIDEO="out.mp4"     # Output video file
-OUTPUT_AUDIO="out.wav"     # Output audio file
+# Configuration (environment variables override the defaults)
+BSNES_DIR="${BSNES_DIR:-/opt/bsnes}"
+ROM_FILE="${ROM_FILE:-MMX.snes}"
+MOVIE_FILE="${MOVIE_FILE:-MMX.tmkv}"
+OUTPUT_VIDEO="${OUTPUT_VIDEO:-out.mp4}"
+OUTPUT_AUDIO="${OUTPUT_AUDIO:-out.wav}"
 
 # Verify files exist
 if [ ! -f "${BSNES_DIR}/bsnes" ]; then
@@ -36,8 +37,6 @@ echo "Output audio: ${OUTPUT_AUDIO}"
 # --movie: play the TAS movie
 # --output-video: capture video output
 # --output-audio: capture audio output
-# --power: set power-up state (optional)
-
 xvfb-run -a "${BSNES_DIR}/bsnes" \
     --movie "${MOVIE_FILE}" \
     --output-video "${OUTPUT_VIDEO}" \
