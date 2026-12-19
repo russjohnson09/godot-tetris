@@ -47,6 +47,12 @@ extends TextureRect
 
 var _min_size_lock := false
 
+## When false the board drives `size`/`custom_minimum_size`
+## directly, so cards may render smaller than the preview minimum
+## on narrow screens. Board-spawned cards set this before entering
+## the tree.
+@export var apply_min_size := true
+
 var info: Dictionary = {}
 var back_file: String = default_back
 
@@ -55,7 +61,8 @@ var back_file: String = default_back
 
 func _ready() -> void:
 	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_apply_min_size()
+	if apply_min_size:
+		_apply_min_size()
 	stretch_mode = TextureRect.STRETCH_SCALE
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if size.y > 0:

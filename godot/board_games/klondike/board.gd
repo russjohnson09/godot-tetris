@@ -99,6 +99,11 @@ func _card_node(
 	clickable: bool
 ) -> TextureRect:
 	var card := CARD_SCENE.instantiate()
+	# The board owns card sizing: opt out of the scene's preview
+	# minimum so cards can shrink below it on narrow screens, and
+	# clear any value the exports applied during instantiation.
+	card.apply_min_size = false
+	card.custom_minimum_size = Vector2.ZERO
 	card.setup(info, face_down_back)
 	card.position = pos
 	card.size = Vector2(card_w, card_h)
@@ -257,9 +262,19 @@ func _build_preview_data() -> void:
 func _compute_layout() -> void:
 	var w := size.x
 	var h := size.y
-	card_w = minf(max_card_width, (w - MARGIN * 2.0 - PILE_GAP * 6.0) / 7.0)
-	card_w = maxf(maxf(card_w, 44.0), _card_min.x)
-	card_h = maxf(card_w * card_aspect, _card_min.y)
+	# Piles must fit the board width; card_w is whatever the window
+	# allows (capped by Max Card Width). The card scene's minimum is
+	# honored only while it still fits — on phone-sized windows the
+	# fit width wins so the seven piles never overlap.
+	var fit_w := (w - MARGIN * 2.0 - PILE_GAP * 6.0) / 7.0
+	var honor_card_min := _card_min.x > 0.0 and _card_min.x <= fit_w
+	card_w = minf(max_card_width, fit_w)
+	if honor_card_min:
+		card_w = maxf(card_w, _card_min.x)
+	card_w = maxf(card_w, 32.0)
+	card_h = card_w * card_aspect
+	if honor_card_min:
+		card_h = maxf(card_h, _card_min.y)
 	var top := 10.0
 	stock_rect = Rect2(MARGIN, top, card_w, card_h)
 	waste_origin = Vector2(MARGIN + card_w + 14.0, top)

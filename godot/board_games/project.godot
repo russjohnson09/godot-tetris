@@ -16,10 +16,11 @@ config/features=PackedStringArray("4.8")
 
 [display]
 
-window/size/viewport_width=880
-window/size/viewport_height=720
+window/size/viewport_width=844
+window/size/viewport_height=390
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+window/handheld/orientation=4
 
 [gui]
 
