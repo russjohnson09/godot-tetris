@@ -2,8 +2,8 @@ extends SceneTree
 ## Headless checks for the BPM tapper. Run (after a one-time import
 ## so the `BeatTracker` global class is registered):
 ##
-##   godot-4 --headless --path godot/bpm --import
-##   godot-4 --headless --path godot/bpm -s res://tests/test_beat_tracker.gd
+##   godot --headless --path godot/bpm --import
+##   godot --headless --path godot/bpm -s res://tests/test_beat_tracker.gd
 ##
 ## Exits 0 when every check passes, 1 otherwise.
 
