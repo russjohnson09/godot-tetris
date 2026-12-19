@@ -20,9 +20,9 @@ const PILE_GAP := 12.0
 const ROW_GAP := 26.0
 const MARGIN := 16.0
 const SLOT_COLOR := Color(0.03, 0.12, 0.08, 0.55)
-const HIGHLIGHT := Color(1.3, 1.22, 0.72)
 
 const SUIT_LETTERS := ["S", "H", "D", "C"]
+const CARD_SCENE := preload("res://klondike/card.tscn")
 
 var core: Node = null
 
@@ -35,9 +35,8 @@ var pile_rects: Array[Rect2] = []
 var pile_steps: Array[float] = []
 
 var _layer: Control
-var _textures := {}
-## Every card TextureRect created by the last refresh, for highlight reset.
-var _all_cards: Array[TextureRect] = []
+## Every card node created by the last refresh, for highlight reset.
+var _all_cards: Array = []
 ## Keyed card-node lists for selection highlighting:
 ## "waste_top", "foundation_<suit>", "tableau_<pile>" (bottom-to-top).
 var _pick_nodes := {}
@@ -57,21 +56,8 @@ func bind_core(new_core: Node) -> void:
 	refresh()
 
 
-func _texture(path: String) -> Texture2D:
-	if not _textures.has(path):
-		_textures[path] = load(path)
-	return _textures[path]
-
-
-func _card_texture(info: Dictionary, face_down_back: String) -> Texture2D:
-	var file_name: String
-	if bool(info.get("face_up", true)):
-		file_name = str(info.get("svg", "Back01.svg"))
-	else:
-		file_name = face_down_back
-	return _texture("res://assets/cards/" + file_name)
-
-
+## Instance a card.tscn, configure its face/back, place it and wire
+## its click handler. Returns the card node (a TextureRect subclass).
 func _card_node(
 	info: Dictionary,
 	pos: Vector2,
@@ -81,20 +67,18 @@ func _card_node(
 	index: int,
 	clickable: bool
 ) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = _card_texture(info, face_down_back)
-	tr.position = pos
-	tr.size = Vector2(card_w, card_h)
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.mouse_filter = (
+	var card := CARD_SCENE.instantiate()
+	card.setup(info, face_down_back)
+	card.position = pos
+	card.size = Vector2(card_w, card_h)
+	card.mouse_filter = (
 		Control.MOUSE_FILTER_STOP if clickable else Control.MOUSE_FILTER_IGNORE
 	)
 	if clickable:
-		tr.gui_input.connect(_on_card_input.bind(kind, pile, index))
-	_layer.add_child(tr)
-	_all_cards.append(tr)
-	return tr
+		card.gui_input.connect(_on_card_input.bind(kind, pile, index))
+	_layer.add_child(card)
+	_all_cards.append(card)
+	return card
 
 
 ## Small non-interactive label inside `parent` (stock count,
@@ -188,13 +172,7 @@ func _build_stock() -> void:
 	var tr := _card_node(info, stock_rect.position, "Back01.svg", "stock", -1, -1, true)
 	_pick_nodes["stock"] = tr
 	if core.stock_count() > 0:
-		_overlay_label(
-			tr,
-			str(core.stock_count()),
-			0.16,
-			HORIZONTAL_ALIGNMENT_RIGHT,
-			VERTICAL_ALIGNMENT_BOTTOM
-		)
+		tr.set_badge(str(core.stock_count()))
 
 
 func _build_waste() -> void:
@@ -248,8 +226,8 @@ func _build_tableau() -> void:
 
 
 func _apply_highlight() -> void:
-	for tr in _all_cards:
-		tr.modulate = Color.WHITE
+	for card in _all_cards:
+		card.set_highlighted(false)
 	var sel: Dictionary = core.get_selection()
 	var kind := str(sel.get("kind", ""))
 	match kind:
@@ -266,8 +244,8 @@ func _apply_highlight() -> void:
 
 
 func _set_pick_highlight(node) -> void:
-	if node is TextureRect:
-		node.modulate = HIGHLIGHT
+	if node != null and node.has_method("set_highlighted"):
+		node.set_highlighted(true)
 
 
 func _on_card_input(event: InputEvent, kind: String, pile: int, index: int) -> void:
