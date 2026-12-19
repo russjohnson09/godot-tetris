@@ -11,3 +11,6 @@ math_quiz_core = { path = "../core" }
 [[bin]]
 name = "math_quiz"
 path = "src/main.rs"
+
+[lints]
+workspace = true

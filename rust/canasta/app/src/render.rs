@@ -4,15 +4,14 @@
 //! overlay. All geometry comes from `layout` so what is drawn is
 //! exactly what hit testing expects.
 //!
-//! Card faces use the shared SVG art from
-//! `rust/klondike/assets/cards/` (same set as Klondike/Golf/Pyramid),
+//! Card faces use the shared SVG art from `godot/board_games/assets/cards/` (same set as Klondike/Golf/Pyramid),
 //! rasterized with `resvg`; unavailable art (including jokers, which
 //! have no SVG) falls back to a drawn text face.
 
+use canasta_core::{CanastaGame, Card, Phase, Suit};
 use ggez::glam::Vec2;
 use ggez::graphics::{Canvas, Color, DrawMode, DrawParam, Drawable, Mesh, Rect, Text};
 use ggez::{Context, GameResult};
-use canasta_core::{CanastaGame, Card, Phase, Suit};
 use resvg::{tiny_skia, usvg};
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
@@ -62,7 +61,12 @@ pub fn draw_game(
     game: &CanastaGame,
     view: &View,
 ) -> GameResult {
-    fill_rect(ctx, canvas, Rect::new(0.0, 0.0, layout::WINDOW_WIDTH, layout::WINDOW_HEIGHT), felt())?;
+    fill_rect(
+        ctx,
+        canvas,
+        Rect::new(0.0, 0.0, layout::WINDOW_WIDTH, layout::WINDOW_HEIGHT),
+        felt(),
+    )?;
     draw_header(ctx, canvas, game);
     draw_partner(ctx, canvas, game)?;
     draw_meld_strip(ctx, canvas, game, 0, layout::US_MELDS_Y, "US")?;
@@ -111,8 +115,17 @@ fn draw_partner(ctx: &mut Context, canvas: &mut Canvas, game: &CanastaGame) -> G
         Color::WHITE,
     );
     let step = 18.0;
-    for (x, y) in layout::fan_positions(count.min(28), layout::WINDOW_WIDTH / 2.0, layout::PARTNER_TOP, step) {
-        draw_card_back(ctx, canvas, Rect::new(x, y, layout::CARD_WIDTH, layout::CARD_HEIGHT))?;
+    for (x, y) in layout::fan_positions(
+        count.min(28),
+        layout::WINDOW_WIDTH / 2.0,
+        layout::PARTNER_TOP,
+        step,
+    ) {
+        draw_card_back(
+            ctx,
+            canvas,
+            Rect::new(x, y, layout::CARD_WIDTH, layout::CARD_HEIGHT),
+        )?;
     }
     Ok(())
 }
@@ -120,8 +133,20 @@ fn draw_partner(ctx: &mut Context, canvas: &mut Canvas, game: &CanastaGame) -> G
 fn draw_opponents(ctx: &mut Context, canvas: &mut Canvas, game: &CanastaGame) -> GameResult {
     // Left (seat 3) and right (seat 1): vertical back fans.
     let sides = [
-        (3usize, layout::LEFT_X, layout::LEFT_TOP, layout::LEFT_LABEL_POS, "Left"),
-        (1usize, layout::RIGHT_X, layout::RIGHT_TOP, layout::RIGHT_LABEL_POS, "Right"),
+        (
+            3usize,
+            layout::LEFT_X,
+            layout::LEFT_TOP,
+            layout::LEFT_LABEL_POS,
+            "Left",
+        ),
+        (
+            1usize,
+            layout::RIGHT_X,
+            layout::RIGHT_TOP,
+            layout::RIGHT_LABEL_POS,
+            "Right",
+        ),
     ];
     for (seat, x, top, label_pos, name) in sides {
         let count = game.hands[seat].len();
@@ -139,7 +164,11 @@ fn draw_opponents(ctx: &mut Context, canvas: &mut Canvas, game: &CanastaGame) ->
             16.0
         };
         for (cx, cy) in layout::column_positions(shown, x, top, step) {
-            draw_card_back(ctx, canvas, Rect::new(cx, cy, layout::CARD_WIDTH, layout::CARD_HEIGHT))?;
+            draw_card_back(
+                ctx,
+                canvas,
+                Rect::new(cx, cy, layout::CARD_WIDTH, layout::CARD_HEIGHT),
+            )?;
         }
     }
     Ok(())
@@ -153,7 +182,13 @@ fn draw_meld_strip(
     y: f32,
     label: &str,
 ) -> GameResult {
-    draw_text(canvas, label, (layout::MELD_LABEL_X, y + 7.0), 18.0, Color::WHITE);
+    draw_text(
+        canvas,
+        label,
+        (layout::MELD_LABEL_X, y + 7.0),
+        18.0,
+        Color::WHITE,
+    );
     let melds = &game.melds[team];
     if melds.is_empty() {
         draw_text(
@@ -167,7 +202,11 @@ fn draw_meld_strip(
     for (idx, meld) in melds.iter().enumerate() {
         let rect = layout::meld_chip_rect(idx, melds.len(), y);
         fill_rect(ctx, canvas, rect, Color::from_rgba(18, 38, 28, 220))?;
-        let border = if meld.is_canasta() { gold() } else { Color::WHITE };
+        let border = if meld.is_canasta() {
+            gold()
+        } else {
+            Color::WHITE
+        };
         let width = if meld.is_canasta() { 3.0 } else { 1.5 };
         stroke_rect(ctx, canvas, rect, width, border)?;
         let mut text = format!("{}:{}", meld.rank.label(), meld.cards.len());
@@ -179,7 +218,15 @@ fn draw_meld_strip(
         }
         // Shrink to fit: with many melds the chips narrow and full-size
         // text used to spill into the neighbouring chips.
-        draw_centered_text_fit(ctx, canvas, center_of(rect), &text, rect.w - 8.0, 17.0, Color::WHITE);
+        draw_centered_text_fit(
+            ctx,
+            canvas,
+            center_of(rect),
+            &text,
+            rect.w - 8.0,
+            17.0,
+            Color::WHITE,
+        );
     }
     draw_red_three_pips(ctx, canvas, game.red_threes_down[team], y);
     Ok(())
@@ -187,21 +234,22 @@ fn draw_meld_strip(
 
 fn draw_red_three_pips(ctx: &mut Context, canvas: &mut Canvas, down: u8, strip_y: f32) {
     let (cx, cy) = layout::red_three_pips_center(strip_y);
-    draw_text(canvas, "R3", (layout::MELDS_END_X + 6.0, strip_y + 7.0), 16.0, Color::WHITE);
+    draw_text(
+        canvas,
+        "R3",
+        (layout::MELDS_END_X + 6.0, strip_y + 7.0),
+        16.0,
+        Color::WHITE,
+    );
     for i in 0..4u8 {
         // Pips start clear of the "R3" label (which ends ~END+32).
         let px = cx - 27.0 + i as f32 * 18.0;
         let filled = Color::from_rgb(220, 40, 50);
         let empty = Color::from_rgba(255, 255, 255, 70);
         let color = if i < down { filled } else { empty };
-        if let Ok(mesh) = Mesh::new_circle(
-            ctx,
-            DrawMode::fill(),
-            Vec2::new(px, cy),
-            6.5,
-            0.1,
-            color,
-        ) {
+        if let Ok(mesh) =
+            Mesh::new_circle(ctx, DrawMode::fill(), Vec2::new(px, cy), 6.5, 0.1, color)
+        {
             canvas.draw(&mesh, DrawParam::default());
         }
     }
@@ -257,7 +305,13 @@ fn draw_piles(
             };
             draw_card_face(ctx, canvas, discard_rect, top, border)?;
         }
-        None => draw_empty_slot(ctx, canvas, discard_rect, "—", view.hover == Some(Hit::DiscardPile))?,
+        None => draw_empty_slot(
+            ctx,
+            canvas,
+            discard_rect,
+            "—",
+            view.hover == Some(Hit::DiscardPile),
+        )?,
     }
     let mut pile_text = format!("pile: {}", game.discard_pile.len());
     if game.pile_frozen {
@@ -266,7 +320,10 @@ fn draw_piles(
     draw_text(
         canvas,
         &pile_text,
-        (layout::DISCARD_POS.0 - 18.0, layout::DISCARD_POS.1 + layout::CARD_HEIGHT + 6.0),
+        (
+            layout::DISCARD_POS.0 - 18.0,
+            layout::DISCARD_POS.1 + layout::CARD_HEIGHT + 6.0,
+        ),
         16.0,
         if game.pile_frozen {
             Color::from_rgb(140, 220, 255)
@@ -311,8 +368,7 @@ fn draw_hint(ctx: &mut Context, canvas: &mut Canvas, game: &CanastaGame, view: &
                 "Your draw — click the stock (2) or the discard pile.".to_string()
             }
             Phase::Meld if human_playing => {
-                "Select cards, then Meld — or select one card, then Discard."
-                    .to_string()
+                "Select cards, then Meld — or select one card, then Discard.".to_string()
             }
             Phase::HandOver | Phase::MatchOver => String::new(),
             _ => format!(
@@ -345,9 +401,7 @@ fn draw_hint(ctx: &mut Context, canvas: &mut Canvas, game: &CanastaGame, view: &
 fn button_enabled(game: &CanastaGame, button: Button, view: &View) -> bool {
     let human_turn = game.current_player == 0 && !view.paused && !view.autoplay;
     match button {
-        Button::DrawStock | Button::TakePile => {
-            human_turn && game.phase == Phase::Draw
-        }
+        Button::DrawStock | Button::TakePile => human_turn && game.phase == Phase::Draw,
         Button::Meld | Button::Discard => human_turn && game.phase == Phase::Meld,
         Button::Pause | Button::AutoPlay | Button::NewMatch => true,
     }
@@ -376,7 +430,11 @@ fn draw_buttons(
             canvas,
             rect,
             if hovered && enabled { 3.0 } else { 2.0 },
-            if enabled { Color::WHITE } else { Color::from_rgba(255, 255, 255, 70) },
+            if enabled {
+                Color::WHITE
+            } else {
+                Color::from_rgba(255, 255, 255, 70)
+            },
         )?;
         draw_centered_text_fit(
             ctx,
@@ -443,7 +501,10 @@ fn draw_overlay(ctx: &mut Context, canvas: &mut Canvas, game: &CanastaGame) -> G
             ctx,
             canvas,
             (cx, y),
-            &format!("This hand:  Us {} — Them {}", hand_scores[0], hand_scores[1]),
+            &format!(
+                "This hand:  Us {} — Them {}",
+                hand_scores[0], hand_scores[1]
+            ),
             24.0,
             Color::WHITE,
         );
@@ -461,21 +522,28 @@ fn draw_overlay(ctx: &mut Context, canvas: &mut Canvas, game: &CanastaGame) -> G
     let rect = layout::overlay_button_rect();
     fill_rect(ctx, canvas, rect, Color::from_rgb(38, 84, 60))?;
     stroke_rect(ctx, canvas, rect, 2.5, Color::WHITE)?;
-    draw_centered_text(ctx, canvas, center_of(rect), button_text, 22.0, Color::WHITE);
+    draw_centered_text(
+        ctx,
+        canvas,
+        center_of(rect),
+        button_text,
+        22.0,
+        Color::WHITE,
+    );
     Ok(())
 }
 
 // --- Card faces / backs ----------------------------------------------------------
 
 /// Load (and cache) an image from the shared card assets under
-/// `rust/klondike/assets/cards/` by file name. Errors fall back to
+/// `godot/board_games/assets/cards/` by file name. Errors fall back to
 /// drawn faces/backs.
 fn get_or_load_image(
     ctx: &mut Context,
     filename: &str,
 ) -> Result<ggez::graphics::Image, Box<dyn std::error::Error>> {
     static CACHE: Mutex<Option<HashMap<String, ggez::graphics::Image>>> = Mutex::new(None);
-    let mut cache_guard = CACHE.lock().unwrap();
+    let mut cache_guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     let map = cache_guard.get_or_insert_with(HashMap::new);
     if let Some(img) = map.get(filename) {
         return Ok(img.clone());
@@ -483,13 +551,13 @@ fn get_or_load_image(
 
     let paths = [
         format!(
-            "{}/../../klondike/assets/cards/{}",
+            "{}/../../../godot/board_games/assets/cards/{}",
             env!("CARGO_MANIFEST_DIR"),
             filename
         ),
-        format!("rust/klondike/assets/cards/{}", filename),
-        format!("../klondike/assets/cards/{}", filename),
-        format!("../../klondike/assets/cards/{}", filename),
+        format!("godot/board_games/assets/cards/{}", filename),
+        format!("../godot/board_games/assets/cards/{}", filename),
+        format!("../../godot/board_games/assets/cards/{}", filename),
         format!("assets/cards/{}", filename),
     ];
     let mut svg_data = None;
@@ -507,7 +575,11 @@ fn get_or_load_image(
     let size = rtree.size();
     let mut pixmap = tiny_skia::Pixmap::new(size.width() as u32, size.height() as u32)
         .ok_or("Failed to create pixmap")?;
-    resvg::render(&rtree, tiny_skia::Transform::default(), &mut pixmap.as_mut());
+    resvg::render(
+        &rtree,
+        tiny_skia::Transform::default(),
+        &mut pixmap.as_mut(),
+    );
 
     let img = ggez::graphics::Image::from_pixels(
         ctx,
@@ -559,12 +631,25 @@ fn draw_fallback_face(
 ) -> GameResult {
     if card.is_joker() {
         fill_rect(ctx, canvas, rect, Color::from_rgb(248, 225, 140))?;
-        draw_centered_text(ctx, canvas, center_of(rect), "JOKER", 19.0, Color::from_rgb(160, 40, 30));
+        draw_centered_text(
+            ctx,
+            canvas,
+            center_of(rect),
+            "JOKER",
+            19.0,
+            Color::from_rgb(160, 40, 30),
+        );
         return Ok(());
     }
     fill_rect(ctx, canvas, rect, Color::from_rgb(246, 244, 238))?;
     let color = card.suit.map_or(Color::BLACK, suit_color);
-    draw_text(canvas, &card.label(), (rect.x + 5.0, rect.y + 3.0), 19.0, color);
+    draw_text(
+        canvas,
+        &card.label(),
+        (rect.x + 5.0, rect.y + 3.0),
+        19.0,
+        color,
+    );
     if let Some(suit) = card.suit {
         draw_centered_text(
             ctx,
@@ -615,7 +700,12 @@ fn draw_empty_slot(
 // --- Small drawing helpers (same shapes as Golf's render) -------------------------
 
 fn inset(rect: Rect, by: f32) -> Rect {
-    Rect::new(rect.x + by, rect.y + by, rect.w - 2.0 * by, rect.h - 2.0 * by)
+    Rect::new(
+        rect.x + by,
+        rect.y + by,
+        rect.w - 2.0 * by,
+        rect.h - 2.0 * by,
+    )
 }
 
 fn center_of(rect: Rect) -> (f32, f32) {

@@ -24,7 +24,7 @@
 //!   153   move from index 5 of col 1 to col 3
 //!   09    move the face-up run from col 10 to col 9
 
-use spider_solitaire_core::{SpiderConfig, SpiderGame, SpiderMove, NUM_TABLEAU};
+use spider_solitaire_core::{NUM_TABLEAU, SpiderConfig, SpiderGame, SpiderMove};
 use std::io::{BufRead, Write};
 use std::process::ExitCode;
 
@@ -124,17 +124,23 @@ fn print_board(game: &SpiderGame) {
 
     // Face-up counts per column
     let mut counts = String::from("  ");
-    for col in 0..NUM_TABLEAU {
-        let pile = &game.tableau[col];
+    for item in game.tableau.iter().take(NUM_TABLEAU) {
+        let pile = item;
         let face_up_count = pile.iter().filter(|c| c.face_up).count();
         counts.push_str(&format!("{}/{:>2} ", face_up_count, pile.len()));
     }
     println!("{counts}");
 
     if game.is_won() {
-        println!("\n🎉  YOU WIN!  All cards cleared in {} moves!", game.moves_made);
+        println!(
+            "\n🎉  YOU WIN!  All cards cleared in {} moves!",
+            game.moves_made
+        );
     } else if game.is_lost() {
-        println!("\n💀  NO MOVES LEFT  (Cards in play: {})", game.cards_in_play());
+        println!(
+            "\n💀  NO MOVES LEFT  (Cards in play: {})",
+            game.cards_in_play()
+        );
         println!("    Press 'u' to undo or 'n' for a new game.");
     } else if game.can_deal_stock() {
         println!("\n💡  Stock can be dealt (press 'd')");
@@ -292,10 +298,8 @@ fn print_help() {
 fn seed_from_args() -> u64 {
     let args: Vec<String> = std::env::args().collect();
     for pair in args.windows(2) {
-        if pair[0] == "--seed" {
-            if let Ok(seed) = pair[1].parse::<u64>() {
-                return seed;
-            }
+        if pair[0] == "--seed" && let Ok(seed) = pair[1].parse::<u64>() {
+            return seed;
         }
     }
     let nanos = std::time::SystemTime::now()

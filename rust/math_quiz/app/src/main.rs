@@ -17,9 +17,9 @@ use ggez::graphics;
 use ggez::input::keyboard::{Key, KeyInput};
 use ggez::winit::keyboard::NamedKey;
 use ggez::{Context, ContextBuilder, GameResult};
+use math_quiz_core::{MathQuiz, QuizConfig, SubmitOutcome, MAX_LEVEL};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
-use math_quiz_core::{MathQuiz, QuizConfig, SubmitOutcome, MAX_LEVEL};
 
 /// Environment variable that turns a run into a screenshot capture,
 /// mirroring the other ggez games.

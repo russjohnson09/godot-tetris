@@ -376,7 +376,8 @@ impl MancalaGame {
     /// Seeds still in the mover's hand during an in-progress move
     /// (0 once the hand is empty, or when no move is in progress).
     pub fn seeds_in_hand(&self) -> u8 {
-        self.move_in_progress.map_or(0, |progress| progress.seeds_left)
+        self.move_in_progress
+            .map_or(0, |progress| progress.seeds_left)
     }
 
     /// Pit the in-progress sow has reached: the source pit before the

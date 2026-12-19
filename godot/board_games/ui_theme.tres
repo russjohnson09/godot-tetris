@@ -1,0 +1,9 @@
+[gd_resource type="Theme" load_steps=3 format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/Lato-Regular.ttf" id="1_lato"]
+[ext_resource type="FontFile" path="res://assets/fonts/Lato-Bold.ttf" id="2_lato_bold"]
+
+[resource]
+default_font = ExtResource("1_lato")
+default_font_size = 16
+Button/fonts/font = ExtResource("2_lato_bold")

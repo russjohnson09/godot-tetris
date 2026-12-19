@@ -8,8 +8,8 @@ fn card(suit: Suit, rank: u8) -> Card {
 
 /// Peak 0 cards: top=0, mid=1,2, lower=3,4,5.
 fn fill_peak0(game: &mut TriPeaksGame) {
-    for i in 0..6 {
-        game.peaks[i] = Some(card(Suit::Spades, 5));
+    for peak in game.peaks.iter_mut().take(6) {
+        *peak = Some(card(Suit::Spades, 5));
     }
 }
 
@@ -25,7 +25,7 @@ fn new_game_deals_18_peaks_10_base_and_starts_waste() {
     for index in 0..10 {
         assert!(game.is_available(Location::Base(index)));
     }
-    assert_eq!(game.is_available(Location::Peak(3)), false);
+    assert!(!game.is_available(Location::Peak(3)));
 }
 
 #[test]
@@ -62,11 +62,20 @@ fn peak_top_exposed_only_when_both_middle_cards_gone() {
     assert!(!game.is_available(Location::Peak(1)));
     game.peaks[3] = None;
     game.peaks[4] = None;
-    assert!(game.is_available(Location::Peak(1)), "middle-left uncovered");
-    assert!(!game.is_available(Location::Peak(0)), "middle-right remains");
+    assert!(
+        game.is_available(Location::Peak(1)),
+        "middle-left uncovered"
+    );
+    assert!(
+        !game.is_available(Location::Peak(0)),
+        "middle-right remains"
+    );
     game.peaks[5] = None;
     assert!(game.is_available(Location::Peak(2)));
-    assert!(!game.is_available(Location::Peak(0)), "both mids remain present flag no: they are present");
+    assert!(
+        !game.is_available(Location::Peak(0)),
+        "both mids remain present flag no: they are present"
+    );
     game.peaks[1] = None;
     game.peaks[2] = None;
     assert!(game.is_available(Location::Peak(0)));
@@ -87,7 +96,10 @@ fn adjacent_and_wrap_moves_to_waste() {
     let mut wrap = TriPeaksGame::empty(TriPeaksConfig::default());
     wrap.waste = vec![card(Suit::Spades, 1)];
     wrap.base[0] = Some(card(Suit::Hearts, 13));
-    assert!(wrap.can_move_to_waste(Location::Base(0)), "King on Ace wraps");
+    assert!(
+        wrap.can_move_to_waste(Location::Base(0)),
+        "King on Ace wraps"
+    );
 }
 
 #[test]

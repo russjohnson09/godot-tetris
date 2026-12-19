@@ -26,7 +26,13 @@ impl SuitGrouping {
     pub fn group_key(self, card: Card) -> u8 {
         match self {
             SuitGrouping::Four => card.suit as u8,
-            SuitGrouping::Two => if card.is_red() { 0 } else { 1 },
+            SuitGrouping::Two => {
+                if card.is_red() {
+                    0
+                } else {
+                    1
+                }
+            }
             SuitGrouping::One => 0,
         }
     }
@@ -55,7 +61,11 @@ pub enum SpiderMove {
     DealStock,
     /// Move the valid run `start..` of source column `src` to
     /// destination column `dest`.
-    MoveRun { src: usize, start: usize, dest: usize },
+    MoveRun {
+        src: usize,
+        start: usize,
+        dest: usize,
+    },
 }
 
 /// Main game state.
@@ -166,7 +176,10 @@ impl SpiderGame {
             return false;
         }
         let key = self.config.suit_grouping.group_key(run[0]);
-        if run.iter().any(|c| self.config.suit_grouping.group_key(*c) != key) {
+        if run
+            .iter()
+            .any(|c| self.config.suit_grouping.group_key(*c) != key)
+        {
             return false;
         }
         for i in 0..run.len() - 1 {
@@ -227,10 +240,14 @@ impl SpiderGame {
         // (apply_move and the app both funnel through here).
         self.push_history();
         for col in 0..NUM_TABLEAU {
-            let card = self.stock.pop().expect("can_deal_stock guarantees enough cards");
+            let Some(card) = self.stock.pop() else {
+                break;
+            };
             self.tableau[col].push(card);
             // Cards dealt from stock go face-up.
-            self.tableau[col].last_mut().expect("pushed card").face_up = true;
+            if let Some(top) = self.tableau[col].last_mut() {
+                top.face_up = true;
+            }
         }
         // One applied move; a stock deal also consumes one pass.
         self.moves_made += 1;
@@ -287,7 +304,9 @@ impl SpiderGame {
 
     /// Flip the top card of a tableau column if it is face-down.
     fn flip_exposed(&mut self, pile: usize) {
-        if let Some(top) = self.tableau[pile].last_mut() && !top.face_up {
+        if let Some(top) = self.tableau[pile].last_mut()
+            && !top.face_up
+        {
             top.face_up = true;
         }
     }
@@ -347,7 +366,9 @@ fn deal(mut deck: Vec<Card>) -> ([Vec<Card>; NUM_TABLEAU], Vec<Card>) {
     for (col, pile) in tableau.iter_mut().enumerate() {
         let count = if col < 4 { 6 } else { 5 };
         for _ in 0..count {
-            let card = deck.pop().expect("deck should have enough cards");
+            let Some(card) = deck.pop() else {
+                break;
+            };
             pile.push(card);
         }
         if let Some(top) = pile.last_mut() {

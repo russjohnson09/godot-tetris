@@ -11,3 +11,6 @@ wine_glasses_core = { path = "../core" }
 [[bin]]
 name = "wine_glasses"
 path = "src/main.rs"
+
+[lints]
+workspace = true

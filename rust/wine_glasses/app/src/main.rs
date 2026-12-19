@@ -198,9 +198,7 @@ impl EventHandler for WineApp {
     ) -> GameResult {
         match input.event.logical_key {
             Key::Named(NamedKey::Escape) => ctx.request_quit(),
-            Key::Character(ref c) if c.as_str() == "q" || c.as_str() == "Q" => {
-                ctx.request_quit()
-            }
+            Key::Character(ref c) if c.as_str() == "q" || c.as_str() == "Q" => ctx.request_quit(),
             Key::Character(ref c) if c.as_str() == "u" || c.as_str() == "U" => {
                 if self.game.undo() {
                     self.set_message("Undone.");
@@ -213,8 +211,9 @@ impl EventHandler for WineApp {
                 self.new_game();
             }
             Key::Character(ref c) if ("1".."5").contains(&c.as_str()) => {
-                let index = c.as_str().parse::<usize>().unwrap() - 1;
-                self.click_glass(index);
+                if let Ok(index) = c.as_str().parse::<usize>() {
+                    self.click_glass(index - 1);
+                }
             }
             _ => {}
         }

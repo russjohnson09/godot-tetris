@@ -72,7 +72,9 @@ fn ai_reveals_a_face_down_card_by_moving_the_run_above_it() {
     game.tableau[1] = vec![card(Suit::Spades, 9)];
     // The very first move must be the reveal: the 8H7S run onto the 9S.
     let mut ai = Autoplay::new();
-    let first = ai.next_move(&game).expect("a move exists");
+    let Some(first) = ai.next_move(&game) else {
+        unreachable!("a move exists")
+    };
     assert_eq!(
         first,
         AutoplayMove::ToTableau {

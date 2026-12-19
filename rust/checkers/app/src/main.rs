@@ -802,8 +802,10 @@ impl CheckersApp {
     fn click_square(&mut self, square: (usize, usize)) {
         if self.game.must_jump_again() {
             // Only the jumping piece's destinations are clickable.
-            if self.destinations().iter().any(|(to, _)| *to == square) {
-                self.apply_step(self.selected.unwrap(), square);
+            if self.destinations().iter().any(|(to, _)| *to == square)
+                && let Some(selected) = self.selected
+            {
+                self.apply_step(selected, square);
             }
             return;
         }

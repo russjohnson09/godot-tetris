@@ -3,4 +3,10 @@ name = "klondike_core"
 version = "0.1.0"
 edition = "2024"
 
+[lints.clippy]
+all = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
 [dependencies]

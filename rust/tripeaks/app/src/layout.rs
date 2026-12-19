@@ -56,7 +56,10 @@ pub fn base_pos(index: usize) -> (f32, f32) {
 /// indices are `3 * peak + lc` and `3 * peak + lc + 1`.
 fn lower_pos(peak: usize, lc: usize) -> (f32, f32) {
     let first_coverer = 3 * peak + lc;
-    (base_x0() + first_coverer as f32 * BASE_STEP_X + BASE_STEP_X / 2.0, lower_y())
+    (
+        base_x0() + first_coverer as f32 * BASE_STEP_X + BASE_STEP_X / 2.0,
+        lower_y(),
+    )
 }
 
 fn middle_y() -> f32 {
@@ -177,20 +180,14 @@ mod tests {
     fn base_card_center_hits_base_card() {
         let mut game = TriPeaksGame::empty(TriPeaksConfig::default());
         game.base[4] = Some(card(Suit::Hearts, 6));
-        assert_eq!(
-            hit_test(&game, center(base_pos(4))),
-            Some(Zone::Base(4))
-        );
+        assert_eq!(hit_test(&game, center(base_pos(4))), Some(Zone::Base(4)));
     }
 
     #[test]
     fn peak_top_center_hits_peak_top() {
         let mut game = TriPeaksGame::empty(TriPeaksConfig::default());
         game.peaks[6] = Some(card(Suit::Spades, 13)); // top of peak 1
-        assert_eq!(
-            hit_test(&game, center(peak_pos(6))),
-            Some(Zone::Peak(6))
-        );
+        assert_eq!(hit_test(&game, center(peak_pos(6))), Some(Zone::Peak(6)));
     }
 
     #[test]

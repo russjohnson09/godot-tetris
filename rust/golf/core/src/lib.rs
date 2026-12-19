@@ -27,7 +27,6 @@ pub mod shuffle;
 
 pub use card::{Card, Suit};
 pub use game::{
-    CARDS_PER_PILE, GolfConfig, GolfGame, NUM_PILES, ranks_are_adjacent,
-    ranks_are_adjacent_within,
+    CARDS_PER_PILE, GolfConfig, GolfGame, NUM_PILES, ranks_are_adjacent, ranks_are_adjacent_within,
 };
 pub use shuffle::{new_deck, new_deck_with_max_rank};

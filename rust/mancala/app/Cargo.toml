@@ -11,3 +11,6 @@ mancala_core = { path = "../core" }
 [[bin]]
 name = "mancala"
 path = "src/main.rs"
+
+[lints]
+workspace = true

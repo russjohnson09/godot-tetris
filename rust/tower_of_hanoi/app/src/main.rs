@@ -214,9 +214,7 @@ impl EventHandler for HanoiApp {
     ) -> GameResult {
         match input.event.logical_key {
             Key::Named(NamedKey::Escape) => ctx.request_quit(),
-            Key::Character(ref c) if c.as_str() == "q" || c.as_str() == "Q" => {
-                ctx.request_quit()
-            }
+            Key::Character(ref c) if c.as_str() == "q" || c.as_str() == "Q" => ctx.request_quit(),
             Key::Character(ref c) if c.as_str() == "u" || c.as_str() == "U" => {
                 if self.game.undo() {
                     self.set_message("Undone.");

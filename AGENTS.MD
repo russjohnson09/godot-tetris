@@ -47,8 +47,13 @@ cargo test --manifest-path rust/Cargo.toml -p <crate>
 3. Make minimal, idiomatic changes; preserve public signatures and error types unless asked otherwise.
 4. Propagate errors with `Result` and `?`; avoid `.unwrap()` or `unsafe` outside tests unless requested.
 5. Do not add new dependencies to `Cargo.toml` unless explicitly requested.
-6. Verify edits with targeted checks (`cargo check --tests` or `cargo test <test_name>`).
+6. Verify edits with targeted checks (`cargo check --tests`, `cargo test <test_name>`, and `cargo clippy --all-targets -- -D warnings` for lint cleanliness).
 7. Fix root causes of compiler errors; do not silence warnings with `#[allow(...)]`.
+
+### Clippy lints
+- The shared ggez workspace (`rust/Cargo.toml`) declares `[workspace.lints]` (`unsafe_code`, `clippy::all`, `unwrap_used`, `expect_used`, `panic`); member crates opt in via `[lints] workspace = true`.
+- `rust/clippy.toml` allows unwrap/expect/panic inside `#[test]`/`#[cfg(test)]` code only — non-`#[test]` helpers in `tests/` files are still linted.
+- klondike crates override to `deny` per crate. See `docs/technical/CLIPPY_TOML.MD` and `docs/RUST_STYLE_GUIDE.MD` §3.
 
 ## Testing Godot projects
 
@@ -73,6 +78,24 @@ Conventions for new tests:
   device (the Dummy audio driver is fine).
 - If a project outgrows this, GUT or gdUnit4 are the standard
   frameworks — but don't add them without being asked.
+
+### GDScript conventions
+
+- Do **not** use `:=` type inference in `.gd` files. It is a parse
+  error ("Cannot infer the type of ...") whenever the right-hand side
+  is a `Variant` — which is what every GDExtension `#[func]` returns,
+  so any call into a Rust extension node breaks the script. Use an
+  explicit type (`var count: int = core.tableau_len(pile)`) or a plain
+  untyped `var x = ...` (Variant) instead. See
+  `godot/board_games/klondike/board.gd` for the pattern.
+- Do **not** construct engine objects ad hoc with `TextureRect.new()`,
+  `Label.new()`, `ColorRect.new()`, etc. in game code. Put the node in
+  a `.tscn` scene and instance it with `preload("res://...").instantiate()`
+  instead, so styling, exported properties and child layout live in the
+  scene where they can be edited in the inspector. `klondike/card.tscn`
+  (one card face) and checkers' `scenes/piece.tscn` are the pattern to
+  follow; plain `new()` is only acceptable for trivial one-off helpers
+  like invisible click-catcher rects.
 
 ## OpenCode / OpenRouter integration (best practices)
 

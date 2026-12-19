@@ -23,7 +23,10 @@ fn deal_has_expected_pile_sizes_and_stock() {
             pile[..pile.len() - 1].iter().all(|c| !c.face_up),
             "pile {i}"
         );
-        assert!(pile.last().expect("non-empty").face_up, "pile {i}");
+        let Some(card) = pile.last() else {
+            unreachable!("non-empty")
+        };
+        assert!(card.face_up, "pile {i}");
     }
     assert_eq!(game.stock.len(), 24);
     assert!(game.stock.iter().all(|c| !c.face_up));
@@ -74,36 +77,50 @@ fn only_kings_may_start_an_empty_tableau_pile() {
 fn ace_cannot_be_placed_on_king() {
     // In Klondike tableau: build DOWN (K -> Q -> J -> ... -> A), alternating colors
     // So Ace goes on 2, NOT on King. King goes on empty.
-    let ace_spades = card(Suit::Spades, 1);  // black
-    let ace_hearts = card(Suit::Hearts, 1);  // red
+    let ace_spades = card(Suit::Spades, 1); // black
+    let ace_hearts = card(Suit::Hearts, 1); // red
     let king_hearts = card(Suit::Hearts, 13); // red
     let king_spades = card(Suit::Spades, 13); // black
-    let two_clubs = card(Suit::Clubs, 2);    // black
+    let two_clubs = card(Suit::Clubs, 2); // black
     let two_diamonds = card(Suit::Diamonds, 2); // red
     let queen_spades = card(Suit::Spades, 12); // black - can go on red King
     let queen_hearts = card(Suit::Hearts, 12); // red - can go on black King
-    
+
     // Ace on King of opposite color: still needs rank match, Ace needs 2
-    assert!(!can_place_on_tableau(ace_spades, &[king_hearts]),
-        "Ace should not be placeable on King");
-    assert!(!can_place_on_tableau(ace_hearts, &[king_spades]),
-        "Ace should not be placeable on King");
-    
+    assert!(
+        !can_place_on_tableau(ace_spades, &[king_hearts]),
+        "Ace should not be placeable on King"
+    );
+    assert!(
+        !can_place_on_tableau(ace_hearts, &[king_spades]),
+        "Ace should not be placeable on King"
+    );
+
     // Queen on King of opposite color: Queen needs King rank (13) == Queen rank (12) + 1 => 13 == 13 TRUE, and opposite colors
-    assert!(can_place_on_tableau(queen_spades, &[king_hearts]),
-        "Queen of Spades (black) should be placeable on King of Hearts (red)");
-    assert!(can_place_on_tableau(queen_hearts, &[king_spades]),
-        "Queen of Hearts (red) should be placeable on King of Spades (black)");
-    
+    assert!(
+        can_place_on_tableau(queen_spades, &[king_hearts]),
+        "Queen of Spades (black) should be placeable on King of Hearts (red)"
+    );
+    assert!(
+        can_place_on_tableau(queen_hearts, &[king_spades]),
+        "Queen of Hearts (red) should be placeable on King of Spades (black)"
+    );
+
     // 2 on 3 of opposite color
-    assert!(can_place_on_tableau(two_clubs, &[card(Suit::Hearts, 3)]),
-        "2 of Clubs (black) should be placeable on 3 of Hearts (red)");
-    assert!(can_place_on_tableau(two_diamonds, &[card(Suit::Spades, 3)]),
-        "2 of Diamonds (red) should be placeable on 3 of Spades (black)");
-    
+    assert!(
+        can_place_on_tableau(two_clubs, &[card(Suit::Hearts, 3)]),
+        "2 of Clubs (black) should be placeable on 3 of Hearts (red)"
+    );
+    assert!(
+        can_place_on_tableau(two_diamonds, &[card(Suit::Spades, 3)]),
+        "2 of Diamonds (red) should be placeable on 3 of Spades (black)"
+    );
+
     // King on empty pile
-    assert!(can_place_on_tableau(card(Suit::Spades, 13), &[]),
-        "King should be placeable on empty pile");
+    assert!(
+        can_place_on_tableau(card(Suit::Spades, 13), &[]),
+        "King should be placeable on empty pile"
+    );
 }
 
 #[test]
@@ -217,11 +234,17 @@ fn draw_three_turns_packets_and_the_last_card_is_on_top() {
     ];
     assert!(game.draw_from_stock());
     assert_eq!(game.waste.len(), 3);
-    assert_eq!(game.waste.last().expect("top").rank, 3);
+    let Some(top) = game.waste.last() else {
+        unreachable!("top")
+    };
+    assert_eq!(top.rank, 3);
     // Short final packet turns what remains.
     assert!(game.draw_from_stock());
     assert_eq!(game.waste.len(), 4);
-    assert_eq!(game.waste.last().expect("top").rank, 2);
+    let Some(top) = game.waste.last() else {
+        unreachable!("top")
+    };
+    assert_eq!(top.rank, 2);
 }
 
 #[test]
@@ -327,13 +350,10 @@ fn debug_position_is_one_foundation_move_from_winning() {
     assert!(game.has_legal_moves());
     // Spades stop at the Queen; the other foundations are complete.
     assert_eq!(game.foundations[Suit::Spades.index()].len(), 12);
-    assert_eq!(
-        game.foundations[Suit::Spades.index()]
-            .last()
-            .expect("top")
-            .label(),
-        "QS"
-    );
+    let Some(top_card) = game.foundations[Suit::Spades.index()].last() else {
+        unreachable!("top")
+    };
+    assert_eq!(top_card.label(), "QS");
     for suit in [Suit::Hearts, Suit::Diamonds, Suit::Clubs] {
         assert_eq!(game.foundations[suit.index()].len(), 13, "{suit:?}");
     }

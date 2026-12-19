@@ -23,14 +23,14 @@ use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::sync::{mpsc, oneshot};
 use webrtc::data_channel::{DataChannel, DataChannelEvent};
-use webrtc::peer_connection::{
-    MediaEngine, PeerConnection, PeerConnectionBuilder, PeerConnectionEventHandler,
-    RTCConfigurationBuilder, RTCIceGatheringState, RTCIceServer, RTCPeerConnectionState,
-    Registry, register_default_interceptors,
-};
 use webrtc::peer_connection::RTCSessionDescription;
-use webrtc::runtime::{Runtime, default_runtime};
-use webrtc_firebase::{FirebaseConfig, SignalingClient, sanitize_session_id};
+use webrtc::peer_connection::{
+    register_default_interceptors, MediaEngine, PeerConnection, PeerConnectionBuilder,
+    PeerConnectionEventHandler, RTCConfigurationBuilder, RTCIceGatheringState, RTCIceServer,
+    RTCPeerConnectionState, Registry,
+};
+use webrtc::runtime::{default_runtime, Runtime};
+use webrtc_firebase::{sanitize_session_id, FirebaseConfig, SignalingClient};
 
 const DATA_CHANNEL_LABEL: &str = "chat";
 const DEFAULT_STUN: &str = "stun:stun.l.google.com:19302";
@@ -245,7 +245,10 @@ async fn build_peer_connection(
         }])
         .build();
     let bind_addr = format!("{}:0", local_ip());
-    println!("Binding ICE/UDP socket on {bind_addr} (STUN: {})", stun_servers.join(", "));
+    println!(
+        "Binding ICE/UDP socket on {bind_addr} (STUN: {})",
+        stun_servers.join(", ")
+    );
     Ok(PeerConnectionBuilder::new()
         .with_configuration(config)
         .with_media_engine(media)
@@ -370,16 +373,10 @@ async fn run_offer(
     stun_servers: Vec<String>,
     timeout: Duration,
 ) -> Result<()> {
-    let session_id = sanitize_session_id(
-        &session.unwrap_or_else(random_session_code),
-    )?;
+    let session_id = sanitize_session_id(&session.unwrap_or_else(random_session_code))?;
     let mut parts = chat_parts();
-    let pc = build_peer_connection(
-        &stun_servers,
-        parts.handler.clone(),
-        parts.runtime.clone(),
-    )
-    .await?;
+    let pc =
+        build_peer_connection(&stun_servers, parts.handler.clone(), parts.runtime.clone()).await?;
 
     // Caller creates the channel locally; it opens once the
     // handshake completes.
@@ -496,12 +493,8 @@ async fn run_answer(
     println!("Offer received from '{caller_name}'.");
 
     let mut parts = chat_parts();
-    let pc = build_peer_connection(
-        &stun_servers,
-        parts.handler.clone(),
-        parts.runtime.clone(),
-    )
-    .await?;
+    let pc =
+        build_peer_connection(&stun_servers, parts.handler.clone(), parts.runtime.clone()).await?;
 
     let offer: RTCSessionDescription =
         serde_json::from_str(&offer_json).context("parsing offer SDP from Firestore")?;
@@ -515,9 +508,7 @@ async fn run_answer(
     let answer_json = gather_local_description(&pc, &mut parts.gather_rx, timeout).await?;
     println!("ICE gathering complete.");
 
-    client
-        .set_answer(&session_id, &answer_json, name)
-        .await?;
+    client.set_answer(&session_id, &answer_json, name).await?;
     println!("Answer published. Waiting for the data channel to open...");
 
     let dc = tokio::time::timeout(Duration::from_secs(30), parts.dc_rx)
@@ -579,7 +570,14 @@ async fn main() -> Result<()> {
         println!("storageBucket:    {}", config.storage_bucket);
         println!("messagingSenderId:{}", config.messaging_sender_id);
         println!("appId:            {}", config.app_id);
-        println!("idToken:          {}", if cli.id_token.is_some() { "set (via flag/env)" } else { "not set (relying on security rules)" });
+        println!(
+            "idToken:          {}",
+            if cli.id_token.is_some() {
+                "set (via flag/env)"
+            } else {
+                "not set (relying on security rules)"
+            }
+        );
         return Ok(());
     }
 

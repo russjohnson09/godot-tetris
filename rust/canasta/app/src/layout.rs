@@ -162,7 +162,7 @@ pub const BUTTON_WIDTH: f32 = 132.0;
 pub const BUTTON_GAP: f32 = 12.0;
 
 pub fn button_rect(button: Button) -> Rect {
-    let index = ALL_BUTTONS.iter().position(|&b| b == button).unwrap() as f32;
+    let index = ALL_BUTTONS.iter().position(|&b| b == button).unwrap_or(0) as f32;
     let x = 16.0 + index * (BUTTON_WIDTH + BUTTON_GAP);
     Rect::new(x, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT)
 }
@@ -221,12 +221,7 @@ pub const HELP_POS: (f32, f32) = (16.0, 734.0);
 
 /// The "next hand / new match" button inside the overlay panel.
 pub fn overlay_button_rect() -> Rect {
-    Rect::new(
-        WINDOW_WIDTH / 2.0 - 110.0,
-        492.0,
-        220.0,
-        40.0,
-    )
+    Rect::new(WINDOW_WIDTH / 2.0 - 110.0, 492.0, 220.0, 40.0)
 }
 
 // --- Hit testing ----------------------------------------------------------------
@@ -290,7 +285,10 @@ mod tests {
     fn button_row_fits_window_without_overlap() {
         for (i, &button) in ALL_BUTTONS.iter().enumerate() {
             let rect = button_rect(button);
-            assert!(rect.x >= 0.0 && rect.x + rect.w <= WINDOW_WIDTH, "{button:?} off-window");
+            assert!(
+                rect.x >= 0.0 && rect.x + rect.w <= WINDOW_WIDTH,
+                "{button:?} off-window"
+            );
             assert!(rect.y + rect.h <= WINDOW_HEIGHT, "{button:?} below window");
             for &other in ALL_BUTTONS.iter().skip(i + 1) {
                 assert!(
@@ -316,7 +314,10 @@ mod tests {
         for count in 1..=13usize {
             for idx in 0..count {
                 let rect = meld_chip_rect(idx, count, US_MELDS_Y);
-                assert!(rect.x + rect.w <= MELDS_END_X + 0.5, "chip {idx}/{count} past strip end");
+                assert!(
+                    rect.x + rect.w <= MELDS_END_X + 0.5,
+                    "chip {idx}/{count} past strip end"
+                );
                 if idx + 1 < count {
                     let next = meld_chip_rect(idx + 1, count, US_MELDS_Y);
                     assert!(!overlaps(rect, next), "chips {idx}/{count} overlap");
@@ -331,7 +332,10 @@ mod tests {
             for i in 0..count {
                 let rect = hand_card_rect(i, count, false);
                 assert!(rect.x >= 0.0 && rect.x + rect.w <= WINDOW_WIDTH);
-                assert!(rect.y >= 0.0 && rect.y + rect.h <= BUTTON_Y, "hand card {i}/{count} hits buttons");
+                assert!(
+                    rect.y >= 0.0 && rect.y + rect.h <= BUTTON_Y,
+                    "hand card {i}/{count} hits buttons"
+                );
             }
             // Selected (raised) cards stay on screen too.
             let raised = hand_card_rect(0, count, true);
@@ -342,7 +346,10 @@ mod tests {
     #[test]
     fn centre_piles_fit_between_strips_and_hand() {
         for rect in [stock_rect(), discard_rect()] {
-            assert!(rect.y > THEM_MELDS_Y + MELD_CHIP_HEIGHT, "pile overlaps meld strips");
+            assert!(
+                rect.y > THEM_MELDS_Y + MELD_CHIP_HEIGHT,
+                "pile overlaps meld strips"
+            );
             assert!(rect.y + rect.h < HAND_TOP, "pile overlaps hand");
         }
     }

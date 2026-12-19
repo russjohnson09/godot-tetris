@@ -12,3 +12,6 @@ resvg.workspace = true
 [[bin]]
 name = "tripeaks"
 path = "src/main.rs"
+
+[lints]
+workspace = true

@@ -30,3 +30,6 @@ egui = "0.26.2"
 [[bin]]
 name = "checkers"
 path = "src/main.rs"
+
+[lints]
+workspace = true

@@ -459,7 +459,7 @@ fn get_or_load_card_image(
     static CACHE: Mutex<Option<HashMap<String, ggez::graphics::Image>>> = Mutex::new(None);
 
     let filename = card.svg_filename();
-    let mut cache_guard = CACHE.lock().unwrap();
+    let mut cache_guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     let map = cache_guard.get_or_insert_with(HashMap::new);
 
     if let Some(img) = map.get(&filename) {
@@ -467,9 +467,15 @@ fn get_or_load_card_image(
     }
 
     let paths = [
-        format!("../assets/cards/{}", filename),
+        format!(
+            "{}/../../../godot/board_games/assets/cards/{}",
+            env!("CARGO_MANIFEST_DIR"),
+            filename
+        ),
+        format!("godot/board_games/assets/cards/{}", filename),
+        format!("../godot/board_games/assets/cards/{}", filename),
+        format!("../../godot/board_games/assets/cards/{}", filename),
         format!("assets/cards/{}", filename),
-        format!("rust/klondike/assets/cards/{}", filename),
     ];
 
     let mut svg_data = None;
@@ -821,9 +827,15 @@ mod tests {
                 // Same candidate paths the loader tries in
                 // `get_or_load_card_image`.
                 let paths = [
-                    format!("../assets/cards/{}", filename),
+                    format!(
+                        "{}/../../../godot/board_games/assets/cards/{}",
+                        env!("CARGO_MANIFEST_DIR"),
+                        filename
+                    ),
+                    format!("godot/board_games/assets/cards/{}", filename),
+                    format!("../godot/board_games/assets/cards/{}", filename),
+                    format!("../../godot/board_games/assets/cards/{}", filename),
                     format!("assets/cards/{}", filename),
-                    format!("rust/klondike/assets/cards/{}", filename),
                 ];
                 assert!(
                     paths.iter().any(|p| std::path::Path::new(p).is_file()),

@@ -1,4 +1,4 @@
-//! `klondike_update_cards` — refresh the 52 card SVGs in `assets/cards/`.
+//! `klondike_update_cards` — refresh the 52 card SVGs in `godot/board_games/assets/cards/`.
 //!
 //! The download list (file name + source URL for every card) is parsed
 //! from the table in `docs/ASSETS_USED.MD`, so this binary stays in sync
@@ -24,7 +24,7 @@ const RATE_LIMIT_MAX_BACKOFF: Duration = Duration::from_secs(600);
 const TRANSIENT_MIN_BACKOFF: Duration = Duration::from_secs(1);
 const TRANSIENT_MAX_BACKOFF: Duration = Duration::from_secs(60);
 
-const USAGE: &str = "Update the Klondike card SVGs in assets/cards/.
+const USAGE: &str = "Update the shared card SVGs in godot/board_games/assets/cards/.
 
 Usage (from the repository root):
   cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_update_cards -- [OPTIONS]
@@ -48,7 +48,7 @@ Options:
   --only <name>        Only this card (repeatable, comma-separated allowed,
                        .svg suffix optional), e.g. --only Ace_of_Spades.
                        Bare positional names mean the same thing.
-  --assets-dir <path>  Cards directory (default: rust/klondike/assets/cards).
+  --assets-dir <path>  Cards directory (default: godot/board_games/assets/cards).
   --assets-used <path> Asset table to parse (default: rust/klondike/docs/ASSETS_USED.MD).
   -h, --help           Show this help.
 
@@ -80,8 +80,13 @@ impl Default for Config {
             .parent()
             .map(Path::to_path_buf)
             .unwrap_or_else(|| PathBuf::from("rust/klondike"));
+        let repo_root = klondike_dir
+            .parent()
+            .and_then(Path::parent)
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| PathBuf::from("."));
         Config {
-            assets_dir: klondike_dir.join("assets/cards"),
+            assets_dir: repo_root.join("godot/board_games/assets/cards"),
             assets_used: klondike_dir.join("docs/ASSETS_USED.MD"),
             delay: DEFAULT_DELAY,
             max_retries: DEFAULT_MAX_RETRIES,
@@ -726,7 +731,9 @@ mod tests {
 
     #[test]
     fn parses_asset_table_rows_and_skips_non_card_rows() {
-        let sources = parse_assets_used(SAMPLE_TABLE).unwrap();
+        let Ok(sources) = parse_assets_used(SAMPLE_TABLE) else {
+            unreachable!("asset table parses")
+        };
         assert_eq!(sources.len(), 2);
         assert_eq!(sources[0].filename, "Ace_of_Spades.svg");
         assert_eq!(
@@ -741,7 +748,9 @@ mod tests {
     fn duplicate_table_rows_are_an_error() {
         let text =
             format!("{SAMPLE_TABLE}| `Ace_of_Spades.svg` | <https://example.com/a.svg> | CC0 |\n");
-        let err = parse_assets_used(&text).unwrap_err();
+        let Err(err) = parse_assets_used(&text) else {
+            unreachable!("duplicate row must error")
+        };
         assert!(err.contains("duplicate"), "{err}");
     }
 
@@ -847,27 +856,30 @@ mod tests {
 
     #[test]
     fn argument_parsing_defaults_to_five_seconds() {
-        let config = parse_args(&[]).unwrap();
+        let Ok(config) = parse_args(&[]) else {
+            unreachable!("defaults should parse")
+        };
         assert_eq!(config.delay, Duration::from_secs(5));
         assert_eq!(config.max_retries, DEFAULT_MAX_RETRIES);
         assert!(!config.missing_only && !config.dry_run);
 
-        let config = parse_args(&[
+        let Ok(config) = parse_args(&[
             "--delay-secs".to_string(),
             "0".to_string(),
             "--missing-only".to_string(),
             "--only=Ace_of_Spades,10_of_Hearts".to_string(),
             "King_of_Clubs".to_string(),
-        ])
-        .unwrap();
+        ]) else {
+            unreachable!("options should parse")
+        };
         assert_eq!(config.delay, Duration::ZERO);
         assert!(config.missing_only);
         assert_eq!(config.only.len(), 3);
 
         assert!(
             parse_args(&["--nonsense".to_string()])
-                .unwrap_err()
-                .contains("unknown")
+                .err()
+                .is_some_and(|err| err.contains("unknown"))
         );
         assert!(parse_args(&["--delay-secs".to_string(), "-1".to_string()]).is_err());
     }
@@ -879,12 +891,15 @@ mod tests {
 
     #[test]
     fn real_asset_table_lists_every_deck_card() {
-        let text = fs::read_to_string(concat!(
+        let Ok(text) = fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/../docs/ASSETS_USED.MD"
-        ))
-        .unwrap();
-        let sources = parse_assets_used(&text).unwrap();
+        )) else {
+            unreachable!("asset table exists")
+        };
+        let Ok(sources) = parse_assets_used(&text) else {
+            unreachable!("asset table parses")
+        };
         let listed: HashSet<&str> = sources.iter().map(|s| s.filename.as_str()).collect();
         // Verify all 52 deck card filenames appear in the asset table.
         // The doc also lists alternative card backs (Back01-Back04), so we only

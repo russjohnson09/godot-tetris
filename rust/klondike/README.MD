@@ -39,7 +39,7 @@ rust/klondike/
 │   ├── src/win_animation.rs  "you won" foundation-card takeoff/bounce/trail animation state
 │   ├── src/render.rs     card/pile/status drawing on a ggez Canvas (classic + four-color deck styles)
 │   └── (tests)           tray layout, deck style, and every card maps to an existing SVG
-└── update_cards/     klondike_update_cards — CLI that refreshes assets/cards/ (binary: klondike_update_cards)
+└── update_cards/     klondike_update_cards — CLI that refreshes godot/board_games/assets/cards/ (binary: klondike_update_cards)
     ├── src/main.rs       parses docs/ASSETS_USED.MD, downloads one SVG every 5 s by default, honours 429 Retry-After
     └── tests/cli_tests.rs    local-TCP-server tests: pacing, 429 retry, non-SVG rejection, dry-run
 ```
@@ -72,7 +72,7 @@ xvfb-run -a cargo run --manifest-path rust/Cargo.toml -p klondike_app
 ## Updating the card SVGs
 
 The `klondike_update_cards` binary refreshes the 52 SVGs in
-`rust/klondike/assets/cards/`. It parses the file/URL table in
+`godot/board_games/assets/cards/`. It parses the file/URL table in
 `docs/ASSETS_USED.MD` (so that table stays the single source of truth
 for where each card comes from) and re-downloads every card from
 there:

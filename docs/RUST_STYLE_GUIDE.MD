@@ -42,10 +42,12 @@ Run `cargo fmt --all -- --check` on every change; CI fails on unformatted code.
 
 ## 3. Linting (`clippy`)
 
-Every workspace enables clippy with warnings promoted to errors:
+Every workspace enables clippy with warnings promoted to errors. The
+shared ggez workspace declares the lint set once in `rust/Cargo.toml`;
+each member crate opts in with `[lints] workspace = true`:
 
 ```toml
-# Example workspace lint block (tetris workspace):
+# rust/Cargo.toml — shared by all ggez-workspace members
 [workspace.lints.rust]
 unsafe_code = "warn"
 
@@ -56,26 +58,33 @@ expect_used = "warn"
 panic = "warn"
 ```
 
-Per-crate `clippy.toml` files carve out exceptions for **tests only**:
+Standalone workspaces outside `rust/Cargo.toml` (tetris, othello,
+microphone, openrouter_chat, soundboard) declare the same
+`[workspace.lints]` block in their own root `Cargo.toml`. The klondike
+crates go further with `deny` in per-crate `[lints.clippy]` tables.
+
+`clippy.toml` files carve out exceptions for **tests only**:
 
 ```toml
-# e.g. rust/tetris/clippy.toml
+# e.g. rust/clippy.toml (ggez workspace) or rust/tetris/clippy.toml
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true
 allow-panic-in-tests = true
 ```
 
 Rules:
-- `all = "warn"` minimum; Tier A crates (core game logic) additionally enable `pedantic`.
-- Treat `unwrap_used`, `expect_used`, and `panic` as warnings in production code.
+- `all = "warn"` minimum; Tier A crates (core game logic) may additionally enable `pedantic`.
+- Treat `unwrap_used`, `expect_used`, and `panic` as warnings in production code — with `-D warnings` in CI they are hard errors.
+- The `allow-*-in-tests` flags only exempt `#[test]` functions and `#[cfg(test)]` code. Helper functions in `tests/` files that are not `#[test]` are still linted — return `Option`/`Result` and unwrap at the call site, or use `assert!`.
 - Never silence warnings with `#[allow(...)]` on production code — fix the root cause instead (see root `AGENTS.MD`, step 7).
 - `unsafe` is `warn`; avoid it outside Godot extension boilerplate (`ExtensionLibrary` impls) where godot-rust requires it.
 - Add new clippy lints only with a `clippy.toml` exception justified in a comment.
+- See `docs/technical/CLIPPY_TOML.MD` for the full clippy.toml reference.
 
 ## 4. Error handling
 
 - Propagate errors with `Result` and `?`. Avoid `.unwrap()` / `.expect()` / `.panic!()` in production code.
-- Tests may use `.unwrap()` (covered by the test `clippy.toml` exceptions), but prefer `expect` with a message where the failure mode matters.
+- Tests may use `.unwrap()`/`.expect()` inside `#[test]` functions and `#[cfg(test)]` modules (covered by the test `clippy.toml` exceptions), but prefer `expect` with a message where the failure mode matters. Non-`#[test]` helpers in `tests/` files are linted normally — see §3.
 - Preserve existing error types and public signatures unless explicitly asked to change them.
 - For fallible Godot bindings / FFI, return `Result` across the Rust boundary and translate to Godot-compatible types at the edge.
 

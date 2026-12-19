@@ -1,7 +1,7 @@
 # Assets Used
 
 The following free-to-use SVG card images have been added to the Klondike project
-under `rust/klondike/assets/cards/`. All are dedicated to the public domain
+under `godot/board_games/assets/cards/`. All are dedicated to the public domain
 (CC0) and can be used without attribution.
 
 ## Individual Card SVGs
@@ -76,7 +76,7 @@ could be rendered via `resvg`/`usvg` in the same way as the card fronts.
 | `Back03.svg` | <https://upload.wikimedia.org/wikipedia/commons/c/cc/Back03.svg> | CC0 |
 | `Back04.svg` | <https://upload.wikimedia.org/wikipedia/commons/9/97/Back04.svg> | CC0 |
 
-These files live alongside the card fronts in `rust/klondike/assets/cards/`.
+These files live in `godot/board_games/assets/cards/` inside the board_games Godot project (`res://assets/cards/`), and are shared by all Rust and Godot projects that render playing cards.
 
 Additional OpenClipart card backs (Back05.svg–Back10.svg) are available in
 the same Wikimedia Commons category

@@ -194,7 +194,11 @@ fn is_lost_when_no_moves_remain() {
 fn undo_restores_a_run_move() {
     let mut game = empty_game();
     game.tableau[0] = vec![face_up(Suit::Spades, 5), face_up(Suit::Spades, 4)];
-    assert!(game.apply_move(SpiderMove::MoveRun { src: 0, start: 0, dest: 1 }));
+    assert!(game.apply_move(SpiderMove::MoveRun {
+        src: 0,
+        start: 0,
+        dest: 1
+    }));
     assert_eq!(game.tableau[0].len(), 0);
     assert_eq!(game.tableau[1].len(), 2);
     assert!(game.undo());
@@ -206,11 +210,19 @@ fn undo_restores_a_run_move() {
 fn illegal_move_does_not_add_history() {
     let mut game = empty_game();
     game.tableau[0] = vec![face_up(Suit::Spades, 5), face_up(Suit::Spades, 4)];
-    assert!(game.apply_move(SpiderMove::MoveRun { src: 0, start: 0, dest: 1 }));
+    assert!(game.apply_move(SpiderMove::MoveRun {
+        src: 0,
+        start: 0,
+        dest: 1
+    }));
     // An illegal move (destination top is not one higher than the
     // run's bottom card).
     game.tableau[2] = vec![face_up(Suit::Hearts, 9)];
-    assert!(!game.apply_move(SpiderMove::MoveRun { src: 0, start: 0, dest: 2 }));
+    assert!(!game.apply_move(SpiderMove::MoveRun {
+        src: 0,
+        start: 0,
+        dest: 2
+    }));
     // Undo reverts only the legal move.
     assert!(game.undo());
     assert_eq!(game.tableau[0].len(), 2);
@@ -224,9 +236,17 @@ fn legal_moves_lists_deal_and_run_moves() {
     // so the run can be moved there.
     game.tableau[0] = vec![face_up(Suit::Spades, 5), face_up(Suit::Spades, 4)];
     let moves = game.legal_moves();
-    assert!(moves.contains(&SpiderMove::MoveRun { src: 0, start: 0, dest: 1 }));
+    assert!(moves.contains(&SpiderMove::MoveRun {
+        src: 0,
+        start: 0,
+        dest: 1
+    }));
     // A single-card run [4] can also move to column 1.
-    assert!(moves.contains(&SpiderMove::MoveRun { src: 0, start: 1, dest: 1 }));
+    assert!(moves.contains(&SpiderMove::MoveRun {
+        src: 0,
+        start: 1,
+        dest: 1
+    }));
     // No stock: no DealStock move.
     assert!(!moves.contains(&SpiderMove::DealStock));
 }
@@ -259,10 +279,18 @@ fn suit_grouping_variants_change_run_validity() {
 fn is_valid_run_rejects_non_descending_and_mixed_suits() {
     let mut game = empty_game();
     // Not descending: [5, 4, 6].
-    game.tableau[0] = vec![face_up(Suit::Spades, 5), face_up(Suit::Spades, 4), face_up(Suit::Spades, 6)];
+    game.tableau[0] = vec![
+        face_up(Suit::Spades, 5),
+        face_up(Suit::Spades, 4),
+        face_up(Suit::Spades, 6),
+    ];
     assert!(!game.is_valid_run(0, 0));
     // Same column, descending run at start=1: [4, 3].
-    game.tableau[0] = vec![face_up(Suit::Spades, 9), face_up(Suit::Spades, 4), face_up(Suit::Spades, 3)];
+    game.tableau[0] = vec![
+        face_up(Suit::Spades, 9),
+        face_up(Suit::Spades, 4),
+        face_up(Suit::Spades, 3),
+    ];
     assert!(game.is_valid_run(0, 1));
     assert!(!game.is_valid_run(0, 0));
 }
@@ -275,13 +303,14 @@ fn smoke_play_a_real_game_does_not_panic() {
         // apply the first legal run move, for a bounded number of
         // steps. The point is that no code path panics.
         for _ in 0..500 {
-            if game.can_deal_stock()
-                && !game.apply_move(SpiderMove::DealStock)
-            {
+            if game.can_deal_stock() && !game.apply_move(SpiderMove::DealStock) {
                 break;
             }
             let moves = game.legal_moves();
-            match moves.into_iter().find(|m| matches!(m, SpiderMove::MoveRun { .. })) {
+            match moves
+                .into_iter()
+                .find(|m| matches!(m, SpiderMove::MoveRun { .. }))
+            {
                 Some(mv) => {
                     if !game.apply_move(mv) {
                         break;

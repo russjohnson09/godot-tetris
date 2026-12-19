@@ -11,3 +11,6 @@ tower_of_hanoi_core = { path = "../core" }
 [[bin]]
 name = "tower_of_hanoi"
 path = "src/main.rs"
+
+[lints]
+workspace = true

@@ -66,7 +66,10 @@ fn pair_summing_to_13_removes_both() {
     let a = Location::Pyramid { row: 6, col: 0 };
     let b = Location::Pyramid { row: 6, col: 1 };
     assert!(game.can_remove_pair(a, b));
-    assert!(!game.can_remove_pair(a, a), "a card cannot pair with itself");
+    assert!(
+        !game.can_remove_pair(a, a),
+        "a card cannot pair with itself"
+    );
     assert!(game.remove_pair(a, b));
     assert!(game.is_won());
 }
@@ -107,9 +110,7 @@ fn draw_turns_stock_one_at_a_time_in_order() {
 
 #[test]
 fn redeal_restores_stock_order_when_allowed() {
-    let mut game = PyramidGame::empty(PyramidConfig {
-        redeals_allowed: 1,
-    });
+    let mut game = PyramidGame::empty(PyramidConfig { redeals_allowed: 1 });
     game.pyramid[6][0] = Some(card(Suit::Hearts, 5));
     game.waste = vec![card(Suit::Clubs, 2), card(Suit::Spades, 3)];
     assert!(game.can_redeal());

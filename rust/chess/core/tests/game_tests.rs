@@ -2,16 +2,18 @@
 
 use chess_core::{CastlingRights, ChessGame, Color, DrawReason, GameStatus, Move, PieceKind};
 
-fn find(game: &ChessGame, from: (usize, usize), to: (usize, usize)) -> Move {
+fn find(game: &ChessGame, from: (usize, usize), to: (usize, usize)) -> Option<Move> {
     game.legal_moves_from(from.0, from.1)
         .into_iter()
         .find(|m| m.to == to)
-        .unwrap_or_else(|| panic!("no legal move {from:?}->{to:?}"))
 }
 
 fn play(game: &mut ChessGame, from: (usize, usize), to: (usize, usize)) {
     let mv = find(game, from, to);
-    game.make_move(mv).unwrap();
+    assert!(mv.is_some(), "no legal move {from:?}->{to:?}");
+    if let Some(mv) = mv {
+        assert!(game.make_move(mv).is_ok(), "illegal move {mv:?}");
+    }
 }
 
 #[test]

@@ -3,8 +3,7 @@
 //! All geometry comes from `layout` so what is drawn is exactly what
 //! hit testing expects.
 //!
-//! Card faces use the same SVG art as Klondike (`rust/klondike/
-//! assets/cards/`), rasterized at runtime with `resvg`. When an SVG
+//! Card faces use the shared SVG art under `godot/board_games/assets/cards/`, rasterized at runtime with `resvg`. When an SVG
 //! cannot be loaded, the card falls back to a drawn white face with
 //! the rank/suit label in a corner and a large suit letter in the
 //! centre (red for Hearts/Diamonds, near-black for Spades/Clubs).
@@ -311,7 +310,7 @@ fn state_border(state: CardState) -> Option<(f32, Color)> {
 }
 
 /// Load (and cache) the SVG card image for `card`, rasterized from
-/// the shared card assets under `rust/klondike/assets/cards/` — the
+/// the shared card assets under `godot/board_games/assets/cards/` —
 /// same set Klondike, Pyramid, and Golf use. Returns an error when
 /// the file cannot be found, so callers can fall back to the drawn
 /// text face.
@@ -322,7 +321,7 @@ fn get_or_load_card_image(
     static CACHE: Mutex<Option<HashMap<String, ggez::graphics::Image>>> = Mutex::new(None);
 
     let filename = card.svg_filename();
-    let mut cache_guard = CACHE.lock().unwrap();
+    let mut cache_guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     let map = cache_guard.get_or_insert_with(HashMap::new);
 
     if let Some(img) = map.get(&filename) {
@@ -331,15 +330,14 @@ fn get_or_load_card_image(
 
     let paths = [
         format!(
-            "{}/../../klondike/assets/cards/{}",
+            "{}/../../../godot/board_games/assets/cards/{}",
             env!("CARGO_MANIFEST_DIR"),
             filename
         ),
-        format!("../assets/cards/{}", filename),
+        format!("godot/board_games/assets/cards/{}", filename),
+        format!("../godot/board_games/assets/cards/{}", filename),
+        format!("../../godot/board_games/assets/cards/{}", filename),
         format!("assets/cards/{}", filename),
-        format!("rust/klondike/assets/cards/{}", filename),
-        format!("../klondike/assets/cards/{}", filename),
-        format!("../../klondike/assets/cards/{}", filename),
     ];
 
     let mut svg_data = None;
@@ -389,10 +387,12 @@ fn draw_card_face(
     let svg_loaded = if let Ok(img) = get_or_load_card_image(ctx, card) {
         canvas.draw(
             &img,
-            DrawParam::default().dest(Vec2::new(rect.x, rect.y)).scale(Vec2::new(
-                rect.w / img.width() as f32,
-                rect.h / img.height() as f32,
-            )),
+            DrawParam::default()
+                .dest(Vec2::new(rect.x, rect.y))
+                .scale(Vec2::new(
+                    rect.w / img.width() as f32,
+                    rect.h / img.height() as f32,
+                )),
         );
         true
     } else {
@@ -440,7 +440,11 @@ fn draw_game_over(ctx: &mut Context, canvas: &mut Canvas, game: &TriPeaksGame) -
     let panel = Rect::new(layout::WINDOW_WIDTH / 2.0 - 230.0, 260.0, 460.0, 170.0);
     fill_rect(ctx, canvas, panel, Color::from_rgba(40, 40, 40, 230))?;
     stroke_rect(ctx, canvas, panel, 3.0, gold())?;
-    let headline = if game.is_won() { "You Win!" } else { "No Moves Left" };
+    let headline = if game.is_won() {
+        "You Win!"
+    } else {
+        "No Moves Left"
+    };
     draw_centered_text(
         ctx,
         canvas,

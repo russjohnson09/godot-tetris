@@ -227,11 +227,8 @@ impl MarblesSim {
         let marble_type = (self.rand() * (NUM_TYPES as f32)) as usize % NUM_TYPES;
         let x = self.rand_range(RADIUS, self.width - RADIUS);
         let vx = self.rand_range(-THROW, THROW);
-        self.falling.push(Marble::new(
-            marble_type,
-            (x, -RADIUS),
-            (vx, DROP_SPEED),
-        ));
+        self.falling
+            .push(Marble::new(marble_type, (x, -RADIUS), (vx, DROP_SPEED)));
     }
 
     /// Advance the simulation by `dt` seconds (real time).
@@ -292,10 +289,8 @@ impl MarblesSim {
             // `replace` swaps a dummy in so `move_marble(&self, ...)` can
             // borrow the sim while one marble is mutated.
             for i in 0..self.falling.len() {
-                let mut marble = std::mem::replace(
-                    &mut self.falling[i],
-                    Marble::new(0, (0.0, 0.0), (0.0, 0.0)),
-                );
+                let mut marble =
+                    std::mem::replace(&mut self.falling[i], Marble::new(0, (0.0, 0.0), (0.0, 0.0)));
                 let resting = self.move_marble(&mut marble, sub);
                 marble.age += sub;
 
@@ -330,9 +325,7 @@ impl MarblesSim {
             let mut settled_any = false;
             let mut i = 0;
             while i < self.falling.len() {
-                if self.falling[i].slow_time >= STOP_TIME
-                    || self.falling[i].age > GIVE_UP_TIME
-                {
+                if self.falling[i].slow_time >= STOP_TIME || self.falling[i].age > GIVE_UP_TIME {
                     let marble = self.falling.remove(i);
                     settled_any = true;
                     self.settle_marble(marble);
@@ -504,11 +497,7 @@ impl MarblesSim {
         if k == 0 {
             return true;
         }
-        let below = if k % 2 != 0 {
-            [i, i + 1]
-        } else {
-            [i - 1, i]
-        };
+        let below = if k % 2 != 0 { [i, i + 1] } else { [i - 1, i] };
         self.slots.contains(&(k - 1, below[0])) && self.slots.contains(&(k - 1, below[1]))
     }
 
@@ -671,7 +660,7 @@ mod tests {
             }
         }
         assert!(
-            first_settle.map_or(false, |t| t < 30.0),
+            first_settle.is_some_and(|t| t < 30.0),
             "first marble took too long to settle under jittered dt: {first_settle:?}"
         );
         assert!(

@@ -11,3 +11,6 @@ chinese_checkers_core = { path = "../core" }
 [[bin]]
 name = "chinese_checkers"
 path = "src/main.rs"
+
+[lints]
+workspace = true

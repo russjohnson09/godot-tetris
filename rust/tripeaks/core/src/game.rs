@@ -206,9 +206,7 @@ impl TriPeaksGame {
     pub fn is_available(&self, loc: Location) -> bool {
         match loc {
             Location::Base(_) => self.card_at(loc).is_some(),
-            Location::Peak(index) => {
-                self.card_at(loc).is_some() && self.is_peak_exposed(index)
-            }
+            Location::Peak(index) => self.card_at(loc).is_some() && self.is_peak_exposed(index),
         }
     }
 
@@ -297,7 +295,11 @@ impl TriPeaksGame {
 
     /// Tableau cards still present.
     pub fn remaining(&self) -> usize {
-        self.peaks.iter().chain(self.base.iter()).filter(|s| s.is_some()).count()
+        self.peaks
+            .iter()
+            .chain(self.base.iter())
+            .filter(|s| s.is_some())
+            .count()
     }
 
     /// Won when the tableau is empty.
@@ -317,9 +319,7 @@ impl TriPeaksGame {
     /// Whether any action remains: a move, a draw, or a redeal.
     pub fn has_legal_moves(&self) -> bool {
         !self.is_won()
-            && (!self.legal_moves().is_empty()
-                || !self.stock.is_empty()
-                || self.can_redeal())
+            && (!self.legal_moves().is_empty() || !self.stock.is_empty() || self.can_redeal())
     }
 
     /// Restores the state before the last successful action.

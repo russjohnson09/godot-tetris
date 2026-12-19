@@ -5,3 +5,6 @@ edition = "2021"
 description = "Wine glasses puzzle core game logic"
 
 [dependencies]
+
+[lints]
+workspace = true

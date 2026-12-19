@@ -18,7 +18,7 @@ impl Suit {
     pub const ALL: [Suit; 4] = [Suit::Spades, Suit::Hearts, Suit::Diamonds, Suit::Clubs];
 
     /// Plural suit name used in card SVG file names (e.g. `Spades`),
-    /// matching the shared asset set under `rust/klondike/assets/cards/`.
+    /// matching the shared asset set under `godot/board_games/assets/cards/`.
     pub fn name(self) -> &'static str {
         match self {
             Suit::Spades => "Spades",
@@ -109,12 +109,7 @@ impl Rank {
         match self {
             Rank::Joker => 50,
             Rank::Two | Rank::Ace => 20,
-            Rank::Eight
-            | Rank::Nine
-            | Rank::Ten
-            | Rank::Jack
-            | Rank::Queen
-            | Rank::King => 10,
+            Rank::Eight | Rank::Nine | Rank::Ten | Rank::Jack | Rank::Queen | Rank::King => 10,
             Rank::Four | Rank::Five | Rank::Six | Rank::Seven | Rank::Three => 5,
         }
     }
@@ -323,10 +318,7 @@ mod tests {
     fn labels_and_svg_names() {
         let ace = Card::new(Suit::Spades, Rank::Ace);
         assert_eq!(ace.label(), "AS");
-        assert_eq!(
-            ace.svg_filename().as_deref(),
-            Some("Ace_of_Spades.svg")
-        );
+        assert_eq!(ace.svg_filename().as_deref(), Some("Ace_of_Spades.svg"));
         assert_eq!(Card::joker().label(), "JOKER");
         assert_eq!(Card::joker().svg_filename(), None);
         assert!(Card::new(Suit::Hearts, Rank::Three).is_red_three());

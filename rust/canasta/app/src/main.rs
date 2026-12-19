@@ -14,15 +14,13 @@
 mod layout;
 mod render;
 
+use canasta_core::{CanastaError, CanastaGame, Phase, apply_action, decide_action, take_turn};
 use ggez::event::{self, EventHandler};
 use ggez::graphics;
 use ggez::input::keyboard::{Key, KeyInput};
 use ggez::winit::event::MouseButton;
 use ggez::winit::keyboard::NamedKey;
 use ggez::{Context, ContextBuilder, GameResult};
-use canasta_core::{
-    CanastaError, CanastaGame, Phase, apply_action, decide_action, take_turn,
-};
 use layout::{Button, Hit};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -170,7 +168,9 @@ impl CanastaApp {
             self.status = "Select exactly one card to discard.".into();
             return;
         }
-        let idx = *self.selected.iter().next().unwrap();
+        let Some(&idx) = self.selected.iter().next() else {
+            return;
+        };
         let Some(card) = self.game.hands[0].get(idx).copied() else {
             self.selected.clear();
             return;
@@ -281,7 +281,8 @@ impl CanastaApp {
             1,
         );
         let image = screen.image(ctx);
-        let mut canvas = graphics::Canvas::from_screen_image(ctx, &mut screen, graphics::Color::BLACK);
+        let mut canvas =
+            graphics::Canvas::from_screen_image(ctx, &mut screen, graphics::Color::BLACK);
         self.draw_frame(ctx, &mut canvas)?;
         canvas.finish(ctx)?;
         self.pending_screenshot = Some((image, destination));

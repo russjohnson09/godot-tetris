@@ -271,10 +271,10 @@ fn ai_self_play_conserves_seeds_and_terminates() {
 
 /// Drive a move stepwise to completion, returning its outcome: the
 /// front-end form of `make_move` (begin, sow seed by seed, finish).
-fn stepwise_move(game: &mut MancalaGame, pit: usize) -> MoveOutcome {
-    game.begin_move(pit).expect("pit is playable");
+fn stepwise_move(game: &mut MancalaGame, pit: usize) -> Option<MoveOutcome> {
+    game.begin_move(pit).ok()?;
     while game.sow_next_seed().is_some() {}
-    game.finish_move().expect("hand empty after sowing all seeds")
+    game.finish_move()
 }
 
 #[test]
@@ -357,7 +357,7 @@ fn stepwise_capture_matches_atomic_move() {
     let mut stepwise = MancalaGame::from_pits(pits, Player::South);
     let mut atomic = MancalaGame::from_pits(pits, Player::South);
 
-    let stepwise_outcome = stepwise_move(&mut stepwise, 0);
+    let stepwise_outcome = stepwise_move(&mut stepwise, 0).expect("pit 0 is playable");
     let atomic_outcome = atomic.make_move(0).expect("pit 0 is playable");
 
     assert_eq!(stepwise_outcome, atomic_outcome);
@@ -374,7 +374,7 @@ fn stepwise_final_move_settles_the_game() {
     // stepwise this must settle exactly like the atomic move.
     let pits = board([0, 0, 0, 0, 0, 1], 20, [3, 0, 0, 0, 0, 0], 20);
     let mut game = MancalaGame::from_pits(pits, Player::South);
-    let outcome = stepwise_move(&mut game, 5);
+    let outcome = stepwise_move(&mut game, 5).expect("pit 5 is playable");
     assert!(outcome.extra_turn, "last seed landed in the store");
     assert_eq!(game.scores(), (21, 23));
     assert_eq!(
@@ -407,13 +407,17 @@ fn no_moves_are_legal_while_sowing() {
     let mut game = MancalaGame::new();
     game.begin_move(0).expect("pit 0 is playable");
     for pit in 0..PIT_COUNT {
-        assert!(!game.is_legal_move(pit), "pit {pit} must not be legal mid-sow");
+        assert!(
+            !game.is_legal_move(pit),
+            "pit {pit} must not be legal mid-sow"
+        );
     }
     assert!(game.legal_moves(Player::South).is_empty());
     assert!(game.legal_moves(Player::North).is_empty());
 
     while game.sow_next_seed().is_some() {}
-    game.finish_move().expect("hand empty after sowing all seeds");
+    game.finish_move()
+        .expect("hand empty after sowing all seeds");
     assert!(!game.legal_moves(Player::North).is_empty());
 }
 

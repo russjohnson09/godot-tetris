@@ -453,16 +453,16 @@ fn draw_circle(
     radius: f32,
     color: Color,
 ) {
-    let mesh = Mesh::new_circle(
+    if let Ok(mesh) = Mesh::new_circle(
         ctx,
         DrawMode::fill(),
         Vec2::new(pos.x as f32, pos.y as f32),
         radius,
         0.1,
         color,
-    )
-    .expect("circle mesh");
-    canvas.draw(&mesh, DrawParam::default());
+    ) {
+        canvas.draw(&mesh, DrawParam::default());
+    }
 }
 
 /// Filled rectangle centred on `dest`, rotated by `rot` (radians,
@@ -476,14 +476,14 @@ fn draw_rect(
     h: f32,
     color: Color,
 ) {
-    let mesh = Mesh::new_rectangle(
+    if let Ok(mesh) = Mesh::new_rectangle(
         ctx,
         DrawMode::fill(),
         graphics::Rect::new(-w / 2.0, -h / 2.0, w, h),
         color,
-    )
-    .expect("rect mesh");
-    canvas.draw(&mesh, DrawParam::default().dest(dest).rotation(rot));
+    ) {
+        canvas.draw(&mesh, DrawParam::default().dest(dest).rotation(rot));
+    }
 }
 
 pub fn main() -> GameResult {
