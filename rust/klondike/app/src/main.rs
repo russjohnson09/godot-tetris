@@ -911,7 +911,9 @@ mod tests {
 
         app.on_mouse_down(from);
         app.on_mouse_motion(to);
-        let Some(drag) = app.drag else { unreachable!("press past the threshold must drag") };
+        let Some(drag) = app.drag else {
+            unreachable!("press past the threshold must drag")
+        };
         assert_eq!(drag.source, Source::Tableau { pile: 0, start: 0 });
         assert_eq!(app.selection, Some(drag.source));
         // Nothing has moved in the core state yet.
@@ -947,7 +949,9 @@ mod tests {
 
         app.on_mouse_down(from);
         app.on_mouse_motion(to);
-        let Some(drag) = app.drag else { unreachable!("run must be dragging") };
+        let Some(drag) = app.drag else {
+            unreachable!("run must be dragging")
+        };
         let source = drag.source;
         assert_eq!(
             layout::source_cards(&app.game, source),

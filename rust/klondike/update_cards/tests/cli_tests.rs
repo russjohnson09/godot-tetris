@@ -20,8 +20,7 @@ fn temp_dir(test_name: &str) -> PathBuf {
         std::process::id()
     ));
     let _ = fs::remove_dir_all(&dir);
-    fs::create_dir_all(&dir)
-        .unwrap_or_else(|e| panic!("failed to create test dir: {e}"));
+    fs::create_dir_all(&dir).unwrap_or_else(|e| unreachable!("failed to create test dir: {e}"));
     dir
 }
 
@@ -32,8 +31,7 @@ fn write_assets_used(dir: &Path, rows: &[(&str, &str)]) -> PathBuf {
         text.push_str(&format!("| `{filename}` | <{url}> | CC0 |\n"));
     }
     let path = dir.join("ASSETS_USED.MD");
-    fs::write(&path, text)
-        .unwrap_or_else(|e| panic!("failed to write ASSETS_USED.md: {e}"));
+    fs::write(&path, text).unwrap_or_else(|e| unreachable!("failed to write ASSETS_USED.md: {e}"));
     path
 }
 
@@ -41,7 +39,7 @@ fn run_bin(args: &[String]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_klondike_update_cards"))
         .args(args)
         .output()
-        .unwrap_or_else(|e| panic!("failed to run update_cards bin: {e}"))
+        .unwrap_or_else(|e| unreachable!("failed to run update_cards bin: {e}"))
 }
 
 fn stdout(output: &Output) -> String {
@@ -68,10 +66,10 @@ struct CannedServer {
 impl CannedServer {
     fn start(responses: Vec<String>) -> CannedServer {
         let listener = TcpListener::bind("127.0.0.1:0")
-            .unwrap_or_else(|e| panic!("failed to bind test server: {e}"));
+            .unwrap_or_else(|e| unreachable!("failed to bind test server: {e}"));
         let addr = listener
             .local_addr()
-            .unwrap_or_else(|e| panic!("failed to get test server addr: {e}"));
+            .unwrap_or_else(|e| unreachable!("failed to get test server addr: {e}"));
         let request_times = Arc::new(Mutex::new(Vec::new()));
         let recorded = Arc::clone(&request_times);
         let handle = std::thread::spawn(move || {
@@ -158,10 +156,9 @@ fn dry_run_plans_downloads_without_touching_network_or_disk() {
 fn missing_only_skips_existing_cards_in_dry_run() {
     let dir = temp_dir("missing_only");
     let cards = dir.join("cards");
-    fs::create_dir_all(&cards)
-        .unwrap_or_else(|e| panic!("failed to create cards dir: {e}"));
+    fs::create_dir_all(&cards).unwrap_or_else(|e| unreachable!("failed to create cards dir: {e}"));
     fs::write(cards.join("Ace_of_Spades.svg"), SVG_BODY)
-        .unwrap_or_else(|e| panic!("failed to write test card svg: {e}"));
+        .unwrap_or_else(|e| unreachable!("failed to write test card svg: {e}"));
     let assets_used = write_assets_used(
         &dir,
         &[
@@ -232,13 +229,13 @@ fn retries_after_429_respecting_retry_after_and_writes_the_svg() {
     );
     assert_eq!(
         fs::read_to_string(cards.join("Ace_of_Spades.svg"))
-            .unwrap_or_else(|e| panic!("failed to read test card svg: {e}")),
+            .unwrap_or_else(|e| unreachable!("failed to read test card svg: {e}")),
         SVG_BODY
     );
-    let entries = fs::read_dir(&cards).unwrap_or_else(|e| panic!("read_dir failed: {e}"));
+    let entries = fs::read_dir(&cards).unwrap_or_else(|e| unreachable!("read_dir failed: {e}"));
     let entry_count = entries.count();
     let entry_names = fs::read_dir(&cards)
-        .unwrap_or_else(|e| panic!("read_dir failed: {e}"))
+        .unwrap_or_else(|e| unreachable!("read_dir failed: {e}"))
         .map(|e| e.ok().map(|e| e.file_name()))
         .collect::<Vec<_>>();
     assert!(
@@ -252,10 +249,9 @@ fn retries_after_429_respecting_retry_after_and_writes_the_svg() {
 fn non_svg_200_response_never_clobbers_an_existing_card() {
     let dir = temp_dir("reject_html");
     let cards = dir.join("cards");
-    fs::create_dir_all(&cards)
-        .unwrap_or_else(|e| panic!("failed to create cards dir: {e}"));
+    fs::create_dir_all(&cards).unwrap_or_else(|e| unreachable!("failed to create cards dir: {e}"));
     fs::write(cards.join("Ace_of_Spades.svg"), "ORIGINAL GOOD SVG")
-        .unwrap_or_else(|e| panic!("failed to write test card svg: {e}"));
+        .unwrap_or_else(|e| unreachable!("failed to write test card svg: {e}"));
     let server = CannedServer::start(vec![
         http_response("200 OK", "", "<html><body>rate limited</body></html>"),
         http_response("200 OK", "", "<html><body>rate limited</body></html>"),
@@ -282,7 +278,7 @@ fn non_svg_200_response_never_clobbers_an_existing_card() {
     assert_eq!(request_times.len(), 2, "first attempt plus one retry");
     assert_eq!(
         fs::read_to_string(cards.join("Ace_of_Spades.svg"))
-            .unwrap_or_else(|e| panic!("failed to read test card svg: {e}")),
+            .unwrap_or_else(|e| unreachable!("failed to read test card svg: {e}")),
         "ORIGINAL GOOD SVG"
     );
 }
