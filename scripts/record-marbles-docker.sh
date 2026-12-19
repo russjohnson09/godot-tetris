@@ -15,7 +15,6 @@
 #   OUTPUT            Output file, relative to the repo root
 #                     (default recordings/marbles_docker.mp4)
 #   RECORD_IMAGE      Docker image tag (default godot-tetris/record:latest)
-#   SKIP_BUILD=1      Reuse the image without rebuilding it first
 #   KEYS              Optional space-separated xdotool keys sent once
 #                     after startup, e.g. KEYS="3" for the "lots" pin
 #                     layout (default: none -- the screensaver plays
@@ -38,10 +37,8 @@ RECORD_SECONDS="${RECORD_SECONDS:-20}"
 OUTPUT="${OUTPUT:-recordings/marbles_docker.mp4}"
 KEYS="${KEYS:-}"
 
-if [ "${SKIP_BUILD:-0}" != "1" ]; then
-    echo "==> Building ${IMAGE}"
-    docker build -f build-scripts/Dockerfile.record -t "${IMAGE}" .
-fi
+echo "==> Building ${IMAGE} (cached layers make repeat builds fast)"
+docker build -f build-scripts/Dockerfile.record -t "${IMAGE}" .
 
 # OUTPUT is relative to the repo root; mount the root at /out so any
 # repo-relative path works.

@@ -20,7 +20,6 @@
 #   OUTPUT            Output file, relative to the repo root
 #                     (default recordings/bpm_docker.mp4)
 #   RECORD_IMAGE      Docker image tag (default godot-tetris/record:latest)
-#   SKIP_BUILD=1      Reuse the image without rebuilding it first
 #
 # Any other record-game-video.sh variable (WIDTH, HEIGHT, FPS, AUDIO,
 # IMPORT, ...) can be passed through the environment too.
@@ -47,10 +46,8 @@ if [ -z "${KEY_DELAY:-}" ]; then
 fi
 INPUT_KEYS="$(for _ in $(seq "${TAPS}"); do printf 'space '; done)"
 
-if [ "${SKIP_BUILD:-0}" != "1" ]; then
-    echo "==> Building ${IMAGE}"
-    docker build -f build-scripts/Dockerfile.record -t "${IMAGE}" .
-fi
+echo "==> Building ${IMAGE} (cached layers make repeat builds fast)"
+docker build -f build-scripts/Dockerfile.record -t "${IMAGE}" .
 
 # OUTPUT is relative to the repo root; mount the root at /out so any
 # repo-relative path works.
