@@ -17,6 +17,7 @@ This document records the plan for running code coverage, linting, and best-prac
 
 | Crate | `cargo fmt` | clippy `all` | clippy `unwrap_used` | clippy `expect_used` | clippy `panic` | `unsafe_code` | Notes |
 |---|---|---|---|---|---|---|---|
+| **ggez workspace members** (`canasta`, `checkers`, `chess`, `chinese_checkers`, `golf`, `mancala`, `math_quiz`, `marbles`, `peggle`, `pyramid`, `racing`, `scrabble`, `spider_solitaire`, `tower_of_hanoi`, `tripeaks`, `wine_glasses`, `klondike/*`) | ✅ passing | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ✅ warn | Lints declared once in `rust/Cargo.toml` `[workspace.lints]`; members opt in via `[lints] workspace = true`. `rust/clippy.toml` allows unwrap/expect/panic in `#[test]`/`#[cfg(test)]` code only. `klondike/*` overrides to `deny` per crate. |
 | `tetris_core` | ✅ passing | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ✅ warn | **Tier A** crate; see `rust/tetris/clippy.toml` and `rust/tetris/AUDIT.md` |
 | `app` (ggez front ends) | ✅ passing | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ⚠️ required for GDExtension | Some warnings silenced in test-only `clippy.toml` |
 | `*_godot` (GDExtensions) | ⚠️ passing (phase-dependent) | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ✅ warn | `unsafe_code` required by godot-rust; keep at module level only |
@@ -41,10 +42,11 @@ Run per-workspace:
 cargo clippy --all-targets -- -D warnings
 ```
 
-- `all = "warn"` is the minimum for all workspace members.
+- `all = "warn"` is the minimum for all workspace members; the shared ggez workspace gets it via `rust/Cargo.toml` `[workspace.lints]` (see `docs/technical/CLIPPY_TOML.MD`).
 - **Tier A** crates (core game logic like `tetris_core`) should also enable `pedantic` warnings.
-- Known warnings that are tolerated with per-crate `clippy.toml` exceptions (tests only):
+- Known warnings that are tolerated with per-workspace `clippy.toml` exceptions (tests only):
   - `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests`
+- The test exemptions cover `#[test]` functions and `#[cfg(test)]` code only — helper functions in `tests/` files are linted normally.
 - Never suppress warnings with `#[allow(...)]` on production code — fix the root cause instead (see root `AGENTS.MD`, step 7).
 
 ## Test Coverage
@@ -68,4 +70,6 @@ cargo clippy --all-targets -- -D warnings
 - `rust/tetris/test_targets.md` — 8 unchecked behaviors with potential bug notes
 - `AGENTS.MD` — monorepo-wide coding best practices
 - `rust/tetris/clippy.toml` — tetris crate clippy exception flags (tests-only)
+- `rust/clippy.toml` — ggez workspace clippy exception flags (tests-only)
+- `docs/technical/CLIPPY_TOML.MD` — clippy.toml reference and lint-level conventions
 - `rust/openrouter_chat/SECURITY_SUMMARY.MD` — precedent security summary

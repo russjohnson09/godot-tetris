@@ -47,8 +47,13 @@ cargo test --manifest-path rust/Cargo.toml -p <crate>
 3. Make minimal, idiomatic changes; preserve public signatures and error types unless asked otherwise.
 4. Propagate errors with `Result` and `?`; avoid `.unwrap()` or `unsafe` outside tests unless requested.
 5. Do not add new dependencies to `Cargo.toml` unless explicitly requested.
-6. Verify edits with targeted checks (`cargo check --tests` or `cargo test <test_name>`).
+6. Verify edits with targeted checks (`cargo check --tests`, `cargo test <test_name>`, and `cargo clippy --all-targets -- -D warnings` for lint cleanliness).
 7. Fix root causes of compiler errors; do not silence warnings with `#[allow(...)]`.
+
+### Clippy lints
+- The shared ggez workspace (`rust/Cargo.toml`) declares `[workspace.lints]` (`unsafe_code`, `clippy::all`, `unwrap_used`, `expect_used`, `panic`); member crates opt in via `[lints] workspace = true`.
+- `rust/clippy.toml` allows unwrap/expect/panic inside `#[test]`/`#[cfg(test)]` code only — non-`#[test]` helpers in `tests/` files are still linted.
+- klondike crates override to `deny` per crate. See `docs/technical/CLIPPY_TOML.MD` and `docs/RUST_STYLE_GUIDE.MD` §3.
 
 ## Testing Godot projects
 

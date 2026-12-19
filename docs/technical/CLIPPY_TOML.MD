@@ -1,42 +1,74 @@
 # clippy.toml
 
-A per-crate clippy configuration file that enforces strict linting for all code including tests.
+Clippy configuration files that relax the `unwrap_used` / `expect_used` /
+`panic` lints inside test code only.
 
-## Location
+## Locations
 -------
 
-`rust/<crate_name>/clippy.toml`
+- `rust/clippy.toml` — shared by every member of the ggez workspace
+  (`rust/Cargo.toml`). Clippy discovers it by walking up from each
+  member crate, so one file covers all `core`/`app` crates.
+- `rust/<project>/clippy.toml` — standalone workspaces outside the ggez
+  workspace (e.g. `rust/tetris/clippy.toml`, `rust/microphone/clippy.toml`)
+  keep their own file at the workspace root.
+- `rust/klondike/clippy.toml` — stricter exception: sets all three flags
+  to `false`, matching the klondike crates' per-crate
+  `[lints.clippy] ... = "deny"` tables.
 
-## Purpose
+## Lint levels live in Cargo.toml, not here
 -------
 
-The repository's Rust style guide promotes strict clippy configuration:
-- `all = "pedantic"` minimum for core crates (Tier A)
-- Warnings are promoted to errors (`-D warnings`)
-- Production code must avoid `unwrap()`, `expect()`, and `panic!()`
-- Test code (`#[cfg(test)]` modules and `tests/` directories) should also avoid these patterns
+`clippy.toml` only carries the `allow-*-in-tests` carve-outs. The lint
+set itself is declared per workspace:
+
+```toml
+# rust/Cargo.toml (shared ggez workspace) — members opt in with
+# `[lints] workspace = true` in their own Cargo.toml.
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+```
+
+The klondike crates override this with `deny` in their own
+`[lints.clippy]` tables — a stricter level than the workspace default.
 
 ## Contents
 -------
 
-The file contains `[tool.clippy]` section entries to enforce strict linting:
+Bare keys (no `[tool.clippy]` section):
 
 ```toml
-[tool.clippy]
-all = "pedantic"
-allow-unwrap-in-tests = false
-allow-expect-in-tests = false
-allow-panic-in-tests = false
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
 ```
 
-These flags enforce strict clippy warnings for both production and test code. Setting `allow-*` flags to `false` ensures test code also avoids `unwrap()`, `expect()`, and `panic!()` patterns, encouraging proper error handling throughout.
+`true` exempts `.unwrap()`, `.expect()`, and `panic!()` inside `#[test]`
+functions and `#[cfg(test)]` code. `false` applies the lints to tests as
+well (klondike, othello).
+
+> **Gotcha:** the exemption only covers code clippy recognizes as test
+> code — `#[test]` functions and `#[cfg(test)]` modules. Free helper
+> functions in `tests/` integration files that are *not* themselves
+> `#[test]` are still linted. Have helpers return `Option`/`Result` and
+> let the `#[test]` caller unwrap, or use `assert!`/`assert_eq!`
+> (not covered by the `panic` lint).
 
 ## Usage
 ------
 
-- Place `clippy.toml` at the root of any Rust crate in the monorepo.
-- When running `cargo clippy` from that crate's directory (or from the workspace root with `-p <crate>`), clippy will enforce strict warnings for all code.
-- Any `unwrap()`, `expect()`, or `panic!()` in production or test code will trigger warnings (and CI failures with `-D warnings`).
-- If a specific test absolutely requires an exception, it must be justified in a comment and reviewed.
+- `cargo clippy --all-targets -- -D warnings` (what `scripts/check.sh`
+  and CI run) fails on any lint warning, so every `unwrap()`/`expect()`/
+  `panic!()` in production code is a hard error.
+- Fix violations at the root cause: `let ... else`, `if let`, `?` with
+  `anyhow::Context`, or graceful fallback — see `rust/klondike` for the
+  deny-level reference style.
+- Do not add `#[allow(...)]` to production code (root `AGENTS.MD`).
 
-For more details, see the [Rust Style Guidelines](docs/RUST_STYLE_GUIDE.MD), section 3.
+For the full style rules, see `docs/RUST_STYLE_GUIDE.MD` §3.
