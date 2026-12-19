@@ -172,7 +172,7 @@ jobs:
             run_with_retry opencode run --print-logs --log-level debug "$PROMPT" 2>&1
           }
           run_devin() {
-            devin -p "$PROMPT" --respect-workspace-trust false
+            devin -p "$PROMPT" --export devin-session.atif.json --respect-workspace-trust false
           }
 
           if [[ "$ORDER" == "devin" ]]; then
@@ -186,6 +186,15 @@ jobs:
               run_devin
             fi
           fi
+
+      - name: Upload devin conversation export
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devin-session-${{ github.run_id }}-${{ github.run_attempt }}
+          path: devin-session.atif.json
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Verify devin model can run
         env:
