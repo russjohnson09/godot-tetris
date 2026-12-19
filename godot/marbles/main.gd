@@ -54,6 +54,18 @@ const NEXT_DELAY := 0.4
 
 const KNOCK_THRESHOLD := 120.0
 
+## Collision "donk": a procedurally generated percussive blip (no audio
+## asset needed -- see _make_donk), played through a small pool of
+## AudioStreamPlayers so overlapping impacts don't cut each other off.
+const DONK_PLAYERS := 6
+## Minimum marble speed (px/s) for a contact to make a sound; gentler
+## touches (slow pile rolls) stay silent.
+const DONK_MIN_SPEED := 90.0
+## Shortest gap between donks, so a marble rattling around can't
+## machine-gun the track.
+const DONK_COOLDOWN := 0.045
+const DONK_DURATION := 0.09
+
 const COLORS: Array[Color] = [
 	Color(0.85, 0.15, 0.15), Color(0.95, 0.45, 0.10),
 	Color(0.90, 0.80, 0.15), Color(0.20, 0.70, 0.25),
@@ -97,6 +109,11 @@ var occupied: Dictionary = {} # "row,n" -> true
 var pin_positions: Array[Vector2] = []
 var pin_radius: float = 24.0
 
+var donk_stream: AudioStreamWAV
+var donk_players: Array[AudioStreamPlayer] = []
+var donk_next := 0
+var donk_cooldown := 0.0
+
 var hud_counts: Label
 var hud_help: Label
 @onready var pins_node: Node2D = $PinNode
@@ -115,6 +132,7 @@ func _ready() -> void:
 
 	_build_bounds()
 	_rebuild_pins()
+	_init_donk_audio()
 	_update_hud()
 
 	get_tree().root.size_changed.connect(_on_size_changed)
@@ -235,7 +253,9 @@ func _process(delta: float) -> void:
 		if spawn_timer <= 0.0 and in_flight.size() < max_concurrent:
 			_spawn_marble()
 			spawn_timer = drop_delay
-	# Tick shocked timers (display-only state).
+	# Tick shocked timers (display-only state) and the donk cooldown.
+	if donk_cooldown > 0.0:
+		donk_cooldown = maxf(0.0, donk_cooldown - delta)
 	for m in in_flight:
 		if m.oh_timer > 0.0:
 			m.oh_timer = maxf(0.0, m.oh_timer - delta)
@@ -304,17 +324,74 @@ func _spawn_marble() -> void:
 func _on_marble_body_entered(other: Node2D, marble) -> void:
 	if marble == null or not is_instance_valid(marble):
 		return
-	if not other.is_in_group("marble"):
-		return
 	var other_vel := Vector2.ZERO
 	if other is RigidBody2D:
 		other_vel = (other as RigidBody2D).linear_velocity
 	var rel = (marble.linear_velocity - other_vel).length()
+	# Any solid contact hard enough to hear gets a donk -- pins, walls,
+	# floor and other marbles alike (static bodies report zero velocity,
+	# so rel is just the marble's own speed there).
+	if rel > DONK_MIN_SPEED:
+		_play_donk(rel)
+	if not other.is_in_group("marble"):
+		return
 	if rel > KNOCK_THRESHOLD:
 		if marble.sensitive:
 			marble.oh_timer = MarbleBody.OH_DURATION
 		if other.has_method("display_type") and other.get("sensitive") == true:
 			other.set("oh_timer", MarbleBody.OH_DURATION)
+
+
+## Build the donk stream and the player pool. Called once from _ready;
+## the players are plain (non-positional) AudioStreamPlayers so the
+## sound doesn't pan with marble positions.
+func _init_donk_audio() -> void:
+	donk_stream = _make_donk()
+	for i in DONK_PLAYERS:
+		var p := AudioStreamPlayer.new()
+		p.stream = donk_stream
+		add_child(p)
+		donk_players.append(p)
+
+
+## Synthesize a short "donk": a sine whose pitch drops ~240->80 Hz over
+## DONK_DURATION with a fast exponential decay, plus a quieter octave
+## partial for a bit of body. 16-bit mono PCM at 22050 Hz -- generated
+## at runtime so no binary asset has to be committed (*.wav is
+## gitignored anyway).
+func _make_donk() -> AudioStreamWAV:
+	var rate := 22050
+	var n := int(rate * DONK_DURATION)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var phase := 0.0
+	for i in n:
+		var t := float(i) / rate
+		var freq := lerpf(240.0, 80.0, minf(1.0, t / DONK_DURATION))
+		phase += TAU * freq / rate
+		var env := exp(-t * 30.0)
+		var s := sin(phase) * env + 0.35 * sin(phase * 2.1) * env * env
+		var v := int(clampf(s, -1.0, 1.0) * 24000.0)
+		data[i * 2] = v & 0xFF
+		data[i * 2 + 1] = (v >> 8) & 0xFF
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = rate
+	stream.stereo = false
+	stream.data = data
+	return stream
+
+
+## Play the donk for an impact at `speed` px/s, scaled in loudness.
+## Round-robins the player pool and respects DONK_COOLDOWN.
+func _play_donk(speed: float) -> void:
+	if donk_cooldown > 0.0 or donk_players.is_empty():
+		return
+	donk_cooldown = DONK_COOLDOWN
+	var p := donk_players[donk_next]
+	donk_next = (donk_next + 1) % donk_players.size()
+	p.volume_db = clampf(-30.0 + speed * 0.05, -30.0, -8.0)
+	p.play()
 
 
 func _settle(marble, slot: Dictionary) -> void:
