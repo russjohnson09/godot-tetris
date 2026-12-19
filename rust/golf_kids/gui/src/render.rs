@@ -3,8 +3,7 @@
 //! geometry comes from `layout` so what is drawn is exactly what hit
 //! testing expects.
 //!
-//! Card faces use the shared SVG art under `assets/cards/` at the
-//! repo root, rasterized at runtime with `resvg`. When an SVG
+//! Card faces use the shared SVG art under `godot/board_games/assets/cards/`, rasterized at runtime with `resvg`. When an SVG
 //! cannot be loaded, the card falls back to a drawn white face with
 //! the rank/suit label in a corner and a large suit letter in the
 //! centre (red for Hearts/Diamonds, near-black for Spades/Clubs).
@@ -344,7 +343,7 @@ fn state_border(state: CardState) -> Option<(f32, Color)> {
 }
 
 /// Load (and cache) the SVG card image for `card`, rasterized from
-/// the shared card assets under `assets/cards/` at the repo root —
+/// the shared card assets under `godot/board_games/assets/cards/` —
 /// same set Klondike and Golf use. Returns an error when the file
 /// cannot be found, so callers can fall back to the drawn text face.
 fn get_or_load_card_image(
@@ -363,14 +362,14 @@ fn get_or_load_card_image(
 
     let paths = [
         format!(
-            "{}/../../assets/cards/{}",
+            "{}/../../godot/board_games/assets/cards/{}",
             env!("CARGO_MANIFEST_DIR"),
             filename
         ),
+        format!("godot/board_games/assets/cards/{}", filename),
+        format!("../godot/board_games/assets/cards/{}", filename),
+        format!("../../godot/board_games/assets/cards/{}", filename),
         format!("assets/cards/{}", filename),
-        format!("../assets/cards/{}", filename),
-        format!("../../assets/cards/{}", filename),
-        format!("../../../assets/cards/{}", filename),
     ];
 
     let mut svg_data = None;

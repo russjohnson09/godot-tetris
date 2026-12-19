@@ -468,14 +468,14 @@ fn get_or_load_card_image(
 
     let paths = [
         format!(
-            "{}/../../../assets/cards/{}",
+            "{}/../../../godot/board_games/assets/cards/{}",
             env!("CARGO_MANIFEST_DIR"),
             filename
         ),
+        format!("godot/board_games/assets/cards/{}", filename),
+        format!("../godot/board_games/assets/cards/{}", filename),
+        format!("../../godot/board_games/assets/cards/{}", filename),
         format!("assets/cards/{}", filename),
-        format!("../assets/cards/{}", filename),
-        format!("../../assets/cards/{}", filename),
-        format!("../../../assets/cards/{}", filename),
     ];
 
     let mut svg_data = None;
@@ -828,14 +828,14 @@ mod tests {
                 // `get_or_load_card_image`.
                 let paths = [
                     format!(
-                        "{}/../../../assets/cards/{}",
+                        "{}/../../../godot/board_games/assets/cards/{}",
                         env!("CARGO_MANIFEST_DIR"),
                         filename
                     ),
+                    format!("godot/board_games/assets/cards/{}", filename),
+                    format!("../godot/board_games/assets/cards/{}", filename),
+                    format!("../../godot/board_games/assets/cards/{}", filename),
                     format!("assets/cards/{}", filename),
-                    format!("../assets/cards/{}", filename),
-                    format!("../../assets/cards/{}", filename),
-                    format!("../../../assets/cards/{}", filename),
                 ];
                 assert!(
                     paths.iter().any(|p| std::path::Path::new(p).is_file()),

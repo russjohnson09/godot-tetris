@@ -1,4 +1,4 @@
-//! `klondike_update_cards` — refresh the 52 card SVGs in `assets/cards/`.
+//! `klondike_update_cards` — refresh the 52 card SVGs in `godot/board_games/assets/cards/`.
 //!
 //! The download list (file name + source URL for every card) is parsed
 //! from the table in `docs/ASSETS_USED.MD`, so this binary stays in sync
@@ -24,7 +24,7 @@ const RATE_LIMIT_MAX_BACKOFF: Duration = Duration::from_secs(600);
 const TRANSIENT_MIN_BACKOFF: Duration = Duration::from_secs(1);
 const TRANSIENT_MAX_BACKOFF: Duration = Duration::from_secs(60);
 
-const USAGE: &str = "Update the shared card SVGs in assets/cards/ (repo root).
+const USAGE: &str = "Update the shared card SVGs in godot/board_games/assets/cards/.
 
 Usage (from the repository root):
   cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_update_cards -- [OPTIONS]
@@ -48,7 +48,7 @@ Options:
   --only <name>        Only this card (repeatable, comma-separated allowed,
                        .svg suffix optional), e.g. --only Ace_of_Spades.
                        Bare positional names mean the same thing.
-  --assets-dir <path>  Cards directory (default: assets/cards at repo root).
+  --assets-dir <path>  Cards directory (default: godot/board_games/assets/cards).
   --assets-used <path> Asset table to parse (default: rust/klondike/docs/ASSETS_USED.MD).
   -h, --help           Show this help.
 
@@ -86,7 +86,7 @@ impl Default for Config {
             .map(Path::to_path_buf)
             .unwrap_or_else(|| PathBuf::from("."));
         Config {
-            assets_dir: repo_root.join("assets/cards"),
+            assets_dir: repo_root.join("godot/board_games/assets/cards"),
             assets_used: klondike_dir.join("docs/ASSETS_USED.MD"),
             delay: DEFAULT_DELAY,
             max_retries: DEFAULT_MAX_RETRIES,
