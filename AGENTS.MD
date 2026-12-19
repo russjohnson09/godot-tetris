@@ -79,6 +79,16 @@ Conventions for new tests:
 - If a project outgrows this, GUT or gdUnit4 are the standard
   frameworks — but don't add them without being asked.
 
+### GDScript conventions
+
+- Do **not** use `:=` type inference in `.gd` files. It is a parse
+  error ("Cannot infer the type of ...") whenever the right-hand side
+  is a `Variant` — which is what every GDExtension `#[func]` returns,
+  so any call into a Rust extension node breaks the script. Use an
+  explicit type (`var count: int = core.tableau_len(pile)`) or a plain
+  untyped `var x = ...` (Variant) instead. See
+  `godot/board_games/klondike/board.gd` for the pattern.
+
 ## OpenCode / OpenRouter integration (best practices)
 
 - **Source shared helpers**: `source scripts/opencode-common.sh` before running any task.
