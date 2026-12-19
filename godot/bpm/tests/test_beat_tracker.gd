@@ -72,3 +72,4 @@ func _check_main_scene() -> void:
 	_expect(tap_button.text == "TAP", "the single tap button is labelled TAP")
 	main.queue_free()
 	await process_frame
+  
