@@ -79,6 +79,14 @@ MSYS_NO_PATHCONV=1 docker run --rm \
   godot-tetris/record:latest
 ```
 
+`scripts/record-bpm-docker.sh` wraps this for `godot/bpm` (taps Space
+at a target `BPM`, records to `recordings/`):
+
+```bash
+./scripts/record-bpm-docker.sh            # 40 taps @ 120 BPM
+BPM=90 TAPS=30 ./scripts/record-bpm-docker.sh
+```
+
 For native Windows captures without Docker (`scripts/record-bpm-video.ps1`,
 `scripts/record-bpm-movie.ps1`, `scripts/record-marbles-movie.ps1`):
 

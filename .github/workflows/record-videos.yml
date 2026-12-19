@@ -87,7 +87,7 @@ jobs:
           set -euo pipefail
           keys="${INPUT_KEYS:-}"
           if [ -n "${REPEAT_KEY}" ]; then
-            keys="$(yes "${REPEAT_KEY}" | head -n "${REPEAT_COUNT}" | tr '\n' ' ')"
+            keys="$(for _ in $(seq "${REPEAT_COUNT}"); do printf '%s ' "${REPEAT_KEY}"; done)"
           fi
           mkdir -p recordings
           docker run --rm \
