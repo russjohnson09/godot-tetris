@@ -3,12 +3,6 @@
 You are an agent working in this monorepo. This file holds general guidance
 for tasks across the codebase.
 
-## Git hygiene
-- Never derive requirements from git log/commits; inspect the current checkout.
-- Commit all changes made during the session.
-- During automated implements (`opencode-implement`), store a summary of actions taken in `OPENCODE_IMPLEMENT.MD` which should remain untracked in git. This file is included in GitHub artifacts.
-
-
 
 ## Repository structure
 
@@ -50,6 +44,7 @@ cargo test --manifest-path rust/Cargo.toml -p <crate>
 5. Do not add new dependencies to `Cargo.toml` unless explicitly requested.
 6. Verify edits with targeted checks (`cargo check --tests`, `cargo test <test_name>`, and `cargo clippy --all-targets -- -D warnings` for lint cleanliness).
 7. Fix root causes of compiler errors; do not silence warnings with `#[allow(...)]`.
+8. Store a summary of actions taken in `OPENCODE_IMPLEMENT.MD` which should remain untracked in git. This file is included in GitHub artifacts.
 
 ### Clippy lints
 - The shared ggez workspace (`rust/Cargo.toml`) declares `[workspace.lints]` (`unsafe_code`, `clippy::all`, `unwrap_used`, `expect_used`, `panic`); member crates opt in via `[lints] workspace = true`.
