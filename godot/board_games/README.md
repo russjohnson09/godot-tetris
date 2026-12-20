@@ -126,6 +126,7 @@ it, exactly as in the ggez app.
 - `klondike/board.tscn` / `board.gd` — self-contained Klondike game: owns its `KlondikeCore` node, deals on ready, and includes the top bar (New game / Undo / Auto to foundations / Autoplay, moves + stock counts), game-over overlay, stock/waste fan, four foundation slots, seven tableau piles, pile layout, click-to-pick/drop input, Esc → game select
 - `klondike/board_android.tscn` — Android variant placeholder ("do not edit" until the desktop board is finalized); `game_select_android` links here
 - `klondike/card.tscn` / `card.gd` — a single card (face or back) instanced per card; owns texture choice, the pickup highlight colour and the stock-count badge, so card styling lives in one scene
+- `klondike/foundations.tscn` / `foundations.gd` — all four foundation piles in one top-right row; owns pile layout and forwards suit-tagged `pile_clicked` signals
 - `klondike/foundation.tscn` / `foundation.gd` — one foundation pile: rectangle slot + suit letter when empty, with a `card.tscn` child anchor-fitted to the pile rect; emits `clicked` for taps on slot or top card
 - `KlondikeGodot.gdextension` — registers the `klondike_godot` extension; points at the built library under `rust/klondike/klondike_godot/target/...`
 - `assets/cards/` — the shared 52-face + 4-back card SVG set (`res://assets/cards/<name>.svg`), also read by the Rust ggez card games; refreshed by `rust/klondike/update_cards`

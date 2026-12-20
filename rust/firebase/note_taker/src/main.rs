@@ -3,7 +3,7 @@
 use std::env;
 use std::process;
 
-use anyhow::Context;
+use anyhow::{Context, Result};
 
 /// Parse an option from `args` (skipping the binary name and subcommand).
 /// Returns `true` if `--opt` was found and consumed, with the following
@@ -26,7 +26,7 @@ fn take_flag_value(args: &[String], flag: &str) -> Option<String> {
     None
 }
 
-fn main() {
+fn main() -> Result<()> {
     let args: Vec<String> = env::args().collect();
 
     if args.iter().any(|a| *a == "--help" || *a == "-h") {
@@ -54,6 +54,7 @@ fn main() {
             println!("storageBucket: {}", cfg.storage_bucket);
             println!("messagingSenderId: {}", cfg.messaging_sender_id);
             println!("appId: {}", cfg.app_id);
+            Ok(())
         }
         Some("create") => {
             let rest: Vec<String> = args[2..].to_vec();
@@ -63,19 +64,28 @@ fn main() {
             match (note_title, note_content) {
                 (Some(title), Some(content)) => {
                     let config = note_taker::FirebaseConfig::from_env();
-                    // Sign in anonymously (the default session) so the
-                    // client has a user_id for the note's ownership check.
-                    let result = (|| -> anyhow::Result<()> {
-                        let mut client = note_taker::FirestoreClient::new(config)
-                            .context("creating client")?;
-                        client.sign_in_anonymously().context("signing in anonymously")?;
-                        client.create_note(&title, &content)?;
-                        Ok(())
-                    })();
-                    if let Err(error) = result {
-                        eprintln!("{:#}", error);
+                    let mut client = note_taker::FirestoreClient::new(config)
+                        .context("creating client")?;
+
+                    // A fresh anonymous sign-in creates a brand-new user whose uid
+                    // differs from the previous session's uid. Without persisting the
+                    // uid across runs, the security rule (request.auth.uid == userId)
+                    // fails on subsequent invocations. Use the GUI instead:
+                    // cargo run --manifest-path rust/firebase/note_taker/Cargo.toml -p note_taker_gui
+                    // or pass --id-token TOKEN.
+                    if client.user_id().is_empty() {
+                        eprintln!("Error: No signed-in session.");
+                        eprintln!("The CLI automatically signs in anonymously, but each invocation");
+                        eprintln!("creates a fresh anonymous user — the note's userId will not match");
+                        eprintln!("the auth uid across runs. Use the GUI instead:");
+                        eprintln!("  cargo run --manifest-path rust/firebase/note_taker/Cargo.toml -p note_taker_gui");
+                        eprintln!("Or provide an ID token:  note_taker create --note TITLE --content TEXT --id-token TOKEN");
+                        eprintln!("\nTo sign in via the GUI, ensure Firebase Anonymous auth is enabled");
+                        eprintln!("in the console, then run the GUI and click \"Sign in anonymously\".");
                         process::exit(1);
                     }
+                    client.create_note(&title, &content).context("creating note")?;
+                    Ok(())
                 }
                 _ => {
                     eprintln!("Error: --note and --content arguments are required");
@@ -87,14 +97,17 @@ fn main() {
         Some("list") => {
             eprintln!("List subcommand not yet implemented in CLI");
             eprintln!("Use the library API: note_taker::list_notes()");
+            Ok(())
         }
         Some("get") => {
             eprintln!("Get subcommand not yet implemented in CLI");
             eprintln!("Use the library API: note_taker::get_note()");
+            Ok(())
         }
         Some("refresh") => {
             eprintln!("Refresh subcommand not yet implemented in CLI");
             eprintln!("Use: cargo run --manifest-path rust/firebase/note_taker/Cargo.toml -- refresh --token <id_token>");
+            Ok(())
         }
         _ => {
             eprintln!("Unknown command: {}", args.get(1).map(|s| s.as_str()).unwrap_or(""));

@@ -211,6 +211,8 @@ note_taker create --note TITLE --content TEXT   # Create a note
 note_taker get --note-id NOTE_ID                # Get a note
 note_taker list --limit N                       # List notes (newest first)
 note_taker refresh --refresh-token R            # Refresh ID token
+
+> **Important:** `create` requires a prior sign-in session (via the GUI or an `--id-token`). It does not sign in automatically. Run `note_taker_gui` and click "Sign in anonymously" first, then `create` will work.
 ```
 
 Global flags (before the subcommand): `--project-id`, `--api-key`,

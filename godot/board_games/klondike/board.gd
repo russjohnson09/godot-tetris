@@ -32,12 +32,12 @@ const MARGIN := 16.0
 const SLOT_COLOR := Color(0.03, 0.12, 0.08, 0.55)
 
 const CARD_SCENE := preload("res://klondike/card.tscn")
-const FOUNDATION_SCENE := preload("res://klondike/foundation.tscn")
 
 var core: Node = null
 
 @onready var sound_player: Node = $SoundPlayer
 @onready var board_area: Control = $VBox/BoardArea
+@onready var foundations: Control = $VBox/BoardArea/Foundations
 @onready var new_game_button: Button = $VBox/TopBar/NewGameButton
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
 @onready var auto_button: Button = $VBox/TopBar/AutoButton
@@ -77,7 +77,6 @@ var card_w := 72.0
 var card_h := 100.8
 var stock_rect := Rect2()
 var waste_origin := Vector2()
-var foundation_rects: Array[Rect2] = []
 var pile_rects: Array[Rect2] = []
 var pile_steps: Array[float] = []
 
@@ -99,8 +98,8 @@ var _pv := {}
 
 
 func _ready() -> void:
-	var probe: Node = CARD_SCENE.instantiate()
-	_card_min = Vector2(probe.min_card_width, probe.min_card_height)
+	var probe: Control = CARD_SCENE.instantiate()
+	_card_min = probe.custom_minimum_size
 	probe.free()
 	_layer = Control.new()
 	_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -114,6 +113,8 @@ func _ready() -> void:
 	resized.connect(refresh)
 	if not Engine.is_editor_hint():
 		_setup_ui()
+		if foundations != null:
+			foundations.pile_clicked.connect(_on_foundation_clicked)
 		if core == null:
 			var own_core: Node = get_node_or_null("KlondikeCore")
 			if own_core == null:
@@ -146,10 +147,12 @@ func _card_node(
 	var card := CARD_SCENE.instantiate()
 	# The board owns card sizing: opt out of the scene's preview
 	# minimum so cards can shrink below it on narrow screens, and
-	# clear any value the exports applied during instantiation.
-	card.apply_min_size = false
+	# switch to top-left anchors so position/size below are absolute
+	# (pile children keep the scene's full-rect anchors instead).
 	card.custom_minimum_size = Vector2.ZERO
+	card.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	card.setup(info, face_down_back)
+	_layer.add_child(card)
 	card.position = pos
 	card.size = Vector2(card_w, card_h)
 	card.mouse_filter = (
@@ -157,7 +160,6 @@ func _card_node(
 	)
 	if clickable:
 		card.gui_input.connect(_on_card_input.bind(kind, pile, index))
-	_layer.add_child(card)
 	_all_cards.append(card)
 	return card
 
@@ -219,7 +221,7 @@ func refresh() -> void:
 	_pick_nodes.clear()
 	_build_stock()
 	_build_waste()
-	_build_foundations()
+	_sync_foundations()
 	_build_tableau()
 	_apply_highlight()
 
@@ -325,11 +327,8 @@ func _compute_layout() -> void:
 	var top := 10.0
 	stock_rect = Rect2(MARGIN, top, card_w, card_h)
 	waste_origin = Vector2(MARGIN + card_w + 14.0, top)
-	var fgap := 14.0
-	var fx := w - MARGIN - 4.0 * card_w - 3.0 * fgap
-	foundation_rects.clear()
-	for i in 4:
-		foundation_rects.append(Rect2(fx + i * (card_w + fgap), top, card_w, card_h))
+	if foundations != null:
+		foundations.set_card_size(Vector2(card_w, card_h))
 	var pile_top := top + card_h + ROW_GAP
 	var avail := maxf(40.0, h - pile_top - card_h - 8.0)
 	pile_rects.clear()
@@ -367,28 +366,26 @@ func _build_waste() -> void:
 			_pick_nodes["waste_top"] = tr
 
 
-func _build_foundations() -> void:
+## Push the current foundation state into the static Foundations
+## scene (board.tscn > BoardArea > Foundations) and register its
+## piles for selection highlighting. The piles themselves — slot
+## rectangles, suit letters, fitted cards — live in
+## foundations.tscn/foundation.tscn.
+func _sync_foundations() -> void:
+	if foundations == null:
+		return
 	for suit in 4:
-		var rect: Rect2 = foundation_rects[suit]
-		var f = FOUNDATION_SCENE.instantiate()
-		f.position = rect.position
-		f.size = rect.size
-		# add_child first: foundation's @onready vars (slot label,
-		# card) only exist once it's inside the tree.
-		_layer.add_child(f)
-		f.setup(suit)
 		var count: int = _foundation_len(suit)
 		if count > 0:
-			f.show_card(_foundation_card(suit, count - 1))
+			foundations.show_card(suit, _foundation_card(suit, count - 1))
 		else:
-			f.clear_card()
-		f.clicked.connect(_on_foundation_clicked.bind(suit))
-		_all_cards.append(f)
-		_pick_nodes["foundation_%d" % suit] = f
+			foundations.clear_card(suit)
+		_pick_nodes["foundation_%d" % suit] = foundations.get_pile(suit)
 
 
-## Foundation piles are self-contained scenes now (foundation.tscn):
-## they emit `clicked` for taps on the slot or the top card alike.
+## Foundation piles are self-contained scenes (foundation.tscn via
+## foundations.tscn): they emit `clicked` for taps on the slot or
+## the top card alike.
 func _on_foundation_clicked(suit: int) -> void:
 	if _preview or core == null:
 		return
@@ -420,6 +417,8 @@ func _build_tableau() -> void:
 func _apply_highlight() -> void:
 	for card in _all_cards:
 		card.set_highlighted(false)
+	if foundations != null:
+		foundations.reset_highlights()
 	if _preview or core == null:
 		return
 	var sel: Dictionary = core.get_selection()

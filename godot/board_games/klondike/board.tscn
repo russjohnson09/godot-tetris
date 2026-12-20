@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/textures/card_table_felt.png" id="2_felt"]
 [ext_resource type="PackedScene" path="res://klondike/sound_player.tscn" id="3_sound"]
 [ext_resource type="FontFile" path="res://assets/fonts/IM_Fell_English.ttf" id="4_font"]
+[ext_resource type="PackedScene" path="res://klondike/foundations.tscn" id="5_foundations"]
 
 [node name="Board" type="Control" unique_id=1562370142]
 layout_mode = 3
@@ -95,6 +96,15 @@ vertical_alignment = 1
 [node name="BoardArea" type="Control" parent="VBox"]
 layout_mode = 2
 size_flags_vertical = 3
+
+[node name="Foundations" parent="VBox/BoardArea" instance=ExtResource("5_foundations")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 
 [node name="SeedLabel" type="Label" parent="."]
 layout_mode = 1
