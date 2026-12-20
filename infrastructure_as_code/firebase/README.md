@@ -1,3 +1,11 @@
+```bash
+npm install -g firebase-tools
+firebase login
+firebase use --add russ-8bb71
+```
+
+
+
 # Firestore Security Rules (Infrastructure as Code)
 
 This repository contains the Firestore security rules for the `note_taker` project. The rules are stored in a dedicated directory so they can be version-controlled and deployed independently of the Rust code.
@@ -44,7 +52,7 @@ firebase use --list
 - If you need to set the project ID explicitly:
 
 ```bash
-firebase use --add your-project-id
+firebase use --add russ-8bb71
 ```
 
 ## Configuring the database ID

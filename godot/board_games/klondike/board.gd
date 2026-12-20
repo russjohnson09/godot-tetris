@@ -49,6 +49,7 @@ var core: Node = null
 @onready var result_label: Label = $GameOver/Center/VBox/ResultLabel
 @onready var again_button: Button = $GameOver/Center/VBox/Buttons/AgainButton
 @onready var menu_button: Button = $GameOver/Center/VBox/Buttons/MenuButton
+@onready var seed_label: Label = $SeedLabel
 
 var _autoplaying := false
 ## True only while autoplay_step() runs, so its board_changed
@@ -574,7 +575,19 @@ func _on_board_changed() -> void:
 		undo_button.disabled = not core.can_undo()
 		moves_label.text = "Moves: %d" % core.get_moves_made()
 		stock_label.text = "Stock: %d" % core.stock_count()
+	_update_seed_label()
 	refresh()
+
+
+## Small watermark in the bottom-right corner showing the seed the
+## current deal was shuffled with (-1 = not a seeded deal, hidden).
+func _update_seed_label() -> void:
+	if seed_label == null or core == null:
+		return
+	var s: int = core.get_seed()
+	seed_label.visible = s >= 0
+	if s >= 0:
+		seed_label.text = "Seed: %d" % s
 
 
 func _on_game_over(won: bool) -> void:
