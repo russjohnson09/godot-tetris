@@ -388,7 +388,9 @@ func _apply_highlight() -> void:
 		tableau.reset_highlights()
 	if stock_waste != null:
 		stock_waste.reset_highlights()
-	if _preview or core == null:
+	if _preview or core == null or _drag_mode:
+		# Drag mode shows the ghost fan instead of a pickup
+		# highlight, so selections stay unhighlighted.
 		return
 	var sel: Dictionary = core.get_selection()
 	var kind := str(sel.get("kind", ""))
@@ -550,8 +552,13 @@ func _on_card_input(event: InputEvent, kind: String, pile: int, index: int) -> v
 	var mb := event as InputEventMouseButton
 	if not mb.pressed:
 		return
-	var is_double := mb.double_click
-	if mb.button_index == MOUSE_BUTTON_LEFT:
+	# Double-click-to-foundation only applies to waste/tableau
+	# cards; other kinds (stock, slots, foundations) must never be
+	# swallowed by the double-click window — e.g. rapid stock clicks
+	# to draw several cards.
+	var is_double := false
+	if (kind == "waste" or kind == "tableau") and mb.button_index == MOUSE_BUTTON_LEFT:
+		is_double = mb.double_click
 		# Custom double-click window on top of the engine's flag:
 		# two presses on the same card within DOUBLE_CLICK_MS count
 		# as a double-click even when the OS timer is tighter.
@@ -565,13 +572,17 @@ func _on_card_input(event: InputEvent, kind: String, pile: int, index: int) -> v
 		_double_click(kind, pile, index)
 	elif mb.button_index == MOUSE_BUTTON_LEFT:
 		if _drag_mode:
-			# Drag mode: the press only arms a potential drag;
-			# _begin_drag picks the card once the mouse travels.
+			# Drag mode: card presses only arm a potential drag
+			# (_begin_drag picks once the mouse travels). Drawing
+			# from the stock is a board action, not a card move,
+			# so it stays clickable in both modes.
 			if kind == "waste" or kind == "tableau":
 				_press = {
 					"kind": kind, "pile": pile, "index": index,
 					"pos": get_global_mouse_position(),
 				}
+			elif kind == "stock":
+				_activate(kind, pile, index)
 		else:
 			_activate(kind, pile, index)
 	accept_event()
@@ -605,6 +616,10 @@ func _click_tableau(pile: int, index: int) -> void:
 
 
 func _click_foundation(suit: int) -> void:
+	# Drag mode moves cards only via drag-release; foundation taps
+	# are inert (retreat is off anyway).
+	if _drag_mode:
+		return
 	if core.has_selection():
 		if core.drop_on_foundation(suit):
 			sound_player.play_place()
@@ -711,6 +726,9 @@ func _on_drag_toggled(on: bool) -> void:
 	_drag_mode = on
 	if not on:
 		_clear_drag_visuals()
+	# Re-apply highlights so a pick made in click mode doesn't stay
+	# lit after switching to drag mode (and vice versa).
+	refresh()
 
 
 func _on_undo() -> void:
