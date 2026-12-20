@@ -66,6 +66,7 @@ exclude = [
     "p2p_chat",
     "script-tools",
     "secure_password_store",
+    "firebase/note_taker",
     "soundboard",
     "speech_synthesis",
     "straycat_wrapper",
