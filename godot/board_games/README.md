@@ -128,6 +128,8 @@ it, exactly as in the ggez app.
 - `klondike/card.tscn` / `card.gd` — a single card (face or back) instanced per card; owns texture choice, the pickup highlight colour and the stock-count badge, so card styling lives in one scene
 - `klondike/foundations.tscn` / `foundations.gd` — all four foundation piles in one top-right row; owns pile layout and forwards suit-tagged `pile_clicked` signals
 - `klondike/foundation.tscn` / `foundation.gd` — one foundation pile: rectangle slot + suit letter when empty, with a `card.tscn` child anchor-fitted to the pile rect; emits `clicked` for taps on slot or top card
+- `klondike/tableau.tscn` / `tableau.gd` — all seven tableau columns in one scene; owns exact column positions and the shared row step (rows align across piles, step shrinks to fit the tallest pile), and forwards `card_input`/`slot_input` signals
+- `klondike/tableau_pile.tscn` / `tableau_pile.gd` — one tableau column: invisible full-height drop-target hit area, slot rectangle shown while empty, and `card.tscn` children stacked by row index; emits `card_input(event, index)` for face-up cards and `slot_input` for column taps
 - `KlondikeGodot.gdextension` — registers the `klondike_godot` extension; points at the built library under `rust/klondike/klondike_godot/target/...`
 - `assets/cards/` — the shared 52-face + 4-back card SVG set (`res://assets/cards/<name>.svg`), also read by the Rust ggez card games; refreshed by `rust/klondike/update_cards`
 - `assets/textures/card_table_felt.png` — Klondike board background; CC0 felt scan from LivePBR (see `assets/textures/README.md` for provenance/license)

@@ -27,9 +27,7 @@ const CARD_ASPECT := 1.4 ## card height / width
 const WASTE_FAN := 3 ## waste cards visible at once
 const WASTE_FAN_OFFSET := 24.0 ## horizontal px between fanned waste cards
 const PILE_GAP := 12.0
-const ROW_GAP := 26.0
 const MARGIN := 16.0
-const SLOT_COLOR := Color(0.03, 0.12, 0.08, 0.55)
 
 const CARD_SCENE := preload("res://klondike/card.tscn")
 
@@ -38,6 +36,7 @@ var core: Node = null
 @onready var sound_player: Node = $SoundPlayer
 @onready var board_area: Control = $VBox/BoardArea
 @onready var foundations: Control = $VBox/BoardArea/Foundations
+@onready var tableau: Control = $VBox/BoardArea/Tableau
 @onready var new_game_button: Button = $VBox/TopBar/NewGameButton
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
 @onready var auto_button: Button = $VBox/TopBar/AutoButton
@@ -77,8 +76,6 @@ var card_w := 72.0
 var card_h := 100.8
 var stock_rect := Rect2()
 var waste_origin := Vector2()
-var pile_rects: Array[Rect2] = []
-var pile_steps: Array[float] = []
 
 var _layer: Control
 ## Minimum size declared by card.tscn (Min Card Width/Height). The
@@ -115,6 +112,9 @@ func _ready() -> void:
 		_setup_ui()
 		if foundations != null:
 			foundations.pile_clicked.connect(_on_foundation_clicked)
+		if tableau != null:
+			tableau.card_input.connect(_on_tableau_card_input)
+			tableau.slot_input.connect(_on_tableau_slot_input)
 		if core == null:
 			var own_core: Node = get_node_or_null("KlondikeCore")
 			if own_core == null:
@@ -164,47 +164,6 @@ func _card_node(
 	return card
 
 
-## Small non-interactive label inside `parent` (stock count,
-## empty-slot suit letter). IGNORE keeps it from swallowing clicks.
-func _overlay_label(
-	parent: Control,
-	text: String,
-	font_scale: float,
-	h_align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER,
-	v_align: VerticalAlignment = VERTICAL_ALIGNMENT_CENTER,
-	color: Color = Color.WHITE
-) -> void:
-	var label := Label.new()
-	label.text = text
-	label.horizontal_alignment = h_align
-	label.vertical_alignment = v_align
-	label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", int(card_h * font_scale))
-	label.add_theme_color_override("font_color", color)
-	parent.add_child(label)
-
-
-func _slot_rect(rect: Rect2, kind: String, pile: int) -> void:
-	var hit := ColorRect.new()
-	hit.color = Color(0, 0, 0, 0)
-	hit.position = rect.position
-	hit.size = rect.size
-	hit.mouse_filter = Control.MOUSE_FILTER_STOP
-	hit.gui_input.connect(_on_card_input.bind(kind, pile, -1))
-	_layer.add_child(hit)
-
-
-func _placeholder(rect: Rect2, text: String) -> void:
-	var bg := ColorRect.new()
-	bg.color = SLOT_COLOR
-	bg.position = rect.position
-	bg.size = rect.size
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_layer.add_child(bg)
-	_overlay_label(bg, text, 0.4, HORIZONTAL_ALIGNMENT_CENTER, VERTICAL_ALIGNMENT_CENTER, Color(1, 1, 1, 0.3))
-
-
 func refresh() -> void:
 	if _layer == null:
 		return
@@ -222,7 +181,7 @@ func refresh() -> void:
 	_build_stock()
 	_build_waste()
 	_sync_foundations()
-	_build_tableau()
+	_sync_tableau()
 	_apply_highlight()
 
 
@@ -310,7 +269,6 @@ func _build_preview_data() -> void:
 
 func _compute_layout() -> void:
 	var w := _layer.size.x
-	var h := _layer.size.y
 	# Piles must fit the board width; card_w is whatever the window
 	# allows (capped by Max Card Width). The card scene's minimum is
 	# honored only while it still fits — on phone-sized windows the
@@ -329,18 +287,8 @@ func _compute_layout() -> void:
 	waste_origin = Vector2(MARGIN + card_w + 14.0, top)
 	if foundations != null:
 		foundations.set_card_size(Vector2(card_w, card_h))
-	var pile_top := top + card_h + ROW_GAP
-	var avail := maxf(40.0, h - pile_top - card_h - 8.0)
-	pile_rects.clear()
-	pile_steps.clear()
-	for i in 7:
-		var x := MARGIN + i * (card_w + PILE_GAP)
-		pile_rects.append(Rect2(x, pile_top, card_w, card_h))
-		var count: int = _tableau_len(i)
-		var step := 34.0
-		if count > 1:
-			step = minf(34.0, avail / float(count - 1))
-		pile_steps.append(maxf(8.0, step))
+	if tableau != null:
+		tableau.set_card_size(Vector2(card_w, card_h))
 
 
 func _build_stock() -> void:
@@ -392,26 +340,35 @@ func _on_foundation_clicked(suit: int) -> void:
 	_click_foundation(suit)
 
 
-func _build_tableau() -> void:
+## Push the current tableau state into the static Tableau scene
+## (board.tscn > BoardArea > Tableau). tableau.tscn/tableau_pile.tscn
+## own column positions, the shared row step, slots and hit areas;
+## this only compacts the card infos per pile and registers the
+## resulting card nodes for selection highlighting.
+func _sync_tableau() -> void:
+	if tableau == null:
+		return
+	var piles: Array = []
 	for pile in 7:
-		var rect: Rect2 = pile_rects[pile]
-		var count: int = _tableau_len(pile)
-		# Tall invisible hit area: catches drops on the pile's empty
-		# lower region (cards only cover the top card_h of it).
-		var hit := Rect2(rect.position, Vector2(card_w, _layer.size.y - rect.position.y + card_h))
-		_slot_rect(hit, "slot", pile)
-		var nodes: Array[TextureRect] = []
-		for i in count:
+		var infos: Array = []
+		for i in _tableau_len(pile):
 			var info: Dictionary = _tableau_card(pile, i)
-			if info.is_empty():
-				continue
-			var pos := Vector2(rect.position.x, rect.position.y + i * pile_steps[pile])
-			var back := "Back0%d.svg" % ((pile % 4) + 1)
-			var tr := _card_node(info, pos, back, "tableau", pile, i, bool(info.get("face_up", false)))
-			nodes.append(tr)
-		if count == 0:
-			_placeholder(rect, "")
-		_pick_nodes["tableau_%d" % pile] = nodes
+			if not info.is_empty():
+				infos.append(info)
+		piles.append(infos)
+	tableau.set_state(piles)
+	for pile in 7:
+		_pick_nodes["tableau_%d" % pile] = tableau.pile_cards(pile)
+
+
+## The tableau scenes forward raw card/slot input; route it through
+## the same _on_card_input path the stock/waste cards use.
+func _on_tableau_card_input(event: InputEvent, pile: int, index: int) -> void:
+	_on_card_input(event, "tableau", pile, index)
+
+
+func _on_tableau_slot_input(event: InputEvent, pile: int) -> void:
+	_on_card_input(event, "slot", pile, -1)
 
 
 func _apply_highlight() -> void:
@@ -419,6 +376,8 @@ func _apply_highlight() -> void:
 		card.set_highlighted(false)
 	if foundations != null:
 		foundations.reset_highlights()
+	if tableau != null:
+		tableau.reset_highlights()
 	if _preview or core == null:
 		return
 	var sel: Dictionary = core.get_selection()

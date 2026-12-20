@@ -1,0 +1,137 @@
+@tool
+extends Control
+## One Klondike tableau column: an invisible full-height hit area
+## (drop target), a slot rectangle shown while the pile is empty,
+## and a stack of card.tscn children positioned by row step.
+##
+## The parent tableau.tscn owns column placement and the shared row
+## step (rows align across piles); this script owns the cards inside
+## the column. Clicks forward to the board as `card_input` /
+## `slot_input` signals carrying the card's core index.
+##
+## @tool so the board's editor preview can render piles without
+## running the game; signals are inert there (the board guards).
+
+signal card_input(event: InputEvent, index: int)
+signal slot_input(event: InputEvent)
+
+const CARD_SCENE := preload("res://klondike/card.tscn")
+const ROW_STEP_MAX := 34.0
+const MIN_STEP := 8.0
+
+@onready var slot: ColorRect = $Slot
+@onready var hit_area: ColorRect = $HitArea
+
+## Face-down back pattern, set from the pile index by the parent
+## ("Back01.svg".."Back04.svg" cycling per pile, as before).
+var _back := "Back01.svg"
+var _infos: Array = []
+var _cards: Array = []
+## Preview defaults until tableau.tscn pushes real values; the board
+## always calls set_card_size() from its layout pass.
+var _card_size := Vector2(72.0, 100.8)
+var _step := ROW_STEP_MAX
+
+
+func _ready() -> void:
+	hit_area.gui_input.connect(_on_hit_input)
+	_fit_slot()
+	_rebuild_cards()
+
+
+func setup(pile_index: int) -> void:
+	_back = "Back0%d.svg" % ((pile_index % 4) + 1)
+
+
+## Replace the pile's card infos (compacted by the board: empty
+## dicts already removed) and rebuild the card nodes.
+func set_infos(infos: Array) -> void:
+	_infos = infos
+	_rebuild_cards()
+
+
+func set_card_size(card: Vector2) -> void:
+	_card_size = card
+	_fit_slot()
+	_relayout()
+
+
+## Vertical distance between consecutive card tops, shared by all
+## seven piles so rows line up.
+func set_row_step(step: float) -> void:
+	_step = step
+	_relayout()
+
+
+func get_card_nodes() -> Array:
+	return _cards
+
+
+func reset_highlights() -> void:
+	for c in _cards:
+		c.set_highlighted(false)
+
+
+func _fit_slot() -> void:
+	if slot == null:
+		return
+	slot.position = Vector2.ZERO
+	slot.size = _card_size
+	_update_slot_visibility()
+
+
+func _update_slot_visibility() -> void:
+	if slot != null:
+		slot.visible = _cards.is_empty()
+
+
+func _rebuild_cards() -> void:
+	for c in _cards:
+		c.queue_free()
+	_cards.clear()
+	if not is_node_ready():
+		return
+	for i in _infos.size():
+		_cards.append(_make_card(_infos[i], i))
+	_update_slot_visibility()
+	_relayout()
+
+
+## Same construction as the board's old _card_node: preview minimum
+## cleared, top-left anchors so position/size are absolute, clickable
+## only when face-up.
+func _make_card(info: Dictionary, index: int) -> TextureRect:
+	var card := CARD_SCENE.instantiate()
+	card.custom_minimum_size = Vector2.ZERO
+	card.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	card.setup(info, _back)
+	var face_up := bool(info.get("face_up", false))
+	card.mouse_filter = (
+		Control.MOUSE_FILTER_STOP if face_up else Control.MOUSE_FILTER_IGNORE
+	)
+	if face_up:
+		card.gui_input.connect(_on_card_gui_input.bind(index))
+	add_child(card)
+	return card
+
+
+func _relayout() -> void:
+	for i in _cards.size():
+		var c = _cards[i]
+		c.position = Vector2(0.0, i * _step)
+		c.size = _card_size
+
+
+func _on_card_gui_input(event: InputEvent, index: int) -> void:
+	card_input.emit(event, index)
+
+
+## Taps on the empty column area act as a drop target; double-clicks
+## are ignored here (the board treats them as no-ops for slots).
+func _on_hit_input(event: InputEvent) -> void:
+	if not (event is InputEventMouseButton):
+		return
+	var mb := event as InputEventMouseButton
+	if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not mb.double_click:
+		slot_input.emit(event)
+		accept_event()
