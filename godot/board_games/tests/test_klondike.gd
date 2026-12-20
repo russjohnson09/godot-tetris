@@ -31,7 +31,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	var core: Node = main.get_node("KlondikeCore")
+	var core: Node = main.get_node("Board/KlondikeCore")
 	_check(core != null, "KlondikeCore node present")
 	if core == null:
 		quit(1)

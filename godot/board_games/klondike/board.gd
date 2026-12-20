@@ -6,7 +6,12 @@ extends Control
 ##
 ## All rules live in the Rust `KlondikeCore` node
 ## (rust/klondike/klondike_godot); this script only does layout and
-## input. Card art comes from the shared set at
+## input. The scene is self-contained: board.tscn carries its own
+## KlondikeCore child, which _ready binds and deals automatically,
+## so the board is playable when instanced standalone. A wrapper
+## scene may still call bind_core() with a different core before
+## ready if it needs shared state (e.g. a fixed seed).
+## Card art comes from the shared set at
 ## `res://assets/cards/`; face-down cards cycle Back01..Back04.svg.
 ##
 ## Click model: click a movable card to pick it up (highlighted),
@@ -79,6 +84,13 @@ func _ready() -> void:
 	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_layer)
 	resized.connect(refresh)
+	if not Engine.is_editor_hint() and core == null:
+		var own_core: Node = get_node_or_null("KlondikeCore")
+		if own_core == null:
+			push_error("KlondikeCore node missing - board.tscn should include it (see rust/klondike/klondike_godot).")
+		else:
+			bind_core(own_core)
+			own_core.new_game(0)
 	refresh()
 
 

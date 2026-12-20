@@ -1,10 +1,11 @@
 extends Control
 ## Klondike front-end coordinator (res://klondike/main.tscn).
 ##
-## Wires the KlondikeCore extension node (all rules live in
-## klondike_core via rust/klondike/klondike_godot) to the board and
-## HUD scenes, starts a fresh deal, shows the win/lose overlay, and
-## routes Esc/back to the board_games game-select page.
+## The board scene (klondike/board.tscn) is self-contained: it owns
+## its KlondikeCore node (all rules live in klondike_core via
+## rust/klondike/klondike_godot) and deals on ready. This script
+## wires that core to the HUD and game-over overlay, starts a fresh
+## deal, and routes Esc/back to the board_games game-select page.
 ##
 ## Presentation lives in klondike/board.tscn (piles, cards, clicks)
 ## and this scene's top bar / game-over panel.
@@ -31,11 +32,10 @@ var _in_autoplay_step := false
 
 
 func _ready() -> void:
-	core = $KlondikeCore as Node
+	core = board.get_node_or_null("KlondikeCore")
 	if core == null or not ClassDB.class_exists("KlondikeCore"):
 		push_error("KlondikeCore extension node missing - build rust/klondike/klondike_godot first (see godot/board_games/README.md).")
 		return
-	board.bind_core(core)
 	new_game_button.pressed.connect(_on_new_game)
 	undo_button.pressed.connect(_on_undo)
 	auto_button.pressed.connect(_on_auto)

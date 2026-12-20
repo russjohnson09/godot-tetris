@@ -13,6 +13,8 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_board")
 
+[node name="KlondikeCore" type="KlondikeCore" parent="."]
+
 [node name="SoundPlayer" parent="." instance=ExtResource("3_sound")]
 
 [node name="Felt" type="TextureRect" parent="."]

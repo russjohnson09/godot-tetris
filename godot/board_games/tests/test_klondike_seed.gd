@@ -30,7 +30,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	var core: Node = main.get_node("KlondikeCore")
+	var core: Node = main.get_node("Board/KlondikeCore")
 	_check(core != null, "KlondikeCore node present")
 	if core == null:
 		quit(1)
@@ -53,7 +53,7 @@ func _run() -> void:
 	var main2 := packed.instantiate()
 	root.add_child(main2)
 	await process_frame
-	var core2 := main2.get_node("KlondikeCore")
+	var core2 := main2.get_node("Board/KlondikeCore")
 	core2.new_game(seed)
 	var steps2 := 0
 	while not core2.is_won() and not core2.is_lost() and steps2 < 2000:

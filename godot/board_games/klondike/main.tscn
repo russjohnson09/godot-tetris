@@ -13,8 +13,6 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_main")
 
-[node name="KlondikeCore" type="KlondikeCore" parent="."]
-
 [node name="Board" parent="." instance=ExtResource("2_board")]
 layout_mode = 1
 offset_top = 40.0
