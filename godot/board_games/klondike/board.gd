@@ -31,8 +31,8 @@ const ROW_GAP := 26.0
 const MARGIN := 16.0
 const SLOT_COLOR := Color(0.03, 0.12, 0.08, 0.55)
 
-const SUIT_LETTERS := ["S", "H", "D", "C"]
 const CARD_SCENE := preload("res://klondike/card.tscn")
+const FOUNDATION_SCENE := preload("res://klondike/foundation.tscn")
 
 var core: Node = null
 
@@ -370,16 +370,29 @@ func _build_waste() -> void:
 func _build_foundations() -> void:
 	for suit in 4:
 		var rect: Rect2 = foundation_rects[suit]
+		var f = FOUNDATION_SCENE.instantiate()
+		f.position = rect.position
+		f.size = rect.size
+		# add_child first: foundation's @onready vars (slot label,
+		# card) only exist once it's inside the tree.
+		_layer.add_child(f)
+		f.setup(suit)
 		var count: int = _foundation_len(suit)
-		# Empty foundations still need a drop target.
-		if count == 0:
-			_slot_rect(Rect2(rect.position, Vector2(card_w, card_h)), "foundation_hit", suit)
 		if count > 0:
-			var info: Dictionary = _foundation_card(suit, count - 1)
-			var tr := _card_node(info, rect.position, "Back01.svg", "foundation", suit, -1, true)
-			_pick_nodes["foundation_%d" % suit] = tr
+			f.show_card(_foundation_card(suit, count - 1))
 		else:
-			_placeholder(rect, SUIT_LETTERS[suit])
+			f.clear_card()
+		f.clicked.connect(_on_foundation_clicked.bind(suit))
+		_all_cards.append(f)
+		_pick_nodes["foundation_%d" % suit] = f
+
+
+## Foundation piles are self-contained scenes now (foundation.tscn):
+## they emit `clicked` for taps on the slot or the top card alike.
+func _on_foundation_clicked(suit: int) -> void:
+	if _preview or core == null:
+		return
+	_click_foundation(suit)
 
 
 func _build_tableau() -> void:

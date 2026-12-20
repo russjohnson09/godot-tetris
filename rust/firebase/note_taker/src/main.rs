@@ -3,6 +3,8 @@
 use std::env;
 use std::process;
 
+use anyhow::Context;
+
 /// Parse an option from `args` (skipping the binary name and subcommand).
 /// Returns `true` if `--opt` was found and consumed, with the following
 /// argument as its value.
@@ -63,21 +65,16 @@ fn main() {
                     let config = note_taker::FirebaseConfig::from_env();
                     // Sign in anonymously (the default session) so the
                     // client has a user_id for the note's ownership check.
-                    let result = (|| -> Result<(), String> {
+                    let result = (|| -> anyhow::Result<()> {
                         let mut client = note_taker::FirestoreClient::new(config)
-                            .map_err(|e| format!("Error creating client: {}", e))?;
-                        client.sign_in_anonymously()
-                            .map_err(|e| format!("Error signing in: {}", e))?;
-                        client.create_note(&title, &content)
-                            .map_err(|e| format!("Error creating note: {}", e))?;
+                            .context("creating client")?;
+                        client.sign_in_anonymously().context("signing in anonymously")?;
+                        client.create_note(&title, &content)?;
                         Ok(())
                     })();
-                    match result {
-                        Ok(()) => {}
-                        Err(error) => {
-                            eprintln!("{}", error);
-                            process::exit(1);
-                        }
+                    if let Err(error) = result {
+                        eprintln!("{:#}", error);
+                        process::exit(1);
                     }
                 }
                 _ => {

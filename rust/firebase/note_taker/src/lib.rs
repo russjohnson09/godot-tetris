@@ -459,6 +459,16 @@ impl FirestoreClient {
         )
     }
 
+    /// Build URL for the notes collection root (collection + optional query)
+    fn notes_collection_url_with_query(&self, query: &str) -> String {
+        format!(
+            "{}/{}?{}",
+            self.config.documents_base_url(),
+            "notes",
+            query,
+        )
+    }
+
     /// Create a new note document
     pub fn create_note(&mut self, note_id: &str, content: &str) -> Result<Note> {
         let note_id = sanitize_note_id(note_id)?;
@@ -470,7 +480,7 @@ impl FirestoreClient {
             bail!("User not signed in");
         }
 
-        let url = self.notes_url(&note_id);
+        let url = self.notes_collection_url_with_query(&format!("documentId={}", encode_segment(&note_id)));
         let body = json!({
             "fields": build_note_fields(
                 content,
@@ -489,7 +499,7 @@ impl FirestoreClient {
             bail!("Note '{}' already exists", note_id);
         }
 
-        let document = read_json_response(response, "create note").context("parsing note document")?;
+        let document = read_json_response(response, "create note")?;
         let note = parse_note_document(&document);
         Ok(note)
     }
@@ -507,7 +517,7 @@ impl FirestoreClient {
             return Ok(None);
         }
 
-        let document = read_json_response(response, "get note").context("parsing note document")?;
+        let document = read_json_response(response, "get note")?;
         Ok(Some(parse_note_document(&document)))
     }
 
@@ -572,7 +582,7 @@ impl FirestoreClient {
             .send()
             .context("updating note document")?;
             
-        let document = read_json_response(response, "update note").context("parsing note document")?;
+        let document = read_json_response(response, "update note")?;
         Ok(parse_note_document(&document))
     }
 }
