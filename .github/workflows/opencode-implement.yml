@@ -27,7 +27,7 @@ env:
   # GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   OPENCODE_CONFIG: .github/opencode.jsonc # I think this the default?
-  PROMPT: "${{ inputs.prompt }}. commit any changes made"
+  PROMPT: "${{ inputs.prompt }}. commit any changes made. Provide a summary in OPENCODE_IMPLEMENT.MD"
   ORDER: ${{ inputs.order }}
   GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
   DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
@@ -111,6 +111,11 @@ jobs:
           mkdir -p "$HOME/.local/share/devin"
           printf 'windsurf_api_key = "%s"\n' "$DEVIN_API_KEY" > "$HOME/.local/share/devin/credentials.toml"
           # --respect-workspace-trust false: -p fails in untrusted dirs (fresh CI runner)
+
+
+      - name: Cargo build
+        run: |
+          cargo build --manifest-path ./rust/Cargo.toml 
 
       - name: Start slack thread
         run: |

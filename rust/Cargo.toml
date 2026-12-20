@@ -94,7 +94,7 @@ unwrap_used = "warn"
 expect_used = "warn"
 panic = "warn"
 
-[dependencies]
+[workspace.dependencies]
 ggez = "0.10.0"
 resvg = "0.41.0"
 image = "0.25"
