@@ -16,6 +16,28 @@ use std::time::Duration;
 const MAX_LOG_LINES: usize = 6;
 /// Poll interval for background results (1 s keeps countdown/tick).
 const UI_REPAINT_DELAY: Duration = Duration::from_secs(1);
+/// Path to the file where the refresh token is persisted across restarts.
+const REFRESH_TOKEN_FILE: &str = "session/refresh_token";
+
+/// Load a previously-saved refresh token from `session/refresh_token`.
+fn load_refresh_token_from_file() -> Option<String> {
+    std::fs::read_to_string(REFRESH_TOKEN_FILE)
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+/// Save the refresh token to `session/refresh_token` (creates the
+/// `session/` directory on first write).
+fn save_refresh_token_to_file(token: &str) {
+    if let Err(error) = std::fs::create_dir_all("session") {
+        eprintln!("could not create session directory: {error}");
+        return;
+    }
+    if let Err(error) = std::fs::write(REFRESH_TOKEN_FILE, token) {
+        eprintln!("could not save refresh token: {error}");
+    }
+}
 
 /// A signed-in session plus the wall-clock instant its ID token
 /// expires. The expiry is derived once when the session is adopted
@@ -315,6 +337,9 @@ impl NoteGuiApp {
         let Some(rx) = self.auth_rx.take() else { return };
         match rx.try_recv() {
             Ok(Ok(session)) => {
+                if let Some(ref token) = session.refresh_token {
+                    save_refresh_token_to_file(token);
+                }
                 self.adopt_session(session);
                 self.start_load_notes();
             }
@@ -487,12 +512,16 @@ fn run_gui() -> eframe::Result {
     // The GUI reads FIREBASE_REFRESH_TOKEN from the environment; if set,
     // it exchanges the refresh token for a fresh ID token and adopts that
     // session so the user stays signed in across restarts.
-    let refresh_token = std::env::var("FIREBASE_REFRESH_TOKEN").ok();
+    let refresh_token = load_refresh_token_from_file()
+        .or_else(|| std::env::var("FIREBASE_REFRESH_TOKEN").ok());
     let config = FirebaseConfig::from_env();
     let mut app = NoteGuiApp::empty();
     if let Some(token) = &refresh_token {
         match restore_session_from_env(&config, token) {
             Ok(session) => {
+                if let Some(ref token) = session.refresh_token {
+                    save_refresh_token_to_file(token);
+                }
                 app.adopt_session(session);
                 app.log("session restored from stored refresh token".to_string());
             }

@@ -29,9 +29,12 @@ rust/klondike/
 │   ├── src/shuffle.rs    ordered deck + seeded SplitMix64 shuffle
 │   ├── src/game.rs       KlondikeGame, GameConfig, Source, move rules, undo
 │   ├── src/ai.rs         Autoplay — simple greedy autoplay AI (see below)
+│   ├── src/seeds.rs      rate_seed/SeedRating — score deals by autoplay result (see below)
+│   ├── src/bin/find_easy_seeds.rs  CLI that scans a seed range for easy deals
 │   ├── src/fun_facts.rs  FUN_FACTS + seeded random_fun_fact pick for the startup fact
 │   ├── tests/game_tests.rs   23 integration tests over hand-built positions
 │   ├── tests/autoplay_tests.rs  11 tests: wins, reveals, cycle detection, determinism
+│   ├── tests/seed_rating_tests.rs  2 tests: rating score invariant, known-winnable seed
 │   └── tests/fun_fact_tests.rs  3 tests: fact list hygiene, seeded-pick determinism/variety
 ├── app/              klondike_app — ggez 0.10 front-end (binary: klondike)
 │   ├── src/main.rs       input handling (drag-and-drop, click-select-click, double-click, keys) + win jingle via ../soundboard
@@ -297,3 +300,37 @@ does for its `P` toggle — pacing those steps is purely a front-end
 concern: the ggez app defaults to no pause between moves and reads
 an optional per-move delay (in milliseconds) from the
 `KLONDIKE_AUTOPLAY_DELAY_MS` environment variable.
+
+## Finding easy seeds
+
+`klondike_core::rate_seed(config, seed, max_steps)` deals a seed and
+plays it out with the greedy autoplay AI, returning a `SeedRating`
+(`won`, `moves`, `hit_step_limit`, `face_down_at_deal`, and a `score`
+sort key: move count for wins, `usize::MAX` for losses — lower is
+easier). It is a heuristic, not a solver: a deal the greedy player
+loses may still be winnable by a human, so treat the ranking as
+"seeds worth trying".
+
+The `find_easy_seeds` binary scans a seed range and prints the top
+easiest deals — wins first by fewest autoplay moves, then losses by
+fewest face-down cards in the initial deal:
+
+```bash
+cargo run --manifest-path rust/Cargo.toml -p klondike_core --bin find_easy_seeds -- [start] [count] [max_steps] [top] [--draw3]
+```
+
+Defaults: seeds 1–500, a 2000-step autoplay budget, top 10, draw-1
+(`--draw3` switches to draw-3 deals). A 200-seed scan takes a couple
+of seconds; scale `count` as needed. Example output:
+
+```
+200 seeds scanned (1..200), 61 autoplay wins; top 10:
+  seed           83  WON   moves=189   face_down_at_deal=21 step_limit=false
+  seed           95  WON   moves=200   face_down_at_deal=21 step_limit=false
+  ...
+```
+
+To confirm a shortlisted seed is truly winnable (not just greedy-AI
+winnable), run the DFS solver `klondike_core::is_winnable` on the
+dealt game — it is much more expensive per seed, which is why the
+scanner uses autoplay instead.

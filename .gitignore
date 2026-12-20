@@ -28,3 +28,6 @@ pi.jsonl
 coverage/
 devin-session.atif.json
 devin-session.*.json
+
+# note_taker_gui persisted refresh token (untracked by design)
+session/
