@@ -180,8 +180,8 @@ Supported sign-in methods:
    infrastructure_as_code/firebase/firestore.rules
    ```
 
-   and contain the standard ownership checks so that only signed-in
-   users can read or write their own notes.
+   and contain the standard rules so that only signed-in
+   users can read or write any notes.
 
 
 

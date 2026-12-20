@@ -1,19 +1,8 @@
-   rules_version = '2';
-   service cloud.firestore {
-     match /databases/{database}/documents {
-       match /notes/{noteId} {
-         allow read: if request.auth != null
-           && request.auth.uid == request.resource.data.userId;
-         allow create: if request.auth != null
-           && request.resource.data.keys().hasOnly(['userId', 'content', 'createdAt'])
-           && request.resource.data.userId is string
-           && request.resource.data.userId.size() > 0
-           && request.resource.data.content is string
-           && request.resource.data.content.size() > 0
-           && request.resource.data.createdAt is string;
-         allow update, delete: if request.auth != null
-           && request.auth.uid == resource.data.userId;
-       }
-       match /{document=**} { allow read, write: if false; }
-     }
-   }
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}

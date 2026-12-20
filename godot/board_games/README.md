@@ -127,7 +127,7 @@ it, exactly as in the ggez app.
 - `klondike/board_android.tscn` — Android variant placeholder ("do not edit" until the desktop board is finalized); `game_select_android` links here
 - `klondike/card.tscn` / `card.gd` — a single card (face or back) instanced per card; owns texture choice, the pickup highlight colour and the stock-count badge, so card styling lives in one scene
 - `klondike/foundations.tscn` / `foundations.gd` — all four foundation piles in one top-right row; owns pile layout and forwards suit-tagged `pile_clicked` signals
-- `klondike/foundation.tscn` / `foundation.gd` — one foundation pile: rectangle slot + suit letter when empty, with a `card.tscn` child anchor-fitted to the pile rect; emits `clicked` for taps on slot or top card
+- `klondike/foundation.tscn` / `foundation.gd` — one foundation pile: rectangle slot + translucent greyscale ghost ace (`ghost_card.gdshader`) while empty, with a `card.tscn` child anchor-fitted to the pile rect; emits `clicked` for taps on slot or top card
 - `klondike/tableau.tscn` / `tableau.gd` — all seven tableau columns in one scene; owns exact column positions and the shared row step (rows align across piles, step shrinks to fit the tallest pile), and forwards `card_input`/`slot_input` signals
 - `klondike/tableau_pile.tscn` / `tableau_pile.gd` — one tableau column: invisible full-height drop-target hit area, slot rectangle shown while empty, and `card.tscn` children stacked by row index; emits `card_input(event, index)` for face-up cards and `slot_input` for column taps
 - `klondike/stock_waste.tscn` / `stock_waste.gd` — the top row (stock + waste fan); owns their positions (16px margin, 10px top, 14px gap) and forwards `stock_input`/`waste_input` events
