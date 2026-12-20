@@ -23,6 +23,8 @@ use serde_json::{json, Value};
 use std::time::Duration;
 
 const FIRESTORE_BASE: &str = "https://firestore.googleapis.com/v1";
+const IDENTITY_TOOLKIT_BASE: &str = "https://identitytoolkit.googleapis.com/v1";
+const SECURE_TOKEN_URL: &str = "https://securetoken.googleapis.com/v1/token";
 
 /// Firebase configuration struct with the same fields as other Firebase crates
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -242,6 +244,54 @@ fn field_as_string(fields: &Value, name: &str) -> String {
     String::new()
 }
 
+/// Clean required field: trim whitespace; return error if empty.
+fn clean_required(value: &str, what: &str) -> Result<String> {
+    let cleaned = value.trim();
+    if cleaned.is_empty() {
+        bail!("{what} must not be empty");
+    }
+    Ok(cleaned.to_string())
+}
+
+/// Parse an Identity Toolkit / Secure Token JSON response into an [`AuthSession`].
+pub fn parse_auth_response(value: &Value) -> Result<AuthSession> {
+    let id_token = value
+        .get("idToken")
+        .or_else(|| value.get("id_token"))
+        .and_then(Value::as_str)
+        .context("auth response has no idToken")?
+        .to_string();
+    let local_id = value
+        .get("localId")
+        .or_else(|| value.get("user_id"))
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_string();
+    let expires_in_secs = value
+        .get("expiresIn")
+        .or_else(|| value.get("expires_in"))
+        .and_then(|v| match v {
+            Value::String(s) => s.parse::<u64>().ok(),
+            Value::Number(n) => n.as_u64(),
+            _ => None,
+        })
+        .unwrap_or(3600);
+    Ok(AuthSession {
+        id_token,
+        refresh_token: value
+            .get("refreshToken")
+            .or_else(|| value.get("refresh_token"))
+            .and_then(Value::as_str)
+            .map(str::to_string),
+        local_id,
+        email: value
+            .get("email")
+            .and_then(Value::as_str)
+            .map(str::to_string),
+        expires_in_secs,
+    })
+}
+
 /// Firestore client for note operations
 pub struct FirestoreClient {
     config: FirebaseConfig,
@@ -251,8 +301,11 @@ pub struct FirestoreClient {
 }
 
 impl FirestoreClient {
-    /// Create a new client with given configuration and optional ID token
-    pub fn new(config: FirebaseConfig, id_token: Option<String>) -> Result<Self> {
+    /// Create a new client with the given configuration. Attach an
+    /// already-obtained Firebase ID token via
+    /// [`FirestoreClient::with_id_token`] or a session from one of
+    /// the sign-in methods.
+    pub fn new(config: FirebaseConfig) -> Result<Self> {
         config.validate()?;
         let http = reqwest::blocking::Client::builder()
             .timeout(Duration::from_secs(30))
@@ -261,7 +314,7 @@ impl FirestoreClient {
         Ok(Self {
             config,
             http,
-            id_token: id_token.filter(|t| !t.trim().is_empty()),
+            id_token: None,
             user_id: String::new(),
         })
     }
@@ -271,7 +324,14 @@ impl FirestoreClient {
         &self.config
     }
 
-    /// Set ID token (for authenticated requests)
+    /// Signed-in user's Firebase Auth uid, or empty if unknown /
+    /// not signed in through this client.
+    pub fn user_id(&self) -> &str {
+        &self.user_id
+    }
+
+    /// Attach an already-obtained Firebase ID token (e.g. minted by
+    /// a web/app sign-in). Tokens expire after about an hour.
     pub fn with_id_token(mut self, token: impl Into<String>) -> Self {
         self.id_token = Some(token.into());
         self
@@ -282,6 +342,103 @@ impl FirestoreClient {
         self.user_id = user_id.into();
         self
     }
+
+    /// Adopt a session returned by one of the sign-in methods.
+    pub fn with_session(mut self, session: &AuthSession) -> Self {
+        self.id_token = Some(session.id_token.clone());
+        self.user_id = session.local_id.clone();
+        self
+    }
+
+    // ---- Firebase Auth (Identity Toolkit + Secure Token) ----
+
+    fn account_url(&self, action: &str) -> String {
+        format!(
+            "{IDENTITY_TOOLKIT_BASE}/accounts:{action}?key={}",
+            encode_segment(&self.config.api_key)
+        )
+    }
+
+    fn authed(
+        &self,
+        request: reqwest::blocking::RequestBuilder,
+    ) -> reqwest::blocking::RequestBuilder {
+        match &self.id_token {
+            Some(token) if !token.trim().is_empty() => request.bearer_auth(token),
+            _ => request,
+        }
+    }
+
+    fn post_auth(&mut self, action: &str, body: Value) -> Result<AuthSession> {
+        // Note: the URL contains ?key=<apiKey>; the public apiKey is
+        // not a secret, but error messages deliberately use only the
+        // action name, never the URL.
+        let response = self
+            .http
+            .post(self.account_url(action))
+            .json(&body)
+            .send()
+            .with_context(|| format!("sending Firebase Auth {action} request"))?;
+        let session = parse_auth_response(&read_json_response(
+            response,
+            &format!("Firebase Auth {action}"),
+        )?)?;
+        self.id_token = Some(session.id_token.clone());
+        self.user_id = session.local_id.clone();
+        Ok(session)
+    }
+
+    /// Sign in an existing email/password account. The provider must
+    /// be enabled in the Firebase console first (see README.MD).
+    pub fn sign_in_with_email(&mut self, email: &str, password: &str) -> Result<AuthSession> {
+        let email = clean_required(email, "email")?;
+        let password = clean_required(password, "password")?;
+        self.post_auth(
+            "signInWithPassword",
+            json!({ "email": email, "password": password, "returnSecureToken": true }),
+        )
+    }
+
+    /// Create a new email/password account and sign in as it.
+    pub fn sign_up_with_email(&mut self, email: &str, password: &str) -> Result<AuthSession> {
+        let email = clean_required(email, "email")?;
+        let password = clean_required(password, "password")?;
+        self.post_auth(
+            "signUp",
+            json!({ "email": email, "password": password, "returnSecureToken": true }),
+        )
+    }
+
+    /// Sign in anonymously. Requires the Anonymous provider to be
+    /// enabled in the console; each call creates a fresh anonymous
+    /// user (the new refresh token is the only handle to it).
+    pub fn sign_in_anonymously(&mut self) -> Result<AuthSession> {
+        self.post_auth("signUp", json!({ "returnSecureToken": true }))
+    }
+
+    /// Exchange a refresh token for a fresh ID token
+    /// (`POST https://securetoken.googleapis.com/v1/token`).
+    pub fn refresh_session(&mut self, refresh_token: &str) -> Result<AuthSession> {
+        let refresh_token = clean_required(refresh_token, "refresh token")?;
+        let url = format!("{SECURE_TOKEN_URL}?key={}", self.config.api_key);
+        let response = self
+            .http
+            .post(url)
+            .form(&[
+                ("grant_type", "refresh_token"),
+                ("refresh_token", refresh_token.as_str()),
+            ])
+            .send()
+            .context("sending token refresh request")?;
+        let session = parse_auth_response(&read_json_response(response, "token refresh")?)?;
+        self.id_token = Some(session.id_token.clone());
+        if !session.local_id.is_empty() {
+            self.user_id = session.local_id.clone();
+        }
+        Ok(session)
+    }
+
+    // ---- Notes ----
 
     /// Build URL for notes collection
     fn notes_url(&self, note_id: &str) -> String {
@@ -324,9 +481,7 @@ impl FirestoreClient {
         });
 
         let response = self
-            .http
-            .post(&url)
-            .json(&body)
+            .authed(self.http.post(&url).json(&body))
             .send()
             .context("creating note document")?;
 
@@ -344,8 +499,7 @@ impl FirestoreClient {
         let note_id = sanitize_note_id(note_id)?;
         let url = self.notes_url(&note_id);
         let response = self
-            .http
-            .get(&url)
+            .authed(self.http.get(&url))
             .send()
             .context("getting note document")?;
             
@@ -368,9 +522,7 @@ impl FirestoreClient {
         let body = build_list_notes_query_body(limit);
         
         let response = self
-            .http
-            .post(&url)
-            .json(&body)
+            .authed(self.http.post(&url).json(&body))
             .send()
             .context("running notes query")?;
             
@@ -416,9 +568,7 @@ impl FirestoreClient {
         });
 
         let response = self
-            .http
-            .patch(&url)
-            .json(&body)
+            .authed(self.http.patch(&url).json(&body))
             .send()
             .context("updating note document")?;
             
@@ -468,6 +618,20 @@ pub fn google_error_message(body: &str) -> String {
         }
     }
     body.chars().take(300).collect()
+}
+
+/// A signed-in Firebase Auth session, as returned by the Identity
+/// Toolkit REST API. `id_token` expires after about an hour; use
+/// `refresh_token` with [`FirestoreClient::refresh_session`] to get a
+/// fresh one. Treat both tokens as secrets.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AuthSession {
+    pub id_token: String,
+    pub refresh_token: Option<String>,
+    /// Firebase Auth user id (`localId` / `user_id`).
+    pub local_id: String,
+    pub email: Option<String>,
+    pub expires_in_secs: u64,
 }
 
 // Tests

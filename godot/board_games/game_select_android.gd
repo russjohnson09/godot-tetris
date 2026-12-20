@@ -21,7 +21,7 @@ func _on_checkers_pressed() -> void:
 
 
 func _on_klondike_pressed() -> void:
-	get_tree().change_scene_to_file("res://klondike/main.tscn")
+	get_tree().change_scene_to_file("res://klondike/board_android.tscn")
 
 
 func _unhandled_input(event: InputEvent) -> void:
