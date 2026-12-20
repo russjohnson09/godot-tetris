@@ -24,6 +24,7 @@ extends Control
 ## without running the game; all input is inert there.
 
 const CARD_ASPECT := 1.4 ## card height / width
+const DOUBLE_CLICK_MS := 800.0 ## custom double-click window; the engine's own flag is ~500 ms
 const PILE_GAP := 12.0
 const MARGIN := 16.0
 
@@ -88,6 +89,10 @@ var _pending_reveal := {}
 ## Last-seen face_up flags per tableau pile, used to detect the
 ## moment the core flips a newly exposed top card.
 var _prev_faceup: Array = []
+## Last card clicked and when, for the custom double-click window
+## (the engine's double_click flag alone is ~500 ms).
+var _last_click_key := ""
+var _last_click_msec := 0
 
 ## Editor preview deal (see _build_preview_data): populated only
 ## when running under @tool with no bound core.
@@ -399,7 +404,18 @@ func _on_card_input(event: InputEvent, kind: String, pile: int, index: int) -> v
 	var mb := event as InputEventMouseButton
 	if not mb.pressed:
 		return
-	if mb.double_click:
+	var is_double := mb.double_click
+	if mb.button_index == MOUSE_BUTTON_LEFT:
+		# Custom double-click window on top of the engine's flag:
+		# two presses on the same card within DOUBLE_CLICK_MS count
+		# as a double-click even when the OS timer is tighter.
+		var key := "%s:%d:%d" % [kind, pile, index]
+		var now := Time.get_ticks_msec()
+		if key == _last_click_key and now - _last_click_msec <= DOUBLE_CLICK_MS:
+			is_double = true
+		_last_click_key = key
+		_last_click_msec = now
+	if is_double:
 		_double_click(kind, pile, index)
 	elif mb.button_index == MOUSE_BUTTON_LEFT:
 		_activate(kind, pile, index)
@@ -451,9 +467,13 @@ func _click_slot(pile: int) -> void:
 func _double_click(kind: String, pile: int, _index: int) -> void:
 	var suit := -1
 	if kind == "waste" and core.waste_len() > 0:
-		core.pick_waste()
 		var info: Dictionary = core.waste_card(core.waste_len() - 1)
 		suit = int(info.get("suit", -1))
+		# Picking the same source again would toggle the selection
+		# off, so only pick when the waste isn't already selected.
+		var sel: Dictionary = core.get_selection()
+		if str(sel.get("kind", "")) != "waste":
+			core.pick_waste()
 	elif kind == "tableau":
 		# A pending-reveal card must be clicked once before it can be
 		# picked up or sent to a foundation.
@@ -463,8 +483,16 @@ func _double_click(kind: String, pile: int, _index: int) -> void:
 		if n > 0:
 			var top: Dictionary = core.tableau_card(pile, n - 1)
 			if bool(top.get("face_up", false)):
-				core.pick_tableau(pile, n - 1)
 				suit = int(top.get("suit", -1))
+				# Same toggle-off hazard as the waste path: skip the
+				# pick when this exact top card is already selected.
+				var sel: Dictionary = core.get_selection()
+				if not (
+					str(sel.get("kind", "")) == "tableau"
+					and int(sel.get("pile", -1)) == pile
+					and int(sel.get("start", -1)) == n - 1
+				):
+					core.pick_tableau(pile, n - 1)
 	if suit >= 0 and core.has_selection():
 		if core.drop_on_foundation(suit):
 			sound_player.play_place()

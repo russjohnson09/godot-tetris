@@ -160,6 +160,26 @@ Supported sign-in methods:
 - Treat printed tokens as secrets; the refresh token is the long-lived
   credential and should be stored securely.
 
+### Linking anonymous accounts to email/password
+
+An anonymous sign-in is a *placeholder* account. To upgrade it to a
+persistent account, link it via the Identity Toolkit `accounts:linkWithCredential`
+endpoint. The `uid` stays the same after linking, so all notes created
+before the link keep the same owner.
+
+```rust
+use note_taker::{FirebaseConfig, FirestoreClient};
+
+let mut client = FirestoreClient::new(FirebaseConfig::from_env())?
+    .with_id_token("id_token_from_anonymous_sign_in")?;
+// Or use client.sign_in_anonymously() first if no id token yet.
+
+let session = client.link_with_email_password("user@example.com", "secret")?;
+// session.local_id == original anonymous uid; all notes stay owned by it.
+```
+
+If no id token is set, the method first signs in anonymously, then links.
+
 ### Setup (Firebase console, once)
 
 1. **Firestore**: a database already exists for this project

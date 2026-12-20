@@ -416,6 +416,30 @@ impl FirestoreClient {
         self.post_auth("signUp", json!({ "returnSecureToken": true }))
     }
 
+    /// Link the currently authenticated (anonymous) user to an existing
+    /// email/password account. After this call, the original `uid` is still
+    /// valid and all notes created before are associated with it again.
+    ///
+    /// This lets a user start as **anonymous** (default on first startup), then
+    /// later provide their email and password to obtain a persistent account.
+    pub fn link_with_email_password(&mut self, email: &str, password: &str) -> Result<AuthSession> {
+        let email = clean_required(email, "email")?;
+        let password = clean_required(password, "password")?;
+        // Ensure we have an id token to link against; sign in anonymously if needed.
+        if self.id_token.is_none() {
+            let _ = self.sign_in_anonymously();
+        }
+        self.post_auth(
+            "accounts:linkWithCredential",
+            json!({
+                "idToken": self.id_token.clone(),
+                "email": email,
+                "password": password,
+                "returnSecureToken": true
+            }),
+        )
+    }
+
     /// Exchange a refresh token for a fresh ID token
     /// (`POST https://securetoken.googleapis.com/v1/token`).
     pub fn refresh_session(&mut self, refresh_token: &str) -> Result<AuthSession> {
