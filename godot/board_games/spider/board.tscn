@@ -81,11 +81,10 @@ size_flags_vertical = 3
 
 [node name="Stock" parent="VBox/BoardArea" instance=ExtResource("7_stock")]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+offset_left = 16.0
+offset_top = 10.0
+offset_right = 88.0
+offset_bottom = 110.8
 
 [node name="Tableau" parent="VBox/BoardArea" instance=ExtResource("6_tableau")]
 layout_mode = 1

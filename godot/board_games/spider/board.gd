@@ -80,6 +80,10 @@ func refresh() -> void:
 		tableau.set_state(piles)
 		_apply_selection_highlight()
 	if stock != null:
+		# One card-sized rect at the top-left, above the tableau
+		# columns (whose tops start below the card row + gap).
+		stock.position = Vector2(16.0, 10.0)
+		stock.size = Vector2(card_w, card_h)
 		stock.set_state(core.can_draw_stock(), core.stock_count())
 
 
