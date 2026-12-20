@@ -96,6 +96,10 @@ var _prev_faceup: Array = []
 ## (the engine's double_click flag alone is ~500 ms).
 var _last_click_key := ""
 var _last_click_msec := 0
+## Moves counter seen at the last board_changed; a change means a
+## real move happened (selection toggles don't count), which resets
+## the double-click window.
+var _last_moves := -1
 ## Press-and-hold drag state. `_press` records a qualifying card
 ## press (waste/tableau) until release; once the mouse travels past
 ## DRAG_THRESHOLD `_drag` holds the ghost cards and hidden originals
@@ -407,6 +411,13 @@ func _apply_highlight() -> void:
 				_set_pick_highlight(nodes[i])
 
 
+## Clear the custom double-click window so the next click on any
+## card starts a fresh DOUBLE_CLICK_MS period.
+func _reset_double_click() -> void:
+	_last_click_key = ""
+	_last_click_msec = 0
+
+
 func _set_pick_highlight(node) -> void:
 	if node != null and node.has_method("set_highlighted"):
 		node.set_highlighted(true)
@@ -483,9 +494,12 @@ func _begin_drag() -> void:
 		card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		card.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		card.setup(info)
-		card.size = Vector2(card_w, card_h)
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_drag_layer.add_child(card)
+		# Size only sticks once the node is in the tree (same order
+		# as tableau_pile._make_card/_relayout); position is set by
+		# _drag_follow below.
+		card.size = Vector2(card_w, card_h)
 		_drag.cards.append(card)
 	for node in hidden:
 		node.visible = false
@@ -610,6 +624,7 @@ func _click_tableau(pile: int, index: int) -> void:
 	# flipped in the core; this only clears the visual delay).
 	if _pending_reveal.get(pile, -1) == index:
 		_pending_reveal.erase(pile)
+		_reset_double_click()
 		refresh()
 		return
 	core.pick_tableau(pile, index)
@@ -776,6 +791,10 @@ func _on_board_changed() -> void:
 	# manual input — stop the run so it doesn't fight the player.
 	if _autoplaying and not _in_autoplay_step:
 		_set_autoplay(false)
+	var moves: int = core.get_moves_made()
+	if moves != _last_moves:
+		_last_moves = moves
+		_reset_double_click()
 	if undo_button != null:
 		undo_button.disabled = not core.can_undo()
 		moves_label.text = "Moves: %d" % core.get_moves_made()
@@ -838,5 +857,6 @@ func _input(event: InputEvent) -> void:
 				var pi := int(_press.get("index", -1))
 				if pk == "tableau" and _pending_reveal.get(pp, -1) == pi:
 					_pending_reveal.erase(pp)
+					_reset_double_click()
 					refresh()
 			_press = {}
