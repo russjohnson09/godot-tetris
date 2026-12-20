@@ -64,11 +64,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Undo"
 
-[node name="AutoButton" type="Button" parent="VBox/TopBar" unique_id=1991771905]
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Auto to foundations"
-
 [node name="AutoplayButton" type="Button" parent="VBox/TopBar" unique_id=2066033982]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20

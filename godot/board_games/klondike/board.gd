@@ -38,7 +38,6 @@ var core: Node = null
 @onready var stock_waste: Control = $VBox/BoardArea/StockWaste
 @onready var new_game_button: Button = $VBox/TopBar/NewGameButton
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
-@onready var auto_button: Button = $VBox/TopBar/AutoButton
 @onready var autoplay_button: Button = $VBox/TopBar/AutoplayButton
 @onready var seed_button: Button = $VBox/TopBar/SeedButton
 @onready var autoplay_timer: Timer = $AutoplayTimer
@@ -81,6 +80,14 @@ var _card_min := Vector2.ZERO
 ## Keyed card-node lists for selection highlighting:
 ## "waste_top", "foundation_<suit>", "tableau_<pile>" (bottom-to-top).
 var _pick_nodes := {}
+## Piles whose newly flipped top card is still rendered face-down
+## until clicked: pile index -> card index (always the pile top).
+## The core flips exposed cards immediately; this delays the visual
+## reveal to a click, Godot-side only.
+var _pending_reveal := {}
+## Last-seen face_up flags per tableau pile, used to detect the
+## moment the core flips a newly exposed top card.
+var _prev_faceup: Array = []
 
 ## Editor preview deal (see _build_preview_data): populated only
 ## when running under @tool with no bound core.
@@ -308,12 +315,38 @@ func _sync_tableau() -> void:
 		return
 	var piles: Array = []
 	for pile in 7:
+		var len: int = _tableau_len(pile)
+		# A pending reveal is only valid while its card is still the
+		# pile top; anything else (cards added, pile emptied, undo)
+		# reveals it implicitly.
+		var pending_idx: int = _pending_reveal.get(pile, -1)
+		if len == 0 or pending_idx != len - 1:
+			_pending_reveal.erase(pile)
+			pending_idx = -1
+		# The core flips a newly exposed top card immediately. Detect
+		# that flip (top face-up now, was face-down, and the pile
+		# shrank — i.e. cards were taken, not added) and keep rendering
+		# it face-down until the user clicks it.
+		var prev: Array = _prev_faceup[pile] if pile < _prev_faceup.size() else []
+		var top_up := len > 0 and bool(_tableau_card(pile, len - 1).get("face_up", false))
+		var was_down: bool = len > 0 and len < prev.size() and not prev[len - 1]
+		if top_up and was_down:
+			_pending_reveal[pile] = len - 1
+			pending_idx = len - 1
 		var infos: Array = []
-		for i in _tableau_len(pile):
+		var flags: Array = []
+		for i in len:
 			var info: Dictionary = _tableau_card(pile, i)
-			if not info.is_empty():
-				infos.append(info)
+			flags.append(bool(info.get("face_up", false)))
+			if info.is_empty():
+				continue
+			if i == pending_idx:
+				info["face_up"] = false
+			infos.append(info)
 		piles.append(infos)
+		while _prev_faceup.size() <= pile:
+			_prev_faceup.append([])
+		_prev_faceup[pile] = flags
 	tableau.set_state(piles)
 	for pile in 7:
 		_pick_nodes["tableau_%d" % pile] = tableau.pile_cards(pile)
@@ -391,6 +424,12 @@ func _click_tableau(pile: int, index: int) -> void:
 	if core.has_selection() and core.drop_on_tableau(pile):
 		sound_player.play_place()
 		return
+	# Clicking a pending-reveal card flips it face-up (it was already
+	# flipped in the core; this only clears the visual delay).
+	if _pending_reveal.get(pile, -1) == index:
+		_pending_reveal.erase(pile)
+		refresh()
+		return
 	core.pick_tableau(pile, index)
 
 
@@ -416,6 +455,10 @@ func _double_click(kind: String, pile: int, _index: int) -> void:
 		var info: Dictionary = core.waste_card(core.waste_len() - 1)
 		suit = int(info.get("suit", -1))
 	elif kind == "tableau":
+		# A pending-reveal card must be clicked once before it can be
+		# picked up or sent to a foundation.
+		if _pending_reveal.has(pile):
+			return
 		var n: int = core.tableau_len(pile)
 		if n > 0:
 			var top: Dictionary = core.tableau_card(pile, n - 1)
@@ -436,7 +479,6 @@ func _double_click(kind: String, pile: int, _index: int) -> void:
 func _setup_ui() -> void:
 	new_game_button.pressed.connect(_on_new_game)
 	undo_button.pressed.connect(_on_undo)
-	auto_button.pressed.connect(_on_auto)
 	autoplay_button.pressed.connect(_on_autoplay_toggle)
 	seed_button.pressed.connect(_on_seed_button)
 	deal_button.pressed.connect(_on_deal_seed)
@@ -486,14 +528,6 @@ func _on_undo() -> void:
 		return
 	_set_autoplay(false)
 	core.undo()
-
-
-func _on_auto() -> void:
-	if core == null:
-		return
-	_set_autoplay(false)
-	if core.auto_to_foundations() > 0:
-		sound_player.play_place()
 
 
 func _on_autoplay_toggle() -> void:

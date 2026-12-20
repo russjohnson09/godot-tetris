@@ -98,8 +98,7 @@ func _rebuild_cards() -> void:
 
 
 ## Same construction as the board's old _card_node: preview minimum
-## cleared, top-left anchors so position/size are absolute, clickable
-## only when face-up.
+## cleared, top-left anchors so position/size are absolute.
 func _make_card(info: Dictionary, index: int) -> TextureRect:
 	var card := CARD_SCENE.instantiate()
 	card.custom_minimum_size = Vector2.ZERO
@@ -109,12 +108,11 @@ func _make_card(info: Dictionary, index: int) -> TextureRect:
 	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	card.setup(info, _back)
-	var face_up := bool(info.get("face_up", false))
-	card.mouse_filter = (
-		Control.MOUSE_FILTER_STOP if face_up else Control.MOUSE_FILTER_IGNORE
-	)
-	if face_up:
-		card.gui_input.connect(_on_card_gui_input.bind(index))
+	# Every card is clickable: face-down cards forward their index too
+	# so the board can reveal a pending flip or treat the tap as a
+	# drop on the pile (drop is attempted before pick in board.gd).
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.gui_input.connect(_on_card_gui_input.bind(index))
 	add_child(card)
 	return card
 

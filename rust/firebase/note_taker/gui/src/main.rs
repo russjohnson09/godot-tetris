@@ -483,13 +483,49 @@ impl eframe::App for NoteGuiApp {
 
 /// Opens the egui window.
 fn run_gui() -> eframe::Result {
+    // Try to restore a session from a stored refresh token on startup.
+    // The GUI reads FIREBASE_REFRESH_TOKEN from the environment; if set,
+    // it exchanges the refresh token for a fresh ID token and adopts that
+    // session so the user stays signed in across restarts.
+    let refresh_token = std::env::var("FIREBASE_REFRESH_TOKEN").ok();
+    let config = FirebaseConfig::from_env();
+    let mut app = NoteGuiApp::empty();
+    if let Some(token) = &refresh_token {
+        match restore_session_from_env(&config, token) {
+            Ok(session) => {
+                app.adopt_session(session);
+                app.log("session restored from stored refresh token".to_string());
+            }
+            Err(error) => app.log(format!("could not restore session from refresh token: {error}")),
+        }
+    }
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size(egui::vec2(760.0, 560.0))
             .with_title("Note Taker"),
         ..Default::default()
     };
-    eframe::run_native("Note Taker", options, Box::new(|_creation_context| Ok(Box::new(NoteGuiApp::empty()))))
+    eframe::run_native("Note Taker", options, Box::new(|_creation_context| Ok(Box::new(app))))
+}
+
+/// Exchanges `refresh_token` for a fresh [`ActiveSession`] using the
+/// Identity Toolkit Secure Token endpoint. Returns the new session on
+/// success (including a possibly rotated refresh token).
+fn restore_session_from_env(
+    config: &FirebaseConfig,
+    refresh_token: &str,
+) -> Result<ActiveSession, String> {
+    let mut client = note_taker::FirestoreClient::new(config.clone())
+        .map_err(|error| format!("building client: {error}"))?;
+    let session = client.refresh_session(refresh_token).map_err(|error| format!("refreshing session: {error}"))?;
+    Ok(ActiveSession {
+        id_token: session.id_token,
+        refresh_token: session.refresh_token,
+        user_id: session.local_id,
+        email: session.email,
+        expires_at: chrono::Utc::now()
+            + chrono::TimeDelta::seconds(session.expires_in_secs as i64),
+    })
 }
 
 /// One-shot, non-interactive config report (the `--check` mode).
