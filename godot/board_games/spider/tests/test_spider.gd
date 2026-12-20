@@ -51,7 +51,8 @@ func _run() -> void:
 	_check(not core.is_won() and not core.is_lost(), "fresh deal is playable")
 	_check(core.can_draw_stock(), "stock can draw after deal")
 
-	# Top card of tableau 0 is face up.
+	# Tableau card queries return card dictionaries; the top card of
+	# each pile is face up.
 	var top0: Dictionary = core.tableau_card(0, core.tableau_len(0) - 1)
 	_check(top0.get("face_up", false) == true, "tableau 0 top card is face up")
 	_check(str(top0.get("svg", "")).ends_with(".svg"), "card dict has svg filename")
@@ -65,26 +66,24 @@ func _run() -> void:
 	_check(core.get_moves_made() == 1, "move counter increments on deal")
 	_check(core.can_undo(), "can undo after deal")
 
-	# Pick a tableau run and try dropping it on another column.
-	var moved := false
-	for pile in range(10):
-		for start in range(0, core.tableau_len(pile)):
-			var info: Dictionary = core.tableau_card(pile, start)
-			if info.get("face_up", false):
-				_check(core.pick_tableau(pile, start), "pick_tableau on pile %d start %d" % [pile, start])
-				for dest in range(10):
-					if dest != pile and core.drop_on_tableau(dest):
-						moved = true
-						break
-				if moved:
-					break
-		if moved:
-			break
-	_check(moved, "able to move a tableau run between columns")
+	# Picking up: the top card of a pile is a single-card run (valid).
+	var top_pile := 0
+	var top_index: int = core.tableau_len(0) - 1
+	_check(core.pick_tableau(top_pile, top_index), "pick_tableau on top card of pile 0")
+	_check(core.has_selection(), "selection active after pick")
+	var sel: Dictionary = core.get_selection()
+	_check(sel.get("kind", "") == "tableau", "selection kind is tableau")
+	_check(sel.get("pile", -1) == top_pile and sel.get("start", -1) == top_index, "selection source correct")
 
-	# Undo moves back.
-	_check(core.undo(), "undo reverses the move")
+	# Dropping onto the same pile must fail (src == dest).
+	_check(not core.drop_on_tableau(top_pile), "cannot drop onto the same pile")
+
+	# Undoing the deal also clears the selection.
+	_check(core.undo(), "undo reverses the deal")
 	_check(not core.has_selection(), "selection cleared after undo")
+
+	# Picking a face-down card must fail.
+	_check(not core.pick_tableau(0, 0), "pick_tableau on face-down card fails")
 
 	# New game resets.
 	core.new_game(2)

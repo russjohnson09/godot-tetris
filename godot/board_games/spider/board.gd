@@ -67,7 +67,7 @@ func refresh() -> void:
 		stock_label.text = "Stock: %d" % core.stock_count()
 	var piles: Array = []
 	for pile in 10:
-		var len := core.tableau_len(pile)
+		var len = core.tableau_len(pile)
 		var infos: Array = []
 		for i in len:
 			var info: Dictionary = core.tableau_card(pile, i)

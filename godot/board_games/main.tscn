@@ -1,6 +1,6 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene format=3 uid="uid://cp10wbkuewlgr"]
 
-[ext_resource type="Script" path="res://main.gd" id="1_main"]
+[ext_resource type="Script" uid="uid://cs8nelsophs1a" path="res://main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/board.tscn" id="2_board"]
 [ext_resource type="PackedScene" path="res://scenes/sound_player.tscn" id="3_sound"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="4_hud"]
@@ -8,23 +8,22 @@
 [ext_resource type="PackedScene" path="res://scenes/game_over.tscn" id="6_over"]
 [ext_resource type="PackedScene" path="res://scenes/online_popup.tscn" id="7_popup"]
 
-[node name="Main" type="Node2D"]
+[node name="Main" type="Node2D" unique_id=57508456]
 script = ExtResource("1_main")
 
-[node name="CheckersCore" type="CheckersCore" parent="."]
+[node name="CheckersCore" type="CheckersCore" parent="." unique_id=1192184101]
 
-[node name="Board" parent="." instance=ExtResource("2_board")]
+[node name="Board" parent="." unique_id=1050513410 instance=ExtResource("2_board")]
 position = Vector2(184, 96)
 
-[node name="SoundPlayer" parent="." instance=ExtResource("3_sound")]
+[node name="SoundPlayer" parent="." unique_id=1126176970 instance=ExtResource("3_sound")]
 
-[node name="UiLayer" type="CanvasLayer" parent="."]
-layer = 1
+[node name="UiLayer" type="CanvasLayer" parent="." unique_id=1750183646]
 
-[node name="Hud" parent="UiLayer" instance=ExtResource("4_hud")]
+[node name="Hud" parent="UiLayer" unique_id=293475764 instance=ExtResource("4_hud")]
 
-[node name="StartMenu" parent="UiLayer" instance=ExtResource("5_menu")]
+[node name="StartMenu" parent="UiLayer" unique_id=421564387 instance=ExtResource("5_menu")]
 
-[node name="GameOver" parent="UiLayer" instance=ExtResource("6_over")]
+[node name="GameOver" parent="UiLayer" unique_id=1377059861 instance=ExtResource("6_over")]
 
-[node name="OnlinePopup" parent="." instance=ExtResource("7_popup")]
+[node name="OnlinePopup" parent="." unique_id=1912951505 instance=ExtResource("7_popup")]
