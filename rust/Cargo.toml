@@ -1,29 +1,3 @@
-# Shared workspace for the ggez 0.10 board/card games (recommendation 1
-# in ../docs/REDUCE_DUPLICATE_DEPS.MD).
-#
-# Before this file existed, each of these eleven projects was its own
-# workspace with its own Cargo.lock and target/ directory, so the same
-# ggez 0.10.0 (and resvg/image/...) dependency tree was downloaded and
-# compiled eleven times over. Now the `core` (display-independent game
-# logic), `app` (ggez front end) and `klondike/update_cards` crates of
-# all eleven projects are members of this single workspace: they share
-# one Cargo.lock (rust/Cargo.lock), one target/ directory
-# (rust/target/), and one resolved version of every common dependency.
-#
-# Use it like the old per-project manifests:
-#
-#   cargo run  --manifest-path rust/Cargo.toml -p checkers_app
-#   cargo test --manifest-path rust/Cargo.toml -p golf_core
-#
-# Out of scope, deliberately (recommendations 2-3 in the doc):
-# - tetris / openrouter_chat still use ggez 0.9.x and keep their own
-#   workspaces; a workspace cannot share artifacts across major
-#   versions anyway.
-# - Every other project under rust/ keeps its own workspace (or none)
-#   and is listed in `exclude` below so this workspace root does not
-#   claim it. golf_kids keeps its own workspace too (it depends on
-#   golf_core by path, which Cargo resolves across workspaces — the
-#   same arrangement it already had with golf's per-project workspace).
 [workspace]
 resolver = "2"
 members = [
@@ -64,6 +38,7 @@ members = [
     "tripeaks/core",
     "tripeaks/app",
 ]
+
 # Everything else under rust/ is not a member of this workspace.
 exclude = [
     "chat_firebase",
@@ -101,6 +76,7 @@ exclude = [
     "tv_static_shader",
     "voicebank_creator",
     "webrtc_firebase",
+    "sega_genesis_sound",
 ]
 
 # Lints shared by every member crate: each member opts in with
@@ -108,6 +84,7 @@ exclude = [
 # rust/ (microphone, othello, tetris, ...); `scripts/check.sh` and the
 # test workflow run `cargo clippy --all-targets -- -D warnings`, so any
 # violation is a hard error.
+
 [workspace.lints.rust]
 unsafe_code = "warn"
 
@@ -117,10 +94,7 @@ unwrap_used = "warn"
 expect_used = "warn"
 panic = "warn"
 
-# Shared dependencies: member crates use `ggez.workspace = true` /
-# `resvg.workspace = true` so version bumps happen in one place.
-# (Task 108: use more shared dependencies where practical.)
-[workspace.dependencies]
+[dependencies]
 ggez = "0.10.0"
 resvg = "0.41.0"
 image = "0.25"
