@@ -4,5 +4,13 @@ service cloud.firestore {
     match /{document=**} {
       allow read, write: if request.auth != null;
     }
+
+    // Notes documents must include the user ID of the authenticated user
+    match /notes/{noteId} {
+      allow create: if request.auth.uid == request.resource.data.userId;
+      allow update: if request.auth.uid == resource.data.userId;
+      allow delete: if request.auth.uid == resource.data.userId;
+      allow read: if request.auth.uid == resource.data.userId;
+    }
   }
 }
