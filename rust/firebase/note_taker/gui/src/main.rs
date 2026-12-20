@@ -251,10 +251,12 @@ impl NoteGuiApp {
         self.log(log_message);
     }
 
-    /// Link the signed-in anonymous account to an email/password account
-    /// (`accounts:linkWithCredential`). The uid stays the same, so all
-    /// notes created while anonymous keep their owner; the session is
-    /// replaced by the linked one (fresh id/refresh tokens, email set).
+    /// Link the signed-in anonymous account to an email/password account.
+    /// The uid stays the same, so all notes created while anonymous keep
+    /// their owner; the session is replaced by the linked one (fresh
+    /// id/refresh tokens, email set). Uses `accounts:signUp` with the
+    /// anonymous user's `idToken` (supported since email enumeration
+    /// protection, Sep 2023).
     fn start_link_account(&mut self) {
         if !self.can_sign_in() || !self.is_signed_in() {
             return;

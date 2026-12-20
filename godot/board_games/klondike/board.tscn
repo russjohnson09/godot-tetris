@@ -74,6 +74,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "From seed"
 
+[node name="DragToggle" type="CheckButton" parent="VBox/TopBar" unique_id=555001122]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Drag"
+button_pressed = false
+
 [node name="Spacer" type="Control" parent="VBox/TopBar" unique_id=1719058951]
 layout_mode = 2
 size_flags_horizontal = 3

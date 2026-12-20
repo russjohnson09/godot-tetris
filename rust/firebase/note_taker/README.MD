@@ -170,9 +170,12 @@ Supported sign-in methods:
 ### Linking anonymous accounts to email/password
 
 An anonymous sign-in is a *placeholder* account. To upgrade it to a
-persistent account, link it via the Identity Toolkit `accounts:linkWithCredential`
-endpoint. The `uid` stays the same after linking, so all notes created
-before the link keep the same owner.
+persistent account, link it via the Identity Toolkit `accounts:signUp`
+endpoint, passing the anonymous user's `idToken` in the body along with
+the new email and password (this is the supported flow since email
+enumeration protection was enabled by default in Sep 2023). The `uid`
+stays the same after linking, so all notes created before the link
+keep the same owner.
 
 ```rust
 use note_taker::{FirebaseConfig, FirestoreClient};

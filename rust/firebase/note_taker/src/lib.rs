@@ -422,6 +422,9 @@ impl FirestoreClient {
     ///
     /// This lets a user start as **anonymous** (default on first startup), then
     /// later provide their email and password to obtain a persistent account.
+    /// Uses the Identity Toolkit `accounts:signUp` endpoint with the anonymous
+    /// user's `idToken` — this is the supported method after
+    /// email-enumeration-protection was enabled by default (Sep 2023).
     pub fn link_with_email_password(&mut self, email: &str, password: &str) -> Result<AuthSession> {
         let email = clean_required(email, "email")?;
         let password = clean_required(password, "password")?;
@@ -430,12 +433,12 @@ impl FirestoreClient {
             let _ = self.sign_in_anonymously();
         }
         self.post_auth(
-            "accounts:linkWithCredential",
+            "signUp",
             json!({
                 "idToken": self.id_token.clone(),
                 "email": email,
                 "password": password,
-                "returnSecureToken": true
+                "returnSecureToken": true,
             }),
         )
     }

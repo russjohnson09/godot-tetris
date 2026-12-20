@@ -43,6 +43,7 @@ var core: Node = null
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
 @onready var autoplay_button: Button = $VBox/TopBar/AutoplayButton
 @onready var seed_button: Button = $VBox/TopBar/SeedButton
+@onready var drag_toggle: CheckButton = $VBox/TopBar/DragToggle
 @onready var autoplay_timer: Timer = $AutoplayTimer
 @onready var moves_label: Label = $VBox/TopBar/MovesLabel
 @onready var stock_label: Label = $VBox/TopBar/StockLabel
@@ -102,6 +103,9 @@ var _last_click_msec := 0
 var _press := {}
 var _drag := {}
 var _drag_layer: Control = null
+## Input mode from the TopBar "Drag" check button: off = click-to-
+## pick/drop, on = press-drag-release. Only one scheme is active.
+var _drag_mode := false
 
 ## Editor preview deal (see _build_preview_data): populated only
 ## when running under @tool with no bound core.
@@ -423,29 +427,44 @@ func _drop_target_at(pos: Vector2) -> String:
 
 
 ## Promote a recorded card press to a drag once the mouse travels
-## past DRAG_THRESHOLD. The selection created by the press is
-## validated against the pressed card so stale selections can't be
-## dragged from an unrelated card.
+## past DRAG_THRESHOLD. Drag-mode presses don't activate, so the
+## pressed card is picked here; the pick's board_changed -> refresh
+## clears _press/_drag, which is fine — everything below works from
+## locals and the freshly rebuilt _pick_nodes.
 func _begin_drag() -> void:
+	var kind := str(_press.get("kind", ""))
+	var pile := int(_press.get("pile", -1))
+	var index := int(_press.get("index", -1))
+	# pick() toggles the same source off, so clear any stale
+	# selection first (e.g. left behind by a failed double-click).
+	if core.has_selection():
+		core.clear_selection()
+	var picked := false
+	if kind == "waste":
+		picked = core.pick_waste()
+	elif kind == "tableau":
+		picked = core.pick_tableau(pile, index)
+	if not picked:
+		_press = {}
+		return
 	var sel: Dictionary = core.get_selection()
-	var kind := str(sel.get("kind", ""))
+	var sel_kind := str(sel.get("kind", ""))
 	var infos: Array = []
 	var hidden: Array = []
-	if _press.get("kind") == "waste" and kind == "waste":
+	if sel_kind == "waste":
 		var waste_len: int = core.waste_len()
 		if waste_len > 0:
 			infos.append(core.waste_card(waste_len - 1))
 		var node = _pick_nodes.get("waste_top")
 		if node != null:
 			hidden.append(node)
-	elif _press.get("kind") == "tableau" and kind == "tableau" \
-			and int(sel.get("pile", -1)) == int(_press.get("pile", -2)) \
-			and int(sel.get("start", -1)) == int(_press.get("index", -2)):
-		var pile: int = _press.pile
-		for i in range(_press.index, _tableau_len(pile)):
+	elif sel_kind == "tableau" \
+			and int(sel.get("pile", -1)) == pile \
+			and int(sel.get("start", -1)) == index:
+		for i in range(index, _tableau_len(pile)):
 			infos.append(_tableau_card(pile, i))
 		var nodes: Array = _pick_nodes.get("tableau_%d" % pile, [])
-		for i in range(_press.index, nodes.size()):
+		for i in range(index, nodes.size()):
 			hidden.append(nodes[i])
 	if infos.is_empty():
 		return
@@ -545,14 +564,16 @@ func _on_card_input(event: InputEvent, kind: String, pile: int, index: int) -> v
 	if is_double:
 		_double_click(kind, pile, index)
 	elif mb.button_index == MOUSE_BUTTON_LEFT:
-		_activate(kind, pile, index)
-		# Remember waste/tableau presses as potential drag starts;
-		# _input promotes them to a drag once the mouse travels.
-		if kind == "waste" or kind == "tableau":
-			_press = {
-				"kind": kind, "pile": pile, "index": index,
-				"pos": get_global_mouse_position(),
-			}
+		if _drag_mode:
+			# Drag mode: the press only arms a potential drag;
+			# _begin_drag picks the card once the mouse travels.
+			if kind == "waste" or kind == "tableau":
+				_press = {
+					"kind": kind, "pile": pile, "index": index,
+					"pos": get_global_mouse_position(),
+				}
+		else:
+			_activate(kind, pile, index)
 	accept_event()
 
 
@@ -643,6 +664,7 @@ func _setup_ui() -> void:
 	undo_button.pressed.connect(_on_undo)
 	autoplay_button.pressed.connect(_on_autoplay_toggle)
 	seed_button.pressed.connect(_on_seed_button)
+	drag_toggle.toggled.connect(_on_drag_toggled)
 	deal_button.pressed.connect(_on_deal_seed)
 	cancel_button.pressed.connect(_on_cancel_seed)
 	autoplay_timer.timeout.connect(_on_autoplay_timeout)
@@ -683,6 +705,12 @@ func _on_deal_seed() -> void:
 func _on_cancel_seed() -> void:
 	if seed_panel != null:
 		seed_panel.visible = false
+
+
+func _on_drag_toggled(on: bool) -> void:
+	_drag_mode = on
+	if not on:
+		_clear_drag_visuals()
 
 
 func _on_undo() -> void:
@@ -771,16 +799,26 @@ func _input(event: InputEvent) -> void:
 			get_tree().change_scene_to_file("res://game_select.tscn")
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion:
-		if not _press.is_empty() and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT:
-			var pos := get_global_mouse_position()
-			if _drag.get("active", false):
-				_drag_follow(pos)
-			elif pos.distance_to(_press.pos) > DRAG_THRESHOLD:
-				_begin_drag()
+		var pos := get_global_mouse_position()
+		if _drag.get("active", false):
+			_drag_follow(pos)
+		elif not _press.is_empty() \
+				and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT \
+				and pos.distance_to(_press.pos) > DRAG_THRESHOLD:
+			_begin_drag()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if not mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not _press.is_empty():
+		if not mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			if _drag.get("active", false):
 				_end_drag(get_global_mouse_position())
-			else:
-				_press = {}
+			elif _drag_mode and not _press.is_empty():
+				# Plain release in drag mode moves nothing; the only
+				# click-like response left is revealing a pending
+				# tableau card.
+				var pk := str(_press.get("kind", ""))
+				var pp := int(_press.get("pile", -1))
+				var pi := int(_press.get("index", -1))
+				if pk == "tableau" and _pending_reveal.get(pp, -1) == pi:
+					_pending_reveal.erase(pp)
+					refresh()
+			_press = {}
