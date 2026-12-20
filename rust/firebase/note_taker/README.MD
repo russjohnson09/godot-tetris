@@ -168,34 +168,20 @@ Supported sign-in methods:
 2. **Authentication → Sign-in method**: enable *Anonymous* and
    *Email/password*. Create your user under *Authentication → Users* or
    with the `sign-up` CLI command.
-3. **Firestore → Rules**: deploy rules that require auth and enforce
-   ownership:
+3. **Firestore → Rules**: deploy the rules stored in the repository:
 
-   ```javascript
-   rules_version = '2';
-   service cloud.firestore {
-     match /databases/{database}/documents {
-       match /notes/{noteId} {
-         allow read: if request.auth != null
-           && request.auth.uid == request.resource.data.userId;
-         allow create: if request.auth != null
-           && request.resource.data.keys().hasOnly(['userId', 'content', 'createdAt'])
-           && request.resource.data.userId is string
-           && request.resource.data.userId.size() > 0
-           && request.resource.data.content is string
-           && request.resource.data.content.size() > 0
-           && request.resource.data.createdAt is string;
-         allow update, delete: if request.auth != null
-           && request.auth.uid == resource.data.userId;
-       }
-       match /{document=**} { allow read, write: if false; }
-     }
-   }
+   ```bash
+   firebase deploy --only firestore:rules
    ```
 
-   With rules like these, unauthenticated operations fail with
-   `PERMISSION_DENIED` — which is the point. Sign in first to write
-   and read your own notes.
+   The rules themselves live at:
+
+   ```
+   infrastructure_as_code/firebase/firestore.rules
+   ```
+
+   and contain the standard ownership checks so that only signed‑in
+   users can read or write their own notes.
 
 ### Library use
 
@@ -238,6 +224,69 @@ Common failures:
 | `ALREADY_EXISTS` on note create | Note id already exists (pick another title) |
 | `UNAUTHENTICATED: …` | ID token expired (~1 h): refresh with the refresh token, or sign in again |
 | `INVALID_ARGUMENT` | Required fields missing or invalid note title |
+
+## Firestore security rules (infrastructure_as_code)
+
+Firestore security rules are tracked in the repository under:
+
+```
+infrastructure_as_code/firebase/firestore.rules
+```
+
+Because multiple projects share the same Firestore database, the rules
+are **not** embedded inline in this crate's README — they live in one
+central place and are deployed once to the target project.
+
+### Deploying the rules
+
+```bash
+cd infrastructure_as_code/firebase
+firebase deploy --only firestore:rules
+```
+
+This deploys `firestore.rules` to the active Firebase project. If you
+have multiple projects that all point at the same Firestore database,
+you only need to deploy to one project — the rules are attached to the
+database itself (they match `databases/{database}`).
+
+### Custom databases
+
+If you use a database ID other than `(default)`, configure it in
+`firebase.json` (in your project directory) alongside this rules file:
+
+```json
+{
+  "firestore": [
+    {
+      "database": "(default)",
+      "rules": "../../infrastructure_as_code/firebase/firestore.rules"
+    },
+    {
+      "database": "mydb",
+      "rules": "../../infrastructure_as_code/firebase/firestore.rules"
+    }
+  ]
+}
+```
+
+Then deploy per-database:
+
+```bash
+# All configured databases
+firebase deploy --only firestore:rules
+
+# One specific database only
+firebase deploy --only firestore:mydb
+```
+
+The rules match `match /databases/{database}/documents` so they apply
+to whichever database ID you target.
+
+### Why rules matter
+
+Without these rules deployed, Firestore rejects unauthenticated calls
+with `PERMISSION_DENIED`. Sign in (anonymously or via email/password)
+first, then create and read your own notes.
 
 ## Limitations / not implemented
 

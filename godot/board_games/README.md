@@ -16,8 +16,10 @@ the shared `klondike_core` rules crate: stock/waste draws, tableau
 and foundation moves, undo, auto-to-foundations, and win/lose
 detection, with card art loaded from the shared
 `assets/cards/` SVG set. Its logic lives in the `klondike_godot`
-GDExtension (`KlondikeCore` node); all presentation is in
-`klondike/board.tscn` + `klondike/main.tscn`.
+GDExtension (`KlondikeCore` node); the whole game — rules, board,
+top bar, game-over overlay — is self-contained in
+`klondike/board.tscn` (`klondike/board_android.tscn` is the Android
+variant).
 
 All rules live in the shared `checkers_core` crate
 (`rust/checkers/core`) and all online play in the shared
@@ -121,8 +123,8 @@ it, exactly as in the ggez app.
 - `tools/capture-mobile-screenshots.sh` + `tools/capture_mobile_screenshots.tscn`/`.gd` — regenerates the mobile screenshots under `screenshots/` (see "Mobile screenshots" below); in CI, `capture-godot-checkers-mobile-screenshots.yml` runs the same script on demand and publishes the PNGs as a workflow artifact instead
 - `screenshots/mobile-1080x2400/`, `screenshots/mobile-2400x1080/` — generated mobile-size screenshots (portrait/landscape) for spotting mobile layout regressions without a device; **not committed** — the directory is git-ignored (the `screenshots/` entry in this directory's `.gitignore`) and the PNGs are distributed as the `godot-checkers-mobile-screenshots` workflow artifact
 - `game_select.tscn` / `game_select.gd` — the game-select main page (`run/main_scene`); one button per game
-- `klondike/main.tscn` / `main.gd` — Klondike coordinator: top bar (New game / Undo / Auto to foundations, moves + stock counts), game-over overlay, Esc → game select
-- `klondike/board.tscn` / `board.gd` — Klondike board: stock/waste fan, four foundation slots, seven tableau piles, pile layout, click-to-pick/drop input
+- `klondike/board.tscn` / `board.gd` — self-contained Klondike game: owns its `KlondikeCore` node, deals on ready, and includes the top bar (New game / Undo / Auto to foundations / Autoplay, moves + stock counts), game-over overlay, stock/waste fan, four foundation slots, seven tableau piles, pile layout, click-to-pick/drop input, Esc → game select
+- `klondike/board_android.tscn` — Android variant of the board scene (currently identical; diverges for touch layout etc.)
 - `klondike/card.tscn` / `card.gd` — a single card (face or back) instanced per card; owns texture choice, the pickup highlight colour and the stock-count badge, so card styling lives in one scene
 - `KlondikeGodot.gdextension` — registers the `klondike_godot` extension; points at the built library under `rust/klondike/klondike_godot/target/...`
 - `assets/cards/` — the shared 52-face + 4-back card SVG set (`res://assets/cards/<name>.svg`), also read by the Rust ggez card games; refreshed by `rust/klondike/update_cards`

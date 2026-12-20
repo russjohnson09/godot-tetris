@@ -5,7 +5,7 @@ extends Control
 ## (res://main.tscn). More games get added here as sibling scenes.
 ##
 ## Esc/Q quits from this page; inside a game, Esc backs out to
-## here (see main.gd's back navigation).
+## here (see klondike/board.gd's back navigation).
 
 @onready var checkers_button: Button = $Center/VBox/CheckersButton
 @onready var klondike_button: Button = $Center/VBox/KlondikeButton
@@ -30,7 +30,7 @@ func _on_checkers_pressed() -> void:
 
 
 func _on_klondike_pressed() -> void:
-	get_tree().change_scene_to_file("res://klondike/main.tscn")
+	get_tree().change_scene_to_file("res://klondike/board.tscn")
 
 
 func _unhandled_input(event: InputEvent) -> void:

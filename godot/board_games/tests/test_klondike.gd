@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless smoke test for the Klondike front-end: instantiates the
-## real klondike/main.tscn, drives the KlondikeCore extension through
+## real klondike/board.tscn, drives the KlondikeCore extension through
 ## a draw/pick/undo cycle, and checks the board queries the GDScript
 ## board relies on. Run:
 ##   godot --headless --path godot/board_games -s res://tests/test_klondike.gd
@@ -21,8 +21,8 @@ func _check(cond: bool, label: String) -> void:
 
 
 func _run() -> void:
-	var packed := load("res://klondike/main.tscn") as PackedScene
-	_check(packed != null, "klondike/main.tscn loads")
+	var packed := load("res://klondike/board.tscn") as PackedScene
+	_check(packed != null, "klondike/board.tscn loads")
 	if packed == null:
 		quit(1)
 		return
@@ -31,7 +31,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	var core: Node = main.get_node("Board/KlondikeCore")
+	var core: Node = main.get_node("KlondikeCore")
 	_check(core != null, "KlondikeCore node present")
 	if core == null:
 		quit(1)

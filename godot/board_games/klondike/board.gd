@@ -37,6 +37,23 @@ const CARD_SCENE := preload("res://klondike/card.tscn")
 var core: Node = null
 
 @onready var sound_player: Node = $SoundPlayer
+@onready var board_area: Control = $VBox/BoardArea
+@onready var new_game_button: Button = $VBox/TopBar/NewGameButton
+@onready var undo_button: Button = $VBox/TopBar/UndoButton
+@onready var auto_button: Button = $VBox/TopBar/AutoButton
+@onready var autoplay_button: Button = $VBox/TopBar/AutoplayButton
+@onready var autoplay_timer: Timer = $AutoplayTimer
+@onready var moves_label: Label = $VBox/TopBar/MovesLabel
+@onready var stock_label: Label = $VBox/TopBar/StockLabel
+@onready var game_over_panel: ColorRect = $GameOver
+@onready var result_label: Label = $GameOver/Center/VBox/ResultLabel
+@onready var again_button: Button = $GameOver/Center/VBox/Buttons/AgainButton
+@onready var menu_button: Button = $GameOver/Center/VBox/Buttons/MenuButton
+
+var _autoplaying := false
+## True only while autoplay_step() runs, so its board_changed
+## emission doesn't count as manual input and stop the run.
+var _in_autoplay_step := false
 
 ## Exported so card size can be tuned without touching layout code.
 @export_range(44.0, 160.0, 1.0) var max_card_width := 72.0 :
@@ -82,22 +99,30 @@ func _ready() -> void:
 	_layer = Control.new()
 	_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_layer)
+	# Cards live inside BoardArea (below the top bar) so pile layout
+	# never collides with the HUD; fall back to the root for scenes
+	# that don't provide one.
+	var host: Control = board_area if board_area != null else self
+	host.add_child(_layer)
+	_layer.resized.connect(refresh)
 	resized.connect(refresh)
-	if not Engine.is_editor_hint() and core == null:
-		var own_core: Node = get_node_or_null("KlondikeCore")
-		if own_core == null:
-			push_error("KlondikeCore node missing - board.tscn should include it (see rust/klondike/klondike_godot).")
-		else:
-			bind_core(own_core)
-			own_core.new_game(0)
+	if not Engine.is_editor_hint():
+		_setup_ui()
+		if core == null:
+			var own_core: Node = get_node_or_null("KlondikeCore")
+			if own_core == null:
+				push_error("KlondikeCore node missing - board.tscn should include it (see rust/klondike/klondike_godot).")
+			else:
+				bind_core(own_core)
+				own_core.new_game(0)
 	refresh()
 
 
 func bind_core(new_core: Node) -> void:
 	core = new_core
 	_preview = false
-	core.board_changed.connect(refresh)
+	core.board_changed.connect(_on_board_changed)
+	core.game_over.connect(_on_game_over)
 	refresh()
 
 
@@ -276,8 +301,8 @@ func _build_preview_data() -> void:
 
 
 func _compute_layout() -> void:
-	var w := size.x
-	var h := size.y
+	var w := _layer.size.x
+	var h := _layer.size.y
 	# Piles must fit the board width; card_w is whatever the window
 	# allows (capped by Max Card Width). The card scene's minimum is
 	# honored only while it still fits — on phone-sized windows the
@@ -357,7 +382,7 @@ func _build_tableau() -> void:
 		var count: int = _tableau_len(pile)
 		# Tall invisible hit area: catches drops on the pile's empty
 		# lower region (cards only cover the top card_h of it).
-		var hit := Rect2(rect.position, Vector2(card_w, size.y - rect.position.y + card_h))
+		var hit := Rect2(rect.position, Vector2(card_w, _layer.size.y - rect.position.y + card_h))
 		_slot_rect(hit, "slot", pile)
 		var nodes: Array[TextureRect] = []
 		for i in count:
@@ -465,3 +490,107 @@ func _double_click(kind: String, pile: int, _index: int) -> void:
 	if suit >= 0 and core.has_selection():
 		if core.drop_on_foundation(suit):
 			sound_player.play_place()
+
+
+# -- HUD / game flow -------------------------------------------------
+# The top bar, moves/stock labels and game-over overlay live in this
+# scene (board.tscn); the handlers below are the coordinator role
+# that used to live in klondike/main.gd.
+
+
+func _setup_ui() -> void:
+	new_game_button.pressed.connect(_on_new_game)
+	undo_button.pressed.connect(_on_undo)
+	auto_button.pressed.connect(_on_auto)
+	autoplay_button.pressed.connect(_on_autoplay_toggle)
+	autoplay_timer.timeout.connect(_on_autoplay_timeout)
+	again_button.pressed.connect(_on_new_game)
+	menu_button.pressed.connect(_on_menu)
+
+
+func _on_new_game() -> void:
+	if core == null:
+		return
+	_set_autoplay(false)
+	if game_over_panel != null:
+		game_over_panel.visible = false
+	core.new_game(0)
+
+
+func _on_undo() -> void:
+	if core == null:
+		return
+	_set_autoplay(false)
+	core.undo()
+
+
+func _on_auto() -> void:
+	if core == null:
+		return
+	_set_autoplay(false)
+	if core.auto_to_foundations() > 0:
+		sound_player.play_place()
+
+
+func _on_autoplay_toggle() -> void:
+	_set_autoplay(not _autoplaying)
+
+
+func _set_autoplay(on: bool) -> void:
+	_autoplaying = on
+	if autoplay_timer == null or autoplay_button == null:
+		return
+	autoplay_timer.stop()
+	if on:
+		autoplay_button.text = "Stop"
+		autoplay_timer.start()
+	else:
+		autoplay_button.text = "Autoplay"
+
+
+func _on_autoplay_timeout() -> void:
+	if core == null or core.is_won() or core.is_lost():
+		_set_autoplay(false)
+		return
+	_in_autoplay_step = true
+	var moved: bool = core.autoplay_step()
+	_in_autoplay_step = false
+	if moved:
+		sound_player.play_place()
+	else:
+		_set_autoplay(false)
+
+
+func _on_menu() -> void:
+	get_tree().change_scene_to_file("res://game_select.tscn")
+
+
+func _on_board_changed() -> void:
+	# Any board change that didn't come from autoplay_step() is
+	# manual input — stop the run so it doesn't fight the player.
+	if _autoplaying and not _in_autoplay_step:
+		_set_autoplay(false)
+	if undo_button != null:
+		undo_button.disabled = not core.can_undo()
+		moves_label.text = "Moves: %d" % core.get_moves_made()
+		stock_label.text = "Stock: %d" % core.stock_count()
+	refresh()
+
+
+func _on_game_over(won: bool) -> void:
+	_set_autoplay(false)
+	if result_label != null:
+		result_label.text = "You win!" if won else "No more moves."
+	if game_over_panel != null:
+		game_over_panel.visible = true
+
+
+func _input(event: InputEvent) -> void:
+	if Engine.is_editor_hint() or core == null:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		if game_over_panel != null and game_over_panel.visible:
+			game_over_panel.visible = false
+		else:
+			get_tree().change_scene_to_file("res://game_select.tscn")
+		get_viewport().set_input_as_handled()

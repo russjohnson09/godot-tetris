@@ -1,11 +1,11 @@
 extends Control
 ## Android variant of the game-select page (res://game_select_android.tscn).
-## Currently an exact copy of game_select.gd — kept as a separate
-## scene so the Android menu can diverge (touch layout, different
-## branding, etc.) without touching the desktop page.
+## Differs from game_select.gd only in which Klondike scene the
+## Klondike button launches (board_android.tscn) so the Android
+## board can diverge (touch layout, branding, etc.) without
+## touching the desktop page.
 ##
-## game_select.gd redirects here on Android; Esc/Q quits, game
-## buttons launch their scenes.
+## Esc/Q quits, game buttons launch their scenes.
 
 @onready var checkers_button: Button = $Center/VBox/CheckersButton
 @onready var klondike_button: Button = $Center/VBox/KlondikeButton
