@@ -15,6 +15,10 @@ script = ExtResource("1_main")
 
 [node name="KlondikeCore" type="KlondikeCore" parent="."]
 
+[node name="Board" parent="." instance=ExtResource("2_board")]
+layout_mode = 1
+offset_top = 40.0
+
 [node name="VBox" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -71,10 +75,6 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Stock: 0"
 vertical_alignment = 1
-
-[node name="Board" parent="VBox" instance=ExtResource("2_board")]
-layout_mode = 2
-size_flags_vertical = 3
 
 [node name="AutoplayTimer" type="Timer" parent="."]
 wait_time = 0.4

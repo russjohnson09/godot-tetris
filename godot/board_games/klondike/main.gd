@@ -9,13 +9,13 @@ extends Control
 ## Presentation lives in klondike/board.tscn (piles, cards, clicks)
 ## and this scene's top bar / game-over panel.
 
-@onready var board: Control = $VBox/Board
+@onready var board: Control = $Board
 @onready var new_game_button: Button = $VBox/TopBar/NewGameButton
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
 @onready var auto_button: Button = $VBox/TopBar/AutoButton
 @onready var autoplay_button: Button = $VBox/TopBar/AutoplayButton
 @onready var autoplay_timer: Timer = $AutoplayTimer
-@onready var sound_player: Node = $VBox/Board/SoundPlayer
+@onready var sound_player: Node = $Board/SoundPlayer
 @onready var moves_label: Label = $VBox/TopBar/MovesLabel
 @onready var stock_label: Label = $VBox/TopBar/StockLabel
 @onready var game_over_panel: ColorRect = $GameOver

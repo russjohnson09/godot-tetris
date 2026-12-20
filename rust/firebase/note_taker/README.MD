@@ -33,18 +33,18 @@ cargo run --manifest-path rust/firebase/note_taker/Cargo.toml -- \
 Or use the library API directly:
 
 ```rust
-use note_taker::{FirebaseConfig, FirestoreClient, Note};
+use note_taker::{FirebaseConfig, FirestoreClient};
 
 let config = FirebaseConfig::default();
-let mut client = FirestoreClient::new(config, None)?
-    .with_id_token("id_token_from_auth")?
+let mut client = FirestoreClient::new(config)?
+    .with_id_token("id_token_from_auth")
     .with_user_id("user_uid_from_auth");
 
 let note = client.create_note("my-note-title", "Hello Firestore!")?;
 println!("Created note '{}': {}", note.id, note.content);
 
 // List notes newest-first
-let notes = client.list_notes(20, Some(&note.user_id))?;
+let notes = client.list_notes(20, Some("user_uid_from_auth"))?;
 for n in &notes {
     println!("  {} - {}", n.created_at, n.content);
 }
@@ -68,9 +68,9 @@ cargo run --manifest-path rust/firebase/note_taker/Cargo.toml -p note_taker_gui 
 cargo run --manifest-path rust/firebase/note_taker/Cargo.toml -p note_taker_gui -- --help   # usage
 ```
 
-See [`gui/README.MD`](gui/README.MD) for build/run instructions,
-system-library requirements, and the rotation details. The GUI is an
-independent client of the same library as the CLI.
+See the "GUI" section below in this README for build/run
+instructions, system-library requirements, and the rotation details.
+The GUI is an independent client of the same library as the CLI.
 
 ## Building and running
 
