@@ -69,6 +69,10 @@ These emulators typically implement the YM2612 and SN76489 registers and sample 
 
 Both formats are essential for preserving and reproducing Genesis game audio and video.
 
+## Test data
+
+A sample test VGZ file is included in `test_data/` for format testing and development. It was generated from the public domain VGM format specification (https://www.vgmrips.net/wiki/VGM_format) to ensure compatibility with emulator testing. The file contains a minimal valid VGM structure with YM2612 and SN76489 command sequences.
+
 ## Implementation notes
 
 This crate currently documents the hardware but may eventually provide:
