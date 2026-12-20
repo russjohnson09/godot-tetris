@@ -1,8 +1,6 @@
 extends Control
 
 const CARD_ASPECT := 1.4
-const PILE_GAP := 12.0
-const MARGIN := 16.0
 const CARD_SCENE := preload("res://spider/card.tscn")
 
 var core: Node = null
@@ -15,12 +13,13 @@ var core: Node = null
 @onready var moves_label: Label = $VBox/TopBar/MovesLabel
 @onready var stock_label: Label = $VBox/TopBar/StockLabel
 @onready var game_over_panel: ColorRect = $GameOver
+@onready var sound_player: Node = $SoundPlayer
 @onready var result_label: Label = $GameOver/Center/VBox/ResultLabel
 @onready var again_button: Button = $GameOver/Center/VBox/Buttons/AgainButton
 @onready var menu_button: Button = $GameOver/Center/VBox/Buttons/MenuButton
 
 var card_w := 72.0
-var card_h := 100.8
+var card_h := card_w * CARD_ASPECT
 
 func _ready() -> void:
 	resized.connect(refresh)
@@ -33,8 +32,8 @@ func _ready() -> void:
 		else:
 			bind_core(own_core)
 			own_core.new_game(0)
-		connect_ui()
-		refresh()
+	connect_ui()
+	refresh()
 
 
 func connect_ui() -> void:
@@ -50,6 +49,8 @@ func connect_ui() -> void:
 
 
 func bind_core(new_core: Node) -> void:
+	if core == new_core:
+		return
 	core = new_core
 	core.board_changed.connect(refresh)
 	core.game_over.connect(_on_game_over)
@@ -77,29 +78,54 @@ func refresh() -> void:
 	if tableau != null:
 		tableau.set_card_size(Vector2(card_w, card_h))
 		tableau.set_state(piles)
+		_apply_selection_highlight()
 	if stock != null:
 		stock.set_state(core.can_draw_stock(), core.stock_count())
 
 
+## Tint the picked-up run so the player can see what is held.
+## Runs after set_state(), which rebuilds the card nodes.
+func _apply_selection_highlight() -> void:
+	var sel: Dictionary = core.get_selection()
+	if sel.get("kind", "") != "tableau":
+		return
+	var pile: int = sel.get("pile", -1)
+	var start: int = sel.get("start", -1)
+	var cards: Array = tableau.pile_cards(pile)
+	for i in range(maxi(start, 0), cards.size()):
+		cards[i].set_highlighted(true)
+
+
+## Only a primary-button press counts as a click; gui_input also
+## delivers motion, releases, and double-click presses.
+func _is_click(event: InputEvent) -> bool:
+	if not (event is InputEventMouseButton):
+		return false
+	var mb := event as InputEventMouseButton
+	return mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not mb.double_click
+
+
 func _on_tableau_card_input(event: InputEvent, pile: int, index: int) -> void:
-	if core == null:
+	if core == null or not _is_click(event):
 		return
 	if core.has_selection() and core.drop_on_tableau(pile):
+		sound_player.play_place()
 		return
 	core.pick_tableau(pile, index)
 
 
 func _on_tableau_slot_input(event: InputEvent, pile: int) -> void:
-	if core == null:
+	if core == null or not _is_click(event):
 		return
 	if core.has_selection() and core.drop_on_tableau(pile):
-		return
+		sound_player.play_place()
 
 
 func _on_stock_input(event: InputEvent) -> void:
-	if core == null:
+	if core == null or not _is_click(event):
 		return
-	core.click_stock()
+	if core.click_stock():
+		sound_player.play_place()
 
 
 func _on_new_game() -> void:
