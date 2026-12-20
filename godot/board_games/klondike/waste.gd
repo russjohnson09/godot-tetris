@@ -11,7 +11,7 @@ extends Control
 signal input_event(event: InputEvent)
 
 const CARD_SCENE := preload("res://klondike/card.tscn")
-const WASTE_FAN := 3 ## waste cards visible at once
+const WASTE_FAN := 1 ## waste cards visible at once (3 for draw-3)
 const WASTE_FAN_OFFSET := 24.0 ## horizontal px between fanned cards
 
 var _infos: Array = []
@@ -66,6 +66,10 @@ func _make_card(info: Dictionary, clickable: bool) -> TextureRect:
 	var card := CARD_SCENE.instantiate()
 	card.custom_minimum_size = Vector2.ZERO
 	card.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	# card.tscn grows both ways; pin growth to the top-left corner so
+	# position/size assignments behave like plain offsets.
+	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	card.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	card.setup(info, "Back01.svg")
 	card.mouse_filter = (
 		Control.MOUSE_FILTER_STOP if clickable else Control.MOUSE_FILTER_IGNORE
@@ -82,8 +86,10 @@ func _relayout() -> void:
 	var n := _cards.size()
 	for k in n:
 		var c = _cards[k]
-		c.position = Vector2((k - (n - 1)) * WASTE_FAN_OFFSET, 0.0)
+		# Size before position: card.tscn grows both ways, so setting
+		# size after position would re-center the card on its old spot.
 		c.size = _card_size
+		c.position = Vector2((k - (n - 1)) * WASTE_FAN_OFFSET, 0.0)
 
 
 func _on_card_gui_input(event: InputEvent) -> void:
