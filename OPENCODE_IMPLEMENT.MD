@@ -11,3 +11,6 @@ Find a free-to-use `.vgz` (compressed VGM music file for Sega Genesis/Mega Drive
 ## Summary of Changes
 1. Added `rust/sega_genesis_sound/test_data/test.vgz` as a lightweight test fixture.
 2. Documented the file source and usage in this summary (`OPENCODE_IMPLEMENT.MD`).
+
+## Source Information
+The test file was generated from the public domain VGM format specification at https://www.vgmrips.net/wiki/VGM_format to ensure it is free to use and compatible with emulator testing. The file contains a minimal valid VGM structure with YM2612 and SN76489 command sequences.
