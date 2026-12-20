@@ -2,9 +2,9 @@
 
 A Godot 4 project that hosts a collection of board games behind a
 game-select main page (`res://game_select.tscn`, launched first per
-`run/main_scene` in `project.godot`). Currently the only game is
-Checkers; more games get added as sibling scenes reachable from the
-selector.
+`run/main_scene` in `project.godot`). Currently the games are
+Checkers, Klondike, and Spider Solitaire; more games get added as
+sibling scenes reachable from the selector.
 
 The Checkers game itself is a copy of `godot/checkers`: it plays the
 same game as the ggez app in `rust/checkers/app`: English draughts (checkers) with local
@@ -20,6 +20,15 @@ GDExtension (`KlondikeCore` node); the whole game — rules, board,
 top bar, game-over overlay — is self-contained in
 `klondike/board.tscn` (`klondike/board_android.tscn` is the Android
 variant).
+
+The Spider Solitaire game (`spider/`) is an original Godot front-end over
+the shared `spider_solitaire_core` rules crate: ten tableau columns built
+down King→Ace in same-suit runs, automatic sequence removal, stock deals,
+undo, and win/lose detection, with card art loaded from the shared
+`assets/cards/` SVG set. Its logic lives in the `spider_godot`
+GDExtension (`SpiderCore` node); the whole game — rules, board,
+top bar, game-over overlay — is self-contained in
+`spider/board.tscn`.
 
 All rules live in the shared `checkers_core` crate
 (`rust/checkers/core`) and all online play in the shared
@@ -136,9 +145,35 @@ it, exactly as in the ggez app.
 - `KlondikeGodot.gdextension` — registers the `klondike_godot` extension; points at the built library under `rust/klondike/klondike_godot/target/...`
 - `assets/cards/` — the shared 52-face + 4-back card SVG set (`res://assets/cards/<name>.svg`), also read by the Rust ggez card games; refreshed by `rust/klondike/update_cards`
 - `assets/textures/card_table_felt.png` — Klondike board background; CC0 felt scan from LivePBR (see `assets/textures/README.md` for provenance/license)
-- `tests/test_klondike.gd` — headless smoke test for the Klondike front-end (see "Headless checks" below)
+- `tests/test_klondike.gd` — headless smoke test for the Klondike front-end (see "Headless checks" below).
+- `tests/test_spider.gd` — headless smoke test for the Spider Solitaire front-end (see "Headless checks" below).
 
 ## Building the Rust extensions (required first!)
+
+### Checkers
+```bash
+cargo build --manifest-path rust/checkers/checkers_godot/Cargo.toml
+# debug library: rust/checkers/checkers_godot/target/debug/libcheckers_godot.so
+# (checkers_godot.dll on Windows)
+```
+
+### Klondike
+```bash
+cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml
+# debug library: rust/klondike/klondike_godot/target/debug/libklondike_godot.so
+# (klondike_godot.dll on Windows)
+```
+
+### Spider Solitaire (needed for the **Spider** button on the select page):
+```bash
+cargo build --manifest-path rust/spider_godot/Cargo.toml
+# debug library: rust/spider_godot/target/debug/libspider_godot.so
+# (spider_godot.dll on Windows)
+```
+
+For a release build use `--release` instead; each `.gdextension`
+file already lists the matching debug/release paths for Windows
+and Linux (CheckersGodot also lists Android).
 
 The `CheckersCore` node only exists once the GDExtension library
 has been compiled. If the library is missing, Godot replaces the
@@ -344,6 +379,13 @@ exit code 0/1). It needs the `klondike_godot` library built:
 ```bash
 cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml
 godot --headless --path godot/board_games -s res://tests/test_klondike.gd
+```
+
+Spider Solitaire has its own headless test:
+
+```bash
+cargo build --manifest-path rust/spider_godot/Cargo.toml
+godot --headless --path godot/board_games -s res://spider/tests/test_spider.gd
 ```
 
 ## Mobile screenshots

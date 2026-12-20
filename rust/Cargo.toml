@@ -55,6 +55,11 @@ exclude = [
     # this ggez workspace so the cdylib does not drag the `godot`
     # crate into every ggez app's build.
     "klondike/klondike_godot",
+    # Standalone workspace like checkers/checkers_godot: the Godot
+    # GDExtension for godot/board_games' Spider Solitaire game,
+    # kept out of this ggez workspace so the cdylib does not drag
+    # the `godot` crate into every ggez app's build.
+    "spider_godot",
     "crt_warp_shader",
     "example_godot_extension",
     "gba_rust",

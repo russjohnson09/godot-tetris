@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://spider/tableau.gd" id="1_tableau"]
+[ext_resource type="PackedScene" path="res://spider/tableau_pile.tscn" id="2_pile"]
+
+[node name="Tableau" type="Control"]
+custom_minimum_size = Vector2(1280, 560)
+mouse_filter = 2
+script = ExtResource("1_tableau")
+
+[node name="Pile0" parent="." instance=ExtResource("2_pile")]
+
+[node name="Pile1" parent="." instance=ExtResource("2_pile")]
+
+[node name="Pile2" parent="." instance=ExtResource("2_pile")]
+
+[node name="Pile3" parent="." instance=ExtResource("2_pile")]
+
+[node name="Pile4" parent="." instance=ExtResource("2_pile")]
+
+[node name="Pile5" parent="." instance=ExtResource("2_pile")]
+
+[node name="Pile6" parent="." instance=ExtResource("2_pile")]
+[node name="Pile7" parent="." instance=ExtResource("2_pile")]
+[node name="Pile8" parent="." instance=ExtResource("2_pile")]
+[node name="Pile9" parent="." instance=ExtResource("2_pile")]
