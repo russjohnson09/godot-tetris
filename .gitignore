@@ -7,6 +7,7 @@ local
 target
 
 BOT_SUMMARY.MD
+OPENCODE_IMPLEMENT.MD
 node_modules
 
 .env
@@ -25,3 +26,8 @@ pi.jsonl
 
 # cargo-llvm-cov report output (scripts/rust-coverage.sh)
 coverage/
+devin-session.atif.json
+devin-session.*.json
+
+# note_taker_gui persisted refresh token (untracked by design)
+session/

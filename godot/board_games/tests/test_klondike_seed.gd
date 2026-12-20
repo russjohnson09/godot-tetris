@@ -1,6 +1,6 @@
 extends SceneTree
 ## Headless smoke test for the Klondike front-end: instantiates the
-## real klondike/main.tscn, drives the KlondikeCore extension through
+## real klondike/board.tscn, drives the KlondikeCore extension through
 ## a seeded deal, plays to completion using autoplay, and verifies
 ## win/lose and move count.
 
@@ -20,8 +20,8 @@ func _check(cond: bool, label: String) -> void:
 
 
 func _run() -> void:
-	var packed := load("res://klondike/main.tscn") as PackedScene
-	_check(packed != null, "klondike/main.tscn loads")
+	var packed := load("res://klondike/board.tscn") as PackedScene
+	_check(packed != null, "klondike/board.tscn loads")
 	if packed == null:
 		quit(1)
 		return

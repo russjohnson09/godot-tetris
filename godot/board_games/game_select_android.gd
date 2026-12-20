@@ -1,11 +1,11 @@
 extends Control
 ## Android variant of the game-select page (res://game_select_android.tscn).
-## Currently an exact copy of game_select.gd — kept as a separate
-## scene so the Android menu can diverge (touch layout, different
-## branding, etc.) without touching the desktop page.
+## Differs from game_select.gd only in which Klondike scene the
+## Klondike button launches (board_android.tscn) so the Android
+## board can diverge (touch layout, branding, etc.) without
+## touching the desktop page.
 ##
-## game_select.gd redirects here on Android; Esc/Q quits, game
-## buttons launch their scenes.
+## Esc/Q quits, game buttons launch their scenes.
 
 @onready var checkers_button: Button = $Center/VBox/CheckersButton
 @onready var klondike_button: Button = $Center/VBox/KlondikeButton
@@ -21,7 +21,7 @@ func _on_checkers_pressed() -> void:
 
 
 func _on_klondike_pressed() -> void:
-	get_tree().change_scene_to_file("res://klondike/main.tscn")
+	get_tree().change_scene_to_file("res://klondike/board_android.tscn")
 
 
 func _unhandled_input(event: InputEvent) -> void:

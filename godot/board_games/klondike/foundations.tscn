@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://klondike/foundations.gd" id="1_foundations"]
+[ext_resource type="PackedScene" path="res://klondike/foundation.tscn" id="2_pile"]
+
+[node name="Foundations" type="Control"]
+custom_minimum_size = Vector2(1280, 180)
+mouse_filter = 2
+script = ExtResource("1_foundations")
+
+[node name="Spades" parent="." instance=ExtResource("2_pile")]
+
+[node name="Hearts" parent="." instance=ExtResource("2_pile")]
+
+[node name="Diamonds" parent="." instance=ExtResource("2_pile")]
+
+[node name="Clubs" parent="." instance=ExtResource("2_pile")]

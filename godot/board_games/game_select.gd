@@ -5,10 +5,11 @@ extends Control
 ## (res://main.tscn). More games get added here as sibling scenes.
 ##
 ## Esc/Q quits from this page; inside a game, Esc backs out to
-## here (see main.gd's back navigation).
+## here (see klondike/board.gd's back navigation).
 
 @onready var checkers_button: Button = $Center/VBox/CheckersButton
 @onready var klondike_button: Button = $Center/VBox/KlondikeButton
+@onready var spider_button: Button = $Center/VBox/SpiderButton
 
 
 func _ready() -> void:
@@ -23,6 +24,7 @@ func _ready() -> void:
 	DisplayServer.window_set_size(Vector2i(1280, 800))
 	checkers_button.pressed.connect(_on_checkers_pressed)
 	klondike_button.pressed.connect(_on_klondike_pressed)
+	spider_button.pressed.connect(_on_spider_pressed)
 
 
 func _on_checkers_pressed() -> void:
@@ -30,7 +32,11 @@ func _on_checkers_pressed() -> void:
 
 
 func _on_klondike_pressed() -> void:
-	get_tree().change_scene_to_file("res://klondike/main.tscn")
+	get_tree().change_scene_to_file("res://klondike/board.tscn")
+
+
+func _on_spider_pressed() -> void:
+	get_tree().change_scene_to_file("res://spider/board.tscn")
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -1,0 +1,21 @@
+[package]
+name = "sega_genesis_sound"
+version = "0.1.0"
+edition = "2021"
+description = "Documentation and potential implementation of Sega Genesis/Mega Drive sound hardware, focusing on its Yamaha YM2612 FM synthesis chip, SN76489/PSG, Z80 driver, and related audio components."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/godot-tetris/godot-tetris"
+readme = "README.MD"
+keywords = ["sega", "genesis", "sound", "vgm", "vga", "emulator", "fm-synthesis", "psg", "chip"]
+categories = ["console", "sound", "documentation"]
+
+[lib]
+name = "sega_genesis_sound"
+path = "src/lib.rs"
+
+[features]
+# Enable std by default so host builds/tests run; firmware may opt into no_std.
+default = ["std"]
+std = []
+
+[workspace]

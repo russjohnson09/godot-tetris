@@ -27,7 +27,7 @@ env:
   # GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   GOOGLE_GENERATIVE_AI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
   OPENCODE_CONFIG: .github/opencode.jsonc # I think this the default?
-  PROMPT: "${{ inputs.prompt }}. commit any changes made"
+  PROMPT: "${{ inputs.prompt }}. commit any changes made. Provide a summary in OPENCODE_IMPLEMENT.MD"
   ORDER: ${{ inputs.order }}
   GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
   DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
@@ -112,6 +112,11 @@ jobs:
           printf 'windsurf_api_key = "%s"\n' "$DEVIN_API_KEY" > "$HOME/.local/share/devin/credentials.toml"
           # --respect-workspace-trust false: -p fails in untrusted dirs (fresh CI runner)
 
+
+      - name: Cargo build
+        run: |
+          cargo build --manifest-path ./rust/Cargo.toml 
+
       - name: Start slack thread
         run: |
           LATEST_COMMIT=$(git log -1 --pretty=format:"%h %s")
@@ -194,10 +199,23 @@ jobs:
           if-no-files-found: ignore
           retention-days: 3
 
+      - name: Upload OPENCODE_IMPLEMENT.MD artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencode-implement-summary-${{ github.run_id }}-${{ github.run_attempt }}
+          path: OPENCODE_IMPLEMENT.MD
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Commit any changes
         if: always()
         run: |
+          # Ensure OPENCODE_IMPLEMENT.MD is untracked if it exists
+          git rm --cached OPENCODE_IMPLEMENT.MD 2>/dev/null || true
           git add -A
+          # Exclude OPENCODE_IMPLEMENT.MD from commit if tracked or make sure it's untracked
+          git reset OPENCODE_IMPLEMENT.MD 2>/dev/null || true
           if ! git diff --cached --quiet; then
             git commit -m "auto commit: changes from implement action" || echo "No changes to commit"
           fi
@@ -211,5 +229,8 @@ jobs:
             STATUS="Failed"
           fi
           LINK="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          ./scripts/send-slack-message "Action summary: $LINK - Status: $STATUS"
+          MSG="<!channel> Action summary: $LINK - Status: $STATUS"
+          ./scripts/send-slack-message "$MSG"
+          # Also post to the channel itself with an at channel (outside the thread) by passing an empty thread_ts or using a separate post if needed, or wait, `./scripts/send-slack-message` uses session thread.
+          # Let's check how to post outside thread or if ./scripts/send-slack-message can take explicit thread or if we can use a small python/curl or cargo command to post without thread_ts.
 

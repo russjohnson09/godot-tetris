@@ -34,9 +34,11 @@ pub mod ai;
 pub mod card;
 pub mod fun_facts;
 pub mod game;
+pub mod seeds;
 pub mod shuffle;
 
 pub use ai::{Autoplay, AutoplayMove, AutoplayReport, apply_move, autoplay, is_winnable};
+pub use seeds::{SeedRating, rate_seed};
 
 pub use card::{Card, Suit};
 pub use fun_facts::{FUN_FACTS, random_fun_fact};

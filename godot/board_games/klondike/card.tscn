@@ -6,10 +6,14 @@
 [node name="Card" type="TextureRect" unique_id=1098810017]
 custom_minimum_size = Vector2(115, 159.72223)
 texture = ExtResource("1_preview")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 expand_mode = 1
 script = ExtResource("2_card")
-min_card_width = 115.0
-min_card_height = 159.72222222222223
 
 [node name="Badge" type="Label" parent="." unique_id=961677127]
 visible = false

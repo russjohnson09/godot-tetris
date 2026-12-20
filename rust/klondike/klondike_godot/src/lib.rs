@@ -436,6 +436,17 @@ impl KlondikeCore {
         self.game.moves_made as i64
     }
 
+    /// The seed the current deal was shuffled with, or -1 when the
+    /// position didn't come from a seeded shuffle (debug layouts,
+    /// positions built from an explicit deck).
+    #[func]
+    fn get_seed(&self) -> i64 {
+        self.game
+            .seed
+            .and_then(|s| i64::try_from(s).ok())
+            .unwrap_or(-1)
+    }
+
     #[func]
     fn stock_count(&self) -> i64 {
         self.game.stock.len() as i64

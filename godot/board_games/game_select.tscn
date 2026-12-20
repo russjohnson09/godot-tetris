@@ -1,9 +1,9 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene format=3]
 
 [ext_resource type="Script" path="res://game_select.gd" id="1_select"]
 [ext_resource type="FontFile" path="res://assets/fonts/IM_Fell_English.ttf" id="2_title_font"]
 
-[node name="GameSelect" type="Control"]
+[node name="GameSelect" type="Control" ]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -12,7 +12,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_select")
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="CenterContainer" parent="." ]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -20,36 +20,42 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="Center"]
+[node name="VBox" type="VBoxContainer" parent="Center" ]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="TitleLabel" type="Label" parent="Center/VBox"]
+[node name="TitleLabel" type="Label" parent="Center/VBox" ]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
-theme_override_font_sizes/font_size = 72
 theme_override_fonts/font = ExtResource("2_title_font")
+theme_override_font_sizes/font_size = 72
 text = "BOARD GAMES"
 horizontal_alignment = 1
 
-[node name="SubtitleLabel" type="Label" parent="Center/VBox"]
+[node name="SubtitleLabel" type="Label" parent="Center/VBox" ]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
 theme_override_font_sizes/font_size = 26
 text = "Choose a game"
 horizontal_alignment = 1
 
-[node name="CheckersButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
+[node name="CheckersButton" type="Button" parent="Center/VBox" ]
+visible = false
 layout_mode = 2
 theme_override_font_sizes/font_size = 34
 text = "Checkers"
 
-[node name="KlondikeButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
+[node name="KlondikeButton" type="Button" parent="Center/VBox" ]
 layout_mode = 2
 theme_override_font_sizes/font_size = 34
 text = "Klondike"
 
-[node name="HintLabel" type="Label" parent="Center/VBox"]
+[node name="SpiderButton" type="Button" parent="Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Spider"
+
+[node name="HintLabel" type="Label" parent="Center/VBox" ]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
 theme_override_font_sizes/font_size = 20

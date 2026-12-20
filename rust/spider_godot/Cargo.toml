@@ -1,0 +1,23 @@
+[package]
+name = "spider_godot"
+version = "0.1.0"
+edition = "2024"
+description = "Godot 4 GDExtension logic node (SpiderCore) driving spider_solitaire_core for godot/board_games (all presentation lives in that project's Godot scenes)."
+
+# Standalone workspace, like rust/checkers/checkers_godot: rust/Cargo.toml
+# (the shared ggez workspace) lists this directory in its `exclude` so the
+# `godot` cdylib does not enter the ggez apps' builds. This crate still
+# path-depends on the shared-workspace spider_solitaire_core crate.
+[workspace]
+members = ["."]
+resolver = "2"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Same version ("0.2") as every other GDExtension in this repository
+# (rust/checkers/checkers_godot, rust/klondike/klondike_godot, ...), so
+# cargo shares one downloaded/built copy across all of them.
+godot = "0.2"
+spider_solitaire_core = { path = "../spider_solitaire/core" }

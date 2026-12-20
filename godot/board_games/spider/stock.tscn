@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://spider/stock.gd" id="1_stock"]
+[ext_resource type="PackedScene" path="res://spider/card.tscn" id="2_card"]
+
+[node name="Stock" type="Control"]
+script = ExtResource("1_stock")
+
+[node name="Card" parent="." instance=ExtResource("2_card")]
+mouse_filter = 2
+custom_minimum_size = Vector2(0, 0)

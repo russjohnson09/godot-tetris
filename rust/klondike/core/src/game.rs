@@ -82,6 +82,10 @@ pub struct KlondikeGame {
     pub passes_used: usize,
     /// Successful player actions taken (draws, redeals, and moves).
     pub moves_made: usize,
+    /// Seed the deck was shuffled with, when the position came from
+    /// [`new_game`](Self::new_game). `None` for positions built from
+    /// an explicit deck or layout (tests, debug positions).
+    pub seed: Option<u64>,
     history: Vec<Snapshot>,
 }
 
@@ -122,7 +126,9 @@ impl KlondikeGame {
     pub fn new_game(config: GameConfig, seed: u64) -> KlondikeGame {
         let mut deck = new_deck();
         shuffle_deck(&mut deck, seed);
-        KlondikeGame::new_from_deck(config, deck)
+        let mut game = KlondikeGame::new_from_deck(config, deck);
+        game.seed = Some(seed);
+        game
     }
 
     /// A new game dealt from an explicit deck (bottom of the deck vec
@@ -138,6 +144,7 @@ impl KlondikeGame {
             tableau,
             passes_used: 0,
             moves_made: 0,
+            seed: None,
             history: Vec::new(),
         }
     }
@@ -153,6 +160,7 @@ impl KlondikeGame {
             tableau: Default::default(),
             passes_used: 0,
             moves_made: 0,
+            seed: None,
             history: Vec::new(),
         }
     }
@@ -332,6 +340,7 @@ impl KlondikeGame {
             tableau: self.tableau.clone(),
             passes_used: self.passes_used,
             moves_made: self.moves_made,
+            seed: self.seed,
             history: Vec::new(),
         }
     }

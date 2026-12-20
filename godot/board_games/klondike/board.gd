@@ -6,7 +6,12 @@ extends Control
 ##
 ## All rules live in the Rust `KlondikeCore` node
 ## (rust/klondike/klondike_godot); this script only does layout and
-## input. Card art comes from the shared set at
+## input. The scene is self-contained: board.tscn carries its own
+## KlondikeCore child, which _ready binds and deals automatically,
+## so the board is playable when instanced standalone. A wrapper
+## scene may still call bind_core() with a different core before
+## ready if it needs shared state (e.g. a fixed seed).
+## Card art comes from the shared set at
 ## `res://assets/cards/`; face-down cards cycle Back01..Back04.svg.
 ##
 ## Click model: click a movable card to pick it up (highlighted),
@@ -19,19 +24,43 @@ extends Control
 ## without running the game; all input is inert there.
 
 const CARD_ASPECT := 1.4 ## card height / width
-const WASTE_FAN := 3 ## waste cards visible at once
-const WASTE_FAN_OFFSET := 24.0 ## horizontal px between fanned waste cards
+const DOUBLE_CLICK_MS := 800.0 ## custom double-click window; the engine's own flag is ~500 ms
+const DRAG_THRESHOLD := 10.0 ## px of mouse travel before a press becomes a drag
+const DRAG_STACK := 0.35 ## ghost fan offset between dragged cards, as a fraction of card height
 const PILE_GAP := 12.0
-const ROW_GAP := 26.0
 const MARGIN := 16.0
-const SLOT_COLOR := Color(0.03, 0.12, 0.08, 0.55)
 
-const SUIT_LETTERS := ["S", "H", "D", "C"]
 const CARD_SCENE := preload("res://klondike/card.tscn")
 
 var core: Node = null
 
 @onready var sound_player: Node = $SoundPlayer
+@onready var board_area: Control = $VBox/BoardArea
+@onready var foundations: Control = $VBox/BoardArea/Foundations
+@onready var tableau: Control = $VBox/BoardArea/Tableau
+@onready var stock_waste: Control = $VBox/BoardArea/StockWaste
+@onready var new_game_button: Button = $VBox/TopBar/NewGameButton
+@onready var undo_button: Button = $VBox/TopBar/UndoButton
+@onready var autoplay_button: Button = $VBox/TopBar/AutoplayButton
+@onready var seed_button: Button = $VBox/TopBar/SeedButton
+@onready var drag_toggle: CheckButton = $VBox/TopBar/DragToggle
+@onready var autoplay_timer: Timer = $AutoplayTimer
+@onready var moves_label: Label = $VBox/TopBar/MovesLabel
+@onready var stock_label: Label = $VBox/TopBar/StockLabel
+@onready var game_over_panel: ColorRect = $GameOver
+@onready var result_label: Label = $GameOver/Center/VBox/ResultLabel
+@onready var again_button: Button = $GameOver/Center/VBox/Buttons/AgainButton
+@onready var menu_button: Button = $GameOver/Center/VBox/Buttons/MenuButton
+@onready var seed_panel: ColorRect = $SeedPanel
+@onready var seed_input: LineEdit = $SeedPanel/Center/VBox/SeedInput
+@onready var deal_button: Button = $SeedPanel/Center/VBox/Buttons/DealButton
+@onready var cancel_button: Button = $SeedPanel/Center/VBox/Buttons/CancelButton
+@onready var seed_label: Label = $SeedLabel
+
+var _autoplaying := false
+## True only while autoplay_step() runs, so its board_changed
+## emission doesn't count as manual input and stop the run.
+var _in_autoplay_step := false
 
 ## Exported so card size can be tuned without touching layout code.
 @export_range(44.0, 160.0, 1.0) var max_card_width := 72.0 :
@@ -47,22 +76,40 @@ var core: Node = null
 
 var card_w := 72.0
 var card_h := 100.8
-var stock_rect := Rect2()
-var waste_origin := Vector2()
-var foundation_rects: Array[Rect2] = []
-var pile_rects: Array[Rect2] = []
-var pile_steps: Array[float] = []
 
-var _layer: Control
 ## Minimum size declared by card.tscn (Min Card Width/Height). The
 ## layout grows piles to fit it so cards never render wider than the
 ## spacing assumes (Control.size clamps to custom_minimum_size).
 var _card_min := Vector2.ZERO
-## Every card node created by the last refresh, for highlight reset.
-var _all_cards: Array = []
 ## Keyed card-node lists for selection highlighting:
 ## "waste_top", "foundation_<suit>", "tableau_<pile>" (bottom-to-top).
 var _pick_nodes := {}
+## Piles whose newly flipped top card is still rendered face-down
+## until clicked: pile index -> card index (always the pile top).
+## The core flips exposed cards immediately; this delays the visual
+## reveal to a click, Godot-side only.
+var _pending_reveal := {}
+## Last-seen face_up flags per tableau pile, used to detect the
+## moment the core flips a newly exposed top card.
+var _prev_faceup: Array = []
+## Last card clicked and when, for the custom double-click window
+## (the engine's double_click flag alone is ~500 ms).
+var _last_click_key := ""
+var _last_click_msec := 0
+## Moves counter seen at the last board_changed; a change means a
+## real move happened (selection toggles don't count), which resets
+## the double-click window.
+var _last_moves := -1
+## Press-and-hold drag state. `_press` records a qualifying card
+## press (waste/tableau) until release; once the mouse travels past
+## DRAG_THRESHOLD `_drag` holds the ghost cards and hidden originals
+## while `_drag_layer` renders the fan under the cursor.
+var _press := {}
+var _drag := {}
+var _drag_layer: Control = null
+## Input mode from the TopBar "Drag" check button: off = click-to-
+## pick/drop, on = press-drag-release. Only one scheme is active.
+var _drag_mode := false
 
 ## Editor preview deal (see _build_preview_data): populated only
 ## when running under @tool with no bound core.
@@ -71,113 +118,53 @@ var _pv := {}
 
 
 func _ready() -> void:
-	var probe: Node = CARD_SCENE.instantiate()
-	_card_min = Vector2(probe.min_card_width, probe.min_card_height)
+	var probe: Control = CARD_SCENE.instantiate()
+	_card_min = probe.custom_minimum_size
 	probe.free()
-	_layer = Control.new()
-	_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_layer)
 	resized.connect(refresh)
+	if board_area != null:
+		board_area.resized.connect(refresh)
+	if not Engine.is_editor_hint():
+		_setup_ui()
+		if foundations != null:
+			foundations.pile_clicked.connect(_on_foundation_clicked)
+		if tableau != null:
+			tableau.card_input.connect(_on_tableau_card_input)
+			tableau.slot_input.connect(_on_tableau_slot_input)
+		if stock_waste != null:
+			stock_waste.stock_input.connect(_on_stock_input)
+			stock_waste.waste_input.connect(_on_waste_input)
+		if core == null:
+			var own_core: Node = get_node_or_null("KlondikeCore")
+			if own_core == null:
+				push_error("KlondikeCore node missing - board.tscn should include it (see rust/klondike/klondike_godot).")
+			else:
+				bind_core(own_core)
+				own_core.new_game(0)
 	refresh()
 
 
 func bind_core(new_core: Node) -> void:
 	core = new_core
 	_preview = false
-	core.board_changed.connect(refresh)
+	core.board_changed.connect(_on_board_changed)
+	core.game_over.connect(_on_game_over)
 	refresh()
 
 
-## Instance a card.tscn, configure its face/back, place it and wire
-## its click handler. Returns the card node (a TextureRect subclass).
-func _card_node(
-	info: Dictionary,
-	pos: Vector2,
-	face_down_back: String,
-	kind: String,
-	pile: int,
-	index: int,
-	clickable: bool
-) -> TextureRect:
-	var card := CARD_SCENE.instantiate()
-	# The board owns card sizing: opt out of the scene's preview
-	# minimum so cards can shrink below it on narrow screens, and
-	# clear any value the exports applied during instantiation.
-	card.apply_min_size = false
-	card.custom_minimum_size = Vector2.ZERO
-	card.setup(info, face_down_back)
-	card.position = pos
-	card.size = Vector2(card_w, card_h)
-	card.mouse_filter = (
-		Control.MOUSE_FILTER_STOP if clickable else Control.MOUSE_FILTER_IGNORE
-	)
-	if clickable:
-		card.gui_input.connect(_on_card_input.bind(kind, pile, index))
-	_layer.add_child(card)
-	_all_cards.append(card)
-	return card
-
-
-## Small non-interactive label inside `parent` (stock count,
-## empty-slot suit letter). IGNORE keeps it from swallowing clicks.
-func _overlay_label(
-	parent: Control,
-	text: String,
-	font_scale: float,
-	h_align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_CENTER,
-	v_align: VerticalAlignment = VERTICAL_ALIGNMENT_CENTER,
-	color: Color = Color.WHITE
-) -> void:
-	var label := Label.new()
-	label.text = text
-	label.horizontal_alignment = h_align
-	label.vertical_alignment = v_align
-	label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", int(card_h * font_scale))
-	label.add_theme_color_override("font_color", color)
-	parent.add_child(label)
-
-
-func _slot_rect(rect: Rect2, kind: String, pile: int) -> void:
-	var hit := ColorRect.new()
-	hit.color = Color(0, 0, 0, 0)
-	hit.position = rect.position
-	hit.size = rect.size
-	hit.mouse_filter = Control.MOUSE_FILTER_STOP
-	hit.gui_input.connect(_on_card_input.bind(kind, pile, -1))
-	_layer.add_child(hit)
-
-
-func _placeholder(rect: Rect2, text: String) -> void:
-	var bg := ColorRect.new()
-	bg.color = SLOT_COLOR
-	bg.position = rect.position
-	bg.size = rect.size
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_layer.add_child(bg)
-	_overlay_label(bg, text, 0.4, HORIZONTAL_ALIGNMENT_CENTER, VERTICAL_ALIGNMENT_CENTER, Color(1, 1, 1, 0.3))
-
-
 func refresh() -> void:
-	if _layer == null:
-		return
 	if core == null and Engine.is_editor_hint():
 		_preview = true
 		if _pv.is_empty():
 			_build_preview_data()
 	elif core == null:
 		return
+	_clear_drag_visuals()
 	_compute_layout()
-	for child in _layer.get_children():
-		child.queue_free()
-	_all_cards.clear()
 	_pick_nodes.clear()
-	_build_stock()
-	_build_waste()
-	_build_foundations()
-	_build_tableau()
+	_sync_stock_waste()
+	_sync_foundations()
+	_sync_tableau()
 	_apply_highlight()
 
 
@@ -264,8 +251,8 @@ func _build_preview_data() -> void:
 
 
 func _compute_layout() -> void:
-	var w := size.x
-	var h := size.y
+	var host: Control = board_area if board_area != null else self
+	var w := host.size.x
 	# Piles must fit the board width; card_w is whatever the window
 	# allows (capped by Max Card Width). The card scene's minimum is
 	# honored only while it still fits — on phone-sized windows the
@@ -279,92 +266,135 @@ func _compute_layout() -> void:
 	card_h = card_w * card_aspect
 	if honor_card_min:
 		card_h = maxf(card_h, _card_min.y)
-	var top := 10.0
-	stock_rect = Rect2(MARGIN, top, card_w, card_h)
-	waste_origin = Vector2(MARGIN + card_w + 14.0, top)
-	var fgap := 14.0
-	var fx := w - MARGIN - 4.0 * card_w - 3.0 * fgap
-	foundation_rects.clear()
-	for i in 4:
-		foundation_rects.append(Rect2(fx + i * (card_w + fgap), top, card_w, card_h))
-	var pile_top := top + card_h + ROW_GAP
-	var avail := maxf(40.0, h - pile_top - card_h - 8.0)
-	pile_rects.clear()
-	pile_steps.clear()
-	for i in 7:
-		var x := MARGIN + i * (card_w + PILE_GAP)
-		pile_rects.append(Rect2(x, pile_top, card_w, card_h))
-		var count: int = _tableau_len(i)
-		var step := 34.0
-		if count > 1:
-			step = minf(34.0, avail / float(count - 1))
-		pile_steps.append(maxf(8.0, step))
+	if foundations != null:
+		foundations.set_card_size(Vector2(card_w, card_h))
+	if tableau != null:
+		tableau.set_card_size(Vector2(card_w, card_h))
+	if stock_waste != null:
+		stock_waste.set_card_size(Vector2(card_w, card_h))
 
 
-func _build_stock() -> void:
-	if not _can_draw():
+## Push the current stock/waste state into the static StockWaste
+## scene (board.tscn > BoardArea > StockWaste). stock_waste.tscn /
+## stock.tscn / waste.tscn own the top-row positions, the waste fan
+## and the stock badge; this only forwards state and registers the
+## clickable waste-top card for selection highlighting.
+func _sync_stock_waste() -> void:
+	if stock_waste == null:
 		return
-	var info := {"face_up": false, "svg": "Back01.svg"}
-	var tr := _card_node(info, stock_rect.position, "Back01.svg", "stock", -1, -1, true)
-	_pick_nodes["stock"] = tr
-	if _stock_count() > 0:
-		tr.set_badge(str(_stock_count()))
-
-
-func _build_waste() -> void:
-	var n: int = _waste_len()
-	var first := maxi(0, n - WASTE_FAN)
-	for j in range(first, n):
+	stock_waste.set_stock_state(_can_draw(), _stock_count())
+	var infos: Array = []
+	for j in _waste_len():
 		var info: Dictionary = _waste_card(j)
-		if info.is_empty():
-			continue
-		var pos := waste_origin + Vector2((j - (n - 1)) * WASTE_FAN_OFFSET, 0)
-		var tr := _card_node(info, pos, "Back01.svg", "waste", -1, j, j == n - 1)
-		if j == n - 1:
-			_pick_nodes["waste_top"] = tr
+		if not info.is_empty():
+			infos.append(info)
+	stock_waste.set_waste_state(infos)
+	_pick_nodes["waste_top"] = stock_waste.waste_top_card()
 
 
-func _build_foundations() -> void:
+## Stock/waste scenes forward raw input events; route them through
+## the same _on_card_input path the tableau uses.
+func _on_stock_input(event: InputEvent) -> void:
+	_on_card_input(event, "stock", -1, -1)
+
+
+func _on_waste_input(event: InputEvent) -> void:
+	_on_card_input(event, "waste", -1, -1)
+
+
+## Push the current foundation state into the static Foundations
+## scene (board.tscn > BoardArea > Foundations) and register its
+## piles for selection highlighting. The piles themselves — slot
+## rectangles, suit letters, fitted cards — live in
+## foundations.tscn/foundation.tscn.
+func _sync_foundations() -> void:
+	if foundations == null:
+		return
 	for suit in 4:
-		var rect: Rect2 = foundation_rects[suit]
 		var count: int = _foundation_len(suit)
-		# Empty foundations still need a drop target.
-		if count == 0:
-			_slot_rect(Rect2(rect.position, Vector2(card_w, card_h)), "foundation_hit", suit)
 		if count > 0:
-			var info: Dictionary = _foundation_card(suit, count - 1)
-			var tr := _card_node(info, rect.position, "Back01.svg", "foundation", suit, -1, true)
-			_pick_nodes["foundation_%d" % suit] = tr
+			foundations.show_card(suit, _foundation_card(suit, count - 1))
 		else:
-			_placeholder(rect, SUIT_LETTERS[suit])
+			foundations.clear_card(suit)
+		_pick_nodes["foundation_%d" % suit] = foundations.get_pile(suit)
 
 
-func _build_tableau() -> void:
+## Foundation piles are self-contained scenes (foundation.tscn via
+## foundations.tscn): they emit `clicked` for taps on the slot or
+## the top card alike.
+func _on_foundation_clicked(suit: int) -> void:
+	if _preview or core == null:
+		return
+	_click_foundation(suit)
+
+
+## Push the current tableau state into the static Tableau scene
+## (board.tscn > BoardArea > Tableau). tableau.tscn/tableau_pile.tscn
+## own column positions, the shared row step, slots and hit areas;
+## this only compacts the card infos per pile and registers the
+## resulting card nodes for selection highlighting.
+func _sync_tableau() -> void:
+	if tableau == null:
+		return
+	var piles: Array = []
 	for pile in 7:
-		var rect: Rect2 = pile_rects[pile]
-		var count: int = _tableau_len(pile)
-		# Tall invisible hit area: catches drops on the pile's empty
-		# lower region (cards only cover the top card_h of it).
-		var hit := Rect2(rect.position, Vector2(card_w, size.y - rect.position.y + card_h))
-		_slot_rect(hit, "slot", pile)
-		var nodes: Array[TextureRect] = []
-		for i in count:
+		var len: int = _tableau_len(pile)
+		# A pending reveal is only valid while its card is still the
+		# pile top; anything else (cards added, pile emptied, undo)
+		# reveals it implicitly.
+		var pending_idx: int = _pending_reveal.get(pile, -1)
+		if len == 0 or pending_idx != len - 1:
+			_pending_reveal.erase(pile)
+			pending_idx = -1
+		# The core flips a newly exposed top card immediately. Detect
+		# that flip (top face-up now, was face-down, and the pile
+		# shrank — i.e. cards were taken, not added) and keep rendering
+		# it face-down until the user clicks it.
+		var prev: Array = _prev_faceup[pile] if pile < _prev_faceup.size() else []
+		var top_up := len > 0 and bool(_tableau_card(pile, len - 1).get("face_up", false))
+		var was_down: bool = len > 0 and len < prev.size() and not prev[len - 1]
+		if top_up and was_down:
+			_pending_reveal[pile] = len - 1
+			pending_idx = len - 1
+		var infos: Array = []
+		var flags: Array = []
+		for i in len:
 			var info: Dictionary = _tableau_card(pile, i)
+			flags.append(bool(info.get("face_up", false)))
 			if info.is_empty():
 				continue
-			var pos := Vector2(rect.position.x, rect.position.y + i * pile_steps[pile])
-			var back := "Back0%d.svg" % ((pile % 4) + 1)
-			var tr := _card_node(info, pos, back, "tableau", pile, i, bool(info.get("face_up", false)))
-			nodes.append(tr)
-		if count == 0:
-			_placeholder(rect, "")
-		_pick_nodes["tableau_%d" % pile] = nodes
+			if i == pending_idx:
+				info["face_up"] = false
+			infos.append(info)
+		piles.append(infos)
+		while _prev_faceup.size() <= pile:
+			_prev_faceup.append([])
+		_prev_faceup[pile] = flags
+	tableau.set_state(piles)
+	for pile in 7:
+		_pick_nodes["tableau_%d" % pile] = tableau.pile_cards(pile)
+
+
+## The tableau scenes forward raw card/slot input; route it through
+## the same _on_card_input path the stock/waste cards use.
+func _on_tableau_card_input(event: InputEvent, pile: int, index: int) -> void:
+	_on_card_input(event, "tableau", pile, index)
+
+
+func _on_tableau_slot_input(event: InputEvent, pile: int) -> void:
+	_on_card_input(event, "slot", pile, -1)
 
 
 func _apply_highlight() -> void:
-	for card in _all_cards:
-		card.set_highlighted(false)
-	if _preview or core == null:
+	if foundations != null:
+		foundations.reset_highlights()
+	if tableau != null:
+		tableau.reset_highlights()
+	if stock_waste != null:
+		stock_waste.reset_highlights()
+	if _preview or core == null or _drag_mode:
+		# Drag mode shows the ghost fan instead of a pickup
+		# highlight, so selections stay unhighlighted.
 		return
 	var sel: Dictionary = core.get_selection()
 	var kind := str(sel.get("kind", ""))
@@ -381,9 +411,151 @@ func _apply_highlight() -> void:
 				_set_pick_highlight(nodes[i])
 
 
+## Clear the custom double-click window so the next click on any
+## card starts a fresh DOUBLE_CLICK_MS period.
+func _reset_double_click() -> void:
+	_last_click_key = ""
+	_last_click_msec = 0
+
+
 func _set_pick_highlight(node) -> void:
 	if node != null and node.has_method("set_highlighted"):
 		node.set_highlighted(true)
+
+
+## Drop target under a global position: "foundation:<suit>",
+## "tableau:<pile>", or "" when the point hits no pile.
+func _drop_target_at(pos: Vector2) -> String:
+	if foundations != null:
+		for suit in 4:
+			var pile = foundations.get_pile(suit)
+			if pile != null and pile.get_global_rect().has_point(pos):
+				return "foundation:%d" % suit
+	if tableau != null:
+		for pile in 7:
+			var p = tableau.get_child(pile)
+			if p != null and p.get_global_rect().has_point(pos):
+				return "tableau:%d" % pile
+	return ""
+
+
+## Promote a recorded card press to a drag once the mouse travels
+## past DRAG_THRESHOLD. Drag-mode presses don't activate, so the
+## pressed card is picked here; the pick's board_changed -> refresh
+## clears _press/_drag, which is fine — everything below works from
+## locals and the freshly rebuilt _pick_nodes.
+func _begin_drag() -> void:
+	var kind := str(_press.get("kind", ""))
+	var pile := int(_press.get("pile", -1))
+	var index := int(_press.get("index", -1))
+	# pick() toggles the same source off, so clear any stale
+	# selection first (e.g. left behind by a failed double-click).
+	if core.has_selection():
+		core.clear_selection()
+	var picked := false
+	if kind == "waste":
+		picked = core.pick_waste()
+	elif kind == "tableau":
+		picked = core.pick_tableau(pile, index)
+	if not picked:
+		_press = {}
+		return
+	var sel: Dictionary = core.get_selection()
+	var sel_kind := str(sel.get("kind", ""))
+	var infos: Array = []
+	var hidden: Array = []
+	if sel_kind == "waste":
+		var waste_len: int = core.waste_len()
+		if waste_len > 0:
+			infos.append(core.waste_card(waste_len - 1))
+		var node = _pick_nodes.get("waste_top")
+		if node != null:
+			hidden.append(node)
+	elif sel_kind == "tableau" \
+			and int(sel.get("pile", -1)) == pile \
+			and int(sel.get("start", -1)) == index:
+		for i in range(index, _tableau_len(pile)):
+			infos.append(_tableau_card(pile, i))
+		var nodes: Array = _pick_nodes.get("tableau_%d" % pile, [])
+		for i in range(index, nodes.size()):
+			hidden.append(nodes[i])
+	if infos.is_empty():
+		return
+	_drag_layer = Control.new()
+	_drag_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_drag_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var host: Control = board_area if board_area != null else self
+	host.add_child(_drag_layer)
+	_drag = {"active": true, "cards": [], "hidden": hidden}
+	for info in infos:
+		var card := CARD_SCENE.instantiate()
+		card.custom_minimum_size = Vector2.ZERO
+		card.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		card.setup(info)
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_drag_layer.add_child(card)
+		# Size only sticks once the node is in the tree (same order
+		# as tableau_pile._make_card/_relayout); position is set by
+		# _drag_follow below.
+		card.size = Vector2(card_w, card_h)
+		_drag.cards.append(card)
+	for node in hidden:
+		node.visible = false
+	_drag_follow(get_global_mouse_position())
+
+
+func _drag_follow(pos: Vector2) -> void:
+	if not _drag.get("active", false) or _drag_layer == null:
+		return
+	var origin := _drag_layer.global_position
+	var step := card_h * DRAG_STACK
+	for i in _drag.cards.size():
+		_drag.cards[i].position = pos - origin - Vector2(card_w * 0.5, card_h * 0.5) + Vector2(0, i * step)
+
+
+## Release handler: drop the dragged run on whatever pile is under
+## the cursor, or leave the selection in place when nothing legal
+## is hit (same outcome as a failed click-drop).
+func _end_drag(pos: Vector2) -> void:
+	if _drag_layer != null:
+		_drag_layer.queue_free()
+		_drag_layer = null
+	for node in _drag.get("hidden", []):
+		if is_instance_valid(node):
+			node.visible = true
+	var target := _drop_target_at(pos)
+	_drag = {}
+	_press = {}
+	var dropped := false
+	if target.begins_with("foundation:"):
+		dropped = core.drop_on_foundation(int(target.get_slice(":", 1)))
+	elif target.begins_with("tableau:"):
+		dropped = core.drop_on_tableau(int(target.get_slice(":", 1)))
+	if dropped and sound_player != null:
+		sound_player.play_place()
+
+
+## Esc mid-drag: discard the ghost and the selection without moving.
+func _cancel_drag() -> void:
+	if _drag_layer != null:
+		_drag_layer.queue_free()
+		_drag_layer = null
+	_drag = {}
+	_press = {}
+	core.clear_selection()
+
+
+## Free drag visuals without touching selection — used by refresh()
+## when the board rebuilds underneath an active drag (new game,
+## undo, autoplay).
+func _clear_drag_visuals() -> void:
+	if _drag_layer != null:
+		_drag_layer.queue_free()
+		_drag_layer = null
+	_drag = {}
+	_press = {}
 
 
 func _on_card_input(event: InputEvent, kind: String, pile: int, index: int) -> void:
@@ -394,10 +566,39 @@ func _on_card_input(event: InputEvent, kind: String, pile: int, index: int) -> v
 	var mb := event as InputEventMouseButton
 	if not mb.pressed:
 		return
-	if mb.double_click:
+	# Double-click-to-foundation only applies to waste/tableau
+	# cards; other kinds (stock, slots, foundations) must never be
+	# swallowed by the double-click window — e.g. rapid stock clicks
+	# to draw several cards.
+	var is_double := false
+	if (kind == "waste" or kind == "tableau") and mb.button_index == MOUSE_BUTTON_LEFT:
+		is_double = mb.double_click
+		# Custom double-click window on top of the engine's flag:
+		# two presses on the same card within DOUBLE_CLICK_MS count
+		# as a double-click even when the OS timer is tighter.
+		var key := "%s:%d:%d" % [kind, pile, index]
+		var now := Time.get_ticks_msec()
+		if key == _last_click_key and now - _last_click_msec <= DOUBLE_CLICK_MS:
+			is_double = true
+		_last_click_key = key
+		_last_click_msec = now
+	if is_double:
 		_double_click(kind, pile, index)
 	elif mb.button_index == MOUSE_BUTTON_LEFT:
-		_activate(kind, pile, index)
+		if _drag_mode:
+			# Drag mode: card presses only arm a potential drag
+			# (_begin_drag picks once the mouse travels). Drawing
+			# from the stock is a board action, not a card move,
+			# so it stays clickable in both modes.
+			if kind == "waste" or kind == "tableau":
+				_press = {
+					"kind": kind, "pile": pile, "index": index,
+					"pos": get_global_mouse_position(),
+				}
+			elif kind == "stock":
+				_activate(kind, pile, index)
+		else:
+			_activate(kind, pile, index)
 	accept_event()
 
 
@@ -419,10 +620,21 @@ func _click_tableau(pile: int, index: int) -> void:
 	if core.has_selection() and core.drop_on_tableau(pile):
 		sound_player.play_place()
 		return
+	# Clicking a pending-reveal card flips it face-up (it was already
+	# flipped in the core; this only clears the visual delay).
+	if _pending_reveal.get(pile, -1) == index:
+		_pending_reveal.erase(pile)
+		_reset_double_click()
+		refresh()
+		return
 	core.pick_tableau(pile, index)
 
 
 func _click_foundation(suit: int) -> void:
+	# Drag mode moves cards only via drag-release; foundation taps
+	# are inert (retreat is off anyway).
+	if _drag_mode:
+		return
 	if core.has_selection():
 		if core.drop_on_foundation(suit):
 			sound_player.play_place()
@@ -440,16 +652,211 @@ func _click_slot(pile: int) -> void:
 func _double_click(kind: String, pile: int, _index: int) -> void:
 	var suit := -1
 	if kind == "waste" and core.waste_len() > 0:
-		core.pick_waste()
 		var info: Dictionary = core.waste_card(core.waste_len() - 1)
 		suit = int(info.get("suit", -1))
+		# Picking the same source again would toggle the selection
+		# off, so only pick when the waste isn't already selected.
+		var sel: Dictionary = core.get_selection()
+		if str(sel.get("kind", "")) != "waste":
+			core.pick_waste()
 	elif kind == "tableau":
+		# A pending-reveal card must be clicked once before it can be
+		# picked up or sent to a foundation.
+		if _pending_reveal.has(pile):
+			return
 		var n: int = core.tableau_len(pile)
 		if n > 0:
 			var top: Dictionary = core.tableau_card(pile, n - 1)
 			if bool(top.get("face_up", false)):
-				core.pick_tableau(pile, n - 1)
 				suit = int(top.get("suit", -1))
+				# Same toggle-off hazard as the waste path: skip the
+				# pick when this exact top card is already selected.
+				var sel: Dictionary = core.get_selection()
+				if not (
+					str(sel.get("kind", "")) == "tableau"
+					and int(sel.get("pile", -1)) == pile
+					and int(sel.get("start", -1)) == n - 1
+				):
+					core.pick_tableau(pile, n - 1)
 	if suit >= 0 and core.has_selection():
 		if core.drop_on_foundation(suit):
 			sound_player.play_place()
+
+
+# -- HUD / game flow -------------------------------------------------
+# The top bar, moves/stock labels and game-over overlay live in this
+# scene (board.tscn); the handlers below are the coordinator role
+# that used to live in klondike/main.gd.
+
+
+func _setup_ui() -> void:
+	new_game_button.pressed.connect(_on_new_game)
+	undo_button.pressed.connect(_on_undo)
+	autoplay_button.pressed.connect(_on_autoplay_toggle)
+	seed_button.pressed.connect(_on_seed_button)
+	drag_toggle.toggled.connect(_on_drag_toggled)
+	deal_button.pressed.connect(_on_deal_seed)
+	cancel_button.pressed.connect(_on_cancel_seed)
+	autoplay_timer.timeout.connect(_on_autoplay_timeout)
+	again_button.pressed.connect(_on_new_game)
+	menu_button.pressed.connect(_on_menu)
+
+
+func _on_new_game() -> void:
+	_start_game(0)
+
+
+## Deal a fresh game. Seed 0 lets the core pick one from the clock;
+## any other value deals deterministically (see KlondikeCore.new_game).
+func _start_game(seed: int) -> void:
+	if core == null:
+		return
+	_set_autoplay(false)
+	if game_over_panel != null:
+		game_over_panel.visible = false
+	if seed_panel != null:
+		seed_panel.visible = false
+	core.new_game(seed)
+
+
+func _on_seed_button() -> void:
+	if seed_panel == null:
+		return
+	seed_panel.visible = true
+	seed_input.grab_focus()
+	seed_input.select_all()
+
+
+func _on_deal_seed() -> void:
+	# Empty or non-numeric input parses to 0, which deals randomly.
+	_start_game(seed_input.text.to_int())
+
+
+func _on_cancel_seed() -> void:
+	if seed_panel != null:
+		seed_panel.visible = false
+
+
+func _on_drag_toggled(on: bool) -> void:
+	_drag_mode = on
+	if not on:
+		_clear_drag_visuals()
+	# Re-apply highlights so a pick made in click mode doesn't stay
+	# lit after switching to drag mode (and vice versa).
+	refresh()
+
+
+func _on_undo() -> void:
+	if core == null:
+		return
+	_set_autoplay(false)
+	core.undo()
+
+
+func _on_autoplay_toggle() -> void:
+	_set_autoplay(not _autoplaying)
+
+
+func _set_autoplay(on: bool) -> void:
+	_autoplaying = on
+	if autoplay_timer == null or autoplay_button == null:
+		return
+	autoplay_timer.stop()
+	if on:
+		autoplay_button.text = "Stop"
+		autoplay_timer.start()
+	else:
+		autoplay_button.text = "Autoplay"
+
+
+func _on_autoplay_timeout() -> void:
+	if core == null or core.is_won() or core.is_lost():
+		_set_autoplay(false)
+		return
+	_in_autoplay_step = true
+	var moved: bool = core.autoplay_step()
+	_in_autoplay_step = false
+	if moved:
+		sound_player.play_place()
+	else:
+		_set_autoplay(false)
+
+
+func _on_menu() -> void:
+	get_tree().change_scene_to_file("res://game_select.tscn")
+
+
+func _on_board_changed() -> void:
+	# Any board change that didn't come from autoplay_step() is
+	# manual input — stop the run so it doesn't fight the player.
+	if _autoplaying and not _in_autoplay_step:
+		_set_autoplay(false)
+	var moves: int = core.get_moves_made()
+	if moves != _last_moves:
+		_last_moves = moves
+		_reset_double_click()
+	if undo_button != null:
+		undo_button.disabled = not core.can_undo()
+		moves_label.text = "Moves: %d" % core.get_moves_made()
+		stock_label.text = "Stock: %d" % core.stock_count()
+	_update_seed_label()
+	refresh()
+
+
+## Small watermark in the bottom-right corner showing the seed the
+## current deal was shuffled with (-1 = not a seeded deal, hidden).
+func _update_seed_label() -> void:
+	if seed_label == null or core == null:
+		return
+	var s: int = core.get_seed()
+	seed_label.visible = s >= 0
+	if s >= 0:
+		seed_label.text = "Seed: %d" % s
+
+
+func _on_game_over(won: bool) -> void:
+	_set_autoplay(false)
+	if result_label != null:
+		result_label.text = "You win!" if won else "No more moves."
+	if game_over_panel != null:
+		game_over_panel.visible = true
+
+
+func _input(event: InputEvent) -> void:
+	if Engine.is_editor_hint() or core == null:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		if _drag.get("active", false):
+			_cancel_drag()
+		elif seed_panel != null and seed_panel.visible:
+			seed_panel.visible = false
+		elif game_over_panel != null and game_over_panel.visible:
+			game_over_panel.visible = false
+		else:
+			get_tree().change_scene_to_file("res://game_select.tscn")
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion:
+		var pos := get_global_mouse_position()
+		if _drag.get("active", false):
+			_drag_follow(pos)
+		elif not _press.is_empty() \
+				and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT \
+				and pos.distance_to(_press.pos) > DRAG_THRESHOLD:
+			_begin_drag()
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if not mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			if _drag.get("active", false):
+				_end_drag(get_global_mouse_position())
+			elif _drag_mode and not _press.is_empty():
+				# Plain release in drag mode moves nothing; the only
+				# click-like response left is revealing a pending
+				# tableau card.
+				var pk := str(_press.get("kind", ""))
+				var pp := int(_press.get("pile", -1))
+				var pi := int(_press.get("index", -1))
+				if pk == "tableau" and _pending_reveal.get(pp, -1) == pi:
+					_pending_reveal.erase(pp)
+					_reset_double_click()
+					refresh()
+			_press = {}

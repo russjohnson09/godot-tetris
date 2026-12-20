@@ -1,0 +1,141 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://spider/board.gd" id="1_board"]
+[ext_resource type="Texture2D" path="res://assets/textures/card_table_felt.png" id="2_felt"]
+[ext_resource type="PackedScene" path="res://spider/sound_player.tscn" id="3_sound"]
+[ext_resource type="FontFile" path="res://assets/fonts/IM_Fell_English.ttf" id="4_font"]
+[ext_resource type="PackedScene" path="res://spider/tableau.tscn" id="6_tableau"]
+[ext_resource type="PackedScene" path="res://spider/stock.tscn" id="7_stock"]
+
+[node name="Board" type="Control" ]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_board")
+
+[node name="SpiderCore" type="SpiderCore" parent="." ]
+unique_id = 692805513
+
+[node name="SoundPlayer" type="Node" parent="." instance=ExtResource("3_sound")]
+
+[node name="Felt" type="TextureRect" parent="." ]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_felt")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="VBox" type="VBoxContainer" parent="." ]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TopBar" type="HBoxContainer" parent="VBox" ]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="VBox/TopBar" ]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 26
+text = "Spider"
+horizontal_alignment = 1
+
+[node name="NewGameButton" type="Button" parent="VBox/TopBar" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "New game"
+
+[node name="UndoButton" type="Button" parent="VBox/TopBar" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Undo"
+
+[node name="MovesLabel" type="Label" parent="VBox/TopBar" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Moves: 0"
+vertical_alignment = 1
+
+[node name="StockLabel" type="Label" parent="VBox/TopBar" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Stock: 0"
+vertical_alignment = 1
+
+[node name="BoardArea" type="Control" parent="VBox" ]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Stock" parent="VBox/BoardArea" instance=ExtResource("7_stock")]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 10.0
+offset_right = 88.0
+offset_bottom = 110.8
+
+[node name="Tableau" parent="VBox/BoardArea" instance=ExtResource("6_tableau")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="GameOver" type="ColorRect" parent="." ]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="Center" type="CenterContainer" parent="GameOver" ]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="GameOver/Center" ]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="ResultLabel" type="Label" parent="GameOver/Center/VBox" ]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 56
+text = "You win!"
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="GameOver/Center/VBox" ]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="AgainButton" type="Button" parent="GameOver/Center/VBox/Buttons" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "New game"
+
+[node name="MenuButton" type="Button" parent="GameOver/Center/VBox/Buttons" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Menu"
+
