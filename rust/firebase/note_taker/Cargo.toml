@@ -4,6 +4,10 @@ version = "0.1.0"
 edition = "2021"
 description = "A note-taking client backed by Cloud Firestore with Firebase Auth, supporting anonymous and email/password sign-in."
 
+[workspace]
+members = [".", "gui"]
+default-members = ["."]
+
 [dependencies]
 anyhow = "1.0"
 chrono = "0.4"
