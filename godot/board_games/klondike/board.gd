@@ -25,6 +25,8 @@ extends Control
 
 const CARD_ASPECT := 1.4 ## card height / width
 const DOUBLE_CLICK_MS := 800.0 ## custom double-click window; the engine's own flag is ~500 ms
+const DRAG_THRESHOLD := 10.0 ## px of mouse travel before a press becomes a drag
+const DRAG_STACK := 0.35 ## ghost fan offset between dragged cards, as a fraction of card height
 const PILE_GAP := 12.0
 const MARGIN := 16.0
 
@@ -93,6 +95,13 @@ var _prev_faceup: Array = []
 ## (the engine's double_click flag alone is ~500 ms).
 var _last_click_key := ""
 var _last_click_msec := 0
+## Press-and-hold drag state. `_press` records a qualifying card
+## press (waste/tableau) until release; once the mouse travels past
+## DRAG_THRESHOLD `_drag` holds the ghost cards and hidden originals
+## while `_drag_layer` renders the fan under the cursor.
+var _press := {}
+var _drag := {}
+var _drag_layer: Control = null
 
 ## Editor preview deal (see _build_preview_data): populated only
 ## when running under @tool with no bound core.
@@ -142,6 +151,7 @@ func refresh() -> void:
 			_build_preview_data()
 	elif core == null:
 		return
+	_clear_drag_visuals()
 	_compute_layout()
 	_pick_nodes.clear()
 	_sync_stock_waste()
@@ -396,6 +406,123 @@ func _set_pick_highlight(node) -> void:
 		node.set_highlighted(true)
 
 
+## Drop target under a global position: "foundation:<suit>",
+## "tableau:<pile>", or "" when the point hits no pile.
+func _drop_target_at(pos: Vector2) -> String:
+	if foundations != null:
+		for suit in 4:
+			var pile = foundations.get_pile(suit)
+			if pile != null and pile.get_global_rect().has_point(pos):
+				return "foundation:%d" % suit
+	if tableau != null:
+		for pile in 7:
+			var p = tableau.get_child(pile)
+			if p != null and p.get_global_rect().has_point(pos):
+				return "tableau:%d" % pile
+	return ""
+
+
+## Promote a recorded card press to a drag once the mouse travels
+## past DRAG_THRESHOLD. The selection created by the press is
+## validated against the pressed card so stale selections can't be
+## dragged from an unrelated card.
+func _begin_drag() -> void:
+	var sel: Dictionary = core.get_selection()
+	var kind := str(sel.get("kind", ""))
+	var infos: Array = []
+	var hidden: Array = []
+	if _press.get("kind") == "waste" and kind == "waste":
+		var waste_len: int = core.waste_len()
+		if waste_len > 0:
+			infos.append(core.waste_card(waste_len - 1))
+		var node = _pick_nodes.get("waste_top")
+		if node != null:
+			hidden.append(node)
+	elif _press.get("kind") == "tableau" and kind == "tableau" \
+			and int(sel.get("pile", -1)) == int(_press.get("pile", -2)) \
+			and int(sel.get("start", -1)) == int(_press.get("index", -2)):
+		var pile: int = _press.pile
+		for i in range(_press.index, _tableau_len(pile)):
+			infos.append(_tableau_card(pile, i))
+		var nodes: Array = _pick_nodes.get("tableau_%d" % pile, [])
+		for i in range(_press.index, nodes.size()):
+			hidden.append(nodes[i])
+	if infos.is_empty():
+		return
+	_drag_layer = Control.new()
+	_drag_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_drag_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var host: Control = board_area if board_area != null else self
+	host.add_child(_drag_layer)
+	_drag = {"active": true, "cards": [], "hidden": hidden}
+	for info in infos:
+		var card := CARD_SCENE.instantiate()
+		card.custom_minimum_size = Vector2.ZERO
+		card.set_anchors_preset(Control.PRESET_TOP_LEFT)
+		card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		card.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		card.setup(info)
+		card.size = Vector2(card_w, card_h)
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_drag_layer.add_child(card)
+		_drag.cards.append(card)
+	for node in hidden:
+		node.visible = false
+	_drag_follow(get_global_mouse_position())
+
+
+func _drag_follow(pos: Vector2) -> void:
+	if not _drag.get("active", false) or _drag_layer == null:
+		return
+	var origin := _drag_layer.global_position
+	var step := card_h * DRAG_STACK
+	for i in _drag.cards.size():
+		_drag.cards[i].position = pos - origin - Vector2(card_w * 0.5, card_h * 0.5) + Vector2(0, i * step)
+
+
+## Release handler: drop the dragged run on whatever pile is under
+## the cursor, or leave the selection in place when nothing legal
+## is hit (same outcome as a failed click-drop).
+func _end_drag(pos: Vector2) -> void:
+	if _drag_layer != null:
+		_drag_layer.queue_free()
+		_drag_layer = null
+	for node in _drag.get("hidden", []):
+		if is_instance_valid(node):
+			node.visible = true
+	var target := _drop_target_at(pos)
+	_drag = {}
+	_press = {}
+	var dropped := false
+	if target.begins_with("foundation:"):
+		dropped = core.drop_on_foundation(int(target.get_slice(":", 1)))
+	elif target.begins_with("tableau:"):
+		dropped = core.drop_on_tableau(int(target.get_slice(":", 1)))
+	if dropped and sound_player != null:
+		sound_player.play_place()
+
+
+## Esc mid-drag: discard the ghost and the selection without moving.
+func _cancel_drag() -> void:
+	if _drag_layer != null:
+		_drag_layer.queue_free()
+		_drag_layer = null
+	_drag = {}
+	_press = {}
+	core.clear_selection()
+
+
+## Free drag visuals without touching selection — used by refresh()
+## when the board rebuilds underneath an active drag (new game,
+## undo, autoplay).
+func _clear_drag_visuals() -> void:
+	if _drag_layer != null:
+		_drag_layer.queue_free()
+		_drag_layer = null
+	_drag = {}
+	_press = {}
+
+
 func _on_card_input(event: InputEvent, kind: String, pile: int, index: int) -> void:
 	if _preview or core == null:
 		return
@@ -419,6 +546,13 @@ func _on_card_input(event: InputEvent, kind: String, pile: int, index: int) -> v
 		_double_click(kind, pile, index)
 	elif mb.button_index == MOUSE_BUTTON_LEFT:
 		_activate(kind, pile, index)
+		# Remember waste/tableau presses as potential drag starts;
+		# _input promotes them to a drag once the mouse travels.
+		if kind == "waste" or kind == "tableau":
+			_press = {
+				"kind": kind, "pile": pile, "index": index,
+				"pos": get_global_mouse_position(),
+			}
 	accept_event()
 
 
@@ -627,10 +761,26 @@ func _input(event: InputEvent) -> void:
 	if Engine.is_editor_hint() or core == null:
 		return
 	if event.is_action_pressed("ui_cancel"):
-		if seed_panel != null and seed_panel.visible:
+		if _drag.get("active", false):
+			_cancel_drag()
+		elif seed_panel != null and seed_panel.visible:
 			seed_panel.visible = false
 		elif game_over_panel != null and game_over_panel.visible:
 			game_over_panel.visible = false
 		else:
 			get_tree().change_scene_to_file("res://game_select.tscn")
 		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion:
+		if not _press.is_empty() and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT:
+			var pos := get_global_mouse_position()
+			if _drag.get("active", false):
+				_drag_follow(pos)
+			elif pos.distance_to(_press.pos) > DRAG_THRESHOLD:
+				_begin_drag()
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if not mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not _press.is_empty():
+			if _drag.get("active", false):
+				_end_drag(get_global_mouse_position())
+			else:
+				_press = {}

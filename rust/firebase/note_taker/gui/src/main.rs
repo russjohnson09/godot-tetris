@@ -5,6 +5,9 @@
 //! read them back, and see the ID-token expiration time/countdown on screen
 //! with automatic rotation 15 minutes before expiry. All network work runs
 //! on background threads whose results the window polls each frame.
+//! Anonymous sessions can be upgraded in place by linking them to an
+//! email/password account via `start_link_account()`; the original uid
+//! stays valid so all notes keep their owner.
 
 use note_taker::{FirebaseConfig, FirestoreClient, Note};
 use chrono::{DateTime, Utc};
@@ -248,6 +251,43 @@ impl NoteGuiApp {
         self.log(log_message);
     }
 
+    /// Link the signed-in anonymous account to an email/password account
+    /// (`accounts:linkWithCredential`). The uid stays the same, so all
+    /// notes created while anonymous keep their owner; the session is
+    /// replaced by the linked one (fresh id/refresh tokens, email set).
+    fn start_link_account(&mut self) {
+        if !self.can_sign_in() || !self.is_signed_in() {
+            return;
+        }
+        let config = self.config.clone();
+        let email = self.email.clone();
+        let password = self.password.clone();
+        let id_token = self.session.as_ref().map(|a| a.id_token.clone()).unwrap_or_default();
+        let (tx, rx) = channel();
+        self.auth_rx = Some(rx);
+        let log_message = format!("linking account to {email}…");
+        std::thread::spawn(move || {
+            let result = (|| -> Result<ActiveSession, String> {
+                let mut client = FirestoreClient::new(config.clone())
+                    .map_err(|error| error.to_string())?
+                    .with_id_token(id_token);
+                let session = client
+                    .link_with_email_password(&email, &password)
+                    .map_err(|error| error.to_string())?;
+                Ok(ActiveSession {
+                    id_token: session.id_token,
+                    refresh_token: session.refresh_token,
+                    user_id: session.local_id,
+                    email: session.email,
+                    expires_at: Utc::now()
+                        + chrono::TimeDelta::seconds(session.expires_in_secs as i64),
+                })
+            })();
+            let _ = tx.send(result);
+        });
+        self.log(log_message);
+    }
+
     fn adopt_session(&mut self, session: ActiveSession) {
         self.session = Some(session);
         self.log("signed in".to_string());
@@ -415,6 +455,25 @@ impl NoteGuiApp {
                         self.refresh_now();
                     }
                 });
+                // Anonymous sessions can be upgraded in place: link the
+                // current uid to an email/password account so it becomes
+                // persistent (the uid — and thus note ownership — is kept).
+                if active.email.is_none() {
+                    ui.separator();
+                    ui.label("Upgrade this anonymous account — link it to an email/password account. Your notes stay with the same uid.");
+                    ui.horizontal(|ui| {
+                        ui.label("Email:");
+                        ui.add(egui::TextEdit::singleline(&mut self.email).desired_width(220.0).hint_text("you@example.com"));
+                        ui.label("Password:");
+                        ui.add(egui::TextEdit::singleline(&mut self.password).desired_width(180.0).hint_text("password").password(true));
+                    });
+                    let enabled = self.can_sign_in()
+                        && !self.email.trim().is_empty()
+                        && !self.password.trim().is_empty();
+                    if ui.add_enabled(enabled, egui::Button::new("🔗 Link account")).clicked() {
+                        self.start_link_account();
+                    }
+                }
             }
         } else {
             ui.horizontal(|ui| {
@@ -609,6 +668,22 @@ mod tests {
 
     fn at(hour: u32, min: u32, sec: u32) -> DateTime<Utc> {
         Utc.with_ymd_and_hms(2026, 12, 14, hour, min, sec).single().expect("valid fixed test time")
+    }
+
+    #[test]
+    fn start_link_account_is_a_noop_when_signed_out() {
+        let mut app = NoteGuiApp::empty();
+        app.start_link_account();
+        assert!(app.auth_rx.is_none());
+    }
+
+    #[test]
+    fn start_link_account_is_a_noop_while_auth_is_busy() {
+        let mut app = NoteGuiApp::empty();
+        let (_tx, rx) = std::sync::mpsc::channel::<Result<ActiveSession, String>>();
+        app.auth_rx = Some(rx);
+        app.start_link_account();
+        assert!(app.auth_rx.is_some());
     }
 
     #[test]

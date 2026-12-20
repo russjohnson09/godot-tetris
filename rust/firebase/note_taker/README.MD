@@ -60,6 +60,13 @@ with automatic rotation 15 minutes before expiry. It runs as its own
 binary (`note_taker_gui`) under `gui/` and is a standalone workspace
 member together with this library.
 
+Anonymous sessions can be upgraded in place — while signed in
+anonymously, provide an email and password and click **"🔗 Link account"**.
+The original uid is kept (note ownership stays intact) and the linked
+account becomes persistent. The refresh token is persisted under
+`session/refresh_token` (gitignored) and reused automatically on
+startup.
+
 Run it from the repo root:
 
 ```sh
