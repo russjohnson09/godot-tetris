@@ -71,6 +71,11 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Autoplay"
 
+[node name="SeedButton" type="Button" parent="VBox/TopBar" unique_name_in_owner=true]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "From seed"
+
 [node name="Spacer" type="Control" parent="VBox/TopBar"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -155,6 +160,58 @@ text = "New game"
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
 text = "Menu"
+
+[node name="SeedPanel" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="Center" type="CenterContainer" parent="SeedPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="SeedPanel/Center"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="PromptLabel" type="Label" parent="SeedPanel/Center/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+theme_override_font_sizes/font_size = 36
+theme_override_fonts/font = ExtResource("4_font")
+text = "New game from seed"
+horizontal_alignment = 1
+
+[node name="SeedInput" type="LineEdit" parent="SeedPanel/Center/VBox"]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+alignment = 1
+placeholder_text = "seed number"
+
+[node name="Buttons" type="HBoxContainer" parent="SeedPanel/Center/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="DealButton" type="Button" parent="SeedPanel/Center/VBox/Buttons" unique_name_in_owner=true]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Deal"
+
+[node name="CancelButton" type="Button" parent="SeedPanel/Center/VBox/Buttons" unique_name_in_owner=true]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Cancel"
 
 [node name="AutoplayTimer" type="Timer" parent="."]
 wait_time = 0.4

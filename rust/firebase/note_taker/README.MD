@@ -180,8 +180,22 @@ Supported sign-in methods:
    infrastructure_as_code/firebase/firestore.rules
    ```
 
-   and contain the standard ownership checks so that only signed‑in
+   and contain the standard ownership checks so that only signed-in
    users can read or write their own notes.
+
+### Important: Firmware Setup Required
+
+Before creating a note via the CLI or GUI, you must:
+
+1. **Enable sign-in methods** in the Firebase console (Anonymous and Email/password)
+2. **Create a user** (either anonymous or email/password)
+3. **Deploy the security rules** so Firestore enforces ownership:
+   ```bash
+   cd infrastructure_as_code/firebase
+   firebase deploy --only firestore:rules
+   ```
+
+Without these steps, the CLI `create` command will fail with "User not signed in" or "parsing note document" errors because the Firestore rules will block the request.
 
 ### Library use
 

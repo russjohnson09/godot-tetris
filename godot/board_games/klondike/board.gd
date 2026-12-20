@@ -42,6 +42,7 @@ var core: Node = null
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
 @onready var auto_button: Button = $VBox/TopBar/AutoButton
 @onready var autoplay_button: Button = $VBox/TopBar/AutoplayButton
+@onready var seed_button: Button = $VBox/TopBar/SeedButton
 @onready var autoplay_timer: Timer = $AutoplayTimer
 @onready var moves_label: Label = $VBox/TopBar/MovesLabel
 @onready var stock_label: Label = $VBox/TopBar/StockLabel
@@ -49,6 +50,10 @@ var core: Node = null
 @onready var result_label: Label = $GameOver/Center/VBox/ResultLabel
 @onready var again_button: Button = $GameOver/Center/VBox/Buttons/AgainButton
 @onready var menu_button: Button = $GameOver/Center/VBox/Buttons/MenuButton
+@onready var seed_panel: ColorRect = $SeedPanel
+@onready var seed_input: LineEdit = $SeedPanel/Center/VBox/SeedInput
+@onready var deal_button: Button = $SeedPanel/Center/VBox/Buttons/DealButton
+@onready var cancel_button: Button = $SeedPanel/Center/VBox/Buttons/CancelButton
 @onready var seed_label: Label = $SeedLabel
 
 var _autoplaying := false
@@ -504,18 +509,47 @@ func _setup_ui() -> void:
 	undo_button.pressed.connect(_on_undo)
 	auto_button.pressed.connect(_on_auto)
 	autoplay_button.pressed.connect(_on_autoplay_toggle)
+	seed_button.pressed.connect(_on_seed_button)
+	deal_button.pressed.connect(_on_deal_seed)
+	cancel_button.pressed.connect(_on_cancel_seed)
 	autoplay_timer.timeout.connect(_on_autoplay_timeout)
 	again_button.pressed.connect(_on_new_game)
 	menu_button.pressed.connect(_on_menu)
 
 
 func _on_new_game() -> void:
+	_start_game(0)
+
+
+## Deal a fresh game. Seed 0 lets the core pick one from the clock;
+## any other value deals deterministically (see KlondikeCore.new_game).
+func _start_game(seed: int) -> void:
 	if core == null:
 		return
 	_set_autoplay(false)
 	if game_over_panel != null:
 		game_over_panel.visible = false
-	core.new_game(0)
+	if seed_panel != null:
+		seed_panel.visible = false
+	core.new_game(seed)
+
+
+func _on_seed_button() -> void:
+	if seed_panel == null:
+		return
+	seed_panel.visible = true
+	seed_input.grab_focus()
+	seed_input.select_all()
+
+
+func _on_deal_seed() -> void:
+	# Empty or non-numeric input parses to 0, which deals randomly.
+	_start_game(seed_input.text.to_int())
+
+
+func _on_cancel_seed() -> void:
+	if seed_panel != null:
+		seed_panel.visible = false
 
 
 func _on_undo() -> void:
@@ -602,7 +636,9 @@ func _input(event: InputEvent) -> void:
 	if Engine.is_editor_hint() or core == null:
 		return
 	if event.is_action_pressed("ui_cancel"):
-		if game_over_panel != null and game_over_panel.visible:
+		if seed_panel != null and seed_panel.visible:
+			seed_panel.visible = false
+		elif game_over_panel != null and game_over_panel.visible:
 			game_over_panel.visible = false
 		else:
 			get_tree().change_scene_to_file("res://game_select.tscn")

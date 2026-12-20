@@ -1,7 +1,7 @@
 ```bash
 npm install -g firebase-tools
 firebase login
-firebase use --add russ-8bb71
+firebase deploy --only firestore:rules
 ```
 
 
