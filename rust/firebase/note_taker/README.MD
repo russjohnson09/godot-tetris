@@ -284,6 +284,24 @@ firebase deploy --only firestore:mydb
 The rules match `match /databases/{database}/documents` so they apply
 to whichever database ID you target.
 
+### Automated setup script
+
+You can automate login and rule deployment with the script in this directory:
+
+```bash
+cd infrastructure_as_code/firebase
+./setup_firestore_rules.sh
+```
+
+Make sure you have the **Firebase CLI** installed (`npm install -g firebase-tools`) and are logged into your Firebase account via `firebase login`. The script runs `firebase login` and then deploys only the Firestore rules:
+
+```bash
+cd infrastructure_as_code/firebase
+./setup_firestore_rules.sh
+```
+
+It does **not** modify any Rust code — just handles auth and deploys `infrastructure_as_code/firebase/firestore.rules`.
+
 ### Why rules matter
 
 Without these rules deployed, Firestore rejects unauthenticated calls

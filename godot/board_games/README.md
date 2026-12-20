@@ -124,8 +124,9 @@ it, exactly as in the ggez app.
 - `screenshots/mobile-1080x2400/`, `screenshots/mobile-2400x1080/` — generated mobile-size screenshots (portrait/landscape) for spotting mobile layout regressions without a device; **not committed** — the directory is git-ignored (the `screenshots/` entry in this directory's `.gitignore`) and the PNGs are distributed as the `godot-checkers-mobile-screenshots` workflow artifact
 - `game_select.tscn` / `game_select.gd` — the game-select main page (`run/main_scene`); one button per game
 - `klondike/board.tscn` / `board.gd` — self-contained Klondike game: owns its `KlondikeCore` node, deals on ready, and includes the top bar (New game / Undo / Auto to foundations / Autoplay, moves + stock counts), game-over overlay, stock/waste fan, four foundation slots, seven tableau piles, pile layout, click-to-pick/drop input, Esc → game select
-- `klondike/board_android.tscn` — Android variant of the board scene (currently identical; diverges for touch layout etc.)
+- `klondike/board_android.tscn` — Android variant placeholder ("do not edit" until the desktop board is finalized); `game_select_android` links here
 - `klondike/card.tscn` / `card.gd` — a single card (face or back) instanced per card; owns texture choice, the pickup highlight colour and the stock-count badge, so card styling lives in one scene
+- `klondike/foundation.tscn` / `foundation.gd` — one foundation pile: rectangle slot + suit letter when empty, with a `card.tscn` child anchor-fitted to the pile rect; emits `clicked` for taps on slot or top card
 - `KlondikeGodot.gdextension` — registers the `klondike_godot` extension; points at the built library under `rust/klondike/klondike_godot/target/...`
 - `assets/cards/` — the shared 52-face + 4-back card SVG set (`res://assets/cards/<name>.svg`), also read by the Rust ggez card games; refreshed by `rust/klondike/update_cards`
 - `assets/textures/card_table_felt.png` — Klondike board background; CC0 felt scan from LivePBR (see `assets/textures/README.md` for provenance/license)
