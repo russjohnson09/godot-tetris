@@ -130,6 +130,9 @@ it, exactly as in the ggez app.
 - `klondike/foundation.tscn` / `foundation.gd` — one foundation pile: rectangle slot + suit letter when empty, with a `card.tscn` child anchor-fitted to the pile rect; emits `clicked` for taps on slot or top card
 - `klondike/tableau.tscn` / `tableau.gd` — all seven tableau columns in one scene; owns exact column positions and the shared row step (rows align across piles, step shrinks to fit the tallest pile), and forwards `card_input`/`slot_input` signals
 - `klondike/tableau_pile.tscn` / `tableau_pile.gd` — one tableau column: invisible full-height drop-target hit area, slot rectangle shown while empty, and `card.tscn` children stacked by row index; emits `card_input(event, index)` for face-up cards and `slot_input` for column taps
+- `klondike/stock_waste.tscn` / `stock_waste.gd` — the top row (stock + waste fan); owns their positions (16px margin, 10px top, 14px gap) and forwards `stock_input`/`waste_input` events
+- `klondike/stock.tscn` / `stock.gd` — the stock pile: card back with count badge, hidden when undrawable; forwards raw input events
+- `klondike/waste.tscn` / `waste.gd` — the waste fan: last 3 waste cards offset leftward, only the top card clickable; forwards raw input events and exposes `top_card()` for highlighting
 - `KlondikeGodot.gdextension` — registers the `klondike_godot` extension; points at the built library under `rust/klondike/klondike_godot/target/...`
 - `assets/cards/` — the shared 52-face + 4-back card SVG set (`res://assets/cards/<name>.svg`), also read by the Rust ggez card games; refreshed by `rust/klondike/update_cards`
 - `assets/textures/card_table_felt.png` — Klondike board background; CC0 felt scan from LivePBR (see `assets/textures/README.md` for provenance/license)

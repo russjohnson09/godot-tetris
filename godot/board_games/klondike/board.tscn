@@ -1,11 +1,12 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://hqx0xywxkkia"]
 
 [ext_resource type="Script" uid="uid://bdej6ndbf2myi" path="res://klondike/board.gd" id="1_board"]
-[ext_resource type="Texture2D" path="res://assets/textures/card_table_felt.png" id="2_felt"]
+[ext_resource type="Texture2D" uid="uid://drygtgu4lcdf" path="res://assets/textures/card_table_felt.png" id="2_felt"]
 [ext_resource type="PackedScene" path="res://klondike/sound_player.tscn" id="3_sound"]
-[ext_resource type="FontFile" path="res://assets/fonts/IM_Fell_English.ttf" id="4_font"]
+[ext_resource type="FontFile" uid="uid://c1w17y5cdpdkm" path="res://assets/fonts/IM_Fell_English.ttf" id="4_font"]
 [ext_resource type="PackedScene" path="res://klondike/foundations.tscn" id="5_foundations"]
 [ext_resource type="PackedScene" path="res://klondike/tableau.tscn" id="6_tableau"]
+[ext_resource type="PackedScene" path="res://klondike/stock_waste.tscn" id="7_stockwaste"]
 
 [node name="Board" type="Control" unique_id=1562370142]
 layout_mode = 3
@@ -16,11 +17,11 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_board")
 
-[node name="KlondikeCore" type="KlondikeCore" parent="."]
+[node name="KlondikeCore" type="KlondikeCore" parent="." unique_id=692805513]
 
-[node name="SoundPlayer" parent="." instance=ExtResource("3_sound")]
+[node name="SoundPlayer" parent="." unique_id=557722871 instance=ExtResource("3_sound")]
 
-[node name="Felt" type="TextureRect" parent="."]
+[node name="Felt" type="TextureRect" parent="." unique_id=1316087552]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -32,7 +33,7 @@ texture = ExtResource("2_felt")
 expand_mode = 1
 stretch_mode = 1
 
-[node name="VBox" type="VBoxContainer" parent="."]
+[node name="VBox" type="VBoxContainer" parent="." unique_id=1601735115]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -41,82 +42,88 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 4
 
-[node name="TopBar" type="HBoxContainer" parent="VBox"]
+[node name="TopBar" type="HBoxContainer" parent="VBox" unique_id=1601764418]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="TitleLabel" type="Label" parent="VBox/TopBar"]
+[node name="TitleLabel" type="Label" parent="VBox/TopBar" unique_id=1776515285]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
-theme_override_font_sizes/font_size = 26
 theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 26
 text = "Klondike"
 vertical_alignment = 1
 
-[node name="NewGameButton" type="Button" parent="VBox/TopBar" unique_name_in_owner=true]
+[node name="NewGameButton" type="Button" parent="VBox/TopBar" unique_id=651739386]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "New game"
 
-[node name="UndoButton" type="Button" parent="VBox/TopBar" unique_name_in_owner=true]
+[node name="UndoButton" type="Button" parent="VBox/TopBar" unique_id=1738949730]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Undo"
 
-[node name="AutoButton" type="Button" parent="VBox/TopBar" unique_name_in_owner=true]
+[node name="AutoButton" type="Button" parent="VBox/TopBar" unique_id=1991771905]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Auto to foundations"
 
-[node name="AutoplayButton" type="Button" parent="VBox/TopBar" unique_name_in_owner=true]
+[node name="AutoplayButton" type="Button" parent="VBox/TopBar" unique_id=2066033982]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Autoplay"
 
-[node name="SeedButton" type="Button" parent="VBox/TopBar" unique_name_in_owner=true]
+[node name="SeedButton" type="Button" parent="VBox/TopBar" unique_id=834604555]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "From seed"
 
-[node name="Spacer" type="Control" parent="VBox/TopBar"]
+[node name="Spacer" type="Control" parent="VBox/TopBar" unique_id=1719058951]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="MovesLabel" type="Label" parent="VBox/TopBar" unique_name_in_owner=true]
+[node name="MovesLabel" type="Label" parent="VBox/TopBar" unique_id=1418199562]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Moves: 0"
 vertical_alignment = 1
 
-[node name="StockLabel" type="Label" parent="VBox/TopBar" unique_name_in_owner=true]
+[node name="StockLabel" type="Label" parent="VBox/TopBar" unique_id=1660276509]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Stock: 0"
 vertical_alignment = 1
 
-[node name="BoardArea" type="Control" parent="VBox"]
+[node name="BoardArea" type="Control" parent="VBox" unique_id=1287748342]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Foundations" parent="VBox/BoardArea" instance=ExtResource("5_foundations")]
+[node name="StockWaste" parent="VBox/BoardArea" unique_id=1885342921 instance=ExtResource("7_stockwaste")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 
-[node name="Tableau" parent="VBox/BoardArea" instance=ExtResource("6_tableau")]
+[node name="Foundations" parent="VBox/BoardArea" unique_id=639823859 instance=ExtResource("5_foundations")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 
-[node name="SeedLabel" type="Label" parent="."]
+[node name="Tableau" parent="VBox/BoardArea" unique_id=2011003551 instance=ExtResource("6_tableau")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="SeedLabel" type="Label" parent="." unique_id=1941427859]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -129,14 +136,13 @@ offset_right = -12.0
 offset_bottom = -10.0
 grow_horizontal = 0
 grow_vertical = 0
-mouse_filter = 2
 theme_override_colors/font_color = Color(1, 1, 1, 0.45)
 theme_override_font_sizes/font_size = 15
 text = "Seed: 0"
 horizontal_alignment = 2
 vertical_alignment = 2
 
-[node name="GameOver" type="ColorRect" parent="."]
+[node name="GameOver" type="ColorRect" parent="." unique_id=887517148]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -146,7 +152,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.72)
 
-[node name="Center" type="CenterContainer" parent="GameOver"]
+[node name="Center" type="CenterContainer" parent="GameOver" unique_id=1251795733]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -154,34 +160,34 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="GameOver/Center"]
+[node name="VBox" type="VBoxContainer" parent="GameOver/Center" unique_id=1580880760]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="ResultLabel" type="Label" parent="GameOver/Center/VBox" unique_name_in_owner=true]
+[node name="ResultLabel" type="Label" parent="GameOver/Center/VBox" unique_id=1360372088]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
-theme_override_font_sizes/font_size = 56
 theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 56
 text = "You win!"
 horizontal_alignment = 1
 
-[node name="Buttons" type="HBoxContainer" parent="GameOver/Center/VBox"]
+[node name="Buttons" type="HBoxContainer" parent="GameOver/Center/VBox" unique_id=1881726832]
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="AgainButton" type="Button" parent="GameOver/Center/VBox/Buttons" unique_name_in_owner=true]
+[node name="AgainButton" type="Button" parent="GameOver/Center/VBox/Buttons" unique_id=1717615810]
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
 text = "New game"
 
-[node name="MenuButton" type="Button" parent="GameOver/Center/VBox/Buttons" unique_name_in_owner=true]
+[node name="MenuButton" type="Button" parent="GameOver/Center/VBox/Buttons" unique_id=1799402191]
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
 text = "Menu"
 
-[node name="SeedPanel" type="ColorRect" parent="."]
+[node name="SeedPanel" type="ColorRect" parent="." unique_id=158441164]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -191,7 +197,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0, 0, 0, 0.72)
 
-[node name="Center" type="CenterContainer" parent="SeedPanel"]
+[node name="Center" type="CenterContainer" parent="SeedPanel" unique_id=923930304]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -199,39 +205,39 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="SeedPanel/Center"]
+[node name="VBox" type="VBoxContainer" parent="SeedPanel/Center" unique_id=2120171878]
 layout_mode = 2
 theme_override_constants/separation = 18
 
-[node name="PromptLabel" type="Label" parent="SeedPanel/Center/VBox"]
+[node name="PromptLabel" type="Label" parent="SeedPanel/Center/VBox" unique_id=1640477409]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
-theme_override_font_sizes/font_size = 36
 theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 36
 text = "New game from seed"
 horizontal_alignment = 1
 
-[node name="SeedInput" type="LineEdit" parent="SeedPanel/Center/VBox"]
+[node name="SeedInput" type="LineEdit" parent="SeedPanel/Center/VBox" unique_id=1375493517]
 custom_minimum_size = Vector2(320, 48)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-alignment = 1
 placeholder_text = "seed number"
+alignment = 1
 
-[node name="Buttons" type="HBoxContainer" parent="SeedPanel/Center/VBox"]
+[node name="Buttons" type="HBoxContainer" parent="SeedPanel/Center/VBox" unique_id=261502076]
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="DealButton" type="Button" parent="SeedPanel/Center/VBox/Buttons" unique_name_in_owner=true]
+[node name="DealButton" type="Button" parent="SeedPanel/Center/VBox/Buttons" unique_id=510207532]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Deal"
 
-[node name="CancelButton" type="Button" parent="SeedPanel/Center/VBox/Buttons" unique_name_in_owner=true]
+[node name="CancelButton" type="Button" parent="SeedPanel/Center/VBox/Buttons" unique_id=226477605]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Cancel"
 
-[node name="AutoplayTimer" type="Timer" parent="."]
+[node name="AutoplayTimer" type="Timer" parent="." unique_id=1431973280]
 wait_time = 0.4

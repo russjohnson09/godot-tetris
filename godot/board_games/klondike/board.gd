@@ -24,8 +24,6 @@ extends Control
 ## without running the game; all input is inert there.
 
 const CARD_ASPECT := 1.4 ## card height / width
-const WASTE_FAN := 3 ## waste cards visible at once
-const WASTE_FAN_OFFSET := 24.0 ## horizontal px between fanned waste cards
 const PILE_GAP := 12.0
 const MARGIN := 16.0
 
@@ -37,6 +35,7 @@ var core: Node = null
 @onready var board_area: Control = $VBox/BoardArea
 @onready var foundations: Control = $VBox/BoardArea/Foundations
 @onready var tableau: Control = $VBox/BoardArea/Tableau
+@onready var stock_waste: Control = $VBox/BoardArea/StockWaste
 @onready var new_game_button: Button = $VBox/TopBar/NewGameButton
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
 @onready var auto_button: Button = $VBox/TopBar/AutoButton
@@ -74,16 +73,11 @@ var _in_autoplay_step := false
 
 var card_w := 72.0
 var card_h := 100.8
-var stock_rect := Rect2()
-var waste_origin := Vector2()
 
-var _layer: Control
 ## Minimum size declared by card.tscn (Min Card Width/Height). The
 ## layout grows piles to fit it so cards never render wider than the
 ## spacing assumes (Control.size clamps to custom_minimum_size).
 var _card_min := Vector2.ZERO
-## Every card node created by the last refresh, for highlight reset.
-var _all_cards: Array = []
 ## Keyed card-node lists for selection highlighting:
 ## "waste_top", "foundation_<suit>", "tableau_<pile>" (bottom-to-top).
 var _pick_nodes := {}
@@ -98,16 +92,9 @@ func _ready() -> void:
 	var probe: Control = CARD_SCENE.instantiate()
 	_card_min = probe.custom_minimum_size
 	probe.free()
-	_layer = Control.new()
-	_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	# Cards live inside BoardArea (below the top bar) so pile layout
-	# never collides with the HUD; fall back to the root for scenes
-	# that don't provide one.
-	var host: Control = board_area if board_area != null else self
-	host.add_child(_layer)
-	_layer.resized.connect(refresh)
 	resized.connect(refresh)
+	if board_area != null:
+		board_area.resized.connect(refresh)
 	if not Engine.is_editor_hint():
 		_setup_ui()
 		if foundations != null:
@@ -115,6 +102,9 @@ func _ready() -> void:
 		if tableau != null:
 			tableau.card_input.connect(_on_tableau_card_input)
 			tableau.slot_input.connect(_on_tableau_slot_input)
+		if stock_waste != null:
+			stock_waste.stock_input.connect(_on_stock_input)
+			stock_waste.waste_input.connect(_on_waste_input)
 		if core == null:
 			var own_core: Node = get_node_or_null("KlondikeCore")
 			if own_core == null:
@@ -133,40 +123,7 @@ func bind_core(new_core: Node) -> void:
 	refresh()
 
 
-## Instance a card.tscn, configure its face/back, place it and wire
-## its click handler. Returns the card node (a TextureRect subclass).
-func _card_node(
-	info: Dictionary,
-	pos: Vector2,
-	face_down_back: String,
-	kind: String,
-	pile: int,
-	index: int,
-	clickable: bool
-) -> TextureRect:
-	var card := CARD_SCENE.instantiate()
-	# The board owns card sizing: opt out of the scene's preview
-	# minimum so cards can shrink below it on narrow screens, and
-	# switch to top-left anchors so position/size below are absolute
-	# (pile children keep the scene's full-rect anchors instead).
-	card.custom_minimum_size = Vector2.ZERO
-	card.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	card.setup(info, face_down_back)
-	_layer.add_child(card)
-	card.position = pos
-	card.size = Vector2(card_w, card_h)
-	card.mouse_filter = (
-		Control.MOUSE_FILTER_STOP if clickable else Control.MOUSE_FILTER_IGNORE
-	)
-	if clickable:
-		card.gui_input.connect(_on_card_input.bind(kind, pile, index))
-	_all_cards.append(card)
-	return card
-
-
 func refresh() -> void:
-	if _layer == null:
-		return
 	if core == null and Engine.is_editor_hint():
 		_preview = true
 		if _pv.is_empty():
@@ -174,12 +131,8 @@ func refresh() -> void:
 	elif core == null:
 		return
 	_compute_layout()
-	for child in _layer.get_children():
-		child.queue_free()
-	_all_cards.clear()
 	_pick_nodes.clear()
-	_build_stock()
-	_build_waste()
+	_sync_stock_waste()
 	_sync_foundations()
 	_sync_tableau()
 	_apply_highlight()
@@ -268,7 +221,8 @@ func _build_preview_data() -> void:
 
 
 func _compute_layout() -> void:
-	var w := _layer.size.x
+	var host: Control = board_area if board_area != null else self
+	var w := host.size.x
 	# Piles must fit the board width; card_w is whatever the window
 	# allows (capped by Max Card Width). The card scene's minimum is
 	# honored only while it still fits — on phone-sized windows the
@@ -282,36 +236,40 @@ func _compute_layout() -> void:
 	card_h = card_w * card_aspect
 	if honor_card_min:
 		card_h = maxf(card_h, _card_min.y)
-	var top := 10.0
-	stock_rect = Rect2(MARGIN, top, card_w, card_h)
-	waste_origin = Vector2(MARGIN + card_w + 14.0, top)
 	if foundations != null:
 		foundations.set_card_size(Vector2(card_w, card_h))
 	if tableau != null:
 		tableau.set_card_size(Vector2(card_w, card_h))
+	if stock_waste != null:
+		stock_waste.set_card_size(Vector2(card_w, card_h))
 
 
-func _build_stock() -> void:
-	if not _can_draw():
+## Push the current stock/waste state into the static StockWaste
+## scene (board.tscn > BoardArea > StockWaste). stock_waste.tscn /
+## stock.tscn / waste.tscn own the top-row positions, the waste fan
+## and the stock badge; this only forwards state and registers the
+## clickable waste-top card for selection highlighting.
+func _sync_stock_waste() -> void:
+	if stock_waste == null:
 		return
-	var info := {"face_up": false, "svg": "Back01.svg"}
-	var tr := _card_node(info, stock_rect.position, "Back01.svg", "stock", -1, -1, true)
-	_pick_nodes["stock"] = tr
-	if _stock_count() > 0:
-		tr.set_badge(str(_stock_count()))
-
-
-func _build_waste() -> void:
-	var n: int = _waste_len()
-	var first := maxi(0, n - WASTE_FAN)
-	for j in range(first, n):
+	stock_waste.set_stock_state(_can_draw(), _stock_count())
+	var infos: Array = []
+	for j in _waste_len():
 		var info: Dictionary = _waste_card(j)
-		if info.is_empty():
-			continue
-		var pos := waste_origin + Vector2((j - (n - 1)) * WASTE_FAN_OFFSET, 0)
-		var tr := _card_node(info, pos, "Back01.svg", "waste", -1, j, j == n - 1)
-		if j == n - 1:
-			_pick_nodes["waste_top"] = tr
+		if not info.is_empty():
+			infos.append(info)
+	stock_waste.set_waste_state(infos)
+	_pick_nodes["waste_top"] = stock_waste.waste_top_card()
+
+
+## Stock/waste scenes forward raw input events; route them through
+## the same _on_card_input path the tableau uses.
+func _on_stock_input(event: InputEvent) -> void:
+	_on_card_input(event, "stock", -1, -1)
+
+
+func _on_waste_input(event: InputEvent) -> void:
+	_on_card_input(event, "waste", -1, -1)
 
 
 ## Push the current foundation state into the static Foundations
@@ -372,12 +330,12 @@ func _on_tableau_slot_input(event: InputEvent, pile: int) -> void:
 
 
 func _apply_highlight() -> void:
-	for card in _all_cards:
-		card.set_highlighted(false)
 	if foundations != null:
 		foundations.reset_highlights()
 	if tableau != null:
 		tableau.reset_highlights()
+	if stock_waste != null:
+		stock_waste.reset_highlights()
 	if _preview or core == null:
 		return
 	var sel: Dictionary = core.get_selection()
