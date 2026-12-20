@@ -35,7 +35,7 @@ header[0:4] = b"Vgm "
 struct.pack_into("<I", header, 0x08, 0x00000150)  # VGM version 1.50
 struct.pack_into("<I", header, 0x0C, PSG_CLOCK)   # SN76489 clock
 struct.pack_into("<I", header, 0x18, len(notes) * samples_per_note)
-struct.pack_into("<I", header, 0x34, 0)           # Data begins at 0x40
+struct.pack_into("<I", header, 0x34, 0x0C)  # 0x34 + 0x0C = 0x40
 struct.pack_into("<I", header, 0x04, len(header) + len(data) - 4)
 
 with open("twinkle.vgm", "wb") as f:
