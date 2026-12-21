@@ -15,8 +15,8 @@ Added a new GitHub Actions workflow that builds Godot Board Games for Windows on
   3. **Download and install Godot editor and export templates for Windows** (`Godot_v4.8-stable_win64.exe.zip`) and place the executable at `$HOME/.local/bin/godot`.
   4. **Download and install Windows export templates** (`Godot_v4.8-stable_export_templates.tpz`) into Godot's export templates directory, copying `windows_debug.exe`, `windows_release.exe`, and `version.txt`.
   5. **Build GDExtensions** (`checkers_godot`, `klondike_godot`, and `spider_godot`) via `cargo build`, producing `.dll` files referenced by the project's GDExtension config files (`CheckersGodot.gdextension`, `KlondikeGodot.gdextension`, `SpiderGodot.gdextension`).
-  6. **Import project** with `godot --import --path "${PROJECT_DIR}" --rendering-driver null --audio-driver Dummy`. The `--rendering-driver null` flag makes Godot run headlessly on Windows runners that lack a GPU; `--audio-driver Dummy` provides dummy audio since there is no audio hardware in the CI environment.
-  7. **Export a Windows debug build** via `godot --export-debug Windows "build/BoardGamesWindows.zip" --rendering-driver null --audio-driver Dummy`. Same headless flags as step 6.
+  6. **Import project** with `godot --rendering-driver null --audio-driver Dummy --import --path "${PROJECT_DIR}"`. The `--rendering-driver null` flag makes Godot run headlessly on Windows runners that lack a GPU; `--audio-driver Dummy` provides dummy audio since there is no audio hardware in the CI environment.
+  7. **Export a Windows debug build** via `godot --rendering-driver null --audio-driver Dummy --export-debug Windows "build/BoardGamesWindows.zip"`. Same headless flags as step 6.
   8. **Stage the artifact** by copying the exported zip to the `out/` directory.
   9. **Upload the Windows artifact** as a GitHub Actions artifact named `godot-board-games-windows-debug`.
 
