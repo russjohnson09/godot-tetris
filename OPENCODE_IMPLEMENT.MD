@@ -12,7 +12,7 @@ Added a new GitHub Actions workflow that builds Godot Board Games for Windows on
 - **Steps**:
   1. **Checkout** the repository at the pushed ref.
   2. **Setup Rust toolchain** (default MSVC target on Windows).
-  3. **Download and install Godot editor and export templates for Windows** (`Godot_v4.8-stable_win64.exe.zip`) and place the executable at `$HOME/.local/bin/godot`.
+  3. **Download and install Godot editor and export templates for Windows** using `7z` (pre-installed on Windows runners) to extract `Godot_v4.8-stable_win64.exe.zip` and place the executable at `$HOME/.local/bin/godot`.
   4. **Download and install Windows export templates** (`Godot_v4.8-stable_export_templates.tpz`) into Godot's export templates directory, copying `windows_debug.exe`, `windows_release.exe`, and `version.txt`.
   5. **Build GDExtensions** (`checkers_godot`, `klondike_godot`, and `spider_godot`) via `cargo build`, producing `.dll` files referenced by the project's GDExtension config files (`CheckersGodot.gdextension`, `KlondikeGodot.gdextension`, `SpiderGodot.gdextension`).
   6. **Import project** with `godot --rendering-driver null --audio-driver Dummy --import --path "${PROJECT_DIR}"`. The `--rendering-driver null` flag makes Godot run headlessly on Windows runners that lack a GPU; `--audio-driver Dummy` provides dummy audio since there is no audio hardware in the CI environment.
@@ -37,4 +37,4 @@ These flags match the Linux workflow's approach (`xvfb-run -a godot --rendering-
 ## Commit
 - New workflow file `.github/workflows/build-board-games-windows.yml` added, providing Windows builds for the Godot Board Games project analogous to the existing Linux build workflow.
 - Added `--rendering-driver null --audio-driver Dummy` flags to the import and export steps of the Windows workflow to enable headless operation on Windows CI runners lacking GPUs/audio hardware.
-- Added `choco install unzip -y` step before downloading Godot to ensure the `unzip` command is available on the Windows runner, fixing the "unzip: command not found" error.
+- Fixed the "unzip: command not found" error by replacing the `choco install unzip -y` + `unzip` extraction approach with `7z` (7-Zip pre-installed on Windows runners). Extracted Godot editor zip and export templates `.tpz` via `7z x -y -o<dir>`, and removed the `choco install unzip -y` step entirely.
