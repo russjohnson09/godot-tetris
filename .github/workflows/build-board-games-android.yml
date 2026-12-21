@@ -1,7 +1,7 @@
 # Build Godot Board Games for Android
 #
 # Triggered manually via workflow_dispatch
-# Builds debug APK for board_games project with two GDExtensions (checkers_godot + klondike_godot)
+# Builds debug APK for board_games project with three GDExtensions (checkers_godot + klondike_godot + spider_godot)
 #
 # It uses the same toolchain as opencode-implement.yml: Godot 4.8, JDK 17, Android SDK 35 / NDK 27.2.12479018, cargo-ndk, Xvfb for import/export.
 
@@ -43,12 +43,6 @@ jobs:
             project_dir: godot/board_games
             apk_name: BoardGames.apk
             artifact_name: godot-board-games-android-apk-debug
-            has_extension: "true"
-            host_manifest: rust/checkers/checkers_godot/Cargo.toml
-            host_package: checkers_godot
-            host_lib: rust/checkers/checkers_godot/target/debug/libcheckers_godot.so
-            android_workdir: rust/checkers/checkers_godot
-            android_lib: target/aarch64-linux-android/debug/libcheckers_godot.so
             linux_name: BoardGamesLinux.zip
 
     steps:
@@ -160,45 +154,34 @@ jobs:
           EOF
           cat "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
 
-      - name: Build host extension (debug)
+      - name: Build host GDExtensions, debug (checkers_godot, klondike_godot, spider_godot)
         shell: bash
         run: | 
           set -euo pipefail
-          cargo build \
-            --manifest-path "${{ matrix.host_manifest }}" \
-            -p "${{ matrix.host_package }}"
-          ls -lh "${{ matrix.host_lib }}"
-          
-      - name: Build Android arm64 extension (debug)
-        shell: bash
-        working-directory: ${{ matrix.android_workdir }}
-        run: | 
-          set -euo pipefail
-          cargo ndk -t "${ANDROID_ABI}" build -p "${{ matrix.host_package }}"
-          built="${{ matrix.android_lib }}"
-          test -f "${built}"
-          ls -lh "${built}"
-          file "${built}"
-
-      - name: Build host extension 2 (debug)
-        shell: bash
-        run: | 
-          set -euo pipefail
-          cargo build \
-            --manifest-path rust/klondike/klondike_godot/Cargo.toml \
-            -p klondike_godot
+          cargo build --manifest-path rust/checkers/checkers_godot/Cargo.toml -p checkers_godot
+          ls -lh rust/checkers/checkers_godot/target/debug/libcheckers_godot.so
+          cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml -p klondike_godot
           ls -lh rust/klondike/klondike_godot/target/debug/libklondike_godot.so
+          cargo build --manifest-path rust/spider_godot/Cargo.toml -p spider_godot
+          ls -lh rust/spider_godot/target/debug/libspider_godot.so
 
-      - name: Build Android arm64 extension 2 (debug)
+      - name: Build Android arm64 GDExtensions (debug)
         shell: bash
-        working-directory: rust/klondike/klondike_godot
         run: | 
           set -euo pipefail
-          cargo ndk -t "${ANDROID_ABI}" build -p klondike_godot
-          built="target/aarch64-linux-android/debug/libklondike_godot.so"
-          test -f "${built}"
-          ls -lh "${built}"
-          file "${built}"
+          for spec in \
+            "rust/checkers/checkers_godot checkers_godot" \
+            "rust/klondike/klondike_godot klondike_godot" \
+            "rust/spider_godot spider_godot"
+          do
+            dir="${spec% *}"
+            pkg="${spec#* }"
+            (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build -p "${pkg}")
+            built="${dir}/target/${ANDROID_TARGET}/debug/lib${pkg}.so"
+            test -f "${built}"
+            ls -lh "${built}"
+            file "${built}"
+          done
 
       - name: Build APK with Godot editor (debug)
         shell: bash
