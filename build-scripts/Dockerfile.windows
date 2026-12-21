@@ -126,8 +126,8 @@ RUN set -eux; \
     mkdir -p "${templates_dir}"; \
     unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"; \
     cp -r "${tmp_dir}/templates/templates/." "${templates_dir}/"; \
-    test -f "${templates_dir}/windows_debug.exe"; \
-    test -f "${templates_dir}/windows_release.exe"; \
+    test -f "${templates_dir}/windows_debug_x86_64.exe"; \
+    test -f "${templates_dir}/windows_release_x86_64.exe"; \
     rm -rf "${tmp_dir}"; \
     godot --version
 
