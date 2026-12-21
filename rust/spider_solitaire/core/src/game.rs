@@ -362,6 +362,22 @@ impl SpiderGame {
     }
 }
 
+/// Create a new one‑suit Spider game using a single 52‑card deck.
+/// The suit grouping is automatically set to [`SuitGrouping::One`].
+/// This is the “Spider One Suit” variant.
+pub fn new_one_suit_game(seed: u64) -> SpiderGame {
+    let mut deck = new_deck(); // single 52‑card deck
+    shuffle_deck(&mut deck, seed);
+    let mut game = SpiderGame::new_from_deck(
+        SpiderConfig {
+            suit_grouping: SuitGrouping::One,
+        },
+        deck,
+    );
+    game.seed = Some(seed);
+    game
+}
+
 /// Deal the initial Spider tableau and stock from a full deck.
 /// - Columns 0‑3 receive 6 cards each; columns 4‑9 receive 5 cards each.
 /// - The top card of each column is face-up; the rest are face-down.

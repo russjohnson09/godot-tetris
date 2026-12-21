@@ -44,7 +44,6 @@ cargo test --manifest-path rust/Cargo.toml -p <crate>
 5. Do not add new dependencies to `Cargo.toml` unless explicitly requested.
 6. Verify edits with targeted checks (`cargo check --tests`, `cargo test <test_name>`, and `cargo clippy --all-targets -- -D warnings` for lint cleanliness).
 7. Fix root causes of compiler errors; do not silence warnings with `#[allow(...)]`.
-8. Store a summary of actions taken in `OPENCODE_IMPLEMENT.MD` which should remain untracked in git. This file is included in GitHub artifacts.
 
 ### Clippy lints
 - The shared ggez workspace (`rust/Cargo.toml`) declares `[workspace.lints]` (`unsafe_code`, `clippy::all`, `unwrap_used`, `expect_used`, `panic`); member crates opt in via `[lints] workspace = true`.
@@ -102,5 +101,4 @@ Conventions for new tests:
 - **Notifications**: pipe results through `scripts/send-slack-message` / `send-slack-file` for key usage counters, remaining requests, and free-model exhaustion.
 - **Git hygiene**: never rely on git log/commit history to infer requirements; always inspect the current checked-out code.
 - **Line endings**: on Linux `\n` is standard; some legacy files still carry `\r\n` — normalize if cross-platform matters.
-
 - *Line endings cleanup*: CRLF (`\r\n`) line endings have been normalized to LF (`\n`) across the repository using `scripts/clean_crlf.py` (Dec 2026).

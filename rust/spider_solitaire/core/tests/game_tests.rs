@@ -1,6 +1,8 @@
 //! Tests for the Spider Solitaire core rules (see docs/SPIRAL_SOLITAIRE_RULES.MD).
 
-use spider_solitaire_core::{Card, NUM_TABLEAU, SpiderConfig, SpiderGame, SpiderMove, Suit};
+use spider_solitaire_core::{
+    Card, NUM_TABLEAU, SpiderConfig, SpiderGame, SpiderMove, Suit, new_one_suit_game,
+};
 
 fn card(suit: Suit, rank: u8, face_up: bool) -> Card {
     Card::new(suit, rank, face_up)
@@ -322,4 +324,15 @@ fn smoke_play_a_real_game_does_not_panic() {
         // Whatever happened, the game must still be consistent.
         assert!(game.tableau.iter().all(|c| c.len() <= 30));
     }
+}
+
+#[test]
+fn new_one_suit_game_creates_single_deck() {
+    let game = new_one_suit_game(42);
+    // A one‑suit game uses a single 52‑card deck.
+    assert_eq!(game.cards_in_play(), 52);
+    assert_eq!(
+        game.config.suit_grouping,
+        spider_solitaire_core::SuitGrouping::One
+    );
 }

@@ -148,16 +148,16 @@ jobs:
           if [ ! -f "$keystore_dir/debug.keystore" ]; then
             "${JAVA_HOME}/bin/keytool" -genkeypair -keystore "$keystore_dir/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
-          printf '%s\n' \ 
-            '[gd_resource type="EditorSettings" format=3]' \ 
-            '' \ 
-            '[resource]' \ 
-            "export/android/debug_keystore = \"${keystore_dir}/debug.keystore\"" \ 
-            'export/android/debug_keystore_pass = "android"' \ 
-            "export/android/java_sdk_path = \"${JAVA_HOME}\"" \ 
-            "export/android/android_sdk_path = \"${ANDROID_SDK_ROOT}\"" \ 
-            'export/android/shutdown_adb_on_exit = false' \ 
-            > "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
+          cat > "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres" << EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/debug_keystore = "${keystore_dir}/debug.keystore"
+          export/android/debug_keystore_pass = "android"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/android_sdk_path = "${ANDROID_SDK_ROOT}"
+          export/android/shutdown_adb_on_exit = false
+          EOF
           cat "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
 
       - name: Build host extension (debug)
