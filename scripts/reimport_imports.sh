@@ -33,4 +33,6 @@ find "$PROJECT_DIR" -type f -name '*.import' -print0 | while IFS= read -r -d '' 
 done
 
 echo "Done. Run 'godot --export-debug <platform> ...' again to regenerate UIDs."
+echo " you should be in the directory of the godot project itself."
+echo "eg cd godot/board_games && godot godot --export-debug windows" 
 exit 0
