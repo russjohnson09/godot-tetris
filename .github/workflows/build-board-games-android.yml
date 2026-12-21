@@ -185,17 +185,17 @@ jobs:
         run: | 
           set -euo pipefail
           cargo build \
-            --manifest-path "${{ matrix.host_manifest }}" \
-            -p "${{ matrix.host_package }}"
-          ls -lh "${{ matrix.host_lib }}"
+            --manifest-path rust/klondike/klondike_godot/Cargo.toml \
+            -p klondike_godot
+          ls -lh rust/klondike/klondike_godot/target/debug/libklondike_godot.so
 
       - name: Build Android arm64 extension 2 (debug)
         shell: bash
-        working-directory: ${{ matrix.android_workdir }}
+        working-directory: rust/klondike/klondike_godot
         run: | 
           set -euo pipefail
-          cargo ndk -t "${ANDROID_ABI}" build -p "${{ matrix.host_package }}"
-          built="${{ matrix.android_lib }}"
+          cargo ndk -t "${ANDROID_ABI}" build -p klondike_godot
+          built="target/aarch64-linux-android/debug/libklondike_godot.so"
           test -f "${built}"
           ls -lh "${built}"
           file "${built}"
