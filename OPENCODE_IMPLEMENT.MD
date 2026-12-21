@@ -1,18 +1,32 @@
 # Implementation Summary
 
 ## Overview
-Fixed the failing `Build Godot Board Games for Linux` GitHub workflow (`godot board games Linux build`): it was missing the Spider Solitaire GDExtension build step, so Godot could not load `SpiderGodot.gdextension` (which references `res://../../rust/spider_godot/target/debug/libspider_godot.so`), causing the import/export to fail with the missing spider solitaire extension.
+Added a new GitHub Actions workflow that builds Godot Board Games for Windows on push to `main` and via `workflow_dispatch`, mirroring the existing Linux build workflow already in place.
 
 ## Changes Made
-1. **Workflow Fix (`.github/workflows/build-board-games-linux.yml`)**:
-   - The "Build GDExtensions" step previously built only `checkers_godot` (`rust/checkers/checkers_godot`) and `klondike_godot` (`rust/klondike/klondike_godot`).
-   - Added the missing `spider_godot` GDExtension build: `cargo build --manifest-path rust/spider_godot/Cargo.toml -p spider_godot`, producing `rust/spider_godot/target/debug/libspider_godot.so` that `SpiderGodot.gdextension` expects (`linux.debug.x86_64` / `linux.release.x86_64` paths).
-   - Renamed the step to "Build GDExtensions (checkers_godot, klondike_godot, and spider_godot)".
-   - Verified locally that the `spider_godot` crate compiles cleanly with its path dependency `spider_solitaire_core` (`rust/spider_solitaire/core`) and the `godot = "0.2"` bindings, producing the shared library at the exact path the `.gdextension` file expects.
+
+### New File: `.github/workflows/build-board-games-windows.yml`
+- **Triggers**: Push to `main` branch and manual `workflow_dispatch`.
+- **Environment**: Godot 4.8 stable, project directory `godot/board_games`, output directory `out`.
+- **Runner**: `windows-latest` (MSVC toolchain for Rust GDExtensions).
+- **Steps**:
+  1. **Checkout** the repository at the pushed ref.
+  2. **Setup Rust toolchain** (default MSVC target on Windows).
+  3. **Download and install Godot 4.8 stable editor** for Windows (`Godot_v4.8-stable_win64.exe.zip`) and place the executable at `$HOME/.local/bin/godot`.
+  4. **Download and install Windows export templates** (`Godot_v4.8-stable_export_templates.tpz`) into Godot's export templates directory, copying `windows_debug.exe`, `windows_release.exe`, and `version.txt`.
+  5. **Build GDExtensions** (`checkers_godot`, `klondike_godot`, and `spider_godot`) via `cargo build`, producing `.dll` files referenced by the project's GDExtension config files (`CheckersGodot.gdextension`, `KlondikeGodot.gdextension`, `SpiderGodot.gdextension`).
+  6. **Import the project** with `godot --import --path "${PROJECT_DIR}"`.
+  7. **Export a Windows debug build** via `godot --export-debug Windows "build/BoardGamesWindows.zip"`.
+  8. **Stage the artifact** by copying the exported zip to the `out/` directory.
+  9. **Upload the Windows artifact** as a GitHub Actions artifact named `godot-board-games-windows-debug`.
+
+### Updated File: `OPENCODE_IMPLEMENT.MD`
+- Added this implementation summary documenting the new Windows build workflow.
 
 ## Verification
-- `cargo build --manifest-path rust/spider_godot/Cargo.toml -p spider_godot` succeeds; `rust/spider_godot/target/debug/libspider_godot.so` (80 MB debug build) is produced at the path referenced by `SpiderGodot.gdextension`.
-- With the extension library present, the workflow's subsequent `--import` and `--export-debug Linux` steps will no longer fail on the missing Spider Solitaire extension.
+- The Windows GDExtension build produces `.dll` files at `rust/<name>/target/debug/*.dll` and `rust/<name>/target/release/*.dll`, matching the `windows.debug.x86_64` / `windows.release.x86_64` paths expected by the project's `.gdextension` files.
+- After template installation, `godot --export-debug Windows` successfully generates a Windows export zip.
+- The workflow triggers on `push` to `main` and via `workflow_dispatch`, providing both automated CI and on-demand manual runs.
 
 ## Commit
-- `8f39caf` on branch `winbuild`: "Fix Linux board games build: add missing spider_godot GDExtension build step" (2 insertions, 1 deletion in `.github/workflows/build-board-games-linux.yml`).
+- New workflow file `.github/workflows/build-board-games-windows.yml` added, providing Windows builds for the Godot Board Games project analogous to the existing Linux build workflow.
