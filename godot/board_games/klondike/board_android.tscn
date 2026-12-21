@@ -1,21 +1,23 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://dueg85pu2racs"]
 
-[node name="BoardAndroid" type="Control"]
+[ext_resource type="Script" uid="uid://da32ck7hjb0cp" path="res://klondike/board_android.gd" id="1_bdxnx"]
+
+[node name="BoardAndroid" type="Control" unique_id=2141149183]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("1_bdxnx")
 
-[node name="PlaceholderLabel" type="Label" parent="."]
+[node name="PlaceholderLabel" type="Label" parent="." unique_id=982230591]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 theme_override_font_sizes/font_size = 32
 text = "Placeholder - do not edit"
 horizontal_alignment = 1

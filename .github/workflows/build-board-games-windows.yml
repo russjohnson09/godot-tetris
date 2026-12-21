@@ -43,7 +43,9 @@ jobs:
           install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_win64.exe" "$HOME/.local/bin/godot"
 
           curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          # On Windows (Git Bash), Godot looks for export templates at %APPDATA%/Godot/export_templates/,
+          # NOT at $HOME/.local/share/godot/export_templates/ (an XDG path used only on Linux).
+          templates_dir="$APPDATA/Godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$templates_dir"
           7z x -y "${tmp_dir}/templates.tpz" -o"${tmp_dir}/templates"
           # Copy every extracted template file into the templates dir (mirrors the Linux workflow).
