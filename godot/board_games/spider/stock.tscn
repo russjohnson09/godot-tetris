@@ -1,11 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://h7ahk7djyn7d"]
 
-[ext_resource type="Script" path="res://spider/stock.gd" id="1_stock"]
-[ext_resource type="PackedScene" path="res://spider/card.tscn" id="2_card"]
+[ext_resource type="Script" uid="uid://dp01tnbt6kgqb" path="res://spider/stock.gd" id="1_stock"]
+[ext_resource type="PackedScene" uid="uid://dmvo1n8q8dlg2" path="res://spider/card.tscn" id="2_card"]
 
-[node name="Stock" type="Control"]
+[node name="Stock" type="Control" unique_id=163683705]
+layout_mode = 3
+anchors_preset = 0
 script = ExtResource("1_stock")
 
-[node name="Card" parent="." instance=ExtResource("2_card")]
-mouse_filter = 2
+[node name="Card" parent="." unique_id=1552114944 instance=ExtResource("2_card")]
+visible = false
 custom_minimum_size = Vector2(0, 0)
+mouse_filter = 2
