@@ -1,0 +1,99 @@
+name: Build Godot Board Games for Linux
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.8"
+  PROJECT_DIR: "godot/board_games"
+  OUT_DIR: out
+
+jobs:
+  build-linux:
+    name: Build godot/board_games for Linux
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+
+      - name: Install sound and build dependencies
+        run: |
+          sudo apt update
+          sudo apt install libudev-dev libasound2-dev pkg-config xvfb -y
+
+      - name: Install Godot editor and export templates
+        shell: bash
+        run: |
+          set -x
+          set -euo pipefail
+          base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          full_url="${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+
+          tmp_dir="$(mktemp -d)"
+          curl -fL -o "${tmp_dir}/godot.zip" "$full_url"
+          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
+          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
+          
+          curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$templates_dir"
+          unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"
+          find "${tmp_dir}/templates" -name 'linux_debug.x86_64' -exec cp {} "$templates_dir/" \;
+          find "${tmp_dir}/templates" -name 'linux_release.x86_64' -exec cp {} "$templates_dir/" \;
+          find "${tmp_dir}/templates" -name 'version.txt' -exec cp {} "$templates_dir/" \;
+          
+          test -f "$templates_dir/linux_debug.x86_64"
+          test -f "$templates_dir/linux_release.x86_64"
+          "$HOME/.local/bin/godot" --version
+
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build GDExtensions (checkers_godot and klondike_godot)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --manifest-path rust/checkers/checkers_godot/Cargo.toml -p checkers_godot
+          cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml -p klondike_godot
+
+      - name: Import project
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --import --path "${PROJECT_DIR}"
+
+      - name: Build Linux export with Godot editor
+        shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --export-debug Linux "build/BoardGamesLinux.zip"
+          test -s "build/BoardGamesLinux.zip"
+          ls -lh "build/BoardGamesLinux.zip"
+
+      - name: Stage artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          cp "${PROJECT_DIR}/build/BoardGamesLinux.zip" "$OUT_DIR/BoardGamesLinux.zip"
+          test -s "$OUT_DIR/BoardGamesLinux.zip"
+          ls -lh "$OUT_DIR/BoardGamesLinux.zip"
+          file "$OUT_DIR/BoardGamesLinux.zip"
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-board-games-linux-debug
+          path: ${{ env.OUT_DIR }}/BoardGamesLinux.zip
+          if-no-files-found: error
