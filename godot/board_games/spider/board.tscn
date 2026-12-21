@@ -17,9 +17,8 @@ grow_vertical = 2
 script = ExtResource("1_board")
 
 [node name="SpiderCore" type="SpiderCore" parent="." ]
-unique_id = 692805513
 
-[node name="SoundPlayer" type="Node" parent="." instance=ExtResource("3_sound")]
+[node name="SoundPlayer" parent="." instance=ExtResource("3_sound")]
 
 [node name="Felt" type="TextureRect" parent="." ]
 layout_mode = 1
@@ -91,57 +90,6 @@ offset_top = 10.0
 offset_right = 88.0
 offset_bottom = 110.8
 
-[node name="SeedPanel" parent="." visible = false]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0, 0, 0, 0.72)
-
-[node name="Center" type="CenterContainer" parent="SeedPanel"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="VBox" type="VBoxContainer" parent="SeedPanel/Center"]
-layout_mode = 2
-theme_override_constants/separation = 18
-
-[node name="PromptLabel" type="Label" parent="SeedPanel/Center/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
-theme_override_fonts/font = ExtResource("4_font")
-theme_override_font_sizes/font_size = 36
-text = "New game from seed"
-horizontal_alignment = 1
-
-[node name="SeedInput" type="LineEdit" parent="SeedPanel/Center/VBox"]
-custom_minimum_size = Vector2(320, 48)
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-placeholder_text = "seed number"
-alignment = 1
-
-[node name="Buttons" type="HBoxContainer" parent="SeedPanel/Center/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 16
-alignment = 1
-
-[node name="DealButton" type="Button" parent="SeedPanel/Center/VBox/Buttons"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "Deal"
-
-[node name="CancelButton" type="Button" parent="SeedPanel/Center/VBox/Buttons"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 24
-text = "Cancel"
-
 [node name="Tableau" parent="VBox/BoardArea" instance=ExtResource("6_tableau")]
 layout_mode = 1
 anchors_preset = 15
@@ -149,6 +97,25 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+
+[node name="SeedLabel" type="Label" parent="." ]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -160.0
+offset_top = -32.0
+offset_right = -12.0
+offset_bottom = -10.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 15
+text = "Seed: -1"
+horizontal_alignment = 2
+vertical_alignment = 2
 
 [node name="GameOver" type="ColorRect" parent="." ]
 visible = false
@@ -195,22 +162,53 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 26
 text = "Menu"
 
-
-[node name="SeedLabel" type="Label" parent="." ]
+[node name="SeedPanel" type="ColorRect" parent="." visible = false]
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -160.0
-offset_top = -32.0
-offset_right = -12.0
-offset_bottom = -10.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_colors/font_color = Color(1, 1, 1, 0.45)
-theme_override_font_sizes/font_size = 15
-text = "Seed: -1"
-horizontal_alignment = 2
-vertical_alignment = 2
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="Center" type="CenterContainer" parent="SeedPanel" ]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="SeedPanel/Center" ]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="PromptLabel" type="Label" parent="SeedPanel/Center/VBox" ]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 36
+text = "New game from seed"
+horizontal_alignment = 1
+
+[node name="SeedInput" type="LineEdit" parent="SeedPanel/Center/VBox" ]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+placeholder_text = "seed number"
+alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="SeedPanel/Center/VBox" ]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="DealButton" type="Button" parent="SeedPanel/Center/VBox/Buttons" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Deal"
+
+[node name="CancelButton" type="Button" parent="SeedPanel/Center/VBox/Buttons" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Cancel"
