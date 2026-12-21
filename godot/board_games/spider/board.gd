@@ -10,9 +10,12 @@ var core: Node = null
 @onready var stock: Node = $VBox/BoardArea/Stock
 @onready var new_game_button: Button = $VBox/TopBar/NewGameButton
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
+@onready var seed_button: Button = $VBox/TopBar/SeedButton
+@onready var seed_panel: Control = $SeedPanel
+@onready var seed_input: LineEdit = $SeedPanel/Center/VBox/SeedInput
 @onready var moves_label: Label = $VBox/TopBar/MovesLabel
 @onready var stock_label: Label = $VBox/TopBar/StockLabel
-@onready var seed_label: Label = $VBox/TopBar/SeedLabel
+@onready var seed_label: Label = $SeedLabel
 @onready var game_over_panel: ColorRect = $GameOver
 @onready var sound_player: Node = $SoundPlayer
 @onready var result_label: Label = $GameOver/Center/VBox/ResultLabel
@@ -40,8 +43,14 @@ func _ready() -> void:
 func connect_ui() -> void:
 	new_game_button.pressed.connect(_on_new_game)
 	undo_button.pressed.connect(_on_undo)
+	seed_button.pressed.connect(_on_seed_button)
 	again_button.pressed.connect(_on_new_game)
 	menu_button.pressed.connect(_on_menu)
+	if seed_input != null:
+		var deal_button: Button = $SeedPanel/Center/VBox/Buttons/DealButton
+		var cancel_button: Button = $SeedPanel/Center/VBox/Buttons/CancelButton
+		deal_button.pressed.connect(_on_deal_seed)
+		cancel_button.pressed.connect(_on_cancel_seed)
 	if stock != null:
 		stock.input_event.connect(_on_stock_input)
 	if tableau != null:
@@ -67,6 +76,11 @@ func refresh() -> void:
 		moves_label.text = "Moves: %d" % core.get_moves_made()
 	if stock_label != null:
 		stock_label.text = "Stock: %d" % core.stock_count()
+	if seed_label != null:
+		var s: int = core.get_seed()
+		seed_label.visible = s >= 0
+		if s >= 0:
+			seed_label.text = "Seed: %d" % s
 	var piles: Array = []
 	for pile in 10:
 		var len = core.tableau_len(pile)
@@ -81,20 +95,11 @@ func refresh() -> void:
 		tableau.set_state(piles)
 		_apply_selection_highlight()
 	if stock != null:
-		# One card-sized rect at the top-left, above the tableau
-		# columns (whose tops start below the card row + gap).
 		stock.position = Vector2(16.0, 10.0)
 		stock.size = Vector2(card_w, card_h)
 		stock.set_state(core.can_draw_stock(), core.stock_count())
-	if seed_label != null:
-		var s: int = core.get_seed()
-		seed_label.visible = s >= 0
-		if s >= 0:
-			seed_label.text = "Seed: %d" % s
 
 
-## Tint the picked-up run so the player can see what is held.
-## Runs after set_state(), which rebuilds the card nodes.
 func _apply_selection_highlight() -> void:
 	var sel: Dictionary = core.get_selection()
 	if sel.get("kind", "") != "tableau":
@@ -106,8 +111,6 @@ func _apply_selection_highlight() -> void:
 		cards[i].set_highlighted(true)
 
 
-## Only a primary-button press counts as a click; gui_input also
-## delivers motion, releases, and double-click presses.
 func _is_click(event: InputEvent) -> bool:
 	if not (event is InputEventMouseButton):
 		return false
@@ -143,13 +146,30 @@ func _on_new_game() -> void:
 		return
 	if game_over_panel != null:
 		game_over_panel.visible = false
-	core.new_game(0)
+	_start_game(0)
 
 
 func _on_undo() -> void:
 	if core == null:
 		return
 	core.undo()
+
+
+func _on_seed_button() -> void:
+	if seed_panel != null:
+		seed_panel.visible = true
+		seed_input.grab_focus()
+		seed_input.select_all()
+
+
+func _on_deal_seed() -> void:
+	# Empty or non-numeric input parses to 0, which deals randomly.
+	_start_game(seed_input.text.to_int())
+
+
+func _on_cancel_seed() -> void:
+	if seed_panel != null:
+		seed_panel.visible = false
 
 
 func _on_menu() -> void:
@@ -163,12 +183,14 @@ func _on_game_over(won: bool) -> void:
 		game_over_panel.visible = true
 
 
-func _on_seed_changed() -> void:
-	if seed_label != null:
-		var s: int = core.get_seed()
-		seed_label.visible = s >= 0
-		if s >= 0:
-			seed_label.text = "Seed: %d" % s
+func _start_game(seed: int) -> void:
+	if core == null:
+		return
+	if game_over_panel != null:
+		game_over_panel.visible = false
+	if seed_panel != null:
+		seed_panel.visible = false
+	core.new_game(seed)
 
 
 func _input(event: InputEvent) -> void:
