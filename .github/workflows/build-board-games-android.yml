@@ -8,13 +8,11 @@
 name: Build Board Games for Android
 
 on:
+  push:
+    branches:
+      - main
+      - win5
   workflow_dispatch:
-    inputs:
-      upload_slack:
-        description: 'Also upload to Slack'
-        type: boolean
-        required: false
-        default: false
 
 # Only one run per branch at a time; newer runs wait, older pending runs canceled
 concurrency:
@@ -250,18 +248,6 @@ jobs:
           path: ${{ env.OUT_DIR }}/${{ matrix.apk_name }}
           if-no-files-found: error
 
-      - name: Zip APK for Slack upload
-        if: github.event.inputs.upload_slack == 'true'
-        shell: bash
-        env:
-          MATRIX_APK_NAME: ${{ matrix.apk_name }}
-        run: | 
-          set -euo pipefail
-          (cd "$OUT_DIR" && python3 -m zipfile -c "${MATRIX_APK_NAME%.apk}.zip" "$MATRIX_APK_NAME") 
-          test -s "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
-          ls -lh "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
-          python3 -m zipfile -l "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
-
       - name: Zip Linux build for artifact
         shell: bash
         env:
@@ -282,21 +268,6 @@ jobs:
           path: ${{ env.OUT_DIR }}/${{ matrix.linux_name }}.zip
           if-no-files-found: error
 
-      - name: Upload APK to Slack
-        if: github.event.inputs.upload_slack == 'true'
-        shell: bash
-        env:
-          SLACK_CHANNEL_ID: G4NKS3G3D
-          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN  }}
-          MATRIX_APK_NAME: ${{ matrix.apk_name }}
-          MATRIX_ARTIFACT_NAME: ${{ matrix.artifact_name }}
-          MATRIX_PROJECT_DIR: ${{ matrix.project_dir }}
-        run: | 
-          set -euo pipefail
-          ./scripts/send-slack-file \ 
-            --title "${MATRIX_APK_NAME} (zipped)" \ 
-            --comment "${MATRIX_PROJECT_DIR} debug APK built from workflow_dispatch (${GITHUB_RUN_ID}). Uploaded as a zip because send-slack-file only accepts image/video/zip/text files; unzip ${MATRIX_APK_NAME%.apk}.zip to get ${MATRIX_APK_NAME}. The raw APK is also in this run's ${MATRIX_ARTIFACT_NAME} artifact." \ 
-            "$OUT_DIR/${MATRIX_APK_NAME%.apk}.zip"
 
       - name: Summary
         shell: bash
@@ -310,6 +281,5 @@ jobs:
             echo "### ${MATRIX_PROJECT_DIR} APK from workflow_dispatch"
             echo "" 
             echo "This matrix leg built the debug APK and Linux export natively on the runner (host extension build when the project has a GDExtension + Xvfb import, arm64-v8a \`cargo ndk\` build when applicable, Godot \`--export-debug\`) from the branch head, using the Java 17 / Android SDK+NDK / non-mono Godot 4.8 toolchain installed in this job, and staged it at \`$OUT_DIR/$MATRIX_APK_NAME\`. It also built a Linux export at \`$OUT_DIR/${MATRIX_LINUX_NAME}\`."
-            echo "It is attached to this run as the \`$MATRIX_ARTIFACT_NAME\` artifact${{ github.event.inputs.upload_slack == 'true' && ' and was also posted to Slack' || '' }}. The linux zip is also included in this slack post."
             echo "Install it with \`adb install $MATRIX_APK_NAME\`. Signed with the throwaway debug keystore generated in-job -- supply a real release keystore before distributing a release APK. To ship an update over an installed APK, bump \`version/code\` in ${MATRIX_PROJECT_DIR}/export_presets.cfg first (Android refuses same/lower version codes)." 
           } >> "$GITHUB_STEP_SUMMARY"
