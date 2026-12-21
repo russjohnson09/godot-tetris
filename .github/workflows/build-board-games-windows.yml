@@ -31,18 +31,20 @@ jobs:
         run: |
           set -x
           set -euo pipefail
+          # Ensure 7z is available on Windows runners
+          export PATH="$PATH:/c/Program Files/7-Zip"
           base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
           full_url="${base_url}/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
 
           tmp_dir="$(mktemp -d)"
           curl -fL -o "${tmp_dir}/godot.zip" "$full_url"
-          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
+          7z x -y "${tmp_dir}/godot.zip" -o"${tmp_dir}/godot"
           install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_win64.exe" "$HOME/.local/bin/godot"
 
           curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
           mkdir -p "$templates_dir"
-          unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"
+          7z x -y "${tmp_dir}/templates.tpz" -o"${tmp_dir}/templates"
           find "${tmp_dir}/templates" -name 'windows_debug.exe' -exec cp {} "$templates_dir/" \;
           find "${tmp_dir}/templates" -name 'windows_release.exe' -exec cp {} "$templates_dir/" \;
           find "${tmp_dir}/templates" -name 'version.txt' -exec cp {} "$templates_dir/" \;

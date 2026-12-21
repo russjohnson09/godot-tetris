@@ -37,3 +37,4 @@ These flags match the Linux workflow's approach (`xvfb-run -a godot --rendering-
 ## Commit
 - New workflow file `.github/workflows/build-board-games-windows.yml` added, providing Windows builds for the Godot Board Games project analogous to the existing Linux build workflow.
 - Added `--rendering-driver null --audio-driver Dummy` flags to the import and export steps of the Windows workflow to enable headless operation on Windows CI runners lacking GPUs/audio hardware.
+- Added `choco install unzip -y` step before downloading Godot to ensure the `unzip` command is available on the Windows runner, fixing the "unzip: command not found" error.
