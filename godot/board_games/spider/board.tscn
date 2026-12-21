@@ -75,6 +75,12 @@ theme_override_font_sizes/font_size = 20
 text = "Stock: 0"
 vertical_alignment = 1
 
+[node name="SeedLabel" type="Label" parent="VBox/TopBar" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Seed: 0"
+vertical_alignment = 1
+
 [node name="BoardArea" type="Control" parent="VBox" ]
 layout_mode = 2
 size_flags_vertical = 3

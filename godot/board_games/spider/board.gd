@@ -12,6 +12,7 @@ var core: Node = null
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
 @onready var moves_label: Label = $VBox/TopBar/MovesLabel
 @onready var stock_label: Label = $VBox/TopBar/StockLabel
+@onready var seed_label: Label = $VBox/TopBar/SeedLabel
 @onready var game_over_panel: ColorRect = $GameOver
 @onready var sound_player: Node = $SoundPlayer
 @onready var result_label: Label = $GameOver/Center/VBox/ResultLabel
@@ -85,6 +86,11 @@ func refresh() -> void:
 		stock.position = Vector2(16.0, 10.0)
 		stock.size = Vector2(card_w, card_h)
 		stock.set_state(core.can_draw_stock(), core.stock_count())
+	if seed_label != null:
+		var s: int = core.get_seed()
+		seed_label.visible = s >= 0
+		if s >= 0:
+			seed_label.text = "Seed: %d" % s
 
 
 ## Tint the picked-up run so the player can see what is held.
@@ -155,6 +161,14 @@ func _on_game_over(won: bool) -> void:
 		result_label.text = "You win!" if won else "No more moves."
 	if game_over_panel != null:
 		game_over_panel.visible = true
+
+
+func _on_seed_changed() -> void:
+	if seed_label != null:
+		var s: int = core.get_seed()
+		seed_label.visible = s >= 0
+		if s >= 0:
+			seed_label.text = "Seed: %d" % s
 
 
 func _input(event: InputEvent) -> void:

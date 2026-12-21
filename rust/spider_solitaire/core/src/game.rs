@@ -75,6 +75,7 @@ pub struct SpiderGame {
     pub tableau: [Vec<Card>; NUM_TABLEAU],
     pub moves_made: usize,
     pub passes_used: usize,
+    pub seed: Option<u64>,
     history: Vec<Snapshot>,
 }
 
@@ -86,7 +87,9 @@ impl SpiderGame {
         let mut deck = new_deck();
         deck.extend(new_deck());
         shuffle_deck(&mut deck, seed);
-        SpiderGame::new_from_deck(config, deck)
+        let mut game = SpiderGame::new_from_deck(config, deck);
+        game.seed = Some(seed);
+        game
     }
 
     /// A new game dealt from an explicit deck (cards are dealt from
@@ -102,6 +105,7 @@ impl SpiderGame {
             tableau,
             moves_made: 0,
             passes_used: 0,
+            seed: None,
             history: Vec::new(),
         }
     }
@@ -114,6 +118,7 @@ impl SpiderGame {
             tableau: Default::default(),
             moves_made: 0,
             passes_used: 0,
+            seed: None,
             history: Vec::new(),
         }
     }
