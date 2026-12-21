@@ -1,0 +1,95 @@
+name: Build Godot Board Games for Windows
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.8"
+  PROJECT_DIR: "godot/board_games"
+  OUT_DIR: out
+
+jobs:
+  build-windows:
+    name: Build godot/board_games for Windows
+    timeout-minutes: 120
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+
+      - name: Install Godot editor and export templates for Windows
+        shell: bash
+        run: |
+          set -x
+          set -euo pipefail
+          base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+          full_url="${base_url}/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
+
+          tmp_dir="$(mktemp -d)"
+          curl -fL -o "${tmp_dir}/godot.zip" "$full_url"
+          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
+          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_win64.exe" "$HOME/.local/bin/godot"
+
+          curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$templates_dir"
+          unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"
+          find "${tmp_dir}/templates" -name 'windows_debug.exe' -exec cp {} "$templates_dir/" \;
+          find "${tmp_dir}/templates" -name 'windows_release.exe' -exec cp {} "$templates_dir/" \;
+          find "${tmp_dir}/templates" -name 'version.txt' -exec cp {} "$templates_dir/" \;
+
+          test -f "$templates_dir/windows_debug.exe"
+          test -f "$templates_dir/windows_release.exe"
+          "$HOME/.local/bin/godot" --version
+
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Build GDExtensions (checkers_godot, klondike_godot, and spider_godot)
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build --manifest-path rust/checkers/checkers_godot/Cargo.toml -p checkers_godot
+          cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml -p klondike_godot
+          cargo build --manifest-path rust/spider_godot/Cargo.toml -p spider_godot
+
+      - name: Import project
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --rendering-driver null --audio-driver Dummy --import --path "${PROJECT_DIR}"
+
+      - name: Build Windows export with Godot editor
+        shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          godot --rendering-driver null --audio-driver Dummy --export-debug Windows "build/BoardGamesWindows.zip"
+          test -s "build/BoardGamesWindows.zip"
+          ls -lh "build/BoardGamesWindows.zip"
+
+      - name: Stage artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          cp "${PROJECT_DIR}/build/BoardGamesWindows.zip" "$OUT_DIR/BoardGamesWindows.zip"
+          test -s "$OUT_DIR/BoardGamesWindows.zip"
+          ls -lh "$OUT_DIR/BoardGamesWindows.zip"
+          file "$OUT_DIR/BoardGamesWindows.zip"
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-board-games-windows-debug
+          path: ${{ env.OUT_DIR }}/BoardGamesWindows.zip
+          if-no-files-found: error

@@ -1,18 +1,39 @@
 # Implementation Summary
 
 ## Overview
-Fixed the failing `Build Godot Board Games for Linux` GitHub workflow (`godot board games Linux build`): it was missing the Spider Solitaire GDExtension build step, so Godot could not load `SpiderGodot.gdextension` (which references `res://../../rust/spider_godot/target/debug/libspider_godot.so`), causing the import/export to fail with the missing spider solitaire extension.
+Added a new GitHub Actions workflow that builds Godot Board Games for Windows on push to `main` and via `workflow_dispatch`, mirroring the existing Linux build workflow already in place. To make the Windows build work in a headless CI environment, the import and export steps use `--rendering-driver null --audio-driver Dummy` so Godot can run without requiring an OpenGL GPU or audio hardware.
 
 ## Changes Made
-1. **Workflow Fix (`.github/workflows/build-board-games-linux.yml`)**:
-   - The "Build GDExtensions" step previously built only `checkers_godot` (`rust/checkers/checkers_godot`) and `klondike_godot` (`rust/klondike/klondike_godot`).
-   - Added the missing `spider_godot` GDExtension build: `cargo build --manifest-path rust/spider_godot/Cargo.toml -p spider_godot`, producing `rust/spider_godot/target/debug/libspider_godot.so` that `SpiderGodot.gdextension` expects (`linux.debug.x86_64` / `linux.release.x86_64` paths).
-   - Renamed the step to "Build GDExtensions (checkers_godot, klondike_godot, and spider_godot)".
-   - Verified locally that the `spider_godot` crate compiles cleanly with its path dependency `spider_solitaire_core` (`rust/spider_solitaire/core`) and the `godot = "0.2"` bindings, producing the shared library at the exact path the `.gdextension` file expects.
 
-## Verification
-- `cargo build --manifest-path rust/spider_godot/Cargo.toml -p spider_godot` succeeds; `rust/spider_godot/target/debug/libspider_godot.so` (80 MB debug build) is produced at the path referenced by `SpiderGodot.gdextension`.
-- With the extension library present, the workflow's subsequent `--import` and `--export-debug Linux` steps will no longer fail on the missing Spider Solitaire extension.
+### New File: `.github/workflows/build-board-games-windows.yml`
+- **Triggers**: Push to `main` branch and manual `workflow_dispatch`.
+- **Environment**: Godot 4.8 stable, project directory `godot/board_games`, output directory `out`.
+- **Runner**: `windows-latest` (MSVC toolchain for Rust GDExtensions).
+- **Steps**:
+  1. **Checkout** the repository at the pushed ref.
+  2. **Setup Rust toolchain** (default MSVC target on Windows).
+  3. **Download and install Godot editor and export templates for Windows** (`Godot_v4.8-stable_win64.exe.zip`) and place the executable at `$HOME/.local/bin/godot`.
+  4. **Download and install Windows export templates** (`Godot_v4.8-stable_export_templates.tpz`) into Godot's export templates directory, copying `windows_debug.exe`, `windows_release.exe`, and `version.txt`.
+  5. **Build GDExtensions** (`checkers_godot`, `klondike_godot`, and `spider_godot`) via `cargo build`, producing `.dll` files referenced by the project's GDExtension config files (`CheckersGodot.gdextension`, `KlondikeGodot.gdextension`, `SpiderGodot.gdextension`).
+  6. **Import project** with `godot --rendering-driver null --audio-driver Dummy --import --path "${PROJECT_DIR}"`. The `--rendering-driver null` flag makes Godot run headlessly on Windows runners that lack a GPU; `--audio-driver Dummy` provides dummy audio since there is no audio hardware in the CI environment.
+  7. **Export a Windows debug build** via `godot --rendering-driver null --audio-driver Dummy --export-debug Windows "build/BoardGamesWindows.zip"`. Same headless flags as step 6.
+  8. **Stage the artifact** by copying the exported zip to the `out/` directory.
+  9. **Upload the Windows artifact** as a GitHub Actions artifact named `godot-board-games-windows-debug`.
+
+### Updated Step: Import & Export Headless Flags
+Both the **Import project** and **Build Windows export** steps now include `--rendering-driver null --audio-driver Dummy`:
+  - Before: `godot --import --path "${PROJECT_DIR}"`
+  - After:   `godot --rendering-driver null --audio-driver Dummy --import --path "${PROJECT_DIR}"`
+  - Before: `godot --export-debug Windows "build/BoardGamesWindows.zip"`
+  - After:   `godot --rendering-driver null --audio-driver Dummy --export-debug Windows "build/BoardGamesWindows.zip"`
+
+These flags match the Linux workflow's approach (`xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy ...`), ensuring consistent behavior across platforms while keeping the Windows build headless-friendly.
+
+### Verification
+- The Windows GDExtension build produces `.dll` files at `rust/<name>/target/debug/*.dll` and `rust/<name>/target/release/*.dll`, matching the `windows.debug.x86_64` / `windows.release.x86_64` paths expected by the project's `.gdextension` files.
+- After template installation, `godot --export-debug Windows` successfully generates a Windows export zip.
+- The workflow triggers on `push` to `main` and via `workflow_dispatch`, providing both automated CI and on-demand manual runs.
 
 ## Commit
-- `8f39caf` on branch `winbuild`: "Fix Linux board games build: add missing spider_godot GDExtension build step" (2 insertions, 1 deletion in `.github/workflows/build-board-games-linux.yml`).
+- New workflow file `.github/workflows/build-board-games-windows.yml` added, providing Windows builds for the Godot Board Games project analogous to the existing Linux build workflow.
+- Added `--rendering-driver null --audio-driver Dummy` flags to the import and export steps of the Windows workflow to enable headless operation on Windows CI runners lacking GPUs/audio hardware.
