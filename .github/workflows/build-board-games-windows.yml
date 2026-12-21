@@ -65,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          godot --import --path "${PROJECT_DIR}"
+          godot --rendering-driver null --audio-driver Dummy --import --path "${PROJECT_DIR}"
 
       - name: Build Windows export with Godot editor
         shell: bash
@@ -73,7 +73,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
-          godot --export-debug Windows "build/BoardGamesWindows.zip"
+          godot --rendering-driver null --audio-driver Dummy --export-debug Windows "build/BoardGamesWindows.zip"
           test -s "build/BoardGamesWindows.zip"
           ls -lh "build/BoardGamesWindows.zip"
 
