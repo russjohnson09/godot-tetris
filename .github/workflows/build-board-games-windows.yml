@@ -32,7 +32,7 @@ jobs:
           set -x
           set -euo pipefail
           # Ensure 7z is available on Windows runners
-          export PATH="$PATH:/c/Program Files/7-Zip"
+          export PATH="$PATH:/c/Program\ Files/7-Zip"
           base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
           full_url="${base_url}/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
 
