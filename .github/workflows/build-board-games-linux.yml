@@ -58,12 +58,13 @@ jobs:
 
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Build GDExtensions (checkers_godot and klondike_godot)
+      - name: Build GDExtensions (checkers_godot, klondike_godot, and spider_godot)
         shell: bash
         run: |
           set -euo pipefail
           cargo build --manifest-path rust/checkers/checkers_godot/Cargo.toml -p checkers_godot
           cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml -p klondike_godot
+          cargo build --manifest-path rust/spider_godot/Cargo.toml -p spider_godot
 
       - name: Import project
         shell: bash
