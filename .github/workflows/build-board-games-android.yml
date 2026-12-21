@@ -164,8 +164,8 @@ jobs:
         shell: bash
         run: | 
           set -euo pipefail
-          cargo build \ 
-            --manifest-path "${{ matrix.host_manifest }}" \ 
+          cargo build \
+            --manifest-path "${{ matrix.host_manifest }}" \
             -p "${{ matrix.host_package }}"
           ls -lh "${{ matrix.host_lib }}"
           
@@ -184,8 +184,8 @@ jobs:
         shell: bash
         run: | 
           set -euo pipefail
-          cargo build \ 
-            --manifest-path "${{ matrix.host_manifest }}" \ 
+          cargo build \
+            --manifest-path "${{ matrix.host_manifest }}" \
             -p "${{ matrix.host_package }}"
           ls -lh "${{ matrix.host_lib }}"
 
@@ -212,15 +212,15 @@ jobs:
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
           export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
           mkdir -p build
-          xvfb-run -a "$HOME/.local/bin/godot" \ 
-            --rendering-driver opengl3 --audio-driver Dummy \ 
+          xvfb-run -a "$HOME/.local/bin/godot" \
+            --rendering-driver opengl3 --audio-driver Dummy \
             --export-debug Android "build/${MATRIX_APK_NAME}"
           test -s "build/${MATRIX_APK_NAME}"
           ls -lh "build/${MATRIX_APK_NAME}"
           
           # Build Linux export (debug)
-          xvfb-run -a "$HOME/.local/bin/godot" \ 
-            --rendering-driver opengl3 --audio-driver Dummy \ 
+          xvfb-run -a "$HOME/.local/bin/godot" \
+            --rendering-driver opengl3 --audio-driver Dummy \
             --export-debug Linux "build/${MATRIX_LINUX_NAME}"
           test -s "build/${MATRIX_LINUX_NAME}"
           ls -lh "build/${MATRIX_LINUX_NAME}"
