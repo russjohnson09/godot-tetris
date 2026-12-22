@@ -49,12 +49,12 @@ text = "Dark (top): Human  [2]"
 [node name="OnlineButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
-text = "[O] Online play… — browse open games, sign in / sign up, host or join"
+text = "[O] Online play — browse open games, host or join"
 
 [node name="SignedInLabel" type="Label" parent="Center/VBox" unique_name_in_owner=true]
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-text = "Not signed in — login is optional for host/join"
+text = "Not signed in — online play needs a sign-in"
 horizontal_alignment = 1
 
 [node name="StartButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]

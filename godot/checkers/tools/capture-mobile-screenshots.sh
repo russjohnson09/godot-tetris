@@ -159,19 +159,12 @@ for size in "${SIZES[@]}"; do
         "res://tools/capture_mobile_screenshots.tscn" \
         --"--screenshot-size=${size}" "--screenshot-dir=${harness_dir}"
 
-    # Verify: every shot the harness promises. 04 is optional
-    # (skipped when the form fits without scrolling, e.g.
-    # portrait) but must be the right size when present.
+    # Verify: every shot the harness promises.
     echo "==> Verifying ${size} captures"
     fail=0
-    for name in 01-start-menu 02-local-game 03-online-popup \
-                04-online-popup-sign-in 05-online-popup-sign-up; do
+    for name in 01-start-menu 02-local-game 03-online-popup; do
         png="${out_abs}/${name}.png"
         if [ ! -s "${png}" ]; then
-            if [ "${name}" = "04-online-popup-sign-in" ]; then
-                echo "    (skipped ${name}.png -- form fits without scrolling at ${size})"
-                continue
-            fi
             echo "ERROR: ${png} was not created or is empty" >&2
             fail=1
             continue

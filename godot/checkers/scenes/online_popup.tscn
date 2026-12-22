@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://scenes/online_popup.gd" id="1_popup"]
 
@@ -80,19 +80,6 @@ tooltip_text = "Close online play (Esc / back)"
 theme_override_font_sizes/font_size = 20
 text = "Close"
 
-[node name="SignedInLabel" type="Label" parent="Root/Panel/Margin/VBox" unique_name_in_owner=true]
-layout_mode = 2
-theme_override_font_sizes/font_size = 18
-autowrap_mode = 2
-
-[node name="SignOutButton" type="Button" parent="Root/Panel/Margin/VBox" unique_name_in_owner=true]
-visible = false
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-tooltip_text = "Sign out on this device and remove the saved sign-in"
-theme_override_font_sizes/font_size = 19
-text = "Sign out (forget this device's sign-in)"
-
 [node name="Scroll" type="ScrollContainer" parent="Root/Panel/Margin/VBox" unique_name_in_owner=true]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -104,62 +91,10 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
-[node name="NameLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
-text = "Your name (shown to your opponent):"
-autowrap_mode = 2
-
-[node name="NameEdit" type="LineEdit" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
-max_length = 24
-placeholder_text = "Alice (blank = Light / Dark)"
-
-[node name="GameNameLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
-text = "Game name (shown in the open-games list when you host):"
-autowrap_mode = 2
-
-[node name="GameNameRow" type="HBoxContainer" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="GameNameEdit" type="LineEdit" parent="Root/Panel/Margin/VBox/Scroll/FormVBox/GameNameRow" unique_name_in_owner=true]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
-max_length = 32
-placeholder_text = "Brave Harbor"
-
-[node name="RandomButton" type="Button" parent="Root/Panel/Margin/VBox/Scroll/FormVBox/GameNameRow" unique_name_in_owner=true]
-custom_minimum_size = Vector2(96, 48)
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
-text = "Random"
-
-[node name="SessionLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
-text = "Session to join (the host's code):"
-autowrap_mode = 2
-
-[node name="SessionEdit" type="LineEdit" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
-max_length = 48
-placeholder_text = "checkers_XXXXXX"
-
 [node name="GamesLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 19
-text = "Open checkers games (newest first) — tap one to fill the session code, or type a code above:"
+text = "Open games (newest first) — tap one to select it, or double-click / press Enter to join directly:"
 autowrap_mode = 2
 
 [node name="ListHeader" type="HBoxContainer" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
@@ -179,7 +114,7 @@ theme_override_font_sizes/font_size = 18
 autowrap_mode = 2
 
 [node name="GamesList" type="ItemList" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
-custom_minimum_size = Vector2(0, 144)
+custom_minimum_size = Vector2(0, 220)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
@@ -188,81 +123,8 @@ theme_override_font_sizes/font_size = 18
 [node name="ListHintLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
-text = "Tip: tapping a game fills in its session code above — then tap Join below. On desktop, double-clicking a game joins it directly."
+text = "Tip: hosting waits for an opponent to join; you play Light (bottom). Joining plays Dark (top) and moves first."
 autowrap_mode = 2
-
-[node name="AuthSeparator" type="HSeparator" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
-layout_mode = 2
-
-[node name="AuthLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
-text = "Firebase account — optional; its ID token authorizes signalling:"
-autowrap_mode = 2
-
-[node name="AuthModeOption" type="OptionButton" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
-
-[node name="EmailLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
-text = "Email:"
-
-[node name="EmailEdit" type="LineEdit" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
-max_length = 64
-placeholder_text = "you@example.com"
-virtual_keyboard_type = 5
-
-[node name="PasswordLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
-text = "Password:"
-
-[node name="PasswordEdit" type="LineEdit" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
-max_length = 128
-placeholder_text = "••••••••"
-secret = true
-virtual_keyboard_type = 6
-
-[node name="ConfirmLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
-layout_mode = 2
-theme_override_font_sizes/font_size = 19
-text = "Confirm password:"
-
-[node name="ConfirmEdit" type="LineEdit" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
-custom_minimum_size = Vector2(0, 48)
-visible = false
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
-max_length = 128
-secret = true
-virtual_keyboard_type = 6
-
-[node name="ShowPasswordCheck" type="CheckBox" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-tooltip_text = "Show the password as you type (turns masking off until you untick it)"
-theme_override_font_sizes/font_size = 19
-text = "Show password"
-
-[node name="AuthSubmitButton" type="Button" parent="Root/Panel/Margin/VBox/Scroll/FormVBox" unique_name_in_owner=true]
-custom_minimum_size = Vector2(0, 52)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
-text = "Sign in"
 
 [node name="StatusLabel" type="Label" parent="Root/Panel/Margin/VBox" unique_name_in_owner=true]
 layout_mode = 2
@@ -275,11 +137,12 @@ custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 21
-text = "Host game — you are Light"
+text = "Host a new game"
 
 [node name="JoinButton" type="Button" parent="Root/Panel/Margin/VBox" unique_name_in_owner=true]
 custom_minimum_size = Vector2(0, 52)
+visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 21
-text = "Join game — you are Dark"
+text = "Join selected game — you are Dark"

@@ -65,18 +65,23 @@ func _refresh_player_buttons() -> void:
 
 func _refresh_signed_in() -> void:
 	if core == null or auth == null:
+		online_button.visible = false
 		return
+	# Online play requires a Firebase session, which is created on
+	# the board-games menu (this page has no sign-in UI); the
+	# button only appears once one exists.
+	online_button.visible = bool(auth.has_session())
 	var email := String(auth.get_signed_in_email())
 	if not email.is_empty():
-		_set_signed_in_text("Signed in as %s (click Open online play to host/join)" % email, signed_in_color)
+		_set_signed_in_text("Signed in as %s — online play unlocked" % email, signed_in_color)
 	elif bool(auth.has_session()):
 		# Anonymous/temp sessions carry no email but are a real
 		# signed-in session (refresh token held).
-		_set_signed_in_text("Signed in (anonymous session) — click Open online play to host/join", signed_in_color)
+		_set_signed_in_text("Signed in (anonymous) — online play unlocked", signed_in_color)
 	elif bool(auth.is_signing_in()):
 		_set_signed_in_text("Signing in…", signing_in_color)
 	else:
-		_set_signed_in_text("Not signed in — login is optional for host/join", idle_color)
+		_set_signed_in_text("Not signed in — online play needs a sign-in", idle_color)
 
 
 func _set_signed_in_text(text: String, color: Color) -> void:
@@ -118,7 +123,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_2:
 			_on_dark_pressed()
 		KEY_O:
-			_on_online_pressed()
+			if online_button.visible:
+				_on_online_pressed()
 		KEY_ENTER, KEY_KP_ENTER:
 			_on_start_pressed()
 		KEY_ESCAPE, KEY_Q:
