@@ -86,8 +86,15 @@ const REFRESH_RETRY_THROTTLE: Duration = Duration::from_secs(30);
 /// One completed sign-in/refresh, handed from the worker thread
 /// to `poll_*`: ID token, refresh token (when the response
 /// carried one — it may rotate, and the caller stores the new
-/// one), the email to display, and the ID token's lifetime.
-type SessionOutcome = (String, Option<String>, String, u64);
+/// one), the Firebase user id (`localId`), the email to display
+/// (absent for anonymous sessions), and the ID token's lifetime.
+struct SessionOutcome {
+    id_token: String,
+    refresh_token: Option<String>,
+    local_id: String,
+    email: String,
+    expires_in_secs: u64,
+}
 
 struct FirebaseAuthExtension;
 
@@ -269,6 +276,22 @@ impl FirebaseAuth {
         self.persist_saved_session()
     }
 
+    /// One-line "who is this" for logs/status: the email when the
+    /// account has one, always the Firebase uid (`localId`) when
+    /// known — `user@example.com (uid abc123)`, `uid abc123` for
+    /// an anonymous session, `unknown user` if the response
+    /// carried neither.
+    fn describe_user(email: &str, local_id: &str) -> String {
+        let email = email.trim();
+        let local_id = local_id.trim();
+        match (email.is_empty(), local_id.is_empty()) {
+            (false, false) => format!("{email} (uid {local_id})"),
+            (false, true) => email.to_string(),
+            (true, false) => format!("uid {local_id}"),
+            (true, true) => "unknown user".to_string(),
+        }
+    }
+
     /// What `adopt_session`'s persistence outcome adds to a
     /// status line.
     fn persist_note(result: &Result<(), String>) -> &'static str {
@@ -304,13 +327,12 @@ impl FirebaseAuth {
             let mapped =
                 chat_firebase::FirestoreClient::new(chat_firebase::FirebaseConfig::from_env())
                     .and_then(|mut client| client.refresh_session(&refresh_token))
-                    .map(|s| {
-                        (
-                            s.id_token,
-                            s.refresh_token,
-                            s.email.unwrap_or(email_hint.clone()),
-                            s.expires_in_secs,
-                        )
+                    .map(|s| SessionOutcome {
+                        id_token: s.id_token,
+                        refresh_token: s.refresh_token,
+                        local_id: s.local_id,
+                        email: s.email.unwrap_or(email_hint.clone()),
+                        expires_in_secs: s.expires_in_secs,
                     })
                     .map_err(|e| format!("{e:#}"));
             let _ = tx.send(mapped);
@@ -329,6 +351,13 @@ impl FirebaseAuth {
             self.signed_in_email = Some(email.clone());
         }
         self.refresh_token = Some(token.clone());
+        godot_print!(
+            "FirebaseAuth: restoring saved sign-in{}…",
+            email
+                .as_deref()
+                .map(|e| format!(" as {e}"))
+                .unwrap_or_default()
+        );
         let started = self.start_session_refresh(token, email.unwrap_or_default(), true);
         if !started {
             // Nothing can be in flight this early; keep the
@@ -349,9 +378,23 @@ impl FirebaseAuth {
         };
         let is_restore = self.pending_refresh_restore;
         match rx.try_recv() {
-            Ok(Ok((id_token, refresh_token, email, expires_in_secs))) => {
-                let persisted = self.adopt_session(id_token, refresh_token, email, expires_in_secs);
-                let who = self.signed_in_email.clone().unwrap_or_default();
+            Ok(Ok(outcome)) => {
+                let who = Self::describe_user(&outcome.email, &outcome.local_id);
+                let persisted = self.adopt_session(
+                    outcome.id_token,
+                    outcome.refresh_token,
+                    outcome.email,
+                    outcome.expires_in_secs,
+                );
+                godot_print!(
+                    "FirebaseAuth: {} as {who} — token refreshed{}",
+                    if is_restore {
+                        "Restored saved sign-in"
+                    } else {
+                        "Session refreshed"
+                    },
+                    Self::persist_note(&persisted)
+                );
                 self.set_status(Some(format!(
                     "{} as {who} — token refreshed{}",
                     if is_restore {
@@ -370,10 +413,14 @@ impl FirebaseAuth {
                     self.signed_in_email = None;
                     self.token_expires_at = None;
                     Self::delete_saved_session();
+                    godot_print!(
+                        "FirebaseAuth: saved sign-in no longer valid ({error}) — signed out, please sign in again"
+                    );
                     self.set_status(Some(format!(
                         "Saved sign-in is no longer valid ({error}) — please sign in again."
                     )));
                 } else {
+                    godot_print!("FirebaseAuth: session refresh failed (will retry): {error}");
                     self.set_status(Some(format!(
                         "Couldn't refresh the saved sign-in yet: {error} — will retry shortly, or sign in again."
                     )));
@@ -385,6 +432,7 @@ impl FirebaseAuth {
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                 self.signing_in = false;
+                godot_print!("FirebaseAuth: refresh thread ended without a result");
                 self.set_status(Some(
                     "Session refresh failed: the refresh thread ended without a result".to_string(),
                 ));
@@ -481,6 +529,10 @@ impl FirebaseAuth {
         }
         let trimmed_email = email.trim().to_string();
         if let Err(error) = Self::validate_auth(&trimmed_email, &password, &confirm, sign_up) {
+            godot_print!(
+                "FirebaseAuth: {} rejected: {error}",
+                if sign_up { "Sign-up" } else { "Sign-in" }
+            );
             self.set_status(Some(error));
             return false;
         }
@@ -488,6 +540,10 @@ impl FirebaseAuth {
         self.auth_rx = Some(rx);
         self.pending_auth_signup = sign_up;
         self.signing_in = true;
+        godot_print!(
+            "FirebaseAuth: {} as {trimmed_email}…",
+            if sign_up { "Signing up" } else { "Signing in" }
+        );
         self.set_status(Some(format!(
             "{} as {trimmed_email}…",
             if sign_up { "Signing up" } else { "Signing in" }
@@ -502,13 +558,12 @@ impl FirebaseAuth {
                     .and_then(|mut client| client.sign_in_with_email(&trimmed_email, &password))
             };
             let mapped = result
-                .map(|s| {
-                    (
-                        s.id_token,
-                        s.refresh_token,
-                        s.email.clone().unwrap_or_else(|| trimmed_email.clone()),
-                        s.expires_in_secs,
-                    )
+                .map(|s| SessionOutcome {
+                    id_token: s.id_token,
+                    refresh_token: s.refresh_token,
+                    local_id: s.local_id,
+                    email: s.email.clone().unwrap_or_else(|| trimmed_email.clone()),
+                    expires_in_secs: s.expires_in_secs,
                 })
                 .map_err(|e| format!("{e:#}"));
             let _ = tx.send(mapped);
@@ -521,10 +576,21 @@ impl FirebaseAuth {
             return;
         };
         match rx.try_recv() {
-            Ok(Ok((id_token, refresh_token, who, expires_in_secs))) => {
+            Ok(Ok(outcome)) => {
                 let signup = self.pending_auth_signup;
-                let persisted =
-                    self.adopt_session(id_token, refresh_token, who.clone(), expires_in_secs);
+                let who = Self::describe_user(&outcome.email, &outcome.local_id);
+                let expires_in_secs = outcome.expires_in_secs;
+                let persisted = self.adopt_session(
+                    outcome.id_token,
+                    outcome.refresh_token,
+                    outcome.email,
+                    outcome.expires_in_secs,
+                );
+                godot_print!(
+                    "FirebaseAuth: {} succeeded as {who}{}",
+                    if signup { "Sign-up" } else { "Sign-in" },
+                    Self::persist_note(&persisted)
+                );
                 self.set_status(Some(format!(
                     "{} as {who} — token ready (expires in ~{} min){}",
                     if signup { "Signed up" } else { "Signed in" },
@@ -535,6 +601,10 @@ impl FirebaseAuth {
             Ok(Err(error)) => {
                 let signup = self.pending_auth_signup;
                 self.signing_in = false;
+                godot_print!(
+                    "FirebaseAuth: {} failed: {error}",
+                    if signup { "Sign-up" } else { "Sign-in" }
+                );
                 self.set_status(Some(format!(
                     "{} failed: {error}",
                     if signup { "Sign-up" } else { "Sign-in" }
@@ -546,6 +616,7 @@ impl FirebaseAuth {
             }
             Err(std::sync::mpsc::TryRecvError::Disconnected) => {
                 self.signing_in = false;
+                godot_print!("FirebaseAuth: sign-in thread ended without a result");
                 self.set_status(Some(
                     "Sign-in failed: the sign-in thread ended without a result".to_string(),
                 ));
@@ -613,6 +684,7 @@ impl FirebaseAuth {
         self.auth_rx = Some(rx);
         self.pending_auth_signup = false;
         self.signing_in = true;
+        godot_print!("FirebaseAuth: signing in anonymously…");
         self.set_status(Some("Signing in temp…".to_string()));
         self.emit_auth_changed();
         std::thread::spawn(move || {
@@ -620,13 +692,12 @@ impl FirebaseAuth {
                 chat_firebase::FirestoreClient::new(chat_firebase::FirebaseConfig::from_env())
                     .and_then(|mut client| client.sign_in_anonymously());
             let mapped = result
-                .map(|s| {
-                    (
-                        s.id_token,
-                        s.refresh_token,
-                        s.email.clone().unwrap_or_default(),
-                        s.expires_in_secs,
-                    )
+                .map(|s| SessionOutcome {
+                    id_token: s.id_token,
+                    refresh_token: s.refresh_token,
+                    local_id: s.local_id,
+                    email: s.email.clone().unwrap_or_default(),
+                    expires_in_secs: s.expires_in_secs,
                 })
                 .map_err(|e| format!("{e:#}"));
             let _ = tx.send(mapped);
@@ -652,6 +723,7 @@ impl FirebaseAuth {
         self.refresh_rx = None;
         self.signing_in = false;
         Self::delete_saved_session();
+        godot_print!("FirebaseAuth: signed out (saved session deleted)");
         self.set_status(Some(
             "Signed out — the saved sign-in was removed from this device.".to_string(),
         ));

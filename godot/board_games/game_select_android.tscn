@@ -73,6 +73,14 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 26
 text = "Sign in email"
 
+[node name="SignedInLabel" type="Label" parent="Center/VBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+theme_override_font_sizes/font_size = 24
+text = ""
+horizontal_alignment = 1
+
 [node name="CheckersCore" type="CheckersCore" parent="."]
 
 [node name="FirebaseAuth" type="FirebaseAuth" parent="."]

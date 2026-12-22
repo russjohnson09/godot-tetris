@@ -12,6 +12,7 @@ extends Control
 @onready var spider_button: Button = $Center/VBox/SpiderButton
 @onready var sign_in_temp_btn: Button = $Center/VBox/SignInTempBtn
 @onready var sign_in_email_btn: Button = $Center/VBox/SignInEmailBtn
+@onready var signed_in_label: Label = $Center/VBox/SignedInLabel
 @onready var online_popup: CanvasLayer = $OnlinePopup
 @onready var checkers_core: Node = $CheckersCore
 @onready var firebase_auth: Node = $FirebaseAuth
@@ -70,12 +71,18 @@ func _on_sign_in_email_pressed() -> void:
 
 func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 	var email := ""
+	var signing_in := false
 	if auth != null:
 		email = String(auth.get_signed_in_email())
+		signing_in = bool(auth.is_signing_in())
 	if email.is_empty():
+		signed_in_label.visible = signing_in
+		signed_in_label.text = "Signing in…" if signing_in else ""
 		sign_in_temp_btn.visible = true
 		sign_in_email_btn.visible = true
 	else:
+		signed_in_label.visible = true
+		signed_in_label.text = "Signed in as %s" % email
 		sign_in_temp_btn.visible = false
 		sign_in_email_btn.visible = false
 
