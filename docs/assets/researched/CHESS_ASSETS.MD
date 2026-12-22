@@ -37,12 +37,15 @@ Researched 2026-12-22.
 
 ## Recommendation
 
-For a 2D Godot chess game matching the checkers project's style:
-**Screaming Brain Studios 2D Chess Pack** (CC0, top-down kit) as the
-primary candidate — it has real boards *and* all 12 pieces in
-multiple styles at usable resolutions. **Little Chess** is the
-strong lightweight alternative if a minimal flat look is preferred.
-GChoc's pixel set covers a pixel-art direction.
+**Adopted (2026-12-22): Little Chess** — its two board tiles now
+form the checkers board (`checker_board_littlechess.png`, see
+`docs/assets/used/LITTLE_CHESS.MD`); the 12 chess pieces are staged
+in `local/little_chess/` for a future chess project.
+
+For a future chess front-end, **Screaming Brain Studios 2D Chess
+Pack** (CC0, top-down kit) remains the primary candidate — it has
+real boards *and* all 12 pieces in multiple styles at usable
+resolutions. GChoc's pixel set covers a pixel-art direction.
 
 ## License checklist for whichever is adopted
 
