@@ -19,9 +19,9 @@ extends Node
 ##
 ## Screens captured, in order:
 ##   01-start-menu.png            -- initial menu state
-##   02-local-game.png            -- local game after Light's opening
+##   02-local-game.png            -- local game after Dark's opening
 ##                                   move (last-move highlight on the
-##                                   from/to squares) with a Dark
+##                                   from/to squares) with a Light
 ##                                   piece selected (selection ring +
 ##                                   destination dots)
 ##   03-online-popup.png          -- online popup, scrolled to top
@@ -151,16 +151,16 @@ func _run() -> void:
 	# 01: start menu (the initial state _ready settles into).
 	await _capture("01-start-menu.png")
 
-	# 02: local game after Light's opening move, with a Dark piece
+	# 02: local game after Dark's opening move, with a Light piece
 	# then selected, so the shot shows the board, pieces, HUD,
-	# the last-move highlight on Light's from/to squares and the
+	# the last-move highlight on Dark's from/to squares and the
 	# selection/destination highlights -- the most
 	# layout-sensitive screen.
 	core.call("start_local_game")
 	await _settle()
 	_make_opening_move(core)
 	await _settle()
-	_select_piece_with_destinations(core, [3, 4])
+	_select_piece_with_destinations(core, [1, 2])
 	await _settle()
 	await _capture("02-local-game.png")
 
@@ -219,11 +219,11 @@ func _select_piece_with_destinations(core: Node, codes: Array) -> void:
 					return
 
 
-## Play Light's first legal opening move through the core's own
-## click path (select a light piece, then click its first
+## Play Dark's first legal opening move through the core's own
+## click path (select a dark piece, then click its first
 ## destination), so the board has a last move to highlight.
 func _make_opening_move(core: Node) -> void:
-	_select_piece_with_destinations(core, [1, 2])
+	_select_piece_with_destinations(core, [3, 4])
 	if int(core.call("get_destination_count")) == 0:
 		return
 	var dest: Dictionary = core.call("get_destination", 0)

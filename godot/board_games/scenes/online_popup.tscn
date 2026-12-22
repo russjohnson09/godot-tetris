@@ -116,7 +116,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 20
 max_length = 24
-placeholder_text = "Alice (blank = Red / Black)"
+placeholder_text = "Alice (blank = Light / Dark)"
 
 [node name="GameNameLabel" type="Label" parent="Root/Panel/Margin/VBox/Scroll/FormVBox"]
 layout_mode = 2
@@ -275,11 +275,11 @@ custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 21
-text = "Host game — you are Red"
+text = "Host game — you are Light"
 
 [node name="JoinButton" type="Button" parent="Root/Panel/Margin/VBox" unique_name_in_owner=true]
 custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 21
-text = "Join game — you are Black"
+text = "Join game — you are Dark"

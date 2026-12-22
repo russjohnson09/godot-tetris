@@ -1,5 +1,5 @@
 extends Control
-## Start menu (scenes/start_menu.tscn): title, Red/Black
+## Start menu (scenes/start_menu.tscn): title, Light/Dark
 ## Human-AI toggles, the online-play entry, the signed-in line,
 ## local-game start, and the rules blurb -- everything the old
 ## Rust renderer drew as text rows, now real Godot controls that
@@ -20,16 +20,16 @@ var core: Node = null
 ## owns sign-in state; the signed-in line reads it, not the core.
 var auth: Node = null
 
-@onready var red_button: Button = $Center/VBox/RedButton
-@onready var black_button: Button = $Center/VBox/BlackButton
+@onready var light_button: Button = $Center/VBox/LightButton
+@onready var dark_button: Button = $Center/VBox/DarkButton
 @onready var online_button: Button = $Center/VBox/OnlineButton
 @onready var signed_in_label: Label = $Center/VBox/SignedInLabel
 @onready var start_button: Button = $Center/VBox/StartButton
 
 
 func _ready() -> void:
-	red_button.pressed.connect(_on_red_pressed)
-	black_button.pressed.connect(_on_black_pressed)
+	light_button.pressed.connect(_on_light_pressed)
+	dark_button.pressed.connect(_on_dark_pressed)
 	online_button.pressed.connect(_on_online_pressed)
 	start_button.pressed.connect(_on_start_pressed)
 
@@ -59,8 +59,8 @@ func refresh() -> void:
 
 
 func _refresh_player_buttons() -> void:
-	red_button.text = "Red (bottom): %s  [1]" % String(core.get_red_type()).capitalize()
-	black_button.text = "Black (top): %s  [2]" % String(core.get_black_type()).capitalize()
+	light_button.text = "Light (bottom): %s  [1]" % String(core.get_light_type()).capitalize()
+	dark_button.text = "Dark (top): %s  [2]" % String(core.get_dark_type()).capitalize()
 
 
 func _refresh_signed_in() -> void:
@@ -84,13 +84,13 @@ func _set_signed_in_text(text: String, color: Color) -> void:
 	signed_in_label.add_theme_color_override("font_color", color)
 
 
-func _on_red_pressed() -> void:
-	core.toggle_red_player()
+func _on_light_pressed() -> void:
+	core.toggle_light_player()
 	refresh()
 
 
-func _on_black_pressed() -> void:
-	core.toggle_black_player()
+func _on_dark_pressed() -> void:
+	core.toggle_dark_player()
 	refresh()
 
 
@@ -114,9 +114,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match key_event.keycode:
 		KEY_1:
-			_on_red_pressed()
+			_on_light_pressed()
 		KEY_2:
-			_on_black_pressed()
+			_on_dark_pressed()
 		KEY_O:
 			_on_online_pressed()
 		KEY_ENTER, KEY_KP_ENTER:

@@ -42,7 +42,7 @@ front-end splits responsibility in two:
   It does **not** draw or play sounds any more: it
   exposes board queries (`get_piece_code`, destinations,
   selection, counts, player types, ...) and actions
-  (`click_square`, `toggle_red_player`, `start_host`,
+  (`click_square`, `toggle_light_player`, `start_host`,
   `start_join`, ...) as
   `#[func]`s, and emits signals (`state_changed`,
   `board_changed`, `step_applied`, `game_over`,
@@ -66,13 +66,18 @@ front-end splits responsibility in two:
   Rust:
   - `scenes/board.tscn` — the 8x8 board: squares, last-move /
     destination / selection / hover highlights, board mouse input (converted
-    to logical squares, flipped for a networked Black player),
+    to logical squares, flipped whenever the local player sits on
+    Dark's side — a networked Dark player, or a human-vs-AI game
+    where the human plays Dark),
     and the playing-state keys (Space/U/Esc). Colours and cell
     size are `@export`s.
-  - `scenes/piece.tscn` — one checker piece: edge disc, coloured
-    disc, inner ring and crown dots, all `@export`-tunable; the
-    board scene instantiates one per occupied square.
-  - `scenes/start_menu.tscn` — title, Red/Black Human-AI toggle
+  - `scenes/piece.tscn` — one checker piece drawn from the
+    VerzatileDev light/dark sprite textures
+    (`assets/textures/`, CC0 — see
+    `docs/assets/used/CHECKERS_VERZATILEDEV.MD`), with crown dots
+    on kings; the board scene instantiates one per occupied
+    square.
+  - `scenes/start_menu.tscn` — title, Light/Dark Human-AI toggle
     buttons, online-play entry, signed-in line, start button and
     rules text (buttons and 1/2/O/Enter/Esc keys).
   - `scenes/hud.tscn` — turn/counts line, transient move message,
@@ -91,7 +96,7 @@ front-end splits responsibility in two:
     handshake runs over the already-established WebRTC data
     channel (`checkers_network::RematchMessage`), so both sides
     reset their boards and play again on the **same connection**
-    — no new session code and no re-hosting. The host (Red)
+    — no new session code and no re-hosting. Dark (the joiner)
     moves first in every rematch round, as in the first game.
   - `scenes/online_popup.tscn` — the online login / board-game
     selection UI, entirely in Godot: display name, editable
@@ -124,8 +129,8 @@ front-end splits responsibility in two:
 Hosted games use the `checkers_` session prefix and the same
 30-minute hosted window as the ggez app, so games hosted from
 either front-end are discoverable (and joinable) from the other.
-Hosts play Red and move first; joiners play Black and see the
-board from Black's side. Logging in is optional — hosting/joining
+Hosts play Light; joiners play Dark, move first (Dark always
+opens), and see the board from Dark's side. Logging in is optional — hosting/joining
 unauthenticated still works wherever the Firestore rules allow
 it, exactly as in the ggez app.
 
@@ -248,8 +253,8 @@ the placeholder node.
 
 ## How to play
 
-- **Start menu:** press `1` to toggle Red between Human/AI, `2`
-  for Black, `Enter` (or click the start row) to begin a local
+- **Start menu:** press `1` to toggle Light between Human/AI, `2`
+  for Dark, `Enter` (or click the start row) to begin a local
   game. Press `O` (or click the online row) for online play.
 - **During the game:** click a piece, then a highlighted square
   (gold dot = step, orange ring = jump). The source and
@@ -270,7 +275,7 @@ the placeholder node.
   rematch over the existing connection — or accept the
   opponent's offer when one is pending — and a Decline button
   appears while an opponent's offer waits; agreeing resets both
-  boards onto the same connection (Red/host first), declining
+  boards onto the same connection (Dark to move first), declining
   leaves the final position on screen. Choosing Menu in an
   online game ends the finished game's connection (the peer
   sees a disconnect) and returns to the main menu instead of
@@ -293,8 +298,8 @@ the placeholder node.
   temporarily unmasks them for checking what was typed
   (re-masked whenever the popup opens or the password is
   cleared); the email field likewise uses the email keyboard.
-  Hosts play Red and move
-  first; joiners play Black and see the board from Black's side.
+  Hosts play Light; joiners play Dark, move first, and see the
+  board from Dark's side.
   Logging in is optional — hosting/joining unauthenticated still
   works wherever the Firestore rules allow it, exactly as in the
   ggez app. A successful sign-in/sign-up is **saved on the
@@ -449,7 +454,7 @@ the real `main.tscn` and drives it through the core's own funcs):
 | File | Screen |
 |---|---|
 | `01-start-menu.png` | Start menu |
-| `02-local-game.png` | Local game after Red's opening move (teal last-move highlight on the from/to squares), a Black piece selected (selection ring + destination dot) |
+| `02-local-game.png` | Local game after Dark's opening move (teal last-move highlight on the from/to squares), a Light piece selected (selection ring + destination dot) |
 | `03-online-popup.png` | Online popup, scrolled to the top |
 | `04-online-popup-sign-in.png` | Popup scrolled to the bottom (email/password/sign-in) — **landscape only** |
 | `05-online-popup-sign-up.png` | Popup scrolled to the bottom in sign-up mode (confirm-password field) |
