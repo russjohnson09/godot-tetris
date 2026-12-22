@@ -1,0 +1,20 @@
+# Simple English Song - "Hello Chiaki"
+# Tab-delimited note sheet: note <TAB> beats <TAB> lyric
+# Target: rust/straycat_wrapper/voicebanks/openutau-chiaki
+note	beats	lyric
+C4	1	ha
+C4	1	ha
+D4	1	ka
+D4	1	ti
+E4	1	si
+E4	1	hi
+F4	1	a
+G4	2	ha
+G4	1	ha
+A4	1	so
+A4	1	ra
+G4	2	tu
+F4	1	re
+E4	1	ha
+D4	1	ha
+C4	2	a
