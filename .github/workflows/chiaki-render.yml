@@ -1,0 +1,98 @@
+# Render a CHiAKi (DiffSinger) vocal to WAV on demand.
+#
+# Downloads the OpenUtau-Chiaki command-line package (the voicebank is inside
+# the ~544 MB tarball, so nothing large is committed to this repo), builds a
+# .ustx project from a committed score JSON, phonemizes it, renders a dry
+# vocal WAV on the CPU, and uploads it as a workflow artifact.
+#
+# Run it from the Actions tab (workflow_dispatch) or:
+#   gh workflow run chiaki-render.yml -f score=chiaki/score.en.json
+#
+# Docs: chiaki/README.MD
+# Upstream: https://github.com/chiakich/OpenUtau-chiaki
+#           https://chiaki.ch/en/character/chiaki/llms.txt
+
+name: chiaki-render
+
+on:
+  workflow_dispatch:
+    inputs:
+      score:
+        description: "Score JSON to render (relative to repo root)"
+        type: string
+        required: true
+        default: "chiaki/score.en.json"
+      version:
+        description: "OpenUtau-Chiaki release tag (empty = latest)"
+        type: string
+        required: false
+        default: ""
+      seed:
+        description: "Render seed (empty = let the model pick)"
+        type: string
+        required: false
+        default: "1"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CLI_TARBALL: openutau-chiaki-cli-linux-x64.tar.gz
+
+jobs:
+  render:
+    name: Render CHiAKi vocal
+    timeout-minutes: 120
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download OpenUtau-Chiaki CLI package
+        run: |
+          set -euo pipefail
+          if [ -n "${{ inputs.version }}" ]; then
+            url="https://github.com/chiakich/OpenUtau-chiaki/releases/download/${{ inputs.version }}/${{ env.CLI_TARBALL }}"
+          else
+            url="https://github.com/chiakich/OpenUtau-chiaki/releases/latest/download/${{ env.CLI_TARBALL }}"
+          fi
+          echo "Downloading $url"
+          curl -fL --retry 3 -o "$CLI_TARBALL" "$url"
+          mkdir -p cli && tar -xzf "$CLI_TARBALL" -C cli
+          ./cli/OpenUtau.Cli --version || true
+
+      - name: Build project and phonemize
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/chiaki-work"
+          mkdir -p "$work"
+          # The score's "singer" path is relative; give it the voicebank.
+          ln -s "$GITHUB_WORKSPACE/cli/Singers" "$work/Singers"
+          cp "${{ inputs.score }}" "$work/score.json"
+          cd "$work"
+          "$GITHUB_WORKSPACE/cli/OpenUtau.Cli" ustx score.json --out song.ustx
+          "$GITHUB_WORKSPACE/cli/OpenUtau.Cli" phonemize song.ustx --singer Singers/Chiaki
+
+      - name: Render vocal WAV
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/chiaki-work"
+          cd "$work"
+          args=(render song.ustx --singer Singers/Chiaki
+                --load-pitch untuned
+                --steps 20 --steps-variance 40 --steps-pitch 10
+                --out song.wav)
+          if [ -n "${{ inputs.seed }}" ]; then
+            args+=(--seed "${{ inputs.seed }}")
+          fi
+          "$GITHUB_WORKSPACE/cli/OpenUtau.Cli" "${args[@]}"
+          file song.wav
+
+      - name: Upload WAV artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chiaki-vocal-${{ github.run_number }}
+          path: ${{ runner.temp }}/chiaki-work/song.wav
+          if-no-files-found: error
