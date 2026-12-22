@@ -58,6 +58,9 @@ jobs:
         with:
           ref: ${{ github.ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
+          # card_table_felt.png is Git LFS; without this the export ships
+          # a pointer file and the board renders with a grey background.
+          lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 

@@ -148,6 +148,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          # board_games' card_table_felt.png is Git LFS; keep the
+          # imported project identical to a developer checkout.
+          lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
