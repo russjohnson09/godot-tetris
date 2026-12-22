@@ -121,28 +121,10 @@ pub fn sign_in_anonymously_blocking() -> Result<chat_firebase::AuthSession> {
 }
 
 /// Whether a token-refresh failure is *terminal* for the stored
-/// refresh token — Firebase will never mint tokens from it again,
-/// so the saved copy must be deleted and the user asked to sign
-/// in again. These are the Secure Token error codes documented
-/// for the refresh exchange (`TOKEN_EXPIRED`,
-/// `INVALID_REFRESH_TOKEN` — also what a password-reset-revoked
-/// token surfaces as — `USER_DISABLED`, `USER_NOT_FOUND`,
-/// `PROJECT_NUMBER_MISMATCH`). Anything else (network errors,
-/// 5xx, timeouts) is treated as transient by callers: the stored
-/// token is kept and the refresh retried later. The check is a
-/// substring match on the error text because
-/// `chat_firebase::google_error_message` renders failures as
-/// `"<CODE>: <message>"`.
-pub fn refresh_token_error_is_terminal(error: &str) -> bool {
-    const TERMINAL_CODES: &[&str] = &[
-        "TOKEN_EXPIRED",
-        "INVALID_REFRESH_TOKEN",
-        "USER_DISABLED",
-        "USER_NOT_FOUND",
-        "PROJECT_NUMBER_MISMATCH",
-    ];
-    TERMINAL_CODES.iter().any(|code| error.contains(code))
-}
+/// refresh token lives in `chat_firebase` now (it is a Secure
+/// Token error-code concern, shared by every frontend's saved
+/// session); re-exported here so existing callers keep working.
+pub use chat_firebase::refresh_token_error_is_terminal;
 
 /// How many of the newest signalling documents the hosted-game
 /// list looks at before filtering client-side (see

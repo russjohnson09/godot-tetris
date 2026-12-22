@@ -120,8 +120,9 @@ out_dir_for() {
     fi
 }
 
-echo "==> Building the CheckersCore extension"
+echo "==> Building the CheckersCore + FirebaseAuth extensions"
 cargo build --manifest-path "${ROOT}/rust/checkers/checkers_godot/Cargo.toml"
+cargo build --manifest-path "${ROOT}/rust/firebase/auth_godot/Cargo.toml"
 
 echo "==> Importing godot/checkers (registers the extension)"
 # The import run's window size is irrelevant; reuse the first size.

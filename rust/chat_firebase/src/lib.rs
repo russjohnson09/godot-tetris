@@ -409,6 +409,30 @@ pub fn google_error_message(body: &str) -> String {
     body.chars().take(300).collect()
 }
 
+/// Whether a token-refresh failure is *terminal* for the stored
+/// refresh token — Firebase will never mint tokens from it again,
+/// so the saved copy must be deleted and the user asked to sign
+/// in again. These are the Secure Token error codes documented
+/// for the refresh exchange (`TOKEN_EXPIRED`,
+/// `INVALID_REFRESH_TOKEN` — also what a password-reset-revoked
+/// token surfaces as — `USER_DISABLED`, `USER_NOT_FOUND`,
+/// `PROJECT_NUMBER_MISMATCH`). Anything else (network errors,
+/// 5xx, timeouts) is treated as transient by callers: the stored
+/// token is kept and the refresh retried later. The check is a
+/// substring match on the error text because
+/// [`google_error_message`] renders failures as
+/// `"<CODE>: <message>"`.
+pub fn refresh_token_error_is_terminal(error: &str) -> bool {
+    const TERMINAL_CODES: &[&str] = &[
+        "TOKEN_EXPIRED",
+        "INVALID_REFRESH_TOKEN",
+        "USER_DISABLED",
+        "USER_NOT_FOUND",
+        "PROJECT_NUMBER_MISMATCH",
+    ];
+    TERMINAL_CODES.iter().any(|code| error.contains(code))
+}
+
 fn read_json_response(response: reqwest::blocking::Response, context: &str) -> Result<Value> {
     let status = response.status();
     let text = response.text().context("reading response body")?;

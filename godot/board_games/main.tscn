@@ -13,6 +13,8 @@ script = ExtResource("1_main")
 
 [node name="CheckersCore" type="CheckersCore" parent="." unique_id=1192184101]
 
+[node name="FirebaseAuth" type="FirebaseAuth" parent="."]
+
 [node name="Board" parent="." unique_id=1050513410 instance=ExtResource("2_board")]
 position = Vector2(184, 96)
 

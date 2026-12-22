@@ -14,8 +14,10 @@ extends Control
 @onready var sign_in_email_btn: Button = $Center/VBox/SignInEmailBtn
 @onready var online_popup: CanvasLayer = $OnlinePopup
 @onready var checkers_core: Node = $CheckersCore
+@onready var firebase_auth: Node = $FirebaseAuth
 
 var core: Node = null
+var auth: Node = null
 
 
 func _ready() -> void:
@@ -25,11 +27,13 @@ func _ready() -> void:
 	sign_in_temp_btn.pressed.connect(_on_sign_in_temp_pressed)
 	sign_in_email_btn.pressed.connect(_on_sign_in_email_pressed)
 	core = checkers_core
+	auth = firebase_auth
 	if core != null and is_instance_valid(online_popup):
-		online_popup.bind_core(core)
-		core.open_online_popup.connect(online_popup.show_popup)
-		core.network_game_started.connect(online_popup.hide_popup)
-		core.auth_changed.connect(_on_auth_changed)
+		# bind_core wires open_online_popup/network_game_started.
+		online_popup.bind_core(core, auth)
+	if auth != null:
+		auth.auth_changed.connect(_on_auth_changed)
+		_on_auth_changed()
 
 
 func _on_checkers_pressed() -> void:
@@ -45,8 +49,8 @@ func _on_spider_pressed() -> void:
 
 
 func _on_sign_in_temp_pressed() -> void:
-	if core != null:
-		core.start_anonymous_auth()
+	if auth != null:
+		auth.sign_in_anonymously()
 
 
 func _on_sign_in_email_pressed() -> void:
@@ -56,8 +60,8 @@ func _on_sign_in_email_pressed() -> void:
 
 func _on_auth_changed() -> void:
 	var email := ""
-	if core != null:
-		email = String(core.get_signed_in_email())
+	if auth != null:
+		email = String(auth.get_signed_in_email())
 	if email.is_empty():
 		sign_in_temp_btn.visible = true
 		sign_in_email_btn.visible = true

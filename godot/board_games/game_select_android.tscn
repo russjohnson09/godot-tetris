@@ -75,5 +75,7 @@ text = "Sign in email"
 
 [node name="CheckersCore" type="CheckersCore" parent="."]
 
+[node name="FirebaseAuth" type="FirebaseAuth" parent="."]
+
 [node name="OnlinePopup" parent="." instance=ExtResource("3_popup")]
 position = Vector2(0, 0)

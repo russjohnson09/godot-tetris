@@ -16,6 +16,9 @@ signal online_requested
 @export var idle_color: Color = Color(0.941, 0.863, 0.706)
 
 var core: Node = null
+## The shared FirebaseAuth extension node (firebase_auth_godot):
+## owns sign-in state; the signed-in line reads it, not the core.
+var auth: Node = null
 
 @onready var red_button: Button = $Center/VBox/RedButton
 @onready var black_button: Button = $Center/VBox/BlackButton
@@ -31,10 +34,12 @@ func _ready() -> void:
 	start_button.pressed.connect(_on_start_pressed)
 
 
-func bind_core(new_core: Node) -> void:
+func bind_core(new_core: Node, auth_node: Node = null) -> void:
 	core = new_core
+	auth = auth_node
 	core.state_changed.connect(_on_state_changed)
-	core.auth_changed.connect(_on_auth_changed)
+	if auth != null:
+		auth.auth_changed.connect(_on_auth_changed)
 	refresh()
 
 
@@ -59,12 +64,12 @@ func _refresh_player_buttons() -> void:
 
 
 func _refresh_signed_in() -> void:
-	if core == null:
+	if core == null or auth == null:
 		return
-	if bool(core.is_signing_in()):
+	if bool(auth.is_signing_in()):
 		_set_signed_in_text("Signing in…", signing_in_color)
-	elif not String(core.get_signed_in_email()).is_empty():
-		_set_signed_in_text("Signed in as %s (click Open online play to host/join)" % String(core.get_signed_in_email()), signed_in_color)
+	elif not String(auth.get_signed_in_email()).is_empty():
+		_set_signed_in_text("Signed in as %s (click Open online play to host/join)" % String(auth.get_signed_in_email()), signed_in_color)
 	else:
 		_set_signed_in_text("Not signed in — login is optional for host/join", idle_color)
 
