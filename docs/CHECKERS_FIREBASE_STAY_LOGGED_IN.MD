@@ -13,3 +13,5 @@ Ensures the games maintain their login state across sessions on Firebase when ru
 - **rust/checkers/network/src/lib.rs** — Firestore signalling / hosted-game list calls that consume the ID token the auth node hands out via `prepare_for_signalling`.
 
 See `rust/firebase/auth_godot/src/lib.rs` for full implementation.
+For the secure-store mechanics and the Windows/DPAPI risk analysis,
+see `docs/technical/security/SESSION_TOKEN_STORAGE.MD`.
