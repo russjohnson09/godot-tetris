@@ -92,6 +92,7 @@ func _ready() -> void:
 	games_list.item_activated.connect(_on_game_double_clicked)
 	auth_mode_option.add_item("Sign in")
 	auth_mode_option.add_item("Sign up")
+	auth_mode_option.add_item("Link account")
 	auth_mode_option.item_selected.connect(_on_auth_mode_selected)
 	email_edit.text_submitted.connect(func(_text: String) -> void: password_edit.grab_focus())
 	password_edit.text_submitted.connect(func(_text: String) -> void: _on_auth_submit_pressed())
@@ -107,7 +108,7 @@ func _ready() -> void:
 	# of the scroll area so it can actually be filled in.
 	for edit in [name_edit, game_name_edit, session_edit, email_edit, password_edit, confirm_edit]:
 		edit.focus_entered.connect(_scroll_to_focused.bind(edit))
-	_set_sign_up_visible(false)
+	_set_confirm_visible(false)
 	visible = false
 
 
@@ -255,9 +256,17 @@ func _refresh_auth_state() -> void:
 	was_signing_in = signing_in
 	auth_submit_button.disabled = signing_in
 	if signing_in:
-		auth_submit_button.text = "Signing up…" if _is_sign_up() else "Signing in…"
+		auth_submit_button.text = "Linking…" if _is_link() else ("Signing up…" if _is_sign_up() else "Signing in…")
 	else:
-		auth_submit_button.text = "Sign up" if _is_sign_up() else "Sign in"
+		auth_submit_button.text = "Link account" if _is_link() else ("Sign up" if _is_sign_up() else "Sign in")
+	# Linking only makes sense for an anonymous session; keep the
+	# option visible but inert otherwise so the form layout stays
+	# put when the session state changes.
+	var anonymous: bool = auth != null and bool(auth.is_anonymous())
+	auth_mode_option.set_item_disabled(2, not anonymous)
+	if not anonymous and _is_link():
+		auth_mode_option.select(0)
+		_set_confirm_visible(false)
 	host_button.disabled = signing_in
 	join_button.disabled = signing_in
 	var signed_in_desc := ""
@@ -326,9 +335,13 @@ func _is_sign_up() -> bool:
 	return auth_mode_option.selected == 1
 
 
-func _set_sign_up_visible(sign_up: bool) -> void:
-	confirm_label.visible = sign_up
-	confirm_edit.visible = sign_up
+func _is_link() -> bool:
+	return auth_mode_option.selected == 2
+
+
+func _set_confirm_visible(visible_: bool) -> void:
+	confirm_label.visible = visible_
+	confirm_edit.visible = visible_
 
 
 func _on_random_pressed() -> void:
@@ -345,8 +358,8 @@ func _on_auth_mode_selected(_index: int) -> void:
 	# The confirmation only makes sense for the sign-up it was
 	# typed for; drop it on every mode switch (mirrors the popup).
 	confirm_edit.text = ""
-	_set_sign_up_visible(_is_sign_up())
-	auth_submit_button.text = "Sign up" if _is_sign_up() else "Sign in"
+	_set_confirm_visible(_is_sign_up() or _is_link())
+	auth_submit_button.text = "Link account" if _is_link() else ("Sign up" if _is_sign_up() else "Sign in")
 	# The confirm field just appeared below the fold; when the
 	# user taps into it, _scroll_to_focused brings it into view.
 
@@ -354,7 +367,9 @@ func _on_auth_mode_selected(_index: int) -> void:
 func _on_auth_submit_pressed() -> void:
 	if auth == null:
 		return
-	if _is_sign_up():
+	if _is_link():
+		auth.link_account(email_edit.text, password_edit.text, confirm_edit.text)
+	elif _is_sign_up():
 		auth.sign_up(email_edit.text, password_edit.text, confirm_edit.text)
 	else:
 		auth.sign_in(email_edit.text, password_edit.text)

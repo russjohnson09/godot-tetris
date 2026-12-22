@@ -124,6 +124,9 @@ pub struct FirebaseAuth {
     signing_in: bool,
     status: Option<String>,
     pending_auth_signup: bool,
+    /// Whether the in-flight `auth_rx` request is an anonymous
+    /// account link (for its status wording).
+    pending_auth_link: bool,
     auth_rx: Option<std::sync::mpsc::Receiver<Result<SessionOutcome, String>>>,
     /// In-flight background refresh (startup restore or the
     /// 15-minutes-to-expiry renewal), sharing `signing_in` for UI
@@ -150,6 +153,7 @@ impl INode for FirebaseAuth {
             signing_in: false,
             status: None,
             pending_auth_signup: false,
+            pending_auth_link: false,
             auth_rx: None,
             refresh_rx: None,
             pending_refresh_restore: false,
@@ -550,6 +554,7 @@ impl FirebaseAuth {
         let (tx, rx) = std::sync::mpsc::channel();
         self.auth_rx = Some(rx);
         self.pending_auth_signup = sign_up;
+        self.pending_auth_link = false;
         self.signing_in = true;
         godot_print!(
             "FirebaseAuth: {} as {trimmed_email}…",
@@ -589,6 +594,7 @@ impl FirebaseAuth {
         match rx.try_recv() {
             Ok(Ok(outcome)) => {
                 let signup = self.pending_auth_signup;
+                let link = self.pending_auth_link;
                 let who = Self::describe_user(&outcome.email, &outcome.local_id);
                 let expires_in_secs = outcome.expires_in_secs;
                 let persisted = self.adopt_session(
@@ -598,28 +604,53 @@ impl FirebaseAuth {
                     outcome.email,
                     outcome.expires_in_secs,
                 );
+                let verb = if link {
+                    "Linked account"
+                } else if signup {
+                    "Signed up"
+                } else {
+                    "Signed in"
+                };
                 godot_print!(
                     "FirebaseAuth: {} succeeded as {who}{}",
-                    if signup { "Sign-up" } else { "Sign-in" },
+                    if link {
+                        "Account link"
+                    } else if signup {
+                        "Sign-up"
+                    } else {
+                        "Sign-in"
+                    },
                     Self::persist_note(&persisted)
                 );
                 self.set_status(Some(format!(
-                    "{} as {who} — token ready (expires in ~{} min){}",
-                    if signup { "Signed up" } else { "Signed in" },
+                    "{verb} as {who} — token ready (expires in ~{} min){}",
                     expires_in_secs / 60,
                     Self::persist_note(&persisted)
                 )));
             }
             Ok(Err(error)) => {
                 let signup = self.pending_auth_signup;
+                let link = self.pending_auth_link;
                 self.signing_in = false;
                 godot_print!(
                     "FirebaseAuth: {} failed: {error}",
-                    if signup { "Sign-up" } else { "Sign-in" }
+                    if link {
+                        "Account link"
+                    } else if signup {
+                        "Sign-up"
+                    } else {
+                        "Sign-in"
+                    }
                 );
                 self.set_status(Some(format!(
                     "{} failed: {error}",
-                    if signup { "Sign-up" } else { "Sign-in" }
+                    if link {
+                        "Account link"
+                    } else if signup {
+                        "Sign-up"
+                    } else {
+                        "Sign-in"
+                    }
                 )));
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {
@@ -695,6 +726,7 @@ impl FirebaseAuth {
         let (tx, rx) = std::sync::mpsc::channel();
         self.auth_rx = Some(rx);
         self.pending_auth_signup = false;
+        self.pending_auth_link = false;
         self.signing_in = true;
         godot_print!("FirebaseAuth: signing in anonymously…");
         self.set_status(Some("Signing in temp…".to_string()));
@@ -709,6 +741,89 @@ impl FirebaseAuth {
                     refresh_token: s.refresh_token,
                     local_id: s.local_id,
                     email: s.email.clone().unwrap_or_default(),
+                    expires_in_secs: s.expires_in_secs,
+                })
+                .map_err(|e| format!("{e:#}"));
+            let _ = tx.send(mapped);
+        });
+        true
+    }
+
+    /// Link an email/password credential to the current
+    /// *anonymous* session (see [`Self::is_anonymous`]), upgrading
+    /// the account in place — the uid (and anything keyed to it,
+    /// like hosted games) is preserved. Same threading/status
+    /// contract as [`Self::sign_in`]; the password rules match
+    /// sign-up (minimum length + confirmation match). Fails
+    /// without a request when the session is not anonymous, when
+    /// the ID token is expired and cannot be refreshed right now
+    /// (retry after the background refresh lands), or when the
+    /// email already belongs to another account (`EMAIL_EXISTS` —
+    /// the status line says to sign in instead).
+    #[func]
+    fn link_account(&mut self, email: GString, password: GString, confirm: GString) -> bool {
+        let email = email.to_string();
+        let password = password.to_string();
+        let confirm = confirm.to_string();
+        if self.signing_in || self.auth_rx.is_some() || self.refresh_rx.is_some() {
+            self.set_status(Some(
+                "Please wait for the current sign-in/refresh to finish.".to_string(),
+            ));
+            return false;
+        }
+        if !self.is_anonymous() {
+            self.set_status(Some(
+                "Linking is only available for an anonymous session — sign out first to use a different account."
+                    .to_string(),
+            ));
+            return false;
+        }
+        let trimmed_email = email.trim().to_string();
+        if let Err(error) = Self::validate_auth(&trimmed_email, &password, &confirm, true) {
+            godot_print!("FirebaseAuth: account link rejected: {error}");
+            self.set_status(Some(error));
+            return false;
+        }
+        // `accounts:update` needs the anonymous account's current
+        // ID token. If it is expiring, refresh first and ask the
+        // user to retry once the fresh token lands.
+        let Some(id_token) = self.id_token.clone() else {
+            self.set_status(Some(
+                "No session to link — sign in anonymously first.".to_string(),
+            ));
+            return false;
+        };
+        if !self.id_token_usable() {
+            if let Some(token) = self.refresh_token.clone() {
+                let email_hint = self.signed_in_email.clone().unwrap_or_default();
+                if self.start_session_refresh(token, email_hint, false) {
+                    self.set_status(Some(
+                        "Refreshing your sign-in… — try linking again in a moment.".to_string(),
+                    ));
+                }
+            }
+            return false;
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.auth_rx = Some(rx);
+        self.pending_auth_signup = false;
+        self.pending_auth_link = true;
+        self.signing_in = true;
+        godot_print!("FirebaseAuth: linking {trimmed_email} to the anonymous account…");
+        self.set_status(Some(format!("Linking {trimmed_email}…")));
+        self.emit_auth_changed();
+        std::thread::spawn(move || {
+            let result =
+                chat_firebase::FirestoreClient::new(chat_firebase::FirebaseConfig::from_env())
+                    .and_then(|mut client| {
+                        client.link_email_password(&id_token, &trimmed_email, &password)
+                    });
+            let mapped = result
+                .map(|s| SessionOutcome {
+                    id_token: s.id_token,
+                    refresh_token: s.refresh_token,
+                    local_id: s.local_id,
+                    email: s.email.clone().unwrap_or_else(|| trimmed_email.clone()),
                     expires_in_secs: s.expires_in_secs,
                 })
                 .map_err(|e| format!("{e:#}"));
@@ -842,6 +957,15 @@ impl FirebaseAuth {
     #[func]
     fn has_session(&self) -> bool {
         self.refresh_token.is_some() || self.id_token.is_some()
+    }
+
+    /// Whether the current session is an anonymous (temporary)
+    /// account: a session exists but carries no email. Such
+    /// sessions can be upgraded in place via
+    /// [`Self::link_account`].
+    #[func]
+    fn is_anonymous(&self) -> bool {
+        self.has_session() && self.signed_in_email.is_none()
     }
 
     /// The current status line ("" when none).

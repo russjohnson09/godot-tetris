@@ -22,8 +22,8 @@ const MIN_STEP := 8.0
 @onready var slot: ColorRect = $Slot
 @onready var hit_area: ColorRect = $HitArea
 
-## Face-down back pattern, set from the pile index by the parent
-## ("Back01.svg".."Back04.svg" cycling per pile, as before).
+## Face-down back pattern: Back01.svg everywhere, matching the
+## stock pile and card.tscn's default.
 var _back := "Back01.svg"
 var _infos: Array = []
 var _cards: Array = []
@@ -37,10 +37,6 @@ func _ready() -> void:
 	hit_area.gui_input.connect(_on_hit_input)
 	_fit_slot()
 	_rebuild_cards()
-
-
-func setup(pile_index: int) -> void:
-	_back = "Back0%d.svg" % ((pile_index % 4) + 1)
 
 
 ## Replace the pile's card infos (compacted by the board: empty

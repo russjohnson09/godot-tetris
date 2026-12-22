@@ -566,6 +566,35 @@ impl FirestoreClient {
         self.post_auth("signUp", json!({ "returnSecureToken": true }))
     }
 
+    /// Link an email/password credential to the account behind
+    /// `id_token` (typically an anonymous session's ID token),
+    /// upgrading it in place — the REST equivalent of the client
+    /// SDKs' `linkWithCredential`. The account keeps its `localId`,
+    /// so hosted games/rooms owned by the anonymous uid carry over.
+    /// Fails with `EMAIL_EXISTS` when the address already belongs
+    /// to another account; the caller should offer a normal sign-in
+    /// instead. The response may omit `refreshToken` — the caller
+    /// keeps its existing one in that case.
+    pub fn link_email_password(
+        &mut self,
+        id_token: &str,
+        email: &str,
+        password: &str,
+    ) -> Result<AuthSession> {
+        let id_token = clean_required(id_token, "id token")?;
+        let email = clean_required(email, "email")?;
+        let password = clean_required(password, "password")?;
+        self.post_auth(
+            "update",
+            json!({
+                "idToken": id_token,
+                "email": email,
+                "password": password,
+                "returnSecureToken": true,
+            }),
+        )
+    }
+
     /// Exchange a refresh token for a fresh ID token
     /// (`POST https://securetoken.googleapis.com/v1/token`).
     pub fn refresh_session(&mut self, refresh_token: &str) -> Result<AuthSession> {
