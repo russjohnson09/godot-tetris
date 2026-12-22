@@ -52,3 +52,17 @@ Updated list to **10 entries** (was 6). Japanese and English covered, with verif
 - All links verified via GitHub releases, Hugging Face resolve URLs, and official guideline pages.
 - Commercial-use options highlighted: CHiAKi, Chiaki UTAU, Joule-EN-CVVC-beta (CC0).
 - For Kasane Teto commercial use, contact Twindrill's PiPro character inquiry: https://piapro.jp/license_inquiry/.
+
+## CHiAKi / OpenUtau-chiaki voicebank + song (this session)
+
+Added `rust/straycat_wrapper/voicebanks/openutau-chiaki/` directory (sample CV + vowel WAVs, `oto.ini`, README.md):
+
+- **Directory**: `rust/straycat_wrapper/voicebanks/openutau-chiaki/` — minimal OTO configuration and 54 sample WAVs (16-bit mono PCM, 44.1 kHz) covering vowel aliases `a/e/i/o/u` and consonant-vowel CV syllables (`ka` … `yu`). WAVs committed with `git add -f` because the repo root `.gitignore` has `*.wav`.
+- **README.md**: download instructions (full voicebank on Hugging Face: `Chiaki.zip`) and rendering usage via `straycat_wrapper` (CLI example with `--voicebank`, `--song`, `--out`, `--play`).
+- **Song sheet**: `rust/straycat_wrapper/notes/openutau_chiaki_song.tsv` — tab-delimited `note<TAB>beats<TAB>lyric`, simple English song **"Hello Chiaki"** in the key of C major (notes C4, D4, E4, F4, G4, A4), 16 notes, all aliases verified against `oto.ini`.
+- **Rendered WAV**: `openutau_chiaki_song.wav` (9.5 s @ 44.1 kHz, 16-bit mono) committed via `git add -f`. Rendered with `cargo run --release --bin straycat_wrapper -- --voicebank ... --song ... --out openutau_chiaki_song.wav`.
+
+## Commit
+- Commit `9c64327`: "Add openutau-chiaki voicebank: README, sample WAVs, and song sheet"
+- Branch: `uatau`
+- Files: README.md + 54 WAVs + oto.ini + song sheet + rendered song WAV (57 new files total).
