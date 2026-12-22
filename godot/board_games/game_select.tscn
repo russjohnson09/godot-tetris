@@ -41,10 +41,10 @@ text = "Choose a game"
 horizontal_alignment = 1
 
 [node name="CheckersButton" type="Button" parent="Center/VBox" ]
-visible = false
-layout_mode = 2
-theme_override_font_sizes/font_size = 34
-text = "Checkers"
+[tab]visible = true
+[tab]layout_mode = 2
+[tab]theme_override_font_sizes/font_size = 34
+[tab]text = "Checkers"
 
 [node name="KlondikeButton" type="Button" parent="Center/VBox" ]
 layout_mode = 2
