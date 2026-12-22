@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b2673pxlkamfr"
-path="res://.godot/imported/checker_piece_red.png-b200bf55fe670306890247e42ea74f21.ctex"
+uid="uid://f4s2t40ut7g2"
+path="res://.godot/imported/checker_piece_dark.png-2ddd1c378ba431d573e07f815e392da2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/checker_piece_red.png"
-dest_files=["res://.godot/imported/checker_piece_red.png-b200bf55fe670306890247e42ea74f21.ctex"]
+source_file="res://assets/textures/checker_piece_dark.png"
+dest_files=["res://.godot/imported/checker_piece_dark.png-2ddd1c378ba431d573e07f815e392da2.ctex"]
 
 [params]
 

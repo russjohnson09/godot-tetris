@@ -10,13 +10,16 @@ extends Node2D
 ## when the role textures are set, falling back to the old
 ## procedural disc otherwise. Kings keep the crown dots either way.
 
-@export var red_texture: Texture2D = null:
+## The pack's two sides are light vs dark discs; the game's roles
+## stay "red"/"black" (red maps to the light sprite, black to the
+## dark one — see docs/assets/used/CHECKERS_VERZATILEDEV.MD).
+@export var light_texture: Texture2D = null:
 	set(value):
-		red_texture = value
+		light_texture = value
 		queue_redraw()
-@export var black_texture: Texture2D = null:
+@export var dark_texture: Texture2D = null:
 	set(value):
-		black_texture = value
+		dark_texture = value
 		queue_redraw()
 @export var red_color: Color = Color(0.776, 0.204, 0.157):
 	set(value):
@@ -64,7 +67,7 @@ func _base_color() -> Color:
 
 
 func _role_texture() -> Texture2D:
-	return red_texture if piece_role == "red" else black_texture
+	return light_texture if piece_role == "red" else dark_texture
 
 
 func _draw() -> void:
