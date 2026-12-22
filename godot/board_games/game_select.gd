@@ -58,8 +58,8 @@ func _on_sign_in_temp_pressed() -> void:
 
 
 func _on_sign_in_email_pressed() -> void:
-	if core != null:
-		core.start_auth("", "", "", false)
+	# The online popup carries the email/password sign-in form;
+	# open it (its auth mode is "Sign in").
 	if is_instance_valid(online_popup):
 		online_popup.show_popup()
 
