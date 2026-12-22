@@ -62,19 +62,35 @@ func _on_sign_in_email_pressed() -> void:
 func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 	var email := ""
 	var signing_in := false
+	var has_session := false
 	if auth != null:
 		email = String(auth.get_signed_in_email())
 		signing_in = bool(auth.is_signing_in())
-	if email.is_empty():
-		signed_in_label.visible = signing_in
-		signed_in_label.text = "Signing in…" if signing_in else ""
-		sign_in_temp_btn.visible = true
-		sign_in_email_btn.visible = true
-	else:
+		has_session = bool(auth.has_session())
+	if not email.is_empty():
 		signed_in_label.visible = true
 		signed_in_label.text = "Signed in as %s" % email
 		sign_in_temp_btn.visible = false
 		sign_in_email_btn.visible = false
+	elif has_session:
+		# Anonymous/temp sessions carry no email but are a real
+		# signed-in session (refresh token held); show the Firebase
+		# uid once the session refresh has delivered it.
+		var uid := String(auth.get_user_id()) if auth != null else ""
+		signed_in_label.visible = true
+		signed_in_label.text = ("Signed in (anonymous, uid %s)" % uid) if not uid.is_empty() else "Signed in (anonymous)"
+		sign_in_temp_btn.visible = false
+		sign_in_email_btn.visible = false
+	elif signing_in:
+		signed_in_label.visible = true
+		signed_in_label.text = "Signing in…"
+		sign_in_temp_btn.visible = true
+		sign_in_email_btn.visible = true
+	else:
+		signed_in_label.visible = false
+		signed_in_label.text = ""
+		sign_in_temp_btn.visible = true
+		sign_in_email_btn.visible = true
 
 
 func _unhandled_input(event: InputEvent) -> void:

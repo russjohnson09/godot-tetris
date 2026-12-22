@@ -66,10 +66,15 @@ func _refresh_player_buttons() -> void:
 func _refresh_signed_in() -> void:
 	if core == null or auth == null:
 		return
-	if bool(auth.is_signing_in()):
+	var email := String(auth.get_signed_in_email())
+	if not email.is_empty():
+		_set_signed_in_text("Signed in as %s (click Open online play to host/join)" % email, signed_in_color)
+	elif bool(auth.has_session()):
+		# Anonymous/temp sessions carry no email but are a real
+		# signed-in session (refresh token held).
+		_set_signed_in_text("Signed in (anonymous session) — click Open online play to host/join", signed_in_color)
+	elif bool(auth.is_signing_in()):
 		_set_signed_in_text("Signing in…", signing_in_color)
-	elif not String(auth.get_signed_in_email()).is_empty():
-		_set_signed_in_text("Signed in as %s (click Open online play to host/join)" % String(auth.get_signed_in_email()), signed_in_color)
 	else:
 		_set_signed_in_text("Not signed in — login is optional for host/join", idle_color)
 

@@ -245,7 +245,10 @@ func _refresh_auth_state() -> void:
 	# state; the checkers core only owns host/join/list statuses.
 	var signing_in: bool = bool(auth.is_signing_in()) if auth != null else false
 	var signed_in_email := String(auth.get_signed_in_email()) if auth != null else ""
-	if was_signing_in and not signing_in and not signed_in_email.is_empty():
+	# Anonymous/temp sessions carry no email but are a real
+	# signed-in session (a refresh token is held).
+	var has_session: bool = bool(auth.has_session()) if auth != null else false
+	if was_signing_in and not signing_in and (not signed_in_email.is_empty() or has_session):
 		password_edit.text = ""
 		confirm_edit.text = ""
 		_hide_passwords()
@@ -257,11 +260,17 @@ func _refresh_auth_state() -> void:
 		auth_submit_button.text = "Sign up" if _is_sign_up() else "Sign in"
 	host_button.disabled = signing_in
 	join_button.disabled = signing_in
-	signed_in_label.text = ("Signed in as %s" % signed_in_email) if not signed_in_email.is_empty() else ""
+	var signed_in_desc := ""
+	if not signed_in_email.is_empty():
+		signed_in_desc = "Signed in as %s" % signed_in_email
+	elif has_session:
+		var uid := String(auth.get_user_id()) if auth != null else ""
+		signed_in_desc = ("Signed in (anonymous, uid %s)" % uid) if not uid.is_empty() else "Signed in (anonymous)"
+	signed_in_label.text = signed_in_desc
 	# Signing out forgets the saved session on this device (the
 	# auth node deletes the stored refresh token); only offer it
 	# while actually signed in, never mid-request.
-	sign_out_button.visible = not signed_in_email.is_empty() and not signing_in
+	sign_out_button.visible = has_session and not signing_in
 	# The auth node and the core keep separate status strings;
 	# show whichever changed most recently (last-writer-wins, as
 	# the old single Rust-side popup_status did).

@@ -23,7 +23,7 @@ func _check_scene(scene_path: String) -> bool:
 		return false
 	for m in ["sign_in", "sign_up", "sign_in_anonymously", "sign_out",
 			"prepare_for_signalling", "get_id_token", "get_signed_in_email",
-			"is_signing_in", "get_status"]:
+			"is_signing_in", "get_user_id", "has_session", "get_status"]:
 		if not auth.has_method(m):
 			print("FAIL - %s: FirebaseAuth missing method %s" % [scene_path, m])
 			return false

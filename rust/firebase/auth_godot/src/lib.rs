@@ -117,6 +117,9 @@ pub struct FirebaseAuth {
     /// refreshes first — so it is kept in memory only.
     token_expires_at: Option<Instant>,
     signed_in_email: Option<String>,
+    /// Firebase Auth user id (`localId`) of the current session —
+    /// present for anonymous sessions too, which carry no email.
+    user_id: Option<String>,
     signing_in: bool,
     status: Option<String>,
     pending_auth_signup: bool,
@@ -142,6 +145,7 @@ impl INode for FirebaseAuth {
             refresh_token: None,
             token_expires_at: None,
             signed_in_email: None,
+            user_id: None,
             signing_in: false,
             status: None,
             pending_auth_signup: false,
@@ -261,12 +265,16 @@ impl FirebaseAuth {
         &mut self,
         id_token: String,
         refresh_token: Option<String>,
+        local_id: String,
         email: String,
         expires_in_secs: u64,
     ) -> Result<(), String> {
         self.id_token = Some(id_token);
         if let Some(token) = refresh_token.filter(|t| !t.trim().is_empty()) {
             self.refresh_token = Some(token);
+        }
+        if !local_id.trim().is_empty() {
+            self.user_id = Some(local_id);
         }
         if !email.trim().is_empty() {
             self.signed_in_email = Some(email);
@@ -383,6 +391,7 @@ impl FirebaseAuth {
                 let persisted = self.adopt_session(
                     outcome.id_token,
                     outcome.refresh_token,
+                    outcome.local_id,
                     outcome.email,
                     outcome.expires_in_secs,
                 );
@@ -411,6 +420,7 @@ impl FirebaseAuth {
                     self.id_token = None;
                     self.refresh_token = None;
                     self.signed_in_email = None;
+                    self.user_id = None;
                     self.token_expires_at = None;
                     Self::delete_saved_session();
                     godot_print!(
@@ -583,6 +593,7 @@ impl FirebaseAuth {
                 let persisted = self.adopt_session(
                     outcome.id_token,
                     outcome.refresh_token,
+                    outcome.local_id,
                     outcome.email,
                     outcome.expires_in_secs,
                 );
@@ -717,6 +728,7 @@ impl FirebaseAuth {
         self.id_token = None;
         self.refresh_token = None;
         self.signed_in_email = None;
+        self.user_id = None;
         self.token_expires_at = None;
         self.last_refresh_attempt = None;
         self.auth_rx = None;
@@ -795,10 +807,19 @@ impl FirebaseAuth {
     }
 
     /// Email of the signed-in account ("" when signed out, or an
-    /// anonymous/temp session).
+    /// anonymous/temp session — check [`Self::get_user_id`] or
+    /// [`Self::has_session`] for those).
     #[func]
     fn get_signed_in_email(&self) -> GString {
         self.signed_in_email.clone().unwrap_or_default().into()
+    }
+
+    /// Firebase Auth user id (`localId`) of the current session
+    /// ("" when signed out). Present for anonymous sessions too,
+    /// which carry no email.
+    #[func]
+    fn get_user_id(&self) -> GString {
+        self.user_id.clone().unwrap_or_default().into()
     }
 
     /// Whether an email sign-in/sign-up request is in flight.
