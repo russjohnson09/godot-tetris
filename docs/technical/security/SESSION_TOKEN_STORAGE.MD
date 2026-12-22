@@ -38,7 +38,15 @@ the OS-native credential store via `keyring-core`:
   "Option A" of `rust/secure_password_store/ANDROID_SETUP.MD`),
   so a stock Godot export needs no Java/Kotlin plugin.
 - **Linux** (development) — kernel keyutils keyring
-  (`linux-keyutils-keyring-store`).
+  (`linux-keyutils-keyring-store`). Secrets live in kernel memory
+  only: nothing is written to disk, so offline disk forensics and
+  cold-boot attacks on storage yield nothing. Cross-user access is
+  denied by keyring ACLs, but same-UID processes can read the key —
+  the same residual risk class as DPAPI. Because keyutils is
+  `CredentialPersistence::UntilReboot`, the token does **not**
+  survive a reboot (it does survive logout via the persistent
+  keyring), so Linux users re-sign-in each boot — strictly more
+  secure at the cost of convenience.
 
 If the store is unavailable on a platform, calls degrade to errors
 and the app simply starts signed-out each launch — never a crash,
