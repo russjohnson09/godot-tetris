@@ -219,6 +219,18 @@ func _apply_scroll_to_focused(edit: LineEdit) -> void:
 	scroll.scroll_vertical = clampi(target, 0, max_scroll)
 
 
+## Open the popup already in "Link account" mode — used by the
+## game-select menu's Link button for anonymous sessions. Falls
+## back to the default mode when the session is not anonymous
+## (the auth node refuses the link anyway, but the UI should not
+## offer it).
+func show_link_form() -> void:
+	show_popup()
+	if auth != null and bool(auth.is_anonymous()):
+		auth_mode_option.select(2)
+		_on_auth_mode_selected(2)
+
+
 func hide_popup() -> void:
 	visible = false
 	if core != null:

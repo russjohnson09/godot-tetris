@@ -12,6 +12,8 @@ extends Control
 @onready var spider_button: Button = $Center/VBox/SpiderButton
 @onready var sign_in_temp_btn: Button = $Center/VBox/SignInTempBtn
 @onready var sign_in_email_btn: Button = $Center/VBox/SignInEmailBtn
+@onready var link_account_btn: Button = $Center/VBox/LinkAccountBtn
+@onready var sign_out_btn: Button = $Center/VBox/SignOutBtn
 @onready var signed_in_label: Label = $Center/VBox/SignedInLabel
 @onready var online_popup: CanvasLayer = $OnlinePopup
 @onready var checkers_core: Node = $CheckersCore
@@ -35,6 +37,8 @@ func _ready() -> void:
 	spider_button.pressed.connect(_on_spider_pressed)
 	sign_in_temp_btn.pressed.connect(_on_sign_in_temp_pressed)
 	sign_in_email_btn.pressed.connect(_on_sign_in_email_pressed)
+	link_account_btn.pressed.connect(_on_link_account_pressed)
+	sign_out_btn.pressed.connect(_on_sign_out_pressed)
 	core = checkers_core
 	auth = firebase_auth
 	if core != null and is_instance_valid(online_popup):
@@ -69,6 +73,20 @@ func _on_sign_in_email_pressed() -> void:
 		online_popup.show_popup()
 
 
+func _on_link_account_pressed() -> void:
+	# Anonymous sessions only (the button is hidden otherwise);
+	# opens the popup straight into its "Link account" mode.
+	if is_instance_valid(online_popup):
+		online_popup.show_link_form()
+
+
+func _on_sign_out_pressed() -> void:
+	# Same action as the popup's Sign out: drops the in-memory
+	# session and deletes this device's saved refresh token.
+	if auth != null:
+		auth.sign_out()
+
+
 func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 	var email := ""
 	var signing_in := false
@@ -82,25 +100,34 @@ func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 		signed_in_label.text = "Signed in as %s" % email
 		sign_in_temp_btn.visible = false
 		sign_in_email_btn.visible = false
+		link_account_btn.visible = false
+		sign_out_btn.visible = not signing_in
 	elif has_session:
 		# Anonymous/temp sessions carry no email but are a real
 		# signed-in session (refresh token held); show the Firebase
-		# uid once the session refresh has delivered it.
+		# uid once the session refresh has delivered it, plus the
+		# Link-account upgrade path.
 		var uid := String(auth.get_user_id()) if auth != null else ""
 		signed_in_label.visible = true
 		signed_in_label.text = ("Signed in (anonymous, uid %s)" % uid) if not uid.is_empty() else "Signed in (anonymous)"
 		sign_in_temp_btn.visible = false
 		sign_in_email_btn.visible = false
+		link_account_btn.visible = not signing_in
+		sign_out_btn.visible = not signing_in
 	elif signing_in:
 		signed_in_label.visible = true
 		signed_in_label.text = "Signing in…"
 		sign_in_temp_btn.visible = true
 		sign_in_email_btn.visible = true
+		link_account_btn.visible = false
+		sign_out_btn.visible = false
 	else:
 		signed_in_label.visible = false
 		signed_in_label.text = ""
 		sign_in_temp_btn.visible = true
 		sign_in_email_btn.visible = true
+		link_account_btn.visible = false
+		sign_out_btn.visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:

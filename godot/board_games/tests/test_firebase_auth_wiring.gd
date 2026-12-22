@@ -21,9 +21,9 @@ func _check_scene(scene_path: String) -> bool:
 	if not ClassDB.class_exists("FirebaseAuth"):
 		print("FAIL - %s: FirebaseAuth class not registered" % scene_path)
 		return false
-	for m in ["sign_in", "sign_up", "sign_in_anonymously", "sign_out",
+	for m in ["sign_in", "sign_up", "sign_in_anonymously", "link_account", "sign_out",
 			"prepare_for_signalling", "get_id_token", "get_signed_in_email",
-			"is_signing_in", "get_user_id", "has_session", "get_status"]:
+			"is_signing_in", "is_busy", "has_session", "is_anonymous", "get_user_id", "get_status"]:
 		if not auth.has_method(m):
 			print("FAIL - %s: FirebaseAuth missing method %s" % [scene_path, m])
 			return false

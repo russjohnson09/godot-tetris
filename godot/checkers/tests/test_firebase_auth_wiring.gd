@@ -24,9 +24,9 @@ func _init() -> void:
 		print("FAIL - FirebaseAuth class not registered (extension not loaded)")
 		quit(1)
 		return
-	for m in ["sign_in", "sign_up", "sign_in_anonymously", "sign_out",
+	for m in ["sign_in", "sign_up", "sign_in_anonymously", "link_account", "sign_out",
 			"prepare_for_signalling", "get_id_token", "get_signed_in_email",
-			"is_signing_in", "is_busy", "has_session", "get_user_id", "get_status"]:
+			"is_signing_in", "is_busy", "has_session", "is_anonymous", "get_user_id", "get_status"]:
 		if not auth.has_method(m):
 			print("FAIL - FirebaseAuth missing method %s" % m)
 			quit(1)

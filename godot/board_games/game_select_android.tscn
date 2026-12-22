@@ -73,6 +73,18 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 26
 text = "Sign in email"
 
+[node name="LinkAccountBtn" type="Button" parent="Center/VBox"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Link account"
+
+[node name="SignOutBtn" type="Button" parent="Center/VBox"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Sign out"
+
 [node name="SignedInLabel" type="Label" parent="Center/VBox"]
 visible = false
 layout_mode = 2

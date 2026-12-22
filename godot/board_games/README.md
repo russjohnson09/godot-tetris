@@ -52,6 +52,10 @@ front-end splits responsibility in two:
   shared Firebase sign-in node (`rust/firebase/auth_godot`,
   instanced by both `main.tscn` and the `game_select*.tscn`
   pages): email/password sign-in/sign-up, anonymous sign-in,
+  anonymous → email/password account linking (`link_account`,
+  offered via the game-select menu's **Link account** button and
+  the popup's auth-mode dropdown, only while the session is
+  anonymous),
   the persisted refresh-token session in the OS secure store
   (shared across every Godot project using this node, so one
   sign-in covers the whole collection), and background
@@ -318,7 +322,10 @@ the placeholder node.
   (revoked/expired) is deleted and asks for a fresh sign-in;
   transient network failures keep it and retry with a pause.
   **Sign out (forget this device's sign-in)** in the popup drops
-  the in-memory session and deletes the saved token. On Android
+  the in-memory session and deletes the saved token; anonymous
+  sessions can instead be upgraded in place via the popup's
+  **Link account** mode (email + password + confirmation), which
+  keeps the same Firebase uid. On Android
   the extension initializes `ndk-context` itself (Option A of
   `rust/secure_password_store/ANDROID_SETUP.MD`, see
   `rust/firebase/auth_godot/src/android_context_init.rs`) so the
