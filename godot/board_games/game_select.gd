@@ -16,6 +16,8 @@ extends Control
 @onready var sign_out_btn: Button = $Center/VBox/SignOutBtn
 @onready var signed_in_label: Label = $Center/VBox/SignedInLabel
 @onready var online_popup: CanvasLayer = $OnlinePopup
+@onready var link_popup: CanvasLayer = $LinkPopup
+@onready var sign_in_popup: CanvasLayer = $SignInPopup
 @onready var checkers_core: Node = $CheckersCore
 @onready var firebase_auth: Node = $FirebaseAuth
 
@@ -67,17 +69,17 @@ func _on_sign_in_temp_pressed() -> void:
 
 
 func _on_sign_in_email_pressed() -> void:
-	# The online popup carries the email/password sign-in form;
-	# open it (its auth mode is "Sign in").
-	if is_instance_valid(online_popup):
-		online_popup.show_popup()
+	# Opens the dedicated minimal sign-in/sign-up dialog (email +
+	# password; sign-up happens automatically if sign-in fails).
+	if is_instance_valid(sign_in_popup):
+		sign_in_popup.open(auth)
 
 
 func _on_link_account_pressed() -> void:
 	# Anonymous sessions only (the button is hidden otherwise);
-	# opens the popup straight into its "Link account" mode.
-	if is_instance_valid(online_popup):
-		online_popup.show_link_form()
+	# opens the dedicated minimal link dialog (email + password).
+	if is_instance_valid(link_popup):
+		link_popup.open(auth)
 
 
 func _on_sign_out_pressed() -> void:

@@ -53,8 +53,9 @@ front-end splits responsibility in two:
   instanced by both `main.tscn` and the `game_select*.tscn`
   pages): email/password sign-in/sign-up, anonymous sign-in,
   anonymous → email/password account linking (`link_account`,
-  offered via the game-select menu's **Link account** button and
-  the popup's auth-mode dropdown, only while the session is
+  offered via the game-select menu's **Link account** button,
+  which opens the dedicated minimal `scenes/link_account_popup`
+  dialog — email + password only — only while the session is
   anonymous),
   the persisted refresh-token session in the OS secure store
   (shared across every Godot project using this node, so one
@@ -120,6 +121,14 @@ front-end splits responsibility in two:
     scroll area (clear of the on-screen keyboard), and the
     popup does not pop the keyboard up on open when a
     touchscreen is available.
+  - `scenes/sign_in_popup.tscn` — the game-select menu's
+    **Sign in / sign up** dialog: email + password only. It
+    tries `sign_in` first and automatically falls back to
+    `sign_up` when the request fails, so one form covers both.
+  - `scenes/link_account_popup.tscn` — the game-select menu's
+    **Link account** dialog (anonymous sessions only): email +
+    password only, calls `link_account` to upgrade the anonymous
+    account in place (same Firebase uid).
   - `scenes/sound_player.tscn` — event-driven sounds. The old
     Rust `sound.rs` synthesis was dropped completely; this scene
     instead listens for the core's `step_applied` signal and
