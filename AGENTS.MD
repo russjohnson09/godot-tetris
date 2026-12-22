@@ -21,7 +21,7 @@ for tasks across the codebase.
     ...
   ```
   Many projects also have a sibling `_godot` extension crate (e.g., `tetris_godot`, `othello_godot`) that implements the Godot plugin over the core.
-- **`misc/`**, **`assets/`**, **`hello.md`** – miscellaneous utilities and assets.
+- **`assets/`** – repository assets.
 
 ### Core vs Front-end pattern
 Every game follows a `core` + front‑end split:
