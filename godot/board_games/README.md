@@ -301,7 +301,8 @@ the placeholder node.
   device**: only the long-lived Firebase refresh token and the
   email are kept (in the OS secure store via
   `secure_password_store_core` — Windows Credential Manager,
-  Android Keystore-encrypted SharedPreferences, Linux keyutils;
+  Android Keystore-encrypted SharedPreferences, Linux Secret
+  Service (keyutils fallback on headless systems);
   never the password or the ~1-hour ID token). On the next
   launch the saved refresh token is exchanged for a fresh ID
   token automatically, refreshed tokens are re-saved when

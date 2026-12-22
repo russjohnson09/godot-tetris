@@ -16,7 +16,8 @@
 //! - the long-lived Firebase *refresh token*, persisted in the OS
 //!   secure store (`secure_password_store_core` — Windows
 //!   Credential Manager / Android Keystore-encrypted
-//!   SharedPreferences / Linux keyutils) under one service name
+//!   SharedPreferences / Linux Secret Service with keyutils
+//!   fallback) under one service name
 //!   shared by every game using this extension, so signing in
 //!   once signs in everywhere. Only the refresh token and the
 //!   (non-secret) email are ever written to disk — never the
@@ -68,8 +69,8 @@ const MIN_SIGNUP_PASSWORD_CHARS: usize = 6;
 /// password, never the ~1h ID token (on startup the refresh token
 /// is exchanged for a fresh ID token first). Storage goes through
 /// `secure_password_store_core` (Windows Credential Manager /
-/// Android Keystore-encrypted SharedPreferences / Linux
-/// keyutils), so a stolen app-private file does not by itself
+/// Android Keystore-encrypted SharedPreferences / Linux Secret
+/// Service or keyutils), so a stolen app-private file does not by itself
 /// yield the token.
 const SESSION_SERVICE: &str = "godot_firebase";
 const REFRESH_TOKEN_ENTRY: &str = "firebase_refresh_token";

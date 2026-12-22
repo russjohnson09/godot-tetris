@@ -28,7 +28,8 @@ godot = "0.2"
 chat_firebase = { path = "../../chat_firebase" }
 # OS secure store for the Firebase refresh token (see
 # SESSION_SERVICE in src/lib.rs): Windows Credential Manager,
-# Android Keystore-encrypted SharedPreferences, Linux keyutils —
+# Android Keystore-encrypted SharedPreferences, Linux Secret
+# Service (keyutils fallback) —
 # the same crate godot_secure_password_store builds on. Only the
 # refresh token + email are stored, never the password or the
 # short-lived ID token. The service name is shared by every game

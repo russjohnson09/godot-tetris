@@ -37,16 +37,16 @@ the OS-native credential store via `keyring-core`:
   (`rust/firebase/auth_godot/src/android_context_init.rs`,
   "Option A" of `rust/secure_password_store/ANDROID_SETUP.MD`),
   so a stock Godot export needs no Java/Kotlin plugin.
-- **Linux** (development) — kernel keyutils keyring
-  (`linux-keyutils-keyring-store`). Secrets live in kernel memory
-  only: nothing is written to disk, so offline disk forensics and
-  cold-boot attacks on storage yield nothing. Cross-user access is
-  denied by keyring ACLs, but same-UID processes can read the key —
-  the same residual risk class as DPAPI. Because keyutils is
-  `CredentialPersistence::UntilReboot`, the token does **not**
-  survive a reboot (it does survive logout via the persistent
-  keyring), so Linux users re-sign-in each boot — strictly more
-  secure at the cost of convenience.
+- **Linux** — freedesktop **Secret Service** via
+  `zbus-secret-service-keyring-store` (gnome-keyring on GNOME,
+  KWallet on KDE): secrets persist across reboots, encrypted at
+  rest, and are unlocked by the user's login session — comparable
+  to Credential Manager on Windows. The store is probed once at
+  first use; when no secret-service daemon answers (headless
+  installs, minimal DEs, CI), it falls back to the kernel
+  **keyutils** keyring (`linux-keyutils-keyring-store`), which is
+  memory-only and lost on reboot — strictly more secure at the
+  cost of requiring sign-in each boot.
 
 If the store is unavailable on a platform, calls degrade to errors
 and the app simply starts signed-out each launch — never a crash,
