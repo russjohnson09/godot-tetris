@@ -26,6 +26,14 @@ signal square_clicked(file: int, rank: int)
 	set(value):
 		cell_size = value
 		queue_redraw()
+## Optional full-board texture (assets/textures/checker_board_*.png,
+## CC0 VerzatileDev pack — docs/assets/used/CHECKERS_VERZATILEDEV.MD).
+## When set it replaces the flat light/dark square colours; all
+## highlights still draw on top.
+@export var board_texture: Texture2D = null:
+	set(value):
+		board_texture = value
+		queue_redraw()
 @export var light_square_color: Color = Color(0.933, 0.839, 0.686):
 	set(value):
 		light_square_color = value
@@ -170,6 +178,10 @@ func _draw_last_move_square(logical: Vector2i) -> void:
 
 
 func _draw_squares() -> void:
+	if board_texture != null:
+		var board_rect := Rect2(0.0, 0.0, cell_size * BOARD_SIZE, cell_size * BOARD_SIZE)
+		draw_texture_rect(board_texture, board_rect, false)
+		return
 	for file in range(BOARD_SIZE):
 		for rank in range(BOARD_SIZE):
 			var color := dark_square_color if (file + rank) % 2 == 1 else light_square_color

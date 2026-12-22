@@ -5,9 +5,19 @@ extends Node2D
 ## an @export, so restyling pieces (colours, radius, crown dots)
 ## is done in the inspector without touching code.
 ##
-## Draws the same piece the pre-scene Rust renderer drew: edge
-## disc, coloured disc, inner ring, and five crown dots on kings.
+## Draws the textured checker sprites (assets/textures/, CC0
+## VerzatileDev pack — see docs/assets/used/CHECKERS_VERZATILEDEV.MD)
+## when the role textures are set, falling back to the old
+## procedural disc otherwise. Kings keep the crown dots either way.
 
+@export var red_texture: Texture2D = null:
+	set(value):
+		red_texture = value
+		queue_redraw()
+@export var black_texture: Texture2D = null:
+	set(value):
+		black_texture = value
+		queue_redraw()
 @export var red_color: Color = Color(0.776, 0.204, 0.157):
 	set(value):
 		red_color = value
@@ -53,10 +63,19 @@ func _base_color() -> Color:
 	return red_color if piece_role == "red" else black_color
 
 
+func _role_texture() -> Texture2D:
+	return red_texture if piece_role == "red" else black_texture
+
+
 func _draw() -> void:
-	draw_circle(Vector2.ZERO, radius + edge_extra, edge_color)
-	draw_circle(Vector2.ZERO, radius, _base_color())
-	draw_arc(Vector2.ZERO, radius - ring_inset, 0.0, TAU, 48, ring_color, ring_width)
+	var tex := _role_texture()
+	if tex != null:
+		var rect := Rect2(-radius, -radius, radius * 2.0, radius * 2.0)
+		draw_texture_rect(tex, rect, false)
+	else:
+		draw_circle(Vector2.ZERO, radius + edge_extra, edge_color)
+		draw_circle(Vector2.ZERO, radius, _base_color())
+		draw_arc(Vector2.ZERO, radius - ring_inset, 0.0, TAU, 48, ring_color, ring_width)
 	if is_king_piece:
 		_draw_crown_dots()
 

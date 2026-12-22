@@ -37,6 +37,17 @@ All Klondike card SVGs are CC0 public domain:
 
 See `rust/klondike/docs/ASSETS_USED.MD` for the full list of individual card SVGs and alternative back faces (Back01–Back10).
 
+## Checkers Board & Pieces
+
+CC0 pack "Checkers (CC0)" by VerzatileDev — see
+`docs/assets/used/CHECKERS_VERZATILEDEV.MD` for full provenance.
+
+| File | Source | License |
+|---|---|---|
+| `godot/checkers/assets/textures/checker_board_brown.png` | <https://verzatiledev.itch.io/checkers> (`CheckerBoard_Brown_PNG_By_VerzatileDev.png`, cropped/resized) | CC0 |
+| `godot/checkers/assets/textures/checker_piece_red.png` | same (`Individual/Checkers_g31.png`, resized) | CC0 |
+| `godot/checkers/assets/textures/checker_piece_black.png` | same (`Individual/Checkers_g32.png`, resized) | CC0 |
+
 ## Public Domain Resources
 
 Public domain assets referenced across the repo include:
