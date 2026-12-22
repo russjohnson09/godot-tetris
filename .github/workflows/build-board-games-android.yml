@@ -11,7 +11,7 @@ on:
   push:
     branches:
       - main
-      - win5
+      - feat/*
   workflow_dispatch:
 
 # Only one run per branch at a time; newer runs wait, older pending runs canceled

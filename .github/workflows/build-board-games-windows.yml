@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - win5
+      - feat/*
   workflow_dispatch:
 
 env:
