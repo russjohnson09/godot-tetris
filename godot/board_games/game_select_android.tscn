@@ -1,7 +1,8 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://game_select_android.gd" id="1_select"]
 [ext_resource type="FontFile" path="res://assets/fonts/IM_Fell_English.ttf" id="2_title_font"]
+[ext_resource type="PackedScene" path="res://scenes/online_popup.tscn" id="3_popup"]
 
 [node name="GameSelectAndroid" type="Control"]
 layout_mode = 3
@@ -49,9 +50,29 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 34
 text = "Klondike"
 
+[node name="SpiderButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Spider"
+
 [node name="HintLabel" type="Label" parent="Center/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
 theme_override_font_sizes/font_size = 20
 text = "Esc/Q quit"
 horizontal_alignment = 1
+
+[node name="SignInTempBtn" type="Button" parent="Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Sign in temp"
+
+[node name="SignInEmailBtn" type="Button" parent="Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Sign in email"
+
+[node name="CheckersCore" type="CheckersCore" parent="."]
+
+[node name="OnlinePopup" parent="." instance=ExtResource("3_popup")]
+position = Vector2(0, 0)
