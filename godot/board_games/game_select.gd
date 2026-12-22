@@ -10,7 +10,19 @@ extends Control
 @onready var checkers_button: Button = $Center/VBox/CheckersButton
 @onready var klondike_button: Button = $Center/VBox/KlondikeButton
 @onready var spider_button: Button = $Center/VBox/SpiderButton
+@onready var sign_in_temp_btn: Button = $Center/VBox/SignInTempBtn
+@onready var sign_in_email_btn: Button = $Center/VBox/SignInEmailBtn
+@onready var link_account_btn: Button = $Center/VBox/LinkAccountBtn
+@onready var sign_out_btn: Button = $Center/VBox/SignOutBtn
+@onready var signed_in_label: Label = $Center/VBox/SignedInLabel
+@onready var online_popup: CanvasLayer = $OnlinePopup
+@onready var link_popup: CanvasLayer = $LinkPopup
+@onready var sign_in_popup: CanvasLayer = $SignInPopup
+@onready var checkers_core: Node = $CheckersCore
+@onready var firebase_auth: Node = $FirebaseAuth
 
+var core: Node = null
+var auth: Node = null
 
 func _ready() -> void:
 	# Android gets its own menu scene (game_select_android.tscn) so it
@@ -25,6 +37,18 @@ func _ready() -> void:
 	checkers_button.pressed.connect(_on_checkers_pressed)
 	klondike_button.pressed.connect(_on_klondike_pressed)
 	spider_button.pressed.connect(_on_spider_pressed)
+	sign_in_temp_btn.pressed.connect(_on_sign_in_temp_pressed)
+	sign_in_email_btn.pressed.connect(_on_sign_in_email_pressed)
+	link_account_btn.pressed.connect(_on_link_account_pressed)
+	sign_out_btn.pressed.connect(_on_sign_out_pressed)
+	core = checkers_core
+	auth = firebase_auth
+	if core != null and is_instance_valid(online_popup):
+		# bind_core wires open_online_popup/network_game_started.
+		online_popup.bind_core(core, auth)
+	if auth != null:
+		auth.auth_changed.connect(_on_auth_changed)
+		_on_auth_changed()
 
 
 func _on_checkers_pressed() -> void:
@@ -37,6 +61,75 @@ func _on_klondike_pressed() -> void:
 
 func _on_spider_pressed() -> void:
 	get_tree().change_scene_to_file("res://spider/board.tscn")
+
+
+func _on_sign_in_temp_pressed() -> void:
+	if auth != null:
+		auth.sign_in_anonymously()
+
+
+func _on_sign_in_email_pressed() -> void:
+	# Opens the dedicated minimal sign-in/sign-up dialog (email +
+	# password; sign-up happens automatically if sign-in fails).
+	if is_instance_valid(sign_in_popup):
+		sign_in_popup.open(auth)
+
+
+func _on_link_account_pressed() -> void:
+	# Anonymous sessions only (the button is hidden otherwise);
+	# opens the dedicated minimal link dialog (email + password).
+	if is_instance_valid(link_popup):
+		link_popup.open(auth)
+
+
+func _on_sign_out_pressed() -> void:
+	# Same action as the popup's Sign out: drops the in-memory
+	# session and deletes this device's saved refresh token.
+	if auth != null:
+		auth.sign_out()
+
+
+func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
+	var email := ""
+	var signing_in := false
+	var has_session := false
+	if auth != null:
+		email = String(auth.get_signed_in_email())
+		signing_in = bool(auth.is_signing_in())
+		has_session = bool(auth.has_session())
+	if not email.is_empty():
+		signed_in_label.visible = true
+		signed_in_label.text = "Signed in as %s" % email
+		sign_in_temp_btn.visible = false
+		sign_in_email_btn.visible = false
+		link_account_btn.visible = false
+		sign_out_btn.visible = not signing_in
+	elif has_session:
+		# Anonymous/temp sessions carry no email but are a real
+		# signed-in session (refresh token held); show the Firebase
+		# uid once the session refresh has delivered it, plus the
+		# Link-account upgrade path.
+		var uid := String(auth.get_user_id()) if auth != null else ""
+		signed_in_label.visible = true
+		signed_in_label.text = ("Signed in (anonymous, uid %s)" % uid) if not uid.is_empty() else "Signed in (anonymous)"
+		sign_in_temp_btn.visible = false
+		sign_in_email_btn.visible = false
+		link_account_btn.visible = not signing_in
+		sign_out_btn.visible = not signing_in
+	elif signing_in:
+		signed_in_label.visible = true
+		signed_in_label.text = "Signing in…"
+		sign_in_temp_btn.visible = true
+		sign_in_email_btn.visible = true
+		link_account_btn.visible = false
+		sign_out_btn.visible = false
+	else:
+		signed_in_label.visible = false
+		signed_in_label.text = ""
+		sign_in_temp_btn.visible = true
+		sign_in_email_btn.visible = true
+		link_account_btn.visible = false
+		sign_out_btn.visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:

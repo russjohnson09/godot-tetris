@@ -189,6 +189,7 @@ Identity Toolkit REST API using the public apiKey, and expire after
 | `sign-in` | `POST identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=…` | `{email, password, returnSecureToken: true}` |
 | `sign-up` | `POST …/v1/accounts:signUp?key=…` | same |
 | `sign-in-anonymous` | `POST …/v1/accounts:signUp?key=…` | `{returnSecureToken: true}` (verified live: the Anonymous provider is enabled on this project) |
+| account linking | `POST …/v1/accounts:update?key=…` | `{idToken, email, password, returnSecureToken: true}` — `FirestoreClient::link_email_password` upgrades an anonymous account in place (same `localId`); the Godot `FirebaseAuth` node exposes it as `link_account` |
 | `refresh` | `POST securetoken.googleapis.com/v1/token?key=…` | form `grant_type=refresh_token&refresh_token=…` |
 
 Any of these also covers tokens minted elsewhere: sign in with

@@ -1,5 +1,5 @@
 extends Control
-## Start menu (scenes/start_menu.tscn): title, Red/Black
+## Start menu (scenes/start_menu.tscn): title, Light/Dark
 ## Human-AI toggles, the online-play entry, the signed-in line,
 ## local-game start, and the rules blurb -- everything the old
 ## Rust renderer drew as text rows, now real Godot controls that
@@ -16,25 +16,30 @@ signal online_requested
 @export var idle_color: Color = Color(0.941, 0.863, 0.706)
 
 var core: Node = null
+## The shared FirebaseAuth extension node (firebase_auth_godot):
+## owns sign-in state; the signed-in line reads it, not the core.
+var auth: Node = null
 
-@onready var red_button: Button = $Center/VBox/RedButton
-@onready var black_button: Button = $Center/VBox/BlackButton
+@onready var light_button: Button = $Center/VBox/LightButton
+@onready var dark_button: Button = $Center/VBox/DarkButton
 @onready var online_button: Button = $Center/VBox/OnlineButton
 @onready var signed_in_label: Label = $Center/VBox/SignedInLabel
 @onready var start_button: Button = $Center/VBox/StartButton
 
 
 func _ready() -> void:
-	red_button.pressed.connect(_on_red_pressed)
-	black_button.pressed.connect(_on_black_pressed)
+	light_button.pressed.connect(_on_light_pressed)
+	dark_button.pressed.connect(_on_dark_pressed)
 	online_button.pressed.connect(_on_online_pressed)
 	start_button.pressed.connect(_on_start_pressed)
 
 
-func bind_core(new_core: Node) -> void:
+func bind_core(new_core: Node, auth_node: Node = null) -> void:
 	core = new_core
+	auth = auth_node
 	core.state_changed.connect(_on_state_changed)
-	core.auth_changed.connect(_on_auth_changed)
+	if auth != null:
+		auth.auth_changed.connect(_on_auth_changed)
 	refresh()
 
 
@@ -54,19 +59,29 @@ func refresh() -> void:
 
 
 func _refresh_player_buttons() -> void:
-	red_button.text = "Red (bottom): %s  [1]" % String(core.get_red_type()).capitalize()
-	black_button.text = "Black (top): %s  [2]" % String(core.get_black_type()).capitalize()
+	light_button.text = "Light (bottom): %s  [1]" % String(core.get_light_type()).capitalize()
+	dark_button.text = "Dark (top): %s  [2]" % String(core.get_dark_type()).capitalize()
 
 
 func _refresh_signed_in() -> void:
-	if core == null:
+	if core == null or auth == null:
+		online_button.visible = false
 		return
-	if bool(core.is_signing_in()):
+	# Online play requires a Firebase session, which is created on
+	# the board-games menu (this page has no sign-in UI); the
+	# button only appears once one exists.
+	online_button.visible = bool(auth.has_session())
+	var email := String(auth.get_signed_in_email())
+	if not email.is_empty():
+		_set_signed_in_text("Signed in as %s — online play unlocked" % email, signed_in_color)
+	elif bool(auth.has_session()):
+		# Anonymous/temp sessions carry no email but are a real
+		# signed-in session (refresh token held).
+		_set_signed_in_text("Signed in (anonymous) — online play unlocked", signed_in_color)
+	elif bool(auth.is_signing_in()):
 		_set_signed_in_text("Signing in…", signing_in_color)
-	elif not String(core.get_signed_in_email()).is_empty():
-		_set_signed_in_text("Signed in as %s (click Open online play to host/join)" % String(core.get_signed_in_email()), signed_in_color)
 	else:
-		_set_signed_in_text("Not signed in — login is optional for host/join", idle_color)
+		_set_signed_in_text("Not signed in — online play needs a sign-in", idle_color)
 
 
 func _set_signed_in_text(text: String, color: Color) -> void:
@@ -74,13 +89,13 @@ func _set_signed_in_text(text: String, color: Color) -> void:
 	signed_in_label.add_theme_color_override("font_color", color)
 
 
-func _on_red_pressed() -> void:
-	core.toggle_red_player()
+func _on_light_pressed() -> void:
+	core.toggle_light_player()
 	refresh()
 
 
-func _on_black_pressed() -> void:
-	core.toggle_black_player()
+func _on_dark_pressed() -> void:
+	core.toggle_dark_player()
 	refresh()
 
 
@@ -104,11 +119,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	match key_event.keycode:
 		KEY_1:
-			_on_red_pressed()
+			_on_light_pressed()
 		KEY_2:
-			_on_black_pressed()
+			_on_dark_pressed()
 		KEY_O:
-			_on_online_pressed()
+			if online_button.visible:
+				_on_online_pressed()
 		KEY_ENTER, KEY_KP_ENTER:
 			_on_start_pressed()
 		KEY_ESCAPE, KEY_Q:

@@ -1,7 +1,7 @@
 # Build Godot Board Games for Android
 #
 # Triggered manually via workflow_dispatch
-# Builds debug APK for board_games project with three GDExtensions (checkers_godot + klondike_godot + spider_godot)
+# Builds debug APK for board_games project with four GDExtensions (checkers_godot + firebase_auth_godot + klondike_godot + spider_godot)
 #
 # It uses the same toolchain as opencode-implement.yml: Godot 4.8, JDK 17, Android SDK 35 / NDK 27.2.12479018, cargo-ndk, Xvfb for import/export.
 
@@ -11,7 +11,7 @@ on:
   push:
     branches:
       - main
-      - win5
+      - feat/*
   workflow_dispatch:
 
 # Only one run per branch at a time; newer runs wait, older pending runs canceled
@@ -58,6 +58,9 @@ jobs:
         with:
           ref: ${{ github.ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
+          # card_table_felt.png is Git LFS; without this the export ships
+          # a pointer file and the board renders with a grey background.
+          lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
@@ -154,12 +157,14 @@ jobs:
           EOF
           cat "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
 
-      - name: Build host GDExtensions, debug (checkers_godot, klondike_godot, spider_godot)
+      - name: Build host GDExtensions, debug (checkers_godot, firebase_auth_godot, klondike_godot, spider_godot)
         shell: bash
         run: | 
           set -euo pipefail
           cargo build --manifest-path rust/checkers/checkers_godot/Cargo.toml -p checkers_godot
           ls -lh rust/checkers/checkers_godot/target/debug/libcheckers_godot.so
+          cargo build --manifest-path rust/firebase/auth_godot/Cargo.toml -p firebase_auth_godot
+          ls -lh rust/firebase/auth_godot/target/debug/libfirebase_auth_godot.so
           cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml -p klondike_godot
           ls -lh rust/klondike/klondike_godot/target/debug/libklondike_godot.so
           cargo build --manifest-path rust/spider_godot/Cargo.toml -p spider_godot
@@ -171,6 +176,7 @@ jobs:
           set -euo pipefail
           for spec in \
             "rust/checkers/checkers_godot checkers_godot" \
+            "rust/firebase/auth_godot firebase_auth_godot" \
             "rust/klondike/klondike_godot klondike_godot" \
             "rust/spider_godot spider_godot"
           do

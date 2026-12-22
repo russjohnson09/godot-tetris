@@ -6,7 +6,10 @@
 //!   Requires the host app to initialize `ndk-context` with a `Context`
 //!   first (see `rust/secure_password_store/ANDROID_SETUP.MD`); without
 //!   it, store calls return an error instead of panicking.
-//! - **Linux** (development): kernel keyutils keyring
+//! - **Linux**: freedesktop Secret Service (gnome-keyring/KWallet) when a
+//!   secret-service daemon is available — secrets persist across reboots,
+//!   encrypted at rest. Falls back to the kernel keyutils keyring
+//!   (memory-only, lost on reboot) on headless/minimal systems.
 
 /// Validates and normalizes an entry name.
 /// Must be non-empty, at most 128 bytes, free of `/`, `\`, and control characters.
@@ -18,7 +21,10 @@ pub fn normalize_entry(entry: &str) -> Result<String, String> {
     if trimmed.len() > 128 {
         return Err("entry name must be at most 128 bytes".to_string());
     }
-    if trimmed.bytes().any(|b| b == b'/' || b == b'\\' || b.is_ascii_control()) {
+    if trimmed
+        .bytes()
+        .any(|b| b == b'/' || b == b'\\' || b.is_ascii_control())
+    {
         return Err("entry name must not contain '/', '\\', or control characters".to_string());
     }
     Ok(trimmed.to_string())
@@ -42,7 +48,8 @@ pub fn is_supported() -> bool {
 }
 
 #[cfg(not(any(windows, target_os = "android", target_os = "linux")))]
-const UNSUPPORTED_MESSAGE: &str = "secure password storage is only available on Windows, Android, and Linux";
+const UNSUPPORTED_MESSAGE: &str =
+    "secure password storage is only available on Windows, Android, and Linux";
 
 pub fn store_password(service: &str, entry: &str, password: &str) -> Result<(), String> {
     let user = normalize_entry(entry)?;
@@ -78,7 +85,9 @@ pub fn has_password(service: &str, entry: &str) -> Result<bool, String> {
 
 #[cfg(any(windows, target_os = "android", target_os = "linux"))]
 fn platform_store_password(service: &str, user: &str, password: &str) -> Result<(), String> {
-    entry(service, user)?.set_password(password).map_err(|e| e.to_string())
+    entry(service, user)?
+        .set_password(password)
+        .map_err(|e| e.to_string())
 }
 
 #[cfg(any(windows, target_os = "android", target_os = "linux"))]
@@ -131,10 +140,39 @@ fn ensure_default_store() -> Result<(), String> {
     #[cfg(target_os = "android")]
     let store = android_store_new()?;
     #[cfg(target_os = "linux")]
-    let store = linux_keyutils_keyring_store::Store::new().map_err(|e| e.to_string())?;
+    let store = linux_store_new()?;
 
     keyring_core::set_default_store(store);
     Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn linux_store_new() -> Result<std::sync::Arc<keyring_core::CredentialStore>, String> {
+    // Prefer the freedesktop Secret Service (gnome-keyring/KWallet): secrets
+    // persist across reboots, encrypted at rest, unlocked at login. Probe it
+    // once; when no daemon answers (headless, minimal installs, CI), fall
+    // back to the kernel keyutils keyring, which is memory-only.
+    if let Ok(store) = zbus_secret_service_keyring_store::Store::new()
+        && secret_service_reachable(store.as_ref())
+    {
+        return Ok(store as _);
+    }
+    linux_keyutils_keyring_store::Store::new()
+        .map(|store| store as _)
+        .map_err(|e| e.to_string())
+}
+
+/// A `NoEntry` result proves the daemon answered; any other error means
+/// the Secret Service is unreachable and we should use keyutils instead.
+#[cfg(target_os = "linux")]
+fn secret_service_reachable(store: &dyn keyring_core::api::CredentialStoreApi) -> bool {
+    let Ok(entry) = store.build("secure_password_store_probe", "probe", None) else {
+        return false;
+    };
+    match entry.get_password() {
+        Ok(_) | Err(keyring_core::Error::NoEntry) => true,
+        Err(_) => false,
+    }
 }
 
 #[cfg(target_os = "android")]

@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - win5
+      - feat/*
   workflow_dispatch:
 
 env:
@@ -24,6 +24,9 @@ jobs:
         with:
           ref: ${{ github.ref }}
           token: ${{ secrets.GITHUB_TOKEN }}
+          # card_table_felt.png is Git LFS; without this the export ships
+          # a pointer file and the board renders with a grey background.
+          lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
@@ -59,11 +62,12 @@ jobs:
 
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
-      - name: Build GDExtensions (checkers_godot, klondike_godot, and spider_godot)
+      - name: Build GDExtensions (checkers_godot, firebase_auth_godot, klondike_godot, and spider_godot)
         shell: bash
         run: |
           set -euo pipefail
           cargo build --manifest-path rust/checkers/checkers_godot/Cargo.toml -p checkers_godot
+          cargo build --manifest-path rust/firebase/auth_godot/Cargo.toml -p firebase_auth_godot
           cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml -p klondike_godot
           cargo build --manifest-path rust/spider_godot/Cargo.toml -p spider_godot
 

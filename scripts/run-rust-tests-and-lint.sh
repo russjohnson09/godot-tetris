@@ -61,6 +61,7 @@ standalone_manifests=(
   "$RUST_DIR/checkers/checkers_godot/Cargo.toml"
   "$RUST_DIR/crt_warp_shader/Cargo.toml"
   "$RUST_DIR/example_godot_extension/Cargo.toml"
+  "$RUST_DIR/firebase/auth_godot/Cargo.toml"
   "$RUST_DIR/gba_rust/Cargo.toml"
   "$RUST_DIR/golf_kids/Cargo.toml"
   "$RUST_DIR/loss/Cargo.toml"

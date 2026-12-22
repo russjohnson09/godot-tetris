@@ -32,7 +32,6 @@ func _ready() -> void:
 	resized.connect(_layout_columns)
 	for i in mini(7, get_child_count()):
 		var pile = get_child(i)
-		pile.setup(i)
 		pile.card_input.connect(_on_pile_card_input.bind(i))
 		pile.slot_input.connect(_on_pile_slot_input.bind(i))
 	_layout_columns()

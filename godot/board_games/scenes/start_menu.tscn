@@ -36,25 +36,25 @@ theme_override_font_sizes/font_size = 24
 text = "English draughts: 8x8 board, 12 men per side"
 horizontal_alignment = 1
 
-[node name="RedButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
+[node name="LightButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
-text = "Red (bottom): Human  [1]"
+text = "Light (bottom): Human  [1]"
 
-[node name="BlackButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
+[node name="DarkButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
 layout_mode = 2
 theme_override_font_sizes/font_size = 28
-text = "Black (top): Human  [2]"
+text = "Dark (top): Human  [2]"
 
 [node name="OnlineButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
 layout_mode = 2
 theme_override_font_sizes/font_size = 26
-text = "[O] Online play… — browse open games, sign in / sign up, host or join"
+text = "[O] Online play — browse open games, host or join"
 
 [node name="SignedInLabel" type="Label" parent="Center/VBox" unique_name_in_owner=true]
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-text = "Not signed in — login is optional for host/join"
+text = "Not signed in — online play needs a sign-in"
 horizontal_alignment = 1
 
 [node name="StartButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
@@ -67,7 +67,7 @@ text = "Press ENTER to start a local game"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
 theme_override_font_sizes/font_size = 19
-text = "O online play (popup)   1/2 Red/Black Human-AI"
+text = "O online play (popup)   1/2 Light/Dark Human-AI"
 horizontal_alignment = 1
 
 [node name="RulesLabel" type="Label" parent="Center/VBox"]

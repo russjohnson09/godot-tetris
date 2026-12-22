@@ -59,9 +59,9 @@ func refresh() -> void:
 		return
 	var winner := String(core.get_winner())
 	headline_label.text = "It's a Draw!" if winner.is_empty() else "%s Wins!" % winner.capitalize()
-	var red_count: int = core.get_piece_count("red")
-	var black_count: int = core.get_piece_count("black")
-	score_label.text = "Remaining — Red: %d   Black: %d" % [red_count, black_count]
+	var light_count: int = core.get_piece_count("light")
+	var dark_count: int = core.get_piece_count("dark")
+	score_label.text = "Remaining — Light: %d   Dark: %d" % [light_count, dark_count]
 	_refresh_rematch_controls()
 
 

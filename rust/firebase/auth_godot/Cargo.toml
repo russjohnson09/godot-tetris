@@ -1,0 +1,46 @@
+[package]
+name = "firebase_auth_godot"
+version = "0.1.0"
+edition = "2024"
+description = "Godot 4 GDExtension Firebase Auth node (FirebaseAuth): email/password sign-in/sign-up, anonymous sign-in, refresh-token session persistence in the OS secure store, and background ID-token renewal — shared by every Godot project that needs a Firebase session (extracted from checkers_godot)."
+
+# Standalone workspace, like rust/checkers/checkers_godot and
+# rust/chat_firebase: rust/Cargo.toml (the shared ggez workspace)
+# lists this directory in its `exclude` so the `godot` cdylib does
+# not enter the ggez apps' builds. This crate still path-depends on
+# the shared chat_firebase / secure_password_store_core crates.
+[workspace]
+members = ["."]
+resolver = "2"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Same version ("0.2") as every other GDExtension in this repository
+# (rust/example_godot_extension, rust/othello/othello_godot, ...), so
+# cargo shares one downloaded/built copy across all of them.
+godot = "0.2"
+# Firebase Auth REST client (Identity Toolkit sign-in/sign-up,
+# anonymous provider, Secure Token refresh exchange) — the same
+# client chat_firebase_gui and checkers_network use, so every
+# frontend talks to the same project via FirebaseConfig::from_env.
+chat_firebase = { path = "../../chat_firebase" }
+# OS secure store for the Firebase refresh token (see
+# SESSION_SERVICE in src/lib.rs): Windows Credential Manager,
+# Android Keystore-encrypted SharedPreferences, Linux Secret
+# Service (keyutils fallback) —
+# the same crate godot_secure_password_store builds on. Only the
+# refresh token + email are stored, never the password or the
+# short-lived ID token. The service name is shared by every game
+# using this extension, so one sign-in survives across projects.
+secure_password_store_core = { path = "../../secure_password_store/core" }
+
+# Android only: initialize ndk-context from inside the extension
+# (Option A, src/android_context_init.rs) so the secure store's
+# Android backend works in a stock Godot export. Same versions
+# android-native-keyring-store 2.x (via secure_password_store_core)
+# already pulls in, so no new crates enter the tree.
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.21"
+ndk-context = "0.1"

@@ -108,29 +108,23 @@ pub fn refresh_with_token_blocking(refresh_token: &str) -> Result<chat_firebase:
     client.refresh_session(refresh_token)
 }
 
-/// Whether a token-refresh failure is *terminal* for the stored
-/// refresh token — Firebase will never mint tokens from it again,
-/// so the saved copy must be deleted and the user asked to sign
-/// in again. These are the Secure Token error codes documented
-/// for the refresh exchange (`TOKEN_EXPIRED`,
-/// `INVALID_REFRESH_TOKEN` — also what a password-reset-revoked
-/// token surfaces as — `USER_DISABLED`, `USER_NOT_FOUND`,
-/// `PROJECT_NUMBER_MISMATCH`). Anything else (network errors,
-/// 5xx, timeouts) is treated as transient by callers: the stored
-/// token is kept and the refresh retried later. The check is a
-/// substring match on the error text because
-/// `chat_firebase::google_error_message` renders failures as
-/// `"<CODE>: <message>"`.
-pub fn refresh_token_error_is_terminal(error: &str) -> bool {
-    const TERMINAL_CODES: &[&str] = &[
-        "TOKEN_EXPIRED",
-        "INVALID_REFRESH_TOKEN",
-        "USER_DISABLED",
-        "USER_NOT_FOUND",
-        "PROJECT_NUMBER_MISMATCH",
-    ];
-    TERMINAL_CODES.iter().any(|code| error.contains(code))
+/// Sign in anonymously (Firebase "Anonymous" provider). Creates a
+/// fresh anonymous user and returns an `AuthSession` with its
+/// `id_token`, `refresh_token`, and expiry. The refresh token is
+/// the only handle to the anonymous identity — store it if the
+/// identity must survive restarts. Requires the Anonymous
+/// provider to be enabled in the Firebase Console.
+pub fn sign_in_anonymously_blocking() -> Result<chat_firebase::AuthSession> {
+    let mut client =
+        chat_firebase::FirestoreClient::new(chat_firebase::FirebaseConfig::from_env())?;
+    client.sign_in_anonymously()
 }
+
+/// Whether a token-refresh failure is *terminal* for the stored
+/// refresh token lives in `chat_firebase` now (it is a Secure
+/// Token error-code concern, shared by every frontend's saved
+/// session); re-exported here so existing callers keep working.
+pub use chat_firebase::refresh_token_error_is_terminal;
 
 /// How many of the newest signalling documents the hosted-game
 /// list looks at before filtering client-side (see
@@ -232,8 +226,8 @@ pub struct Network {
     /// Display name of the hosted game (hosts only; empty for a
     /// joiner, whose list row already showed the name it picked).
     pub game_name: String,
-    /// Colour this process plays: the host is Red (moves first),
-    /// the joiner is Black.
+    /// Colour this process plays: the host is Light (moves first),
+    /// the joiner is Dark.
     pub local_color: Color,
     pub tx: std::sync::mpsc::Sender<String>,
     pub rx: std::sync::mpsc::Receiver<String>,
@@ -431,12 +425,12 @@ pub fn host_with_game_name(
         stun_list(stun_servers),
         Duration::from_secs(timeout_secs),
         id_token,
-        Color::Red,
+        Color::Light,
     ))
 }
 
 /// Join a hosted session (full `checkers_…` name or bare code).
-/// The joiner plays Black; Red (the host) moves first.
+/// The joiner plays Dark; Light (the host) moves first.
 pub fn join(
     session_input: &str,
     name: &str,
@@ -451,7 +445,7 @@ pub fn join(
         stun_list(stun_servers),
         Duration::from_secs(timeout_secs),
         id_token,
-        Color::Black,
+        Color::Dark,
     ))
 }
 

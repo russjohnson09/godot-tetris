@@ -1,7 +1,7 @@
 extends Control
 ## In-game status text (scenes/hud.tscn): whose turn it is (with
 ## AI / jump-again suffixes and piece/move counts), the transient
-## move message ("Red captured!"), and the network status line or
+## move message ("Light captured!"), and the network status line or
 ## the default controls hint. Positions mirror the old Rust
 ## renderer's status lines (turn at the top, message/hint under
 ## the board); every label's text and colours are editable in
@@ -103,16 +103,16 @@ func _refresh_menu_button() -> void:
 func _refresh_turn_label() -> void:
 	var current := String(core.get_current_color())
 	var suffix := ""
-	if (current == "red" and String(core.get_red_type()) == "ai") or (current == "black" and String(core.get_black_type()) == "ai"):
+	if (current == "light" and String(core.get_light_type()) == "ai") or (current == "dark" and String(core.get_dark_type()) == "ai"):
 		suffix = " (AI)"
 	var middle := " — jump again!" if bool(core.must_jump_again()) else ""
-	var red_count: int = core.get_piece_count("red")
-	var black_count: int = core.get_piece_count("black")
+	var light_count: int = core.get_piece_count("light")
+	var dark_count: int = core.get_piece_count("dark")
 	var moves: int = core.get_moves_made()
-	# Compact wording: the full "Red pieces:" phrasing overflowed
+	# Compact wording: the full "Light pieces:" phrasing overflowed
 	# the label's 512px box and drew underneath the Main menu
 	# button at the top right.
-	turn_label.text = "Turn: %s%s%s    Red: %d    Black: %d    Moves: %d" % [current.capitalize(), suffix, middle, red_count, black_count, moves]
+	turn_label.text = "Turn: %s%s%s    Light: %d    Dark: %d    Moves: %d" % [current.capitalize(), suffix, middle, light_count, dark_count, moves]
 
 
 func _refresh_message_label() -> void:

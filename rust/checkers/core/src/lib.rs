@@ -14,10 +14,10 @@
 //! [`legal_turns`](CheckersGame::legal_turns).
 //!
 //! Rules summary (English draughts):
-//! - Red (light) moves first in this implementation's convention;
-//!   pieces are traditionally black, red, or white, and the
+//! - Light (light) moves first in this implementation's convention;
+//!   pieces are traditionally dark, light, or white, and the
 //!   darker-coloured side moves first in tournament play. Here the
-//!   bottom side is Red and moves first so the human at the bottom
+//!   bottom side is Light and moves first so the human at the bottom
 //!   starts.
 //! - A man moves one square diagonally forward to an empty dark
 //!   square. A king moves one square diagonally in any direction.
@@ -36,8 +36,8 @@
 //!   opponent with no legal move.
 //!
 //! Board coordinates: `(file, rank)` with files `0..8` left-to-right
-//! and ranks `0..8` top-to-bottom as seen from Red's side (Red sits
-//! at the bottom, ranks 5..8; Black at the top, ranks 0..3). Only
+//! and ranks `0..8` top-to-bottom as seen from Light's side (Light sits
+//! at the bottom, ranks 5..8; Dark at the top, ranks 0..3). Only
 //! dark squares (`(file + rank) % 2 == 1`) are ever occupied.
 //!
 //! Background: <https://en.wikipedia.org/wiki/English_draughts>

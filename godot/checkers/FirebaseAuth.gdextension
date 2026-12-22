@@ -1,0 +1,18 @@
+[configuration]
+
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.1
+reloadable = true
+
+[libraries]
+
+windows.debug.x86_64 = "res://../../rust/firebase/auth_godot/target/debug/firebase_auth_godot.dll"
+windows.release.x86_64 = "res://../../rust/firebase/auth_godot/target/release/firebase_auth_godot.dll"
+
+linux.debug.x86_64 = "res://../../rust/firebase/auth_godot/target/debug/libfirebase_auth_godot.so"
+linux.release.x86_64 = "res://../../rust/firebase/auth_godot/target/release/libfirebase_auth_godot.so"
+
+; Android library produced by godot/checkers/Dockerfile (cargo-ndk output
+; lands at exactly these paths).
+android.debug.arm64 = "res://../../rust/firebase/auth_godot/target/aarch64-linux-android/debug/libfirebase_auth_godot.so"
+android.release.arm64 = "res://../../rust/firebase/auth_godot/target/aarch64-linux-android/release/libfirebase_auth_godot.so"

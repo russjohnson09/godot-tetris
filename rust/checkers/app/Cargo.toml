@@ -17,15 +17,15 @@ checkers_network = { path = "../network" }
 # webrtc_firebase signalling client. Same arrangement as
 # webrtc_firebase above: chat_firebase keeps its own workspace and
 # is used here purely as a path library dependency.
-chat_firebase = { path = "../../chat_firebase" }
-anyhow = "1.0"
-clap = { version = "4.5", features = ["derive"] }
+chat_firebase.workspace = true
+anyhow.workspace = true
+clap.workspace = true
 # egui for the online-play popup on the start menu (sign
 # in/sign up, host/join). Pinned to 0.26.2 — the same version the
 # vendored ggegui in rust/openrouter_chat uses, whose painter
 # `src/egui_backend.rs` ports to ggez 0.10 — so the tessellation
 # API the painter relies on is the one already proven in-tree.
-egui = "0.26.2"
+egui.workspace = true
 
 [[bin]]
 name = "checkers"

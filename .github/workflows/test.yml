@@ -148,6 +148,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
+        with:
+          # board_games' card_table_felt.png is Git LFS; keep the
+          # imported project identical to a developer checkout.
+          lfs: true
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
 
       # Godot editor install -- copied from opencode-implement.yml
       # ("Install Godot editor" step), minus the export templates which
@@ -176,6 +182,23 @@ jobs:
         run: |
           which godot
           godot --version
+
+      # The --import below dlopens each project's GDExtension libraries;
+      # build the host (linux x86_64) debug libs first so projects like
+      # board_games resolve CheckersGodot/FirebaseAuth/KlondikeGodot/
+      # SpiderGodot.
+      - name: Build GDExtensions used by godot test projects
+        run: |
+          set -euo pipefail
+          for spec in \
+            "rust/checkers/checkers_godot checkers_godot" \
+            "rust/firebase/auth_godot firebase_auth_godot" \
+            "rust/klondike/klondike_godot klondike_godot" \
+            "rust/spider_godot spider_godot"; do
+            dir="${spec% *}"
+            pkg="${spec#* }"
+            cargo build --manifest-path "${dir}/Cargo.toml" -p "${pkg}"
+          done
 
       - name: Run headless Godot tests
         run: |

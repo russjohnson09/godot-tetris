@@ -12,7 +12,7 @@ extends Control
 ## scene may still call bind_core() with a different core before
 ## ready if it needs shared state (e.g. a fixed seed).
 ## Card art comes from the shared set at
-## `res://assets/cards/`; face-down cards cycle Back01..Back04.svg.
+## `res://assets/cards/`; face-down cards use Back01.svg everywhere.
 ##
 ## Click model: click a movable card to pick it up (highlighted),
 ## then click a destination pile/foundation to drop it. Clicking

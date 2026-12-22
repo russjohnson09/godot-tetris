@@ -47,13 +47,14 @@
 #                       with build-scripts/Dockerfile and
 # versions mirror build-scripts/Dockerfile.
 #
-# Android-specific extension setup: the extension stores the
+# Android-specific extension setup: the FirebaseAuth extension
+# (rust/firebase/auth_godot, the shared sign-in node) stores the
 # Firebase refresh token in the OS secure store
 # (secure_password_store_core, Android Keystore-encrypted
 # SharedPreferences), which needs an initialized ndk-context.
 # Like godot_secure_password_store's Option A, the extension
 # initializes it lazily from inside itself (src/android_context_init.rs
-# in checkers_godot, via JNI) — no Java/Kotlin plugin and no
+# in auth_godot, via JNI) — no Java/Kotlin plugin and no
 # export-preset changes are needed, so the stock Godot Android
 # export this image performs is still enough. If that init ever
 # fails on-device the store calls degrade to errors and the app
@@ -229,22 +230,31 @@ WORKDIR /workspace
 
 # The extension crates and their path dependencies (checkers_core,
 # checkers_network, network's chat_firebase / webrtc_firebase
-# dependencies, and checkers_godot's secure_password_store_core for
-# the saved-session store) plus the Godot project, laid out exactly
+# dependencies, firebase_auth_godot's chat_firebase /
+# secure_password_store_core for the shared saved-session store,
+# klondike_core and spider_solitaire_core) plus the Godot project,
+# laid out exactly
 # as in the repository so the .gdextension's res://../../rust/...
 # paths resolve. The repo-root .dockerignore keeps host-built
 # target/ and .godot/ out of the context, so these are clean sources.
 COPY rust/checkers/core ./rust/checkers/core
 COPY rust/checkers/network ./rust/checkers/network
 COPY rust/checkers/checkers_godot ./rust/checkers/checkers_godot
+COPY rust/firebase/auth_godot ./rust/firebase/auth_godot
+COPY rust/klondike/core ./rust/klondike/core
+COPY rust/klondike/klondike_godot ./rust/klondike/klondike_godot
+COPY rust/spider_solitaire/core ./rust/spider_solitaire/core
+COPY rust/spider_godot ./rust/spider_godot
 COPY rust/chat_firebase ./rust/chat_firebase
 COPY rust/webrtc_firebase ./rust/webrtc_firebase
 COPY rust/secure_password_store/core ./rust/secure_password_store/core
 COPY godot/board_games ./godot/board_games
 
-# Build the host (x86_64 Linux) extension first: the editor running in
+# Build the host (x86_64 Linux) extensions first: the editor running in
 # this image resolves linux.debug.x86_64 in CheckersGodot.gdextension,
-# which points at target/debug/libcheckers_godot.so. Without a
+# FirebaseAuth.gdextension, KlondikeGodot.gdextension and
+# SpiderGodot.gdextension,
+# which point at target/debug/lib*.so. Without a
 # host build there, the first editor scan (the --import below) fails with
 # "Can't open dynamic library" (see ANDROID_BUILD_ERRORS.MD). The Android
 # build overwrites that file afterwards; by export time the editor cannot
@@ -265,17 +275,26 @@ RUN set -eux; \
         release) profile_flag="--release" ;; \
         *) echo "error: CARGO_PROFILE must be 'debug' or 'release', got '${CARGO_PROFILE}'" >&2; exit 1 ;; \
     esac; \
-    cargo build \
-        --manifest-path rust/checkers/checkers_godot/Cargo.toml \
-        -p checkers_godot ${profile_flag}; \
+    for spec in \
+        "rust/checkers/checkers_godot checkers_godot" \
+        "rust/firebase/auth_godot firebase_auth_godot" \
+        "rust/klondike/klondike_godot klondike_godot" \
+        "rust/spider_godot spider_godot"; \
+    do \
+        dir="${spec% *}"; pkg="${spec#* }"; \
+        cargo build \
+            --manifest-path "${dir}/Cargo.toml" \
+            -p "${pkg}" ${profile_flag}; \
+        test -f "/workspace/${dir}/target/debug/lib${pkg}.so"; \
+    done; \
     xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy \
         --import --path godot/board_games
 
-# Cross-compile the extension for Android. cargo-ndk writes to
-# target/<target>/<profile>/libcheckers_godot.so under the
-# crate directory — exactly where the matching android.debug/release.arm64
-# entry in CheckersGodot.gdextension points. Run from inside the
-# crate directory: cargo-ndk resolves the workspace via `cargo metadata`
+# Cross-compile the extensions for Android. cargo-ndk writes to
+# target/<target>/<profile>/lib<pkg>.so under each crate directory —
+# exactly where the matching android.debug/release.arm64 entries in
+# the .gdextension files point. Run from inside each crate directory:
+# cargo-ndk resolves the workspace via `cargo metadata`
 # in the current directory (there is no Cargo.toml at /workspace), unlike
 # the host `cargo build --manifest-path` above which works from anywhere.
 RUN set -eux; \
@@ -285,12 +304,19 @@ RUN set -eux; \
         release) profile_flag="--release" ;; \
         *) echo "error: invalid CARGO_PROFILE" >&2; exit 1 ;; \
     esac; \
-    cd rust/checkers/checkers_godot; \
-    cargo ndk -t "${ANDROID_ABI}" build \
-        -p checkers_godot ${profile_flag}; \
-    built="/workspace/rust/checkers/checkers_godot/target/${ANDROID_TARGET}/${CARGO_PROFILE}/libcheckers_godot.so"; \
-    test -f "${built}"; \
-    file "${built}"
+    for spec in \
+        "rust/checkers/checkers_godot checkers_godot" \
+        "rust/firebase/auth_godot firebase_auth_godot" \
+        "rust/klondike/klondike_godot klondike_godot" \
+        "rust/spider_godot spider_godot"; \
+    do \
+        dir="${spec% *}"; pkg="${spec#* }"; \
+        (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build \
+            -p "${pkg}" ${profile_flag}); \
+        built="/workspace/${dir}/target/${ANDROID_TARGET}/${CARGO_PROFILE}/lib${pkg}.so"; \
+        test -f "${built}"; \
+        file "${built}"; \
+    done
 
 # Export the APK with the editor using the "Android" preset from
 # godot/board_games/export_presets.cfg (see that file for the

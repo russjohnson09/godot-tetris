@@ -2,9 +2,9 @@
 # Triggered manually via workflow_dispatch
 #
 # This workflow builds debug APKs and Linux exports for five Godot projects:
-# - godot/checkers (GDExtension: checkers_godot)
+# - godot/checkers (GDExtensions: checkers_godot + firebase_auth_godot)
 # - godot/othello (GDExtension: othello_godot)
-# - godot/board_games (GDExtensions: checkers_godot + klondike_godot)
+# - godot/board_games (GDExtensions: checkers_godot + firebase_auth_godot + klondike_godot + spider_godot)
 # - godot/bpm (pure GDScript)
 # - godot/marbles (pure GDScript)
 #
@@ -68,6 +68,14 @@ jobs:
             host_lib: rust/checkers/checkers_godot/target/debug/libcheckers_godot.so
             android_workdir: rust/checkers/checkers_godot
             android_lib: target/aarch64-linux-android/debug/libcheckers_godot.so
+            # Second GDExtension in the same project (matrix legs with no
+            # ext2_*/ext3_*/ext4_* keys skip these steps): the shared
+            # FirebaseAuth node (rust/firebase/auth_godot).
+            ext2_host_manifest: rust/firebase/auth_godot/Cargo.toml
+            ext2_host_package: firebase_auth_godot
+            ext2_host_lib: rust/firebase/auth_godot/target/debug/libfirebase_auth_godot.so
+            ext2_android_workdir: rust/firebase/auth_godot
+            ext2_android_lib: target/aarch64-linux-android/debug/libfirebase_auth_godot.so
             linux_name: CheckersLinux.zip
           - project: othello
             project_dir: godot/othello
@@ -90,13 +98,21 @@ jobs:
             host_lib: rust/checkers/checkers_godot/target/debug/libcheckers_godot.so
             android_workdir: rust/checkers/checkers_godot
             android_lib: target/aarch64-linux-android/debug/libcheckers_godot.so
-            # Second GDExtension in the same project (matrix legs with no
-            # ext2_* keys skip these steps).
-            ext2_host_manifest: rust/klondike/klondike_godot/Cargo.toml
-            ext2_host_package: klondike_godot
-            ext2_host_lib: rust/klondike/klondike_godot/target/debug/libklondike_godot.so
-            ext2_android_workdir: rust/klondike/klondike_godot
-            ext2_android_lib: target/aarch64-linux-android/debug/libklondike_godot.so
+            ext2_host_manifest: rust/firebase/auth_godot/Cargo.toml
+            ext2_host_package: firebase_auth_godot
+            ext2_host_lib: rust/firebase/auth_godot/target/debug/libfirebase_auth_godot.so
+            ext2_android_workdir: rust/firebase/auth_godot
+            ext2_android_lib: target/aarch64-linux-android/debug/libfirebase_auth_godot.so
+            ext3_host_manifest: rust/klondike/klondike_godot/Cargo.toml
+            ext3_host_package: klondike_godot
+            ext3_host_lib: rust/klondike/klondike_godot/target/debug/libklondike_godot.so
+            ext3_android_workdir: rust/klondike/klondike_godot
+            ext3_android_lib: target/aarch64-linux-android/debug/libklondike_godot.so
+            ext4_host_manifest: rust/spider_godot/Cargo.toml
+            ext4_host_package: spider_godot
+            ext4_host_lib: rust/spider_godot/target/debug/libspider_godot.so
+            ext4_android_workdir: rust/spider_godot
+            ext4_android_lib: target/aarch64-linux-android/debug/libspider_godot.so
             linux_name: BoardGamesLinux.zip
           - project: bpm
             project_dir: godot/bpm
@@ -133,6 +149,9 @@ jobs:
         with:
             ref: ${{ github.ref }}
             token: ${{ secrets.GITHUB_TOKEN }}
+            # board_games/othello/bpm ship Git LFS textures and sounds;
+            # without this the APKs contain pointer files instead.
+            lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
@@ -279,6 +298,50 @@ jobs:
           set -euo pipefail
           cargo ndk -t "${ANDROID_ABI}" build -p "${{ matrix.ext2_host_package }}"
           built="${{ matrix.ext2_android_lib }}"
+          test -f "${built}"
+          ls -lh "${built}"
+          file "${built}"
+
+      - name: Build host extension 3 (debug)
+        if: matrix.ext3_host_manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build \
+            --manifest-path "${{ matrix.ext3_host_manifest }}" \
+            -p "${{ matrix.ext3_host_package }}"
+          ls -lh "${{ matrix.ext3_host_lib }}"
+
+      - name: Build Android arm64 extension 3 (debug)
+        if: matrix.ext3_host_manifest
+        shell: bash
+        working-directory: ${{ matrix.ext3_android_workdir }}
+        run: |
+          set -euo pipefail
+          cargo ndk -t "${ANDROID_ABI}" build -p "${{ matrix.ext3_host_package }}"
+          built="${{ matrix.ext3_android_lib }}"
+          test -f "${built}"
+          ls -lh "${built}"
+          file "${built}"
+
+      - name: Build host extension 4 (debug)
+        if: matrix.ext4_host_manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo build \
+            --manifest-path "${{ matrix.ext4_host_manifest }}" \
+            -p "${{ matrix.ext4_host_package }}"
+          ls -lh "${{ matrix.ext4_host_lib }}"
+
+      - name: Build Android arm64 extension 4 (debug)
+        if: matrix.ext4_host_manifest
+        shell: bash
+        working-directory: ${{ matrix.ext4_android_workdir }}
+        run: |
+          set -euo pipefail
+          cargo ndk -t "${ANDROID_ABI}" build -p "${{ matrix.ext4_host_package }}"
+          built="${{ matrix.ext4_android_lib }}"
           test -f "${built}"
           ls -lh "${built}"
           file "${built}"

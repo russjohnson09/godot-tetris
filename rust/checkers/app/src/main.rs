@@ -16,7 +16,7 @@
 //! Firebase email/password form (sign in *or* sign up), and
 //! Host/Join buttons. Host creates a unique `checkers_…`
 //! session (printed at startup, shown on the game screen) and
-//! plays Red; Join plays Black. Sign-in/sign-up obtain a
+//! plays Light; Join plays Dark. Sign-in/sign-up obtain a
 //! Firebase ID token (via `rust/chat_firebase`) for the next
 //! host/join's signalling calls; `--email`/`--password` give a
 //! sign-in on the CLI. The equivalent CLI flags
@@ -49,7 +49,7 @@ use std::path::{Path, PathBuf};
 
 /// Pause before each AI hop, so AI turns stay watchable.
 const AI_HOP_DELAY: f32 = 0.45;
-/// Seconds a move message ("Red captured!") stays on screen.
+/// Seconds a move message ("Light captured!") stays on screen.
 const MESSAGE_DURATION: f32 = 2.5;
 /// Environment variable that turns a run into a screenshot capture:
 /// when set to an output PNG path, the app draws a few frames of a
@@ -69,11 +69,11 @@ const SCREENSHOT_FRAME: u32 = 3;
 )]
 struct Cli {
     /// Host a networked game: creates a unique `checkers_…` session
-    /// and plays Red. Prints the session name to share with the joiner.
+    /// and plays Light. Prints the session name to share with the joiner.
     #[arg(long, conflicts_with = "join")]
     host: bool,
     /// Join a hosted game by session name (full `checkers_…` name or
-    /// bare code). Plays Black.
+    /// bare code). Plays Dark.
     #[arg(long, value_name = "SESSION")]
     join: Option<String>,
     /// Display name published in the signalling document.
@@ -121,9 +121,9 @@ impl Cli {
     fn network(&self) -> Option<Result<network::Network, anyhow::Error>> {
         let name = self.name.clone().unwrap_or_else(|| {
             if self.join.is_some() {
-                "Black".into()
+                "Dark".into()
             } else {
-                "Red".into()
+                "Light".into()
             }
         });
         if self.host {
@@ -301,7 +301,7 @@ impl MenuState {
     }
 
     /// The name to publish in signalling: the typed name, or
-    /// `fallback` ("Red" for a host, "Black" for a joiner — the same
+    /// `fallback` ("Light" for a host, "Dark" for a joiner — the same
     /// defaults as the CLI) when the field is blank.
     fn effective_name(&self, fallback: &str) -> String {
         let trimmed = self.name.trim();
@@ -342,8 +342,8 @@ enum AppState {
 
 struct CheckersApp {
     app_state: AppState,
-    red_type: PlayerType,
-    black_type: PlayerType,
+    light_type: PlayerType,
+    dark_type: PlayerType,
     game: CheckersGame,
     /// Piece selected by the human (kept on the landing square while
     /// a multi-jump continues).
@@ -406,8 +406,9 @@ impl CheckersApp {
         menu: MenuState,
         net_config: NetConfig,
     ) -> CheckersApp {
-        // Networked games skip the menu: the host is Red and moves
-        // first, the joiner (Black) waits for the host's first hop.
+        // Networked games skip the menu: the host is Light and the
+        // joiner is Dark, and Dark moves first — so the joiner
+        // opens every networked game.
         let (app_state, net_status) = match &net {
             Some(n) => (
                 AppState::Playing,
@@ -421,8 +422,8 @@ impl CheckersApp {
         };
         let mut app = CheckersApp {
             app_state,
-            red_type: PlayerType::Human,
-            black_type: PlayerType::Human,
+            light_type: PlayerType::Human,
+            dark_type: PlayerType::Human,
             game: CheckersGame::new(),
             selected: None,
             hover: None,
@@ -452,21 +453,29 @@ impl CheckersApp {
         app
     }
 
-    fn red_is_ai(&self) -> bool {
-        self.red_type == PlayerType::Ai
+    fn light_is_ai(&self) -> bool {
+        self.light_type == PlayerType::Ai
     }
 
-    fn black_is_ai(&self) -> bool {
-        self.black_type == PlayerType::Ai
+    fn dark_is_ai(&self) -> bool {
+        self.dark_type == PlayerType::Ai
     }
 
     /// Which way round to draw (and click) the board from this
-    /// process's seat: Black at the bottom in a networked game
-    /// where we play Black, Red at the bottom otherwise (local
-    /// games, and a networked host). Purely presentational — the
-    /// logical board and the wire format are unaffected.
+    /// process's seat: Dark at the bottom in a networked game
+    /// where we play Dark; in a local game with exactly one AI
+    /// side, the human sits at the bottom (so flip when the human
+    /// plays Dark); otherwise Light at the bottom. Purely
+    /// presentational — the logical board and the wire format are
+    /// unaffected.
     fn board_orientation(&self) -> layout::Orientation {
-        layout::Orientation::for_local_color(self.net.as_ref().map(|n| n.local_color))
+        if let Some(n) = &self.net {
+            return layout::Orientation::for_local_color(Some(n.local_color));
+        }
+        if self.light_is_ai() && !self.dark_is_ai() {
+            return layout::Orientation::DarkBottom;
+        }
+        layout::Orientation::LightBottom
     }
 
     /// Whether local input may act now: always locally; in a networked
@@ -488,8 +497,8 @@ impl CheckersApp {
             && !self.game.is_game_over()
             && self.ai_hops.is_empty()
             && match self.game.current_player {
-                Color::Red => self.red_is_ai(),
-                Color::Black => self.black_is_ai(),
+                Color::Light => self.light_is_ai(),
+                Color::Dark => self.dark_is_ai(),
             }
     }
 
@@ -526,8 +535,8 @@ impl CheckersApp {
         self.start_game();
     }
 
-    /// Host from the popup: host a new session as Red using the
-    /// popup's name field (blank = "Red", as with the CLI), its
+    /// Host from the popup: host a new session as Light using the
+    /// popup's name field (blank = "Light", as with the CLI), its
     /// pre-filled game-name field (autogenerated adjective + noun
     /// unless the host edited or re-rolled it; a cleared field
     /// autogenerates afresh), and the CLI's STUN/timeout/token
@@ -541,7 +550,7 @@ impl CheckersApp {
             self.menu.status = Some("Wait for sign-in to finish, then host.".to_string());
             return;
         }
-        let name = self.menu.effective_name("Red");
+        let name = self.menu.effective_name("Light");
         let game_name = self.menu.effective_game_name();
         match network::host_with_game_name(
             &name,
@@ -563,7 +572,7 @@ impl CheckersApp {
     }
 
     /// Join from the popup: join the session typed into the popup
-    /// as Black. With an empty session field this only sets the
+    /// as Dark. With an empty session field this only sets the
     /// popup's status line instead of starting a doomed handshake.
     fn join_from_menu(&mut self) {
         if self.menu.signing_in {
@@ -575,7 +584,7 @@ impl CheckersApp {
             self.menu.status = Some("Type the host's session code first, then Join.".to_string());
             return;
         }
-        let name = self.menu.effective_name("Black");
+        let name = self.menu.effective_name("Dark");
         match network::join(
             &session,
             &name,
@@ -962,15 +971,15 @@ impl CheckersApp {
         }
     }
 
-    fn toggle_red(&mut self) {
-        self.red_type = match self.red_type {
+    fn toggle_light(&mut self) {
+        self.light_type = match self.light_type {
             PlayerType::Human => PlayerType::Ai,
             PlayerType::Ai => PlayerType::Human,
         };
     }
 
-    fn toggle_black(&mut self) {
-        self.black_type = match self.black_type {
+    fn toggle_dark(&mut self) {
+        self.dark_type = match self.dark_type {
             PlayerType::Human => PlayerType::Ai,
             PlayerType::Ai => PlayerType::Human,
         };
@@ -984,8 +993,8 @@ impl CheckersApp {
                 render::draw_menu(
                     ctx,
                     canvas,
-                    self.red_is_ai(),
-                    self.black_is_ai(),
+                    self.light_is_ai(),
+                    self.dark_is_ai(),
                     &self.menu,
                 )?;
             }
@@ -995,8 +1004,8 @@ impl CheckersApp {
                     selected: self.selected,
                     destinations: &destinations,
                     hover: self.hover,
-                    red_ai: self.red_is_ai(),
-                    black_ai: self.black_is_ai(),
+                    light_ai: self.light_is_ai(),
+                    dark_ai: self.dark_is_ai(),
                     message: self.message.as_deref(),
                     net_status: self.net_status.as_deref(),
                     orientation: self.board_orientation(),
@@ -1137,8 +1146,8 @@ impl EventHandler for CheckersApp {
         }
         match self.app_state {
             AppState::StartMenu => match input.event.logical_key {
-                Key::Character(ref s) if s == "1" => self.toggle_red(),
-                Key::Character(ref s) if s == "2" => self.toggle_black(),
+                Key::Character(ref s) if s == "1" => self.toggle_light(),
+                Key::Character(ref s) if s == "2" => self.toggle_dark(),
                 Key::Character(ref s) if s == "o" || s == "O" => {
                     self.open_online_popup();
                 }
@@ -1454,10 +1463,10 @@ mod tests {
     #[test]
     fn effective_name_falls_back_when_blank() {
         let mut menu = MenuState::new("  ".to_string(), String::new());
-        assert_eq!(menu.effective_name("Red"), "Red");
-        assert_eq!(menu.effective_name("Black"), "Black");
+        assert_eq!(menu.effective_name("Light"), "Light");
+        assert_eq!(menu.effective_name("Dark"), "Dark");
         menu.name = "  Bob ".to_string();
-        assert_eq!(menu.effective_name("Red"), "Bob");
+        assert_eq!(menu.effective_name("Light"), "Bob");
     }
 
     #[test]

@@ -37,6 +37,42 @@ All Klondike card SVGs are CC0 public domain:
 
 See `rust/klondike/docs/ASSETS_USED.MD` for the full list of individual card SVGs and alternative back faces (Back01–Back10).
 
+## Checkers Board & Pieces
+
+CC0 pack "Checkers (CC0)" by VerzatileDev — see
+`docs/assets/used/CHECKERS_VERZATILEDEV.MD` for full provenance.
+
+| File | Source | License |
+|---|---|---|
+| `godot/checkers/assets/textures/checker_board_brown.png` | <https://verzatiledev.itch.io/checkers> (`CheckerBoard_Brown_PNG_By_VerzatileDev.png`, cropped/resized) — unused alternate board | CC0 |
+| `godot/checkers/assets/textures/checker_piece_light.png` | same (`Individual/Checkers_g35.png`, resized) | CC0 |
+| `godot/checkers/assets/textures/checker_piece_dark.png` | same (`Individual/Checkers_g36.png`, resized) | CC0 |
+
+### Little Chess board tiles
+
+CC0 pack "Little Chess" by gexclash — see
+`docs/assets/used/LITTLE_CHESS.MD` for full provenance. The
+checkers board (`checker_board_littlechess.png`) is an 8x8
+composite of these two 512px tiles, downscaled to 2048px.
+
+| File | Source | License |
+|---|---|---|
+| `godot/checkers/assets/textures/checker_board_littlechess.png` | `little chess.zip` → `png/tile_{light,dark}.png` (composited 8x8, resized) | CC0 |
+| `godot/checkers/assets/textures/tile_light.png` | same (`png/tile_light.png`) | CC0 |
+| `godot/checkers/assets/textures/tile_dark.png` | same (`png/tile_dark.png`) | CC0 |
+
+The pack's 12 chess piece PNGs/SVGs/spritesheet remain staged in
+`local/little_chess/` for a future chess project.
+
+### King crown
+
+CC0 "Crown Icon" by FreeGameUI / Yu-Rin-Chi Game Studio — see
+`docs/assets/used/FREEGAMEUI_CROWN.MD`.
+
+| File | Source | License |
+|---|---|---|
+| `godot/checkers/assets/textures/crown_icon.svg` | <https://freegameui.net/assets/icons/ic_achievement_crown_01/> (`ic_achievement_crown_01.svg`) | CC0 |
+
 ## Public Domain Resources
 
 Public domain assets referenced across the repo include:

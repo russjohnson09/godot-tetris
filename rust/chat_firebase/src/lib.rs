@@ -409,6 +409,30 @@ pub fn google_error_message(body: &str) -> String {
     body.chars().take(300).collect()
 }
 
+/// Whether a token-refresh failure is *terminal* for the stored
+/// refresh token — Firebase will never mint tokens from it again,
+/// so the saved copy must be deleted and the user asked to sign
+/// in again. These are the Secure Token error codes documented
+/// for the refresh exchange (`TOKEN_EXPIRED`,
+/// `INVALID_REFRESH_TOKEN` — also what a password-reset-revoked
+/// token surfaces as — `USER_DISABLED`, `USER_NOT_FOUND`,
+/// `PROJECT_NUMBER_MISMATCH`). Anything else (network errors,
+/// 5xx, timeouts) is treated as transient by callers: the stored
+/// token is kept and the refresh retried later. The check is a
+/// substring match on the error text because
+/// [`google_error_message`] renders failures as
+/// `"<CODE>: <message>"`.
+pub fn refresh_token_error_is_terminal(error: &str) -> bool {
+    const TERMINAL_CODES: &[&str] = &[
+        "TOKEN_EXPIRED",
+        "INVALID_REFRESH_TOKEN",
+        "USER_DISABLED",
+        "USER_NOT_FOUND",
+        "PROJECT_NUMBER_MISMATCH",
+    ];
+    TERMINAL_CODES.iter().any(|code| error.contains(code))
+}
+
 fn read_json_response(response: reqwest::blocking::Response, context: &str) -> Result<Value> {
     let status = response.status();
     let text = response.text().context("reading response body")?;
@@ -540,6 +564,35 @@ impl FirestoreClient {
     /// it if the identity must survive restarts).
     pub fn sign_in_anonymously(&mut self) -> Result<AuthSession> {
         self.post_auth("signUp", json!({ "returnSecureToken": true }))
+    }
+
+    /// Link an email/password credential to the account behind
+    /// `id_token` (typically an anonymous session's ID token),
+    /// upgrading it in place — the REST equivalent of the client
+    /// SDKs' `linkWithCredential`. The account keeps its `localId`,
+    /// so hosted games/rooms owned by the anonymous uid carry over.
+    /// Fails with `EMAIL_EXISTS` when the address already belongs
+    /// to another account; the caller should offer a normal sign-in
+    /// instead. The response may omit `refreshToken` — the caller
+    /// keeps its existing one in that case.
+    pub fn link_email_password(
+        &mut self,
+        id_token: &str,
+        email: &str,
+        password: &str,
+    ) -> Result<AuthSession> {
+        let id_token = clean_required(id_token, "id token")?;
+        let email = clean_required(email, "email")?;
+        let password = clean_required(password, "password")?;
+        self.post_auth(
+            "update",
+            json!({
+                "idToken": id_token,
+                "email": email,
+                "password": password,
+                "returnSecureToken": true,
+            }),
+        )
     }
 
     /// Exchange a refresh token for a fresh ID token
