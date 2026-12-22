@@ -2,24 +2,24 @@
 //! handling.
 //!
 //! Board coordinates are `(file, rank)` with `file`/`rank` in
-//! `0..8`; rank 0 is the top row (Black's crownhead) and rank 7 the
-//! bottom row (Red's crownhead), as viewed from Red's side.
+//! `0..8`; rank 0 is the top row (Dark's crownhead) and rank 7 the
+//! bottom row (Light's crownhead), as viewed from Light's side.
 //!
 //! ```text
 //!        file  0 1 2 3 4 5 6 7
-//! rank 0 (top)      . b . b . b . b    <- Black crownhead
+//! rank 0 (top)      . b . b . b . b    <- Dark crownhead
 //! rank 1            b . b . b . b .
 //! rank 2            . b . b . b . b
 //! rank 3            . . . . . . . .
 //! rank 4            . . . . . . . .
-//! rank 5            . r . r . r . r    <- Red home rows
+//! rank 5            . r . r . r . r    <- Light home rows
 //! rank 6            r . r . r . r .
-//! rank 7 (bottom)   . r . r . r . r    <- Red crownhead
+//! rank 7 (bottom)   . r . r . r . r    <- Light crownhead
 //! ```
 //!
 //! Only dark squares, `(file + rank) % 2 == 1`, ever hold pieces.
-//! Red moves first (toward decreasing rank); Black moves toward
-//! increasing rank.
+//! Dark moves first (toward increasing rank); Light moves toward
+//! decreasing rank.
 //!
 //! Every successful step first pushes a full snapshot onto the undo
 //! history, so [`CheckersGame::undo`] restores the exact prior state
@@ -37,44 +37,44 @@ pub type Square = (usize, usize);
 /// piece's square (`None` for a quiet step).
 pub type Hop = (Square, Option<Square>);
 
-/// One player colour: Red (bottom, light) or Black (top, dark).
+/// One player colour: Light (bottom, light) or Dark (top, dark).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Color {
-    Red,
-    Black,
+    Light,
+    Dark,
 }
 
 impl Color {
     /// The other colour.
     pub fn opponent(self) -> Self {
         match self {
-            Color::Red => Color::Black,
-            Color::Black => Color::Red,
+            Color::Light => Color::Dark,
+            Color::Dark => Color::Light,
         }
     }
 
-    /// Short display name ("Red" / "Black").
+    /// Short display name ("Light" / "Dark").
     pub fn name(self) -> &'static str {
         match self {
-            Color::Red => "Red",
-            Color::Black => "Black",
+            Color::Light => "Light",
+            Color::Dark => "Dark",
         }
     }
 
-    /// Rank direction a man of this colour advances (Red toward the
-    /// top/opponent side, Black toward the bottom).
+    /// Rank direction a man of this colour advances (Light toward the
+    /// top/opponent side, Dark toward the bottom).
     fn forward(self) -> i32 {
         match self {
-            Color::Red => -1,
-            Color::Black => 1,
+            Color::Light => -1,
+            Color::Dark => 1,
         }
     }
 
     /// Rank on which a man of this colour is crowned.
     fn crown_rank(self) -> usize {
         match self {
-            Color::Red => 0,
-            Color::Black => BOARD_SIZE - 1,
+            Color::Light => 0,
+            Color::Dark => BOARD_SIZE - 1,
         }
     }
 }
@@ -240,7 +240,7 @@ fn directions(piece: Piece) -> [(i32, i32); 4] {
 
 impl CheckersGame {
     /// Standard starting position: twelve men per side on the dark
-    /// squares of the three home ranks, Red to move.
+    /// squares of the three home ranks, Dark to move.
     pub fn new() -> Self {
         let mut board = [[None; BOARD_SIZE]; BOARD_SIZE];
         for (file, column) in board.iter_mut().enumerate() {
@@ -249,15 +249,15 @@ impl CheckersGame {
                     continue;
                 }
                 *square = match rank {
-                    0..=2 => Some(Piece::Man(Color::Black)),
-                    5.. => Some(Piece::Man(Color::Red)),
+                    0..=2 => Some(Piece::Man(Color::Dark)),
+                    5.. => Some(Piece::Man(Color::Light)),
                     _ => None,
                 };
             }
         }
         CheckersGame {
             board,
-            current_player: Color::Red,
+            current_player: Color::Dark,
             state: GameState::Playing,
             moves_made: 0,
             jump_from: None,

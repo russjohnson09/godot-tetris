@@ -16,30 +16,30 @@ pub const BOARD_Y: f32 = 96.0;
 /// Which side of the board is at the bottom of the window.
 ///
 /// Board coordinates are always logical `(file, rank)` (rank 0 is
-/// Black's home side); orientation is purely a presentation/input
+/// Dark's home side); orientation is purely a presentation/input
 /// mapping — the core rules and the network wire format
 /// (`move <ff> <fr> <tf> <tr>`) never change with it. Local games
-/// and a networked Red player see Red at the bottom; a networked
-/// Black player sees the board rotated 180°, so Black is at the
+/// and a networked Light player see Light at the bottom; a networked
+/// Dark player sees the board rotated 180°, so Dark is at the
 /// bottom from their side of the table (both axes flip, which also
 /// keeps a light square on the player's right-hand corner).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Orientation {
-    /// Logical rank/file increase downward/rightward (Red's view).
-    RedBottom,
-    /// Board rotated 180° (Black's view): Black at the bottom.
-    BlackBottom,
+    /// Logical rank/file increase downward/rightward (Light's view).
+    LightBottom,
+    /// Board rotated 180° (Dark's view): Dark at the bottom.
+    DarkBottom,
 }
 
 impl Orientation {
-    /// The orientation for a player: Black only when this process
-    /// is playing Black. `None` (local game) is Red's view, as
+    /// The orientation for a player: Dark only when this process
+    /// is playing Dark. `None` (local game) is Light's view, as
     /// before — in a local/hot-seat game both players share the
-    /// one screen, with Red (the first mover) at the bottom.
+    /// one screen, with Light at the bottom (Dark moves first).
     pub fn for_local_color(local_color: Option<Color>) -> Orientation {
         match local_color {
-            Some(Color::Black) => Orientation::BlackBottom,
-            Some(Color::Red) | None => Orientation::RedBottom,
+            Some(Color::Dark) => Orientation::DarkBottom,
+            Some(Color::Light) | None => Orientation::LightBottom,
         }
     }
 
@@ -47,8 +47,8 @@ impl Orientation {
     /// counting from the window's top-left) it is drawn in.
     pub fn display_square(self, square: (usize, usize)) -> (usize, usize) {
         match self {
-            Orientation::RedBottom => square,
-            Orientation::BlackBottom => (BOARD_SIZE - 1 - square.0, BOARD_SIZE - 1 - square.1),
+            Orientation::LightBottom => square,
+            Orientation::DarkBottom => (BOARD_SIZE - 1 - square.0, BOARD_SIZE - 1 - square.1),
         }
     }
 
@@ -61,7 +61,7 @@ impl Orientation {
 }
 
 /// Center of logical square `(file, rank)` under `orientation`
-/// (in Red's orientation, rank 0 is at the top, Black's side).
+/// (in Light's orientation, rank 0 is at the top, Dark's side).
 pub fn square_center_oriented(square: (usize, usize), orientation: Orientation) -> (f32, f32) {
     let (file, rank) = orientation.display_square(square);
     (
@@ -101,7 +101,7 @@ pub enum MenuHit {
     StartLocal,
 }
 
-/// The menu row containing `point`, if it lies on one. The Red/Black
+/// The menu row containing `point`, if it lies on one. The Light/Dark
 /// toggle rows are keyboard-only (`1`/`2`, as before) and deliberately
 /// not returned here, so a click on them is a simple deselect.
 pub fn menu_hit(point: (f32, f32)) -> Option<MenuHit> {
@@ -139,38 +139,38 @@ mod tests {
 
     #[test]
     fn orientation_follows_the_local_colour() {
-        assert_eq!(Orientation::for_local_color(None), Orientation::RedBottom);
+        assert_eq!(Orientation::for_local_color(None), Orientation::LightBottom);
         assert_eq!(
-            Orientation::for_local_color(Some(Color::Red)),
-            Orientation::RedBottom
+            Orientation::for_local_color(Some(Color::Light)),
+            Orientation::LightBottom
         );
         assert_eq!(
-            Orientation::for_local_color(Some(Color::Black)),
-            Orientation::BlackBottom
+            Orientation::for_local_color(Some(Color::Dark)),
+            Orientation::DarkBottom
         );
     }
 
     #[test]
-    fn black_bottom_puts_black_home_ranks_at_the_bottom() {
-        // Logical rank 0 (Black's home rank) is the bottom display
-        // row; logical rank 7 (Red's) is the top row.
-        let black = Orientation::BlackBottom;
-        assert_eq!(black.display_square((0, 0)), (7, 7));
-        assert_eq!(black.display_square((3, 2)).1, 5);
-        assert_eq!(black.display_square((0, 7)), (7, 0));
-        // Red's view is unchanged.
-        assert_eq!(Orientation::RedBottom.display_square((0, 0)), (0, 0));
+    fn dark_bottom_puts_dark_home_ranks_at_the_bottom() {
+        // Logical rank 0 (Dark's home rank) is the bottom display
+        // row; logical rank 7 (Light's) is the top row.
+        let dark = Orientation::DarkBottom;
+        assert_eq!(dark.display_square((0, 0)), (7, 7));
+        assert_eq!(dark.display_square((3, 2)).1, 5);
+        assert_eq!(dark.display_square((0, 7)), (7, 0));
+        // Light's view is unchanged.
+        assert_eq!(Orientation::LightBottom.display_square((0, 0)), (0, 0));
         // The rotation keeps a light square ((file+rank) even) on
         // the player's bottom-right corner: display (7, 7) is the
         // logical (0, 0) square.
-        let logical = black.logical_square((7, 7));
+        let logical = dark.logical_square((7, 7));
         assert_eq!(logical, (0, 0));
         assert_eq!((logical.0 + logical.1) % 2, 0);
     }
 
     #[test]
     fn centre_and_hit_test_are_inverses_in_both_orientations() {
-        for orientation in [Orientation::RedBottom, Orientation::BlackBottom] {
+        for orientation in [Orientation::LightBottom, Orientation::DarkBottom] {
             for file in 0..BOARD_SIZE {
                 for rank in 0..BOARD_SIZE {
                     let center = square_center_oriented((file, rank), orientation);

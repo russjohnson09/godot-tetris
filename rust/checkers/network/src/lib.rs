@@ -226,8 +226,8 @@ pub struct Network {
     /// Display name of the hosted game (hosts only; empty for a
     /// joiner, whose list row already showed the name it picked).
     pub game_name: String,
-    /// Colour this process plays: the host is Red (moves first),
-    /// the joiner is Black.
+    /// Colour this process plays: the host is Light (moves first),
+    /// the joiner is Dark.
     pub local_color: Color,
     pub tx: std::sync::mpsc::Sender<String>,
     pub rx: std::sync::mpsc::Receiver<String>,
@@ -425,12 +425,12 @@ pub fn host_with_game_name(
         stun_list(stun_servers),
         Duration::from_secs(timeout_secs),
         id_token,
-        Color::Red,
+        Color::Light,
     ))
 }
 
 /// Join a hosted session (full `checkers_…` name or bare code).
-/// The joiner plays Black; Red (the host) moves first.
+/// The joiner plays Dark; Light (the host) moves first.
 pub fn join(
     session_input: &str,
     name: &str,
@@ -445,7 +445,7 @@ pub fn join(
         stun_list(stun_servers),
         Duration::from_secs(timeout_secs),
         id_token,
-        Color::Black,
+        Color::Dark,
     ))
 }
 

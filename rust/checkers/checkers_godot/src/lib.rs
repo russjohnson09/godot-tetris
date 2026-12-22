@@ -30,7 +30,7 @@
 //! original `open_online_popup` /
 //! `network_game_started`). Coordinates exchanged with GDScript
 //! are always logical `(file, rank)` squares (see
-//! `checkers_core`); display flipping for a networked Black
+//! `checkers_core`); display flipping for a networked Dark
 //! player is a board-scene concern (`is_board_flipped`).
 
 // The `#[godot_api]` macro generates registration closures returning
@@ -54,7 +54,7 @@ unsafe impl ExtensionLibrary for CheckersGodotExtension {}
 /// Pause before each AI hop, so AI turns stay watchable (same as
 /// the ggez app's `AI_HOP_DELAY`).
 const AI_HOP_DELAY: f32 = 0.45;
-/// Seconds a move message ("Red captured!") stays on screen.
+/// Seconds a move message ("Light captured!") stays on screen.
 const MESSAGE_DURATION: f32 = 2.5;
 /// Board width/height in squares (`checkers_core::BOARD_SIZE`).
 const BOARD_SIZE: usize = checkers_core::BOARD_SIZE;
@@ -113,30 +113,30 @@ impl RematchStatus {
     }
 }
 
-/// Lowercase colour name exchanged with GDScript ("red"/"black").
+/// Lowercase colour name exchanged with GDScript ("light"/"dark").
 fn color_name(color: Color) -> &'static str {
     match color {
-        Color::Red => "red",
-        Color::Black => "black",
+        Color::Light => "light",
+        Color::Dark => "dark",
     }
 }
 
 fn color_from_name(name: &str) -> Color {
     match name {
-        "black" => Color::Black,
-        _ => Color::Red,
+        "dark" => Color::Dark,
+        _ => Color::Light,
     }
 }
 
-/// Numeric piece code for GDScript: 0 empty, 1 red man, 2 red
-/// king, 3 black man, 4 black king.
+/// Numeric piece code for GDScript: 0 empty, 1 light man, 2 light
+/// king, 3 dark man, 4 dark king.
 fn piece_code(piece: Option<Piece>) -> i32 {
     match piece {
         None => 0,
-        Some(Piece::Man(Color::Red)) => 1,
-        Some(Piece::King(Color::Red)) => 2,
-        Some(Piece::Man(Color::Black)) => 3,
-        Some(Piece::King(Color::Black)) => 4,
+        Some(Piece::Man(Color::Light)) => 1,
+        Some(Piece::King(Color::Light)) => 2,
+        Some(Piece::Man(Color::Dark)) => 3,
+        Some(Piece::King(Color::Dark)) => 4,
     }
 }
 
@@ -189,8 +189,8 @@ pub struct CheckersCore {
     base: Base<Node>,
     game: CheckersGame,
     app_state: AppState,
-    red_type: PlayerType,
-    black_type: PlayerType,
+    light_type: PlayerType,
+    dark_type: PlayerType,
     selected: Option<(usize, usize)>,
     /// The most recent hop actually applied (local click, AI hop
     /// or a move received from the peer), as `(from, to)` logical
@@ -234,8 +234,8 @@ impl INode for CheckersCore {
             base,
             game: CheckersGame::new(),
             app_state: AppState::StartMenu,
-            red_type: PlayerType::Human,
-            black_type: PlayerType::Human,
+            light_type: PlayerType::Human,
+            dark_type: PlayerType::Human,
             selected: None,
             last_move: None,
             message: None,
@@ -345,14 +345,14 @@ impl CheckersCore {
     /// Both sides agreed to a rematch: reset the board and play
     /// again *on the same connection* — `self.net` (and with it
     /// the session and each side's colour) is deliberately kept,
-    /// unlike `start_local_game` which drops it. Red moves first,
-    /// so the host (Red) opens every rematch round, exactly as in
-    /// the first game.
+    /// unlike `start_local_game` which drops it. Dark moves first,
+    /// so the joiner (Dark) opens every rematch round, exactly as
+    /// in the first game.
     fn start_rematch_game(&mut self) {
         self.rematch_status = RematchStatus::None;
         self.start_game();
         self.set_net_status(Some(
-            "Rematch started on the same connection — Red to move".to_string(),
+            "Rematch started on the same connection — Dark to move".to_string(),
         ));
         let text = RematchStatus::None.as_str().to_variant();
         self.emit("rematch_changed", &[text]);
@@ -402,16 +402,22 @@ impl CheckersCore {
         }
     }
 
-    fn red_is_ai(&self) -> bool {
-        self.red_type == PlayerType::Ai
+    fn light_is_ai(&self) -> bool {
+        self.light_type == PlayerType::Ai
     }
 
-    fn black_is_ai(&self) -> bool {
-        self.black_type == PlayerType::Ai
+    fn dark_is_ai(&self) -> bool {
+        self.dark_type == PlayerType::Ai
     }
 
     fn board_is_flipped(&self) -> bool {
-        matches!(&self.net, Some(n) if n.local_color == Color::Black)
+        if let Some(n) = &self.net {
+            return n.local_color == Color::Dark;
+        }
+        // Local game: with exactly one AI side, orient the board so
+        // the human sits at the bottom — flip when the human plays
+        // Dark (the top side by default).
+        self.light_type == PlayerType::Ai && self.dark_type == PlayerType::Human
     }
 
     fn is_local_turn(&self) -> bool {
@@ -427,8 +433,8 @@ impl CheckersCore {
             && !self.game.is_game_over()
             && self.ai_hops.is_empty()
             && match self.game.current_player {
-                Color::Red => self.red_is_ai(),
-                Color::Black => self.black_is_ai(),
+                Color::Light => self.light_is_ai(),
+                Color::Dark => self.dark_is_ai(),
             }
     }
 
@@ -465,15 +471,15 @@ impl CheckersCore {
         self.emit_board_changed();
     }
 
-    fn toggle_red(&mut self) {
-        self.red_type = match self.red_type {
+    fn toggle_light(&mut self) {
+        self.light_type = match self.light_type {
             PlayerType::Human => PlayerType::Ai,
             PlayerType::Ai => PlayerType::Human,
         };
     }
 
-    fn toggle_black(&mut self) {
-        self.black_type = match self.black_type {
+    fn toggle_dark(&mut self) {
+        self.dark_type = match self.dark_type {
             PlayerType::Human => PlayerType::Ai,
             PlayerType::Ai => PlayerType::Human,
         };
@@ -780,7 +786,7 @@ impl CheckersCore {
     fn board_changed();
 
     /// GDScript signal: one hop was applied. `captured_*` are -1
-    /// for a quiet step; `mover` is "red"/"black". The sound
+    /// for a quiet step; `mover` is "light"/"dark". The sound
     /// player scene keys its step/capture/crown sounds off this.
     #[signal]
     fn step_applied(
@@ -795,7 +801,7 @@ impl CheckersCore {
     );
 
     /// GDScript signal: the game finished; `winner` is
-    /// "red"/"black", or "" for a draw.
+    /// "light"/"dark", or "" for a draw.
     #[signal]
     fn game_over(winner: GString);
 
@@ -956,8 +962,8 @@ impl CheckersCore {
         self.app_state.as_str().into()
     }
 
-    /// Piece on a logical square as a code: 0 empty, 1 red man,
-    /// 2 red king, 3 black man, 4 black king.
+    /// Piece on a logical square as a code: 0 empty, 1 light man,
+    /// 2 light king, 3 dark man, 4 dark king.
     #[func]
     fn get_piece_code(&self, file: i32, rank: i32) -> i32 {
         if !(0..BOARD_SIZE as i32).contains(&file) || !(0..BOARD_SIZE as i32).contains(&rank) {
@@ -966,13 +972,13 @@ impl CheckersCore {
         piece_code(self.game.piece_at((file as usize, rank as usize)))
     }
 
-    /// Colour to move: "red" or "black".
+    /// Colour to move: "light" or "dark".
     #[func]
     fn get_current_color(&self) -> GString {
         color_name(self.game.current_player).into()
     }
 
-    /// Local player's colour in a network game ("red"/"black"),
+    /// Local player's colour in a network game ("light"/"dark"),
     /// or "" in a local game.
     #[func]
     fn get_local_color(&self) -> GString {
@@ -982,8 +988,10 @@ impl CheckersCore {
         }
     }
 
-    /// True when the local player is Black and the board scene
-    /// should draw from Black's side.
+    /// True when the board scene should draw from the opponent's
+    /// side: the networked Dark player, or a local human-vs-AI
+    /// game where the human plays Dark — either way the human
+    /// ends up at the bottom.
     #[func]
     fn is_board_flipped(&self) -> bool {
         self.board_is_flipped()
@@ -994,7 +1002,7 @@ impl CheckersCore {
         self.game.is_game_over()
     }
 
-    /// Winner once the game is over ("red"/"black"); "" while
+    /// Winner once the game is over ("light"/"dark"); "" while
     /// playing or for a draw (tell those apart with `is_game_over`).
     #[func]
     fn get_winner(&self) -> GString {
@@ -1014,7 +1022,7 @@ impl CheckersCore {
         self.game.moves_made as i32
     }
 
-    /// Pieces of `color` ("red"/"black"; anything else is red) on
+    /// Pieces of `color` ("light"/"dark"; anything else is light) on
     /// the board.
     #[func]
     fn get_piece_count(&self, color: GString) -> i32 {
@@ -1126,23 +1134,23 @@ impl CheckersCore {
     // -- Start-menu player types --------------------------------
 
     #[func]
-    fn get_red_type(&self) -> GString {
-        self.red_type.as_str().into()
+    fn get_light_type(&self) -> GString {
+        self.light_type.as_str().into()
     }
 
     #[func]
-    fn get_black_type(&self) -> GString {
-        self.black_type.as_str().into()
+    fn get_dark_type(&self) -> GString {
+        self.dark_type.as_str().into()
     }
 
     #[func]
-    fn toggle_red_player(&mut self) {
-        self.toggle_red();
+    fn toggle_light_player(&mut self) {
+        self.toggle_light();
     }
 
     #[func]
-    fn toggle_black_player(&mut self) {
-        self.toggle_black();
+    fn toggle_dark_player(&mut self) {
+        self.toggle_dark();
     }
 
     // -- Online popup: host/join, hosted-games list -------------
@@ -1153,14 +1161,14 @@ impl CheckersCore {
     // "" means signed-out, where the Firestore rules decide what
     // is allowed.)
 
-    /// Host a game as Red (30-minute hosted window, the shared
+    /// Host a game as Light (30-minute hosted window, the shared
     /// `checkers_network::DEFAULT_TIMEOUT_SECS`). Blank names fall
     /// back exactly like the ggez popup. Returns whether the
     /// handshake thread started; the popup should close on `true`
     /// (signalled via `network_game_started`).
     #[func]
     fn start_host(&mut self, name: GString, game_name: GString, id_token: GString) -> bool {
-        let who = effective_name(&name.to_string(), "Red");
+        let who = effective_name(&name.to_string(), "Light");
         let published = effective_game_name(&game_name.to_string());
         match checkers_network::host_with_game_name(
             &who,
@@ -1180,7 +1188,7 @@ impl CheckersCore {
         }
     }
 
-    /// Join the session in the popup's session field as Black.
+    /// Join the session in the popup's session field as Dark.
     #[func]
     fn start_join(&mut self, name: GString, session: GString, id_token: GString) -> bool {
         let session_str = session.to_string();
@@ -1188,7 +1196,7 @@ impl CheckersCore {
             self.popup_status = Some("Type the host's session code first, then Join.".to_string());
             return false;
         }
-        let who = effective_name(&name.to_string(), "Black");
+        let who = effective_name(&name.to_string(), "Dark");
         match checkers_network::join(
             session_str.trim(),
             &who,

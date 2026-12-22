@@ -78,8 +78,8 @@ fn evaluate(game: &CheckersGame, player: Color) -> i32 {
 /// over shuttling it backward (which would lose the bonus).
 fn advancement(game: &CheckersGame, player: Color) -> i32 {
     let crown_rank = match player {
-        Color::Red => 0i32,
-        Color::Black => 7,
+        Color::Light => 0i32,
+        Color::Dark => 7,
     };
     let mut total = 0;
     for file in 0..crate::game::BOARD_SIZE {

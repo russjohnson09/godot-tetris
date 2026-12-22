@@ -11,7 +11,7 @@ use ggez::{Context, GameResult};
 use crate::MenuState;
 use crate::layout;
 
-// Palette: dark-green felt window, cream/brown board, red vs black
+// Palette: dark-green felt window, cream/brown board, light vs dark
 // pieces. (`Color::from_rgb` is not a const fn in ggez 0.10, so —
 // like the mancala app — colours are small functions.)
 pub fn window_bg() -> Color {
@@ -26,11 +26,11 @@ fn dark_square() -> Color {
     Color::from_rgb(122, 79, 48)
 }
 
-fn red_piece() -> Color {
+fn light_piece() -> Color {
     Color::from_rgb(198, 52, 40)
 }
 
-fn black_piece() -> Color {
+fn dark_piece() -> Color {
     Color::from_rgb(32, 32, 38)
 }
 
@@ -70,13 +70,13 @@ pub struct GameView<'a> {
     /// Legal destinations for the selected piece: `(square, is_jump)`.
     pub destinations: &'a [((usize, usize), bool)],
     pub hover: Option<(usize, usize)>,
-    pub red_ai: bool,
-    pub black_ai: bool,
+    pub light_ai: bool,
+    pub dark_ai: bool,
     pub message: Option<&'a str>,
     /// Persistent WebRTC status line (session / opponent), if networked.
     pub net_status: Option<&'a str>,
-    /// Which side is at the bottom: Red normally, Black for a
-    /// networked Black player (see `layout::Orientation`).
+    /// Which side is at the bottom: Light normally, Dark for a
+    /// networked Dark player (see `layout::Orientation`).
     pub orientation: layout::Orientation,
 }
 
@@ -89,7 +89,7 @@ pub fn draw_game(
     view: &GameView,
 ) -> GameResult {
     draw_board(ctx, canvas, game, view)?;
-    draw_status(canvas, game, view.red_ai, view.black_ai);
+    draw_status(canvas, game, view.light_ai, view.dark_ai);
     if let Some(text) = view.message {
         draw_centered_text(
             ctx,
@@ -127,8 +127,8 @@ pub fn draw_game(
 pub fn draw_menu(
     ctx: &mut Context,
     canvas: &mut Canvas,
-    red_ai: bool,
-    black_ai: bool,
+    light_ai: bool,
+    dark_ai: bool,
     menu: &MenuState,
 ) -> GameResult {
     let cx = layout::WINDOW_WIDTH / 2.0;
@@ -145,7 +145,7 @@ pub fn draw_menu(
         ctx,
         canvas,
         (cx, layout::MENU_RED_Y),
-        &player_label("Red (bottom)", red_ai, "[1]"),
+        &player_label("Light (bottom)", light_ai, "[1]"),
         28.0,
         text_color(),
     );
@@ -153,7 +153,7 @@ pub fn draw_menu(
         ctx,
         canvas,
         (cx, layout::MENU_BLACK_Y),
-        &player_label("Black (top)", black_ai, "[2]"),
+        &player_label("Dark (top)", dark_ai, "[2]"),
         28.0,
         text_color(),
     );
@@ -203,7 +203,7 @@ pub fn draw_menu(
     let (hint, hint_color) = match &menu.status {
         Some(status) => (status.clone(), highlight_capture()),
         None => (
-            "O online play (popup)   1/2 Red/Black Human-AI".to_string(),
+            "O online play (popup)   1/2 Light/Dark Human-AI".to_string(),
             label_color(),
         ),
     };
@@ -230,7 +230,7 @@ pub fn draw_menu(
 
 /// Finished-game summary: the board dimmed under a result panel.
 /// `orientation` is the finished game's own view, so a networked
-/// Black player still sees Black at the bottom here.
+/// Dark player still sees Dark at the bottom here.
 pub fn draw_game_over(
     ctx: &mut Context,
     canvas: &mut Canvas,
@@ -241,8 +241,8 @@ pub fn draw_game_over(
         selected: None,
         destinations: &[],
         hover: None,
-        red_ai: false,
-        black_ai: false,
+        light_ai: false,
+        dark_ai: false,
         message: None,
         net_status: None,
         orientation,
@@ -265,9 +265,9 @@ pub fn draw_game_over(
     let cx = layout::WINDOW_WIDTH / 2.0;
     draw_centered_text(ctx, canvas, (cx, 310.0), &headline, 40.0, text_color());
     let score_line = format!(
-        "Remaining — Red: {}   Black: {}",
-        game.piece_count(PlayerColor::Red),
-        game.piece_count(PlayerColor::Black)
+        "Remaining — Light: {}   Dark: {}",
+        game.piece_count(PlayerColor::Light),
+        game.piece_count(PlayerColor::Dark)
     );
     draw_centered_text(ctx, canvas, (cx, 366.0), &score_line, 26.0, label_color());
     draw_centered_text(
@@ -288,8 +288,8 @@ fn player_label(side: &str, is_ai: bool, key_hint: &str) -> String {
 
 /// Board squares, destination markers, selection/hover rings, pieces.
 /// Every position goes through `layout` under the view's
-/// orientation, so a networked Black player sees the whole board
-/// (squares, pieces and highlights alike) rotated with Black at
+/// orientation, so a networked Dark player sees the whole board
+/// (squares, pieces and highlights alike) rotated with Dark at
 /// the bottom, while the logical game state is untouched.
 fn draw_board(
     ctx: &mut Context,
@@ -396,8 +396,8 @@ fn draw_piece(
 ) -> GameResult {
     let center = layout::square_center_oriented(square, orientation);
     let base = match piece.color() {
-        PlayerColor::Red => red_piece(),
-        PlayerColor::Black => black_piece(),
+        PlayerColor::Light => light_piece(),
+        PlayerColor::Dark => dark_piece(),
     };
     fill_circle(ctx, canvas, center, PIECE_RADIUS + 2.0, piece_edge())?;
     fill_circle(ctx, canvas, center, PIECE_RADIUS, base)?;
@@ -417,11 +417,11 @@ fn draw_crown_dots(ctx: &mut Context, canvas: &mut Canvas, center: (f32, f32)) {
     }
 }
 
-fn draw_status(canvas: &mut Canvas, game: &CheckersGame, red_ai: bool, black_ai: bool) {
+fn draw_status(canvas: &mut Canvas, game: &CheckersGame, light_ai: bool, dark_ai: bool) {
     let current = game.current_player;
     let suffix = match current {
-        PlayerColor::Red if red_ai => " (AI)",
-        PlayerColor::Black if black_ai => " (AI)",
+        PlayerColor::Light if light_ai => " (AI)",
+        PlayerColor::Dark if dark_ai => " (AI)",
         _ => "",
     };
     let middle = if game.must_jump_again() {
@@ -430,10 +430,10 @@ fn draw_status(canvas: &mut Canvas, game: &CheckersGame, red_ai: bool, black_ai:
         ""
     };
     let status = format!(
-        "Turn: {}{suffix}{middle}    Red pieces: {}    Black pieces: {}    Moves: {}",
+        "Turn: {}{suffix}{middle}    Light pieces: {}    Dark pieces: {}    Moves: {}",
         current.name(),
-        game.piece_count(PlayerColor::Red),
-        game.piece_count(PlayerColor::Black),
+        game.piece_count(PlayerColor::Light),
+        game.piece_count(PlayerColor::Dark),
         game.moves_made
     );
     draw_text(canvas, &status, (layout::BOARD_X, 24.0), 24.0, text_color());

@@ -1,0 +1,1 @@
+kofi link for any of the authors that have them.

@@ -156,7 +156,7 @@ pub fn show(
             ui.label("Your name (shown to your opponent):");
             let name_response = ui.add(
                 egui::TextEdit::singleline(&mut menu.name)
-                    .hint_text("Alice (blank = Red / Black)")
+                    .hint_text("Alice (blank = Light / Dark)")
                     .desired_width(320.0),
             );
 
@@ -310,13 +310,13 @@ pub fn show(
             ui.separator();
             ui.horizontal(|ui| {
                 if ui
-                    .add_enabled(!signing_in, egui::Button::new("Host game — you are Red"))
+                    .add_enabled(!signing_in, egui::Button::new("Host game — you are Light"))
                     .clicked()
                 {
                     action = PopupAction::Host;
                 }
                 if ui
-                    .add_enabled(!signing_in, egui::Button::new("Join game — you are Black"))
+                    .add_enabled(!signing_in, egui::Button::new("Join game — you are Dark"))
                     .clicked()
                 {
                     action = PopupAction::Join;

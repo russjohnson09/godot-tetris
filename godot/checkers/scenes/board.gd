@@ -9,7 +9,7 @@ extends Node2D
 ##
 ## This scene owns board input: mouse clicks are converted from
 ## display squares to logical (file, rank) squares -- flipped
-## when the local player is Black -- and forwarded to the Rust
+## when the local player is Dark -- and forwarded to the Rust
 ## core's click_square(). Rules, selection legality and AI-paced
 ## hops stay in Rust; the core's board_changed signal makes this
 ## scene rebuild its piece instances and redraw. A little logic
@@ -134,7 +134,7 @@ func _add_piece(file: int, rank: int) -> void:
 	pieces_node.add_child(piece)
 	piece.position = _cell_center(_display_from_logical(Vector2i(file, rank)))
 	piece.set("radius", cell_size * 0.375)
-	var role := "red" if code <= 2 else "black"
+	var role: String = "light" if code <= 2 else "dark"
 	piece.call("setup", role, code == 2 or code == 4)
 
 
@@ -154,7 +154,7 @@ func _draw() -> void:
 
 ## Highlight the source and destination squares of the most
 ## recent hop (logical squares from the core, flipped for a
-## Black-side view like every other board drawing here).
+## Dark-side view like every other board drawing here).
 func _draw_last_move() -> void:
 	if not bool(core.has_last_move()):
 		return
@@ -216,11 +216,11 @@ func _draw_selection() -> void:
 	draw_arc(center, radius, 0.0, TAU, 48, selected_color, selection_ring_width)
 
 
-func _code_color(code: int) -> String:
+func _code_role(code: int) -> String:
 	if code == 1 or code == 2:
-		return "red"
+		return "light"
 	if code == 3 or code == 4:
-		return "black"
+		return "dark"
 	return ""
 
 
@@ -229,7 +229,7 @@ func _draw_hover() -> void:
 		return
 	var logical := _logical_from_display(hover_display)
 	var code: int = core.get_piece_code(logical.x, logical.y)
-	if code == 0 or _code_color(code) != String(core.get_current_color()):
+	if code == 0 or _code_role(code) != String(core.get_current_color()):
 		return
 	var center := _cell_center(hover_display)
 	var radius := cell_size * 0.375 + 6.0
