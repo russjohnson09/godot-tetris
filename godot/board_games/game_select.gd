@@ -54,6 +54,7 @@ func _on_spider_pressed() -> void:
 
 func _on_sign_in_temp_pressed() -> void:
 	if core != null:
+		# TODO move this to its own godot extension
 		core.start_anonymous_auth()
 
 
