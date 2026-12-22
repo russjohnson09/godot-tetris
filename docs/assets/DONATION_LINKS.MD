@@ -19,6 +19,7 @@ everything else is CC0 with no tip mechanism found (verified
 | LivePBR | `card_table_felt.png` (board_games felt) | CC0 texture site; no tip page located. |
 | Freesound authors (AndrewAlexander, timothyd4y, kyles, Iamgiorgio) | `rust/racing/app/assets/sounds/*` engine/rev/skid/horn loops | Freesound profiles have no donation mechanism; CC0 anyway. |
 | Wikimedia Commons contributors | Klondike card SVGs (`rust/klondike`), `chess_set.jpg` icon | No central donation channel. |
+| FreeGameUI / Yu-Rin-Chi Game Studio | `crown_icon.svg` king overlay (checkers) | Free CC0 asset library; no tip page found. |
 
 ## Adding new assets
 

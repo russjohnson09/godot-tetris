@@ -64,6 +64,15 @@ composite of these two 512px tiles, downscaled to 2048px.
 The pack's 12 chess piece PNGs/SVGs/spritesheet remain staged in
 `local/little_chess/` for a future chess project.
 
+### King crown
+
+CC0 "Crown Icon" by FreeGameUI / Yu-Rin-Chi Game Studio — see
+`docs/assets/used/FREEGAMEUI_CROWN.MD`.
+
+| File | Source | License |
+|---|---|---|
+| `godot/checkers/assets/textures/crown_icon.svg` | <https://freegameui.net/assets/icons/ic_achievement_crown_01/> (`ic_achievement_crown_01.svg`) | CC0 |
+
 ## Public Domain Resources
 
 Public domain assets referenced across the repo include:
