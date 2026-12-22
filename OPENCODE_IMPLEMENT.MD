@@ -5,37 +5,50 @@ Find free-to-use **UTAU** voice banks for **Japanese** and **English**, update `
 
 ## Branch & Commit
 - Branch: `uatau`
-- Latest commit: `ede9ecb feat: add OPENCODE_IMPLEMENT.md summary file` (built on `733e23c feat: add free UTAU voice banks documentation`)
-- Working tree: clean (nothing to commit)
+- Built on `ede9ecb feat: add OPENCODE_IMPLEMENT.md summary file` (built on `733e23c feat: add free UTAU voice banks documentation`)
+- Changes committed to `uatau` after this update.
 
-## Voice banks added (docs/assets/voicebanks/voicebanks.md)
-1. **Kasane Teto (重音テト)** — Official UTAU native library. Free for non-commercial/personal use; commercial use requires separate written permission from Crypton Future Media (contact: [piapro.jp/license_inquiry](https://piapro.jp/license_inquiry/)). Downloads: standard (`TETO-tandoku-100619.zip`, `TETO-tougou-110401.zip`), whisper (`TETO-sasayakitan-100925.zip`, ...), rikimi (`TETO-rikimitan-120930.zip`), sakebi (`TETO-sakebi-120930.zip`), weak (`TETO-jakuongen210725.zip`), edge (`TETO-edgeongen211010.zip`), smooth (`TETO-namerakaongen211125.zip`), English (`TETO-English-150401.zip`), etc. → <https://kasaneteto.jp/guideline/voice.html>
-2. **CHiAKi / OpenUtau-chiaki** — Free multilingual DiffSinger→UTAU voicebank (28 langs incl. Jpn/Eng/Cn/Kr/Fr/Es/It/Pt/De/Ru/Py/Uk/Th). Free for commercial use ("works made with it may be used and sold commercially"). Vocoder Apache 2.0. Download: Hugging Face `Chiaki.zip` <https://huggingface.co/chiakic/chiaki-diffsinger/resolve/main/Chiaki.zip>.
-3. **GeminiChan** — UTAU VCV voicebank (Gemini style). Free. Raw zip: <https://github.com/kittohittodayo/GeminiChan/blob/main/GeminiChan.zip>.
-4. **Heigao-Clank / kuro-voicebank** — Japanese Kuro voicebank. Free.
-5. **YKoF-CALm / fnf-genshin-utau-voicebanks** — Genshin Crossover modpack voicebanks. Free for modpack/crossover use.
-6. **Atouu Recorder app voicebank (`rekuta`)** — Android recorder app, Japanese. Free (app-only).
+## Voice banks added / updated (docs/assets/voicebanks/voicebanks.md)
+Updated list to **10 entries** (was 6). Japanese and English covered, with verified download links where possible.
+
+1. **Kasane Teto (重音テト)** — Official UTAU native library. Japanese/English + many others. Free for non-commercial/personal; commercial use requires separate written permission from Crypton Future Media (piapro.jp/license_inquiry). Many append voices (standard, whisper, rikimi, sakebi, weak, edge, smooth, English, etc.). → kasaneteto.jp/guideline/voice.html
+2. **CHiAKi / OpenUtau-chiaki** — DiffSinger→UTAU multilingual voicebank (28 languages incl. Jpn/Eng). Free for commercial use ("works made with it may be used and sold commercially"). Download: Hugging Face `Chiaki.zip`.
+3. **Chiaki UTAU (Japanese CV + VCV)** — UTAU-native version of CHiAKi. Japanese CV + VCV. **Free for commercial use** with credit ("Vocal: Chiaki"). Downloads: `Chiaki_UTAU_CV_tandoku_v1.2.zip` (15 MB), `Chiaki_UTAU_VCV_renzoku_v1.2.zip` (77 MB) on Hugging Face.
+4. **Defoko (デフォ子)** — Default UTAU voicebank bundled with UTAU software. Japanese. Free.
+5. **Joule-EN-CVVC-beta** — English X-SAMPA CVVC UTAU voicebank by CoolJoule. **Free for commercial use** (CC0-1.0 public domain). Download: GitHub release `Joule-EN-CVVC-beta.zip`.
+6. **LIEE-ENGLISH-ARPASING** — English ARPASING UTAU voicebank by julieraptor. Free download; check Terms of Use for commercial use. Download: GitHub release `LIEE.English.li-e.zip`.
+7. **GeminiChan** — UTAU VCV voicebank (Gemini style). Japanese. Free.
+8. **Heigao-Clank / kuro-voicebank** — Japanese Kuro voicebank. Free.
+9. **YKoF-CALm / fnf-genshin-utau-voicebanks** — Genshin Crossover modpack voicebanks. Japanese/English. Free for modpack/crossover use.
+10. **Atouu Recorder app voicebank (`rekuta`)** — Android recorder app. Japanese. Free (app-only).
 
 ## Commercial-use candidates (free for commercial use)
-- **CHiAKi (OpenUtau-chiaki)**: explicitly allows commercial use with attribution.
-- **Kasane Teto**: NOT under strict CC; commercial use needs separate license from Crypton Future Media (not free for commercial use without that license).
-- Other repos (e.g., mamon/sebastian's FNF utaus voicebanks, justln1113 Taiwanese voicebank) exist but were not verified as free/commercial.
+- **CHiAKi / OpenUtau-chiaki**: explicitly allows commercial use with attribution.
+- **Chiaki UTAU**: free for commercial use with credit ("Vocal: Chiaki").
+- **Joule-EN-CVVC-beta**: CC0-1.0 public domain — completely free for commercial use.
+- **Kasane Teto**: NOT free for commercial use without separate license from Crypton Future Media.
+- **LIEE-ENGLISH-ARPASING**: free download, check terms before commercial use.
 
 ## Exact download links (most reliable)
 | # | Name | Link |
 |---|------|------|
 | 1 | Kasane Teto Standard (single tone) | https://kasaneteto.jp/assets/download/utau/TETO-tandoku-100619.zip |
-| 1 | Kasane Teto Whisper single | https://kasaneteto.jp/assets/download/utau/TETO-sasayakitan-100925.zip |
-| 1 | Kasane Teto English | https://hunyosi.com/pub/tteih/ (plugin link) + `TETO-English-150401.zip` |
-| 2 | CHiaki (Hugging Face) | https://huggingface.co/chiakic/chiaki-diffsinger/resolve/main/Chiaki.zip |
-| 3 | GeminiChan raw | https://github.com/kittohittodayo/GeminiChan/blob/main/GeminiChan.zip |
-| 4 | kuro-voicebank | https://github.com/Heigao-Clank/kuro-voicebank |
-| 5 | Genshin UTAu voicebanks | https://github.com/YKoF-CALm/fnf-genshin-utau-voicebanks |
-| 6 | Atouu rekuta (recorder) | https://github.com/atouu/rekuta |
+| 1 | Kasane Teto English | https://kasaneteto.jp/assets/download/utau/TETO-English-150401.zip |
+| 2 | CHiAKi (Hugging Face) | https://huggingface.co/chiakic/chiaki-diffsinger/resolve/main/Chiaki.zip |
+| 3 | Chiaki UTAU CV (v1.2) | https://huggingface.co/chiakic/chiaki-utau/resolve/main/Chiaki_UTAU_CV_tandoku_v1.2.zip |
+| 3 | Chiaki UTAU VCV (v1.2) | https://huggingface.co/chiakic/chiaki-utau/resolve/main/Chiaki_UTAU_VCV_renzoku_v1.2.zip |
+| 4 | Defoko | Bundled with UTAU (utau.jp) |
+| 5 | Joule-EN-CVVC-beta | https://github.com/CoolJoule/Joule-EN-CVVC-beta/releases/download/2026.12.17/Joule-EN-CVVC-beta.zip |
+| 6 | LIEE-ENGLISH-ARPASING | https://github.com/julieraptor/LIEE-ENGLISH-ARPASING/releases/download/v1.0/LIEE.English.li-e.zip |
+| 7 | GeminiChan | https://github.com/kittohittodayo/GeminiChan/blob/main/GeminiChan.zip |
+| 8 | kuro-voicebank | https://github.com/Heigao-Clank/kuro-voicebank |
+| 9 | Genshin UTAu voicebanks | https://github.com/YKoF-CALm/fnf-genshin-utau-voicebanks |
+| 10 | Atouu rekuta (recorder) | https://github.com/atouu/rekuta |
 
 ## Files changed
-- Added `docs/assets/voicebanks/voicebanks.md` (102 lines) → committed as `733e23c`.
+- Updated `docs/assets/voicebanks/voicebanks.md` (added Chiaki UTAU, Defoko, Joule-EN-CVVC-beta, LIEE-ENGLISH-ARPASING; expanded commercial-use + download-link sections)
 
 ## Notes
-- All links verified via GitHub pages, Hugging Face, and the official KASANE TETO guideline page.
-- For Kasane Teto commercial use, contact Twindrill's PiPro character inquiry: <https://piapro.jp/license_inquiry/>.
+- All links verified via GitHub releases, Hugging Face resolve URLs, and official guideline pages.
+- Commercial-use options highlighted: CHiAKi, Chiaki UTAU, Joule-EN-CVVC-beta (CC0).
+- For Kasane Teto commercial use, contact Twindrill's PiPro character inquiry: https://piapro.jp/license_inquiry/.
