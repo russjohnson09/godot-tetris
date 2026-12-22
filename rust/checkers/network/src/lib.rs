@@ -108,6 +108,18 @@ pub fn refresh_with_token_blocking(refresh_token: &str) -> Result<chat_firebase:
     client.refresh_session(refresh_token)
 }
 
+/// Sign in anonymously (Firebase "Anonymous" provider). Creates a
+/// fresh anonymous user and returns an `AuthSession` with its
+/// `id_token`, `refresh_token`, and expiry. The refresh token is
+/// the only handle to the anonymous identity — store it if the
+/// identity must survive restarts. Requires the Anonymous
+/// provider to be enabled in the Firebase Console.
+pub fn sign_in_anonymously_blocking() -> Result<chat_firebase::AuthSession> {
+    let mut client =
+        chat_firebase::FirestoreClient::new(chat_firebase::FirebaseConfig::from_env())?;
+    client.sign_in_anonymously()
+}
+
 /// Whether a token-refresh failure is *terminal* for the stored
 /// refresh token — Firebase will never mint tokens from it again,
 /// so the saved copy must be deleted and the user asked to sign

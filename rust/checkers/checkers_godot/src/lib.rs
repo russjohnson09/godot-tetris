@@ -1619,6 +1619,42 @@ impl CheckersCore {
         true
     }
 
+    /// Sign in anonymously ("temp") on a background thread, so the
+    /// game-select page can offer a one-tap Firebase session. Each
+    /// call creates a fresh anonymous user; like `start_auth`, the
+    /// result lands on the auth channel watched by `_process`, so
+    /// the token is picked up and saved exactly like an email
+    /// sign-in.
+    #[func]
+    fn start_anonymous_auth(&mut self) -> bool {
+        if self.signing_in || self.auth_rx.is_some() || self.refresh_rx.is_some() {
+            self.popup_status =
+                Some("Please wait for the current sign-in/refresh to finish.".to_string());
+            return false;
+        }
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.auth_rx = Some(rx);
+        self.pending_auth_signup = false;
+        self.signing_in = true;
+        self.popup_status = Some("Signing in temp…".to_string());
+        self.emit_auth_changed();
+        std::thread::spawn(move || {
+            let result = checkers_network::sign_in_anonymously_blocking();
+            let mapped = result
+                .map(|s| {
+                    (
+                        s.id_token,
+                        s.refresh_token,
+                        s.email.clone().unwrap_or_default(),
+                        s.expires_in_secs,
+                    )
+                })
+                .map_err(|e| format!("{e:#}"));
+            let _ = tx.send(mapped);
+        });
+        true
+    }
+
     /// Host a game as Red (30-minute hosted window, the shared
     /// `checkers_network::DEFAULT_TIMEOUT_SECS`). Blank names fall
     /// back exactly like the ggez popup. Returns whether the
