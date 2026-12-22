@@ -44,7 +44,7 @@ A curated list of **free-to-use UTAU voice banks**. All entries below are either
   - tetovoice 2R6: `tetovoice-2R6.zip`
   - ameyama (飴屋調整版): `TETO-ameya-20080731.zip`
   - Extra (巻き舌): `TETO-extra-100619.zip`
-- **Terms of use**: <https://www.bing.ai/...> (see <https://kasaneteto.jp/guideline/voice.html>) >音源利用規約 (Usage Terms).
+- **Terms of use**: See the UTAU "音源利用規約" (Usage Terms) at <https://kasaneteto.jp/guideline/voice.html>.
 
 ---
 
