@@ -68,7 +68,7 @@ func _on_sign_in_email_pressed() -> void:
 		online_popup.show_popup()
 
 
-func _on_auth_changed() -> void:
+func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 	var email := ""
 	if auth != null:
 		email = String(auth.get_signed_in_email())
