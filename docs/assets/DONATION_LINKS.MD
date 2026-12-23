@@ -11,6 +11,7 @@ everything else is CC0 with no tip mechanism found (verified
 |---|---|---|---|
 | VerzatileDev (Brian) | Checkers pieces (`checker_piece_light.png`, `checker_piece_dark.png`) + alternate board (`checker_board_brown.png`) — `docs/assets/used/CHECKERS_VERZATILEDEV.MD` | Ko-fi: <https://ko-fi.com/verzatiledev><br>Buy Me a Coffee: <https://buymeacoffee.com/verzatiledev> | Both confirmed active. Ko-fi page mentions Discord community access for supporters. |
 | gexclash (Ruben) | Little Chess board tiles (`checker_board_littlechess.png`, `tile_light.png`, `tile_dark.png`); chess pieces staged for future use — `docs/assets/used/LITTLE_CHESS.MD` | itch.io pay-what-you-want: <https://gexclash.itch.io/little-chess> ("name your own price" on the download button) | No Ko-fi/Patreon/GitHub Sponsors found — the itch "purchase" flow *is* the donation channel; the pack page explicitly asks for "a small donation or a rating". GitHub: <https://github.com/gexclash> |
+| ansimuz (Luis Zuno) | Mega Bot pack — all platformer sprites/enemies/fx/bg (`godot/platformer/assets/`) — `docs/assets/used/MEGABOT_ANSIMUZ.MD` | Patreon: <https://www.patreon.com/ansimuz> | Named in the pack's license text (`ASSET_LICENSE.txt`). itch.io also offers pay-what-you-want on <https://ansimuz.itch.io/mega-bot>. |
 
 ## Checked — no donation link found
 
