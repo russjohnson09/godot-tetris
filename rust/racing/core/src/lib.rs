@@ -574,4 +574,223 @@ mod tests {
         );
         assert!(ai.angular_speed <= AI_TARGET_SPEED + f64::EPSILON);
     }
+
+    #[test]
+    fn vec2_math_helpers() {
+        let a = Vec2::new(3.0, 4.0);
+        assert!((a.len() - 5.0).abs() < 1e-9);
+        assert!((a.dot(Vec2::new(1.0, 0.0)) - 3.0).abs() < 1e-9);
+        assert!((a.normalize().len() - 1.0).abs() < 1e-9);
+        assert_eq!(Vec2::ZERO.normalize(), Vec2::ZERO);
+
+        let unit = Vec2::from_angle(0.0);
+        assert!((unit.x - 1.0).abs() < 1e-9);
+        assert!(unit.y.abs() < 1e-9);
+
+        assert_eq!(a + Vec2::new(1.0, 1.0), Vec2::new(4.0, 5.0));
+        assert_eq!(a - Vec2::new(1.0, 1.0), Vec2::new(2.0, 3.0));
+        assert_eq!(a * 2.0, Vec2::new(6.0, 8.0));
+    }
+
+    #[test]
+    fn wrap_pi_normalizes_angles_into_minus_pi_to_pi() {
+        assert!(wrap_pi(0.0).abs() < 1e-9);
+        assert!(wrap_pi(TAU).abs() < 1e-9);
+        assert!((wrap_pi(0.5) - 0.5).abs() < 1e-9);
+        // Both -PI and 3*PI wrap to +PI (never -PI).
+        assert!((wrap_pi(-PI) - PI).abs() < 1e-9);
+        assert!((wrap_pi(3.0 * PI) - PI).abs() < 1e-9);
+        assert!((wrap_pi(TAU + 1.0) - 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn point_at_offsets_along_the_inward_normal() {
+        let track = Track::default_oval();
+        // theta = 0 is the rightmost centreline point; positive lateral
+        // offset shifts toward the track centre.
+        let (outward, heading) = track.point_at(0.0, -20.0);
+        let (inward, _) = track.point_at(0.0, 20.0);
+        assert!(
+            (inward - track.center).len() < (outward - track.center).len(),
+            "positive lateral offset should move toward the centre"
+        );
+        // Tangent at theta = 0 points down (+y), so heading is PI/2.
+        assert!((heading - PI / 2.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn local_radius_matches_semi_axes_at_the_axis_points() {
+        let track = Track::default_oval();
+        assert!((track.local_radius(0.0) - track.b).abs() < 1e-9);
+        assert!((track.local_radius(PI / 2.0) - track.a).abs() < 1e-9);
+        assert!(
+            track
+                .angle_at(Vec2::new(track.center.x + 10.0, track.center.y))
+                .abs()
+                < 1e-9
+        );
+    }
+
+    #[test]
+    fn car_update_ignores_nonpositive_dt() {
+        let track = Track::default_oval();
+        let (pos, heading) = track.point_at(0.0, 0.0);
+        let mut car = Car::new_at(pos, heading, track.center);
+        let input = Input {
+            throttle: 1.0,
+            ..Input::default()
+        };
+        car.update(&track, input, 0.0);
+        car.update(&track, input, -1.0);
+        assert_eq!(car.speed, 0.0);
+        assert_eq!(car.pos, pos);
+    }
+
+    #[test]
+    fn steering_does_nothing_while_parked() {
+        let track = Track::default_oval();
+        let (pos, heading) = track.point_at(0.0, 0.0);
+        let mut car = Car::new_at(pos, heading, track.center);
+        car.update(
+            &track,
+            Input {
+                steer: 1.0,
+                ..Input::default()
+            },
+            0.25,
+        );
+        assert_eq!(car.heading, heading, "a parked car cannot steer");
+    }
+
+    #[test]
+    fn throttle_is_capped_at_max_speed() {
+        let track = Track::default_oval();
+        let (pos, heading) = track.point_at(0.0, 0.0);
+        let mut car = Car::new_at(pos, heading, track.center);
+        let input = Input {
+            throttle: 1.0,
+            ..Input::default()
+        };
+        for _ in 0..600 {
+            car.update(&track, input, 1.0 / 60.0);
+        }
+        assert!(car.speed <= MAX_SPEED, "speed {} above cap", car.speed);
+    }
+
+    #[test]
+    fn braking_reverses_no_faster_than_the_reverse_limit() {
+        let track = Track::default_oval();
+        let (pos, heading) = track.point_at(0.0, 0.0);
+        let mut car = Car::new_at(pos, heading, track.center);
+        let input = Input {
+            brake: 1.0,
+            ..Input::default()
+        };
+        for _ in 0..600 {
+            car.update(&track, input, 1.0 / 60.0);
+        }
+        assert!(car.speed <= 0.0, "braking should not push forward");
+        assert!(
+            car.speed >= -MAX_REVERSE,
+            "reverse speed {} below the limit",
+            car.speed
+        );
+    }
+
+    #[test]
+    fn edge_collision_clamps_position_and_scrubs_speed() {
+        let track = Track::default_oval();
+        // Spawn outside the road edge heading outward.
+        let (pos, heading) = track.point_at(0.0, -(track.road_half_width + 30.0));
+        let mut car = Car::new_at(pos, heading, track.center);
+        car.speed = 100.0;
+        car.collide_with_track(&track, 1.0 / 60.0);
+        let limit = track.road_half_width - EDGE_MARGIN;
+        assert!(track.distance_to_centerline(car.pos) <= limit + 1e-6);
+        assert!(car.speed < 100.0, "edge drag should scrub speed");
+    }
+
+    #[test]
+    fn completed_laps_ignores_backwards_progress() {
+        let track = Track::default_oval();
+        let (pos, heading) = track.point_at(0.0, 0.0);
+        let mut car = Car::new_at(pos, heading, track.center);
+        car.total_angle = -TAU;
+        assert_eq!(car.completed_laps(), 0);
+        car.total_angle = TAU * 2.5;
+        assert_eq!(car.completed_laps(), 2);
+    }
+
+    #[test]
+    fn ai_update_ignores_nonpositive_dt() {
+        let track = Track::default_oval();
+        let mut ai = AiCar::new(&track, 0.045);
+        let (theta, pos) = (ai.theta, ai.pos);
+        ai.update(&track, 0.0, 0.0);
+        ai.update(&track, -0.5, 0.0);
+        assert_eq!(ai.theta, theta);
+        assert_eq!(ai.pos, pos);
+    }
+
+    #[test]
+    fn player_position_is_second_when_behind_the_ai() {
+        let mut race = Race::new();
+        race.ai.theta = race.ai.start_theta + 1.0;
+        assert_eq!(race.player_position(), 2);
+        race.player.total_angle = 2.0;
+        assert_eq!(race.player_position(), 1);
+    }
+
+    #[test]
+    fn player_lap_display_starts_at_one_and_caps_at_total() {
+        let mut race = Race::new();
+        assert_eq!(race.player_lap_display(), 1);
+        race.player.total_angle = TAU * 10.0;
+        assert_eq!(race.player_lap_display(), TOTAL_LAPS);
+    }
+
+    #[test]
+    fn step_is_inert_once_finished_and_with_zero_dt() {
+        let mut race = Race::new();
+        race.player.total_angle = TAU * TOTAL_LAPS as f64;
+        race.step(Input::default(), 1.0 / 60.0);
+        assert_eq!(
+            race.state,
+            RaceState::Finished {
+                winner: Winner::Player
+            }
+        );
+        let elapsed = race.elapsed;
+        race.step(
+            Input {
+                throttle: 1.0,
+                ..Input::default()
+            },
+            1.0 / 60.0,
+        );
+        assert_eq!(race.elapsed, elapsed, "finished races stop advancing");
+
+        let mut fresh = Race::new();
+        fresh.step(
+            Input {
+                throttle: 1.0,
+                ..Input::default()
+            },
+            0.0,
+        );
+        assert_eq!(fresh.elapsed, 0.0);
+        assert_eq!(fresh.player.speed, 0.0);
+    }
+
+    #[test]
+    fn reset_returns_the_race_to_the_starting_grid() {
+        let mut race = Race::new();
+        drive_forward(&mut race, 1.0);
+        race.reset();
+        assert_eq!(race.elapsed, 0.0);
+        assert_eq!(race.state, RaceState::Racing);
+        assert_eq!(race.player.speed, 0.0);
+        assert_eq!(race.player.total_angle, 0.0);
+        assert_eq!(race.ai.theta, race.ai.start_theta);
+    }
 }

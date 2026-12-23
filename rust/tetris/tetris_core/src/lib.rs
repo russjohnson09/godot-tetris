@@ -777,3 +777,267 @@ fn test_make_next_line_blocks() {
         "Third next piece should not be line block from the count"
     );
 }
+
+/// Non-positive elapsed time must not move the piece, and one long tick
+/// can consume several fall intervals.
+#[test]
+fn test_tick_accumulates_falls() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    game.tick(0.0);
+    game.tick(-1.0);
+    assert_eq!(game.y, 0, "non-positive ticks must not fall");
+    assert_eq!(game.fall_accumulator, 0.0);
+
+    game.tick(1.2);
+    assert_eq!(game.y, 2, "1.2s covers two 0.5s fall intervals");
+    assert!(game.fall_accumulator < FALL_INTERVAL);
+}
+
+/// A horizontal move blocked at the current row can bump the piece one
+/// row up or down when a wall-kick row is free.
+#[test]
+fn test_horizontal_move_uses_wall_kick_rows() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    // Block the rightward target on the current row; row 1 stays free,
+    // so the bump-down kick applies.
+    game.board[0][7] = Some(0);
+    game.move_by(1, 0);
+    assert_eq!((game.x, game.y), (4, 1), "kick should bump piece down");
+
+    // Block both kick rows: no move happens.
+    game.board[1][8] = Some(0);
+    game.board[2][8] = Some(0);
+    game.move_by(1, 0);
+    assert_eq!((game.x, game.y), (4, 1), "fully blocked move stays put");
+}
+
+/// Rotating when the target cells are occupied tries wall kicks before
+/// giving up.
+#[test]
+fn test_rotation_wall_kick() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+    game.shape_index = 2; // T piece
+    game.x = 0;
+    game.y = 0;
+
+    // Rotated T occupies (1,0),(0,1),(1,1),(1,2) relative to (x,y); a
+    // blocker at (0,1) forces the +1 x kick.
+    game.board[1][0] = Some(0);
+    game.rotate_clockwise();
+    assert_eq!(game.rotation, 1);
+    assert_eq!(game.x, 1, "rotation should kick the piece right");
+    assert!(matches!(rx.try_recv(), Ok(GameEvent::RotatedClockwise)));
+}
+
+/// Clockwise then counterclockwise rotation returns to the original
+/// orientation and emits the matching events.
+#[test]
+fn test_rotate_clockwise_and_back() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    game.rotate_clockwise();
+    assert_eq!(game.rotation, 1);
+    game.rotate_counterclockwise();
+    assert_eq!(game.rotation, 0);
+
+    assert!(matches!(rx.try_recv(), Ok(GameEvent::RotatedClockwise)));
+    assert!(matches!(
+        rx.try_recv(),
+        Ok(GameEvent::RotatedCounterclockwise)
+    ));
+}
+
+/// Holding a second time swaps the active piece with the held one.
+#[test]
+fn test_hold_piece_swaps_with_held_piece() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    game.hold_piece();
+    assert_eq!(game.held_piece, Some(0));
+    assert_eq!(game.shape_index, 1);
+
+    game.can_hold = true;
+    game.hold_piece();
+    assert_eq!(game.held_piece, Some(1), "held piece should swap");
+    assert_eq!(game.shape_index, 0, "active piece should swap back");
+}
+
+/// The snapshot exposes the held piece's preview cells.
+#[test]
+fn test_snapshot_reports_held_piece_cells() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    assert!(game.snapshot().held_cells.is_none());
+
+    game.hold_piece();
+    let snapshot = game.snapshot();
+    let Some((held_index, held_cells)) = snapshot.held_cells else {
+        panic!("held piece should appear in the snapshot");
+    };
+    assert_eq!(held_index, 0);
+    assert_eq!(held_cells.len(), 4);
+}
+
+/// Four rows each missing exactly the same column are a Tetris
+/// opportunity for a vertical I piece.
+#[test]
+fn test_line_block_tetris_opportunity() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    // Open well: the bottom four rows are filled except column 4.
+    for row in game.board.iter_mut().skip(BOARD_HEIGHT - 4) {
+        for (x, cell) in row.iter_mut().enumerate() {
+            *cell = (x != 4).then_some(0);
+        }
+    }
+
+    game.shape_index = 1;
+    assert!(
+        !game.check_line_block_tetris_opportunity(),
+        "only an I piece qualifies"
+    );
+
+    game.shape_index = 0;
+    assert!(
+        game.check_line_block_tetris_opportunity(),
+        "an open four-row well is a Tetris opportunity"
+    );
+
+    // Filling the well's column cell removes the opportunity.
+    game.board[BOARD_HEIGHT - 1][4] = Some(0);
+    assert!(!game.check_line_block_tetris_opportunity());
+}
+
+/// A second hole in the well rows defeats the opportunity check.
+#[test]
+fn test_line_block_tetris_opportunity_rejects_extra_holes() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    for row in game.board.iter_mut().skip(BOARD_HEIGHT - 4) {
+        for (x, cell) in row.iter_mut().enumerate() {
+            *cell = (x != 4).then_some(0);
+        }
+    }
+    game.board[BOARD_HEIGHT - 1][0] = None;
+
+    assert!(
+        !game.check_line_block_tetris_opportunity(),
+        "rows with two empty cells cannot be completed by one I piece"
+    );
+}
+
+/// A line block spawned while a four-row well is open fires the
+/// anticipatory jingle event.
+#[test]
+fn test_anticipatory_jingle_on_line_block_spawn() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    for row in game.board.iter_mut().skip(BOARD_HEIGHT - 4) {
+        for (x, cell) in row.iter_mut().enumerate() {
+            *cell = (x != 4).then_some(0);
+        }
+    }
+
+    game.make_next_line_blocks(1);
+    game.hold_piece();
+
+    let events: Vec<GameEvent> = rx.try_iter().collect();
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, GameEvent::AnticipatoryJingle)),
+        "expected AnticipatoryJingle, got {events:?}"
+    );
+    assert!(
+        events.iter().any(|event| matches!(event, GameEvent::Held)),
+        "expected Held, got {events:?}"
+    );
+}
+
+/// Locking a vertical I piece into a four-row well clears all four rows
+/// and scores the Tetris bonus.
+#[test]
+fn test_tetris_clear_scores_800_and_emits_rows_cleared() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    for row in game.board.iter_mut().skip(BOARD_HEIGHT - 4) {
+        for (x, cell) in row.iter_mut().enumerate() {
+            *cell = (x != 9).then_some(0);
+        }
+    }
+    game.rotation = 1; // vertical I
+    game.x = 9;
+    game.y = (BOARD_HEIGHT - 4) as i32;
+
+    game.move_by(0, 1);
+
+    assert_eq!(game.score, 800, "a four-row clear is worth 800");
+    assert!(
+        game.board[BOARD_HEIGHT - 1].iter().all(|c| c.is_none()),
+        "cleared rows should be empty at the bottom"
+    );
+    let events: Vec<GameEvent> = rx.try_iter().collect();
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, GameEvent::RowsCleared(4))),
+        "expected RowsCleared(4), got {events:?}"
+    );
+}
+
+/// When the next piece cannot spawn the board resets, the score clears,
+/// and a GameOver event is emitted.
+#[test]
+fn test_game_over_event_when_spawn_blocked() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    // Fill row 1 so the falling I locks into row 0; clearing row 1
+    // then drops the locked cells onto the next piece's spawn cells.
+    for cell in game.board[1].iter_mut() {
+        *cell = Some(0);
+    }
+
+    game.move_by(0, 1);
+
+    assert_eq!(game.score, 0, "score resets on game over");
+    assert!(game.board.iter().flatten().all(|c| c.is_none()));
+    let events: Vec<GameEvent> = rx.try_iter().collect();
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, GameEvent::GameOver)),
+        "expected GameOver, got {events:?}"
+    );
+}
+
+/// Debug fill packs the board with blocks; toggling again empties it.
+#[test]
+fn test_toggle_debug_line_blocks() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    game.toggle_debug_line_blocks();
+    assert!(
+        game.board.iter().flatten().all(|c| c.is_some()),
+        "first toggle fills every cell"
+    );
+
+    game.toggle_debug_line_blocks();
+    assert!(
+        game.board.iter().flatten().all(|c| c.is_none()),
+        "second toggle clears the board"
+    );
+}

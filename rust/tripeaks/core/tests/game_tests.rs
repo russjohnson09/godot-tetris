@@ -1,6 +1,9 @@
 //! Integration tests for TriPeaks over hand-built positions.
 
-use tripeaks_core::{Card, Location, Suit, TriPeaksConfig, TriPeaksGame};
+use tripeaks_core::{
+    BASE_CARDS, Card, Location, PEAK_CARDS, Suit, TriPeaksConfig, TriPeaksGame, new_deck,
+    ranks_are_adjacent,
+};
 
 fn card(suit: Suit, rank: u8) -> Card {
     Card::new(suit, rank)
@@ -157,4 +160,140 @@ fn lost_when_no_moves_and_stock_exhausted() {
     assert!(game.legal_moves().is_empty());
     assert!(game.is_lost());
     assert!(!game.has_legal_moves());
+}
+
+#[test]
+fn new_from_deck_deals_peaks_base_then_stock_and_waste() {
+    // An ordered deck is popped from the end: Clubs K..A fill the
+    // peaks first, then Diamonds fill the base row.
+    let game = TriPeaksGame::new_from_deck(TriPeaksConfig::default(), new_deck());
+    assert_eq!(game.peaks[0], Some(card(Suit::Clubs, 13)));
+    assert_eq!(game.peaks[12], Some(card(Suit::Clubs, 1)));
+    assert_eq!(game.peaks[13], Some(card(Suit::Diamonds, 13)));
+    assert_eq!(game.base[0], Some(card(Suit::Diamonds, 8)));
+    assert_eq!(game.base[9], Some(card(Suit::Hearts, 12)));
+    assert_eq!(game.waste_top(), Some(card(Suit::Hearts, 11)));
+    assert_eq!(game.stock.len(), 23);
+}
+
+#[test]
+fn card_at_out_of_range_location_returns_none() {
+    let mut game = TriPeaksGame::empty(TriPeaksConfig::default());
+    game.peaks[0] = Some(card(Suit::Spades, 5));
+    assert_eq!(game.card_at(Location::Peak(PEAK_CARDS)), None);
+    assert_eq!(game.card_at(Location::Base(BASE_CARDS)), None);
+    assert_eq!(game.card_at(Location::Peak(0)), Some(card(Suit::Spades, 5)));
+}
+
+#[test]
+fn ranks_are_adjacent_respects_the_wrap_config() {
+    assert!(ranks_are_adjacent(7, 8, false));
+    assert!(ranks_are_adjacent(8, 7, false));
+    assert!(!ranks_are_adjacent(7, 7, true));
+    assert!(!ranks_are_adjacent(7, 9, true));
+    assert!(ranks_are_adjacent(1, 13, true), "Ace/King wrap");
+    assert!(ranks_are_adjacent(13, 1, true), "King/Ace wrap");
+    assert!(!ranks_are_adjacent(1, 13, false), "no wrap configured");
+}
+
+#[test]
+fn move_to_waste_takes_an_exposed_peak_card() {
+    let mut game = TriPeaksGame::empty(TriPeaksConfig::default());
+    game.waste = vec![card(Suit::Spades, 7)];
+    // Peak index 15 is peak 2's lower-left card; in an empty layout its
+    // base coverers (6, 7) are already gone, so it is exposed.
+    game.peaks[15] = Some(card(Suit::Hearts, 8));
+    assert!(game.is_available(Location::Peak(15)));
+    assert!(game.move_to_waste(Location::Peak(15)));
+    assert_eq!(game.card_at(Location::Peak(15)), None);
+    assert_eq!(game.waste_top(), Some(card(Suit::Hearts, 8)));
+    assert_eq!(game.moves_made, 1);
+}
+
+#[test]
+fn legal_moves_lists_base_and_exposed_peak_cards() {
+    let mut game = TriPeaksGame::empty(TriPeaksConfig::default());
+    game.waste = vec![card(Suit::Spades, 7)];
+    game.base[0] = Some(card(Suit::Hearts, 8));
+    // Peak index 16 is peak 2's lower-middle card, covered by base 7
+    // and 8 (absent here), and its 6 is one rank under the waste 7.
+    game.peaks[16] = Some(card(Suit::Clubs, 6));
+    // A covered peak card with a fitting rank must not be listed.
+    game.peaks[0] = Some(card(Suit::Diamonds, 8));
+    game.peaks[1] = Some(card(Suit::Diamonds, 2));
+    game.peaks[2] = Some(card(Suit::Diamonds, 3));
+
+    let moves = game.legal_moves();
+    assert!(moves.contains(&Location::Base(0)));
+    assert!(moves.contains(&Location::Peak(16)));
+    assert!(!moves.contains(&Location::Peak(0)), "still covered");
+    assert_eq!(moves.len(), 2);
+}
+
+#[test]
+fn undo_with_no_history_returns_false() {
+    let mut game = TriPeaksGame::empty(TriPeaksConfig::default());
+    assert!(!game.undo());
+}
+
+#[test]
+fn redeal_needs_empty_stock_and_remaining_redeals() {
+    let mut game = TriPeaksGame::empty(TriPeaksConfig {
+        redeals_allowed: 1,
+        ..TriPeaksConfig::default()
+    });
+    game.stock = vec![card(Suit::Clubs, 2)];
+    game.waste = vec![card(Suit::Spades, 7)];
+    assert!(!game.redeal(), "cannot redeal while the stock has cards");
+
+    game.stock.clear();
+    assert!(game.redeal());
+    assert_eq!(game.redeals_used, 1);
+    assert!(!game.can_redeal(), "the single redeal is spent");
+    assert!(!game.redeal());
+}
+
+#[test]
+fn an_available_redeal_keeps_the_game_alive() {
+    let mut game = TriPeaksGame::empty(TriPeaksConfig {
+        redeals_allowed: 1,
+        ..TriPeaksConfig::default()
+    });
+    game.waste = vec![card(Suit::Spades, 7)];
+    game.base[0] = Some(card(Suit::Hearts, 3));
+    assert!(!game.is_lost(), "a redeal is still available");
+    assert!(game.has_legal_moves());
+
+    game.redeals_used = 1;
+    assert!(game.is_lost(), "no moves and no redeal left");
+}
+
+#[test]
+fn right_peak_lower_cards_check_their_own_base_coverers() {
+    let mut game = TriPeaksGame::empty(TriPeaksConfig::default());
+    for slot in game.peaks.iter_mut() {
+        *slot = Some(card(Suit::Spades, 5));
+    }
+    for slot in game.base.iter_mut() {
+        *slot = Some(card(Suit::Hearts, 9));
+    }
+    // Peak index 17 is peak 2's lower-right card, covered by base 8 and 9.
+    assert!(!game.is_peak_exposed(17));
+    game.base[8] = None;
+    assert!(!game.is_peak_exposed(17), "base 9 still covers");
+    game.base[9] = None;
+    assert!(game.is_peak_exposed(17));
+}
+
+#[test]
+fn card_and_suit_labels() {
+    assert_eq!(card(Suit::Spades, 1).rank_label(), "A");
+    assert_eq!(card(Suit::Spades, 1).label(), "AS");
+    assert_eq!(card(Suit::Clubs, 10).label(), "10C");
+    assert_eq!(card(Suit::Hearts, 12).rank_label(), "Q");
+    assert!(card(Suit::Hearts, 13).is_king());
+    assert!(!card(Suit::Hearts, 12).is_king());
+    assert_eq!(Suit::Diamonds.index(), 2);
+    assert_eq!(Suit::Hearts.letter(), 'H');
+    assert_eq!(Suit::Clubs.name(), "Clubs");
 }
