@@ -26,11 +26,20 @@ runs:
         rust/firebase/auth_godot firebase_auth_godot
         rust/klondike/klondike_godot klondike_godot
         rust/spider_godot spider_godot"
-        while read -r dir pkg; do
-          [ -n "${dir:-}" ] || continue
+
+        build_one() {
+          local dir="$1" pkg="$2"
           if [ -n "${ANDROID_ABI}" ]; then
             (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build -p "${pkg}")
           else
             cargo build --manifest-path "${dir}/Cargo.toml" -p "${pkg}"
           fi
-        done <<< "${specs}"
+        }
+        export -f build_one
+
+        # Each crate is its own cargo workspace with its own target/
+        # dir, so builds run in parallel without fighting over a lock.
+        # xargs exits 123 if any build fails, which fails the step.
+        max_jobs="$(nproc 2>/dev/null || echo 4)"
+        printf '%s\n' "${specs}" | \
+          xargs -P "${max_jobs}" -I{} bash -c 'set -- {}; build_one "$@"' _

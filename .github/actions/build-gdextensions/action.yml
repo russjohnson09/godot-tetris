@@ -27,9 +27,9 @@ runs:
         ANDROID_ABI: ${{ inputs.android_abi }}
       run: |
         set -euo pipefail
-        while read -r dir pkg; do
-          [ -n "${dir:-}" ] || continue
-          case "${dir}" in \#*) continue ;; esac
+
+        build_one() {
+          local dir="$1" pkg="${2:-}"
           if [ -n "${ANDROID_ABI}" ]; then
             if [ -n "${pkg}" ]; then
               (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build -p "${pkg}")
@@ -41,4 +41,12 @@ runs:
           else
             cargo build --manifest-path "${dir}/Cargo.toml"
           fi
-        done <<< "${SPECS}"
+        }
+        export -f build_one
+
+        # Each spec dir is its own cargo workspace with its own target/
+        # dir, so builds run in parallel without fighting over a lock.
+        # xargs exits 123 if any build fails, which fails the step.
+        max_jobs="$(nproc 2>/dev/null || echo 4)"
+        printf '%s\n' "${SPECS}" | grep -vE '^[[:space:]]*(#|$)' | \
+          xargs -P "${max_jobs}" -I{} bash -c 'set -- {}; build_one "$@"' _
