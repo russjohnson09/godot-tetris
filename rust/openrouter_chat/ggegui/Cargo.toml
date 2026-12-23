@@ -11,8 +11,8 @@ description = "A simple implementation of egui for ggez"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-egui = "0.26.2"
-ggez = { version = "0.9.1", default-features = false }
+egui = "0.38.1"
+ggez = { version = "0.10", default-features = false }
 
 [dev-dependencies]
-egui_demo_lib = "0.26"
+egui_demo_lib = "0.38"

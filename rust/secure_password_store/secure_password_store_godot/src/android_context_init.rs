@@ -9,8 +9,8 @@
 //! mod android_context_init;
 //! ```
 //!
-//! It relies on the Android-only `jni` 0.21 / `ndk-context` 0.1 dependencies
-//! declared in this crate's `Cargo.toml` (the same versions
+//! It relies on the Android-only `jni` 0.22 / `ndk-context` 0.1 dependencies
+//! declared in this crate's `Cargo.toml` (`ndk-context` is the same version
 //! `android-native-keyring-store` 2.x already pulls in through the core
 //! crate, so no new crates enter the tree).
 //!
@@ -19,23 +19,24 @@
 //! the missing-context panic into a normal error, so the app degrades
 //! gracefully.
 //!
-//! Verified to compile against `jni` 0.21.1 and `ndk-context` 0.1.1 (the
-//! versions resolved by `android-native-keyring-store` 2.0.0). Runtime
-//! behavior still needs an on-device/emulator check — see the verification
-//! checklist in `../../ANDROID_SETUP.MD`.
+//! Verified to compile against `jni` 0.22.5 and `ndk-context` 0.1.1 (the
+//! ndk-context version resolved by `android-native-keyring-store` 2.0.0).
+//! Runtime behavior still needs an on-device/emulator check — see the
+//! verification checklist in `../../ANDROID_SETUP.MD`.
 
 use std::ffi::c_void;
 use std::sync::OnceLock;
 
 use jni::{
-    JNIEnv, JavaVM,
-    objects::{GlobalRef, JObject},
+    Env, JavaVM, jni_sig, jni_str,
+    objects::{Global, JObject},
+    refs::Reference,
     sys::{jint, jsize},
 };
 
 /// Retained for the process lifetime: the raw `jobject` handed to
 /// `ndk-context` is only valid while its global reference lives.
-static INIT: OnceLock<Result<GlobalRef, String>> = OnceLock::new();
+static INIT: OnceLock<Result<Global<JObject<'static>>, String>> = OnceLock::new();
 
 /// Initializes the `ndk-context` Android context exactly once.
 ///
@@ -51,10 +52,11 @@ pub fn ensure_android_context() -> Result<(), String> {
     }
 }
 
-fn init_android_context() -> Result<GlobalRef, String> {
+fn init_android_context() -> Result<Global<JObject<'static>>, String> {
     let vm = created_java_vm()?;
-    let mut env = vm.attach_current_thread().map_err(|e| e.to_string())?;
-    let global = application_context(&mut env)?;
+    let global = vm
+        .attach_current_thread(application_context)
+        .map_err(|e| e.to_string())?;
     // SAFETY: `vm` is the process JavaVM and `global` is retained by the
     // `INIT` static for the life of the process. `OnceLock` guarantees this
     // runs exactly once, which `ndk-context` requires (a second call aborts);
@@ -62,14 +64,14 @@ fn init_android_context() -> Result<GlobalRef, String> {
     // no `main`, and the pointers are only read later by store operations.
     unsafe {
         ndk_context::initialize_android_context(
-            vm.get_java_vm_pointer() as *mut c_void,
+            vm.get_raw() as *mut c_void,
             global.as_obj().as_raw() as *mut c_void,
         );
     }
     Ok(global)
 }
 
-fn application_context(env: &mut JNIEnv) -> Result<GlobalRef, String> {
+fn application_context(env: &mut Env) -> jni::errors::Result<Global<JObject<'static>>> {
     // `Application` is a `Context`, which is all the store needs (it only
     // ever calls `getSharedPreferences`/`getApplicationContext` on it).
     // Caveat: `ActivityThread.currentApplication()` is a non-SDK interface;
@@ -78,18 +80,18 @@ fn application_context(env: &mut JNIEnv) -> Result<GlobalRef, String> {
     // `../../ANDROID_SETUP.MD` ("Non-SDK interface note").
     let application: JObject = env
         .call_static_method(
-            "android/app/ActivityThread",
-            "currentApplication",
-            "()Landroid/app/Application;",
+            jni_str!("android/app/ActivityThread"),
+            jni_str!("currentApplication"),
+            jni_sig!("()Landroid/app/Application;"),
             &[],
-        )
-        .map_err(|e| e.to_string())?
-        .l()
-        .map_err(|e| e.to_string())?;
+        )?
+        .l()?;
     if application.is_null() {
-        return Err("ActivityThread.currentApplication() returned null".to_string());
+        return Err(jni::errors::Error::NullPtr(
+            "ActivityThread.currentApplication() returned null",
+        ));
     }
-    env.new_global_ref(&application).map_err(|e| e.to_string())
+    env.new_global_ref(application)
 }
 
 fn created_java_vm() -> Result<JavaVM, String> {
@@ -113,5 +115,5 @@ fn created_java_vm() -> Result<JavaVM, String> {
         ));
     }
     // SAFETY: `vm_ptr` was just returned by the VM as a live `JavaVM*`.
-    unsafe { JavaVM::from_raw(vm_ptr.cast()).map_err(|e| e.to_string()) }
+    Ok(unsafe { JavaVM::from_raw(vm_ptr.cast()) })
 }

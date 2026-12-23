@@ -6,6 +6,7 @@ use ggez::{
         ScreenImage, Text,
     },
     input::keyboard::{KeyCode, KeyInput},
+    winit::keyboard::PhysicalKey,
     Context, ContextBuilder, GameResult,
 };
 use std::path::{Path, PathBuf};
@@ -77,22 +78,22 @@ impl App {
         let displayed_state = game.snapshot();
 
         let sound_1 =
-            Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_1.wav")))?;
+            Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_1.wav"))?)?;
         let sound_2 =
-            Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_2.wav")))?;
+            Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_2.wav"))?)?;
         let sound_3 =
-            Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_3.wav")))?;
+            Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_3.wav"))?)?;
         let sound_4 =
-            Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_4.wav")))?;
+            Source::from_data(ctx, SoundData::from_bytes(include_bytes!("../sound_4.wav"))?)?;
 
         let line_clear_sounds = [sound_1, sound_2, sound_3, sound_4];
         let game_over_sound = Source::from_data(
             ctx,
-            SoundData::from_bytes(include_bytes!("../game_over.wav")),
+            SoundData::from_bytes(include_bytes!("../game_over.wav"))?,
         )?;
         let anticipatory_sound = Source::from_data(
             ctx,
-            SoundData::from_bytes(include_bytes!("../anticipatory.wav")),
+            SoundData::from_bytes(include_bytes!("../anticipatory.wav"))?,
         )?;
 
         let mut app = Self {
@@ -143,7 +144,9 @@ impl App {
         let Some(destination) = self.screenshot_path.take() else {
             return Ok(());
         };
-        let mut screen = ScreenImage::new(ctx, Some(ImageFormat::Rgba8UnormSrgb), 1.0, 1.0, 1);
+        // `ScreenImage::new` bakes in Bgra8UnormSrgb, which `Image::encode`
+        // rejects — `new_raw` keeps the PNG-encodable Rgba8UnormSrgb.
+        let mut screen = ScreenImage::new_raw(ctx, ImageFormat::Rgba8UnormSrgb, 1.0, 1.0, 1);
         let image = screen.image(ctx);
         let mut canvas = Canvas::from_screen_image(ctx, &mut screen, Color::from_rgb(18, 18, 24));
         self.draw_frame(ctx, &mut canvas)?;
@@ -164,7 +167,7 @@ impl App {
         Ok(())
     }
 
-    fn receive_events(&mut self, ctx: &Context) {
+    fn receive_events(&mut self) {
         let mut latest_event = None;
         let mut count_events = 0;
         let mut max_cleared_count = 0;
@@ -191,17 +194,17 @@ impl App {
         if count_events > 0 {
             if has_game_over {
                 self.is_game_over = true;
-                let _ = self.game_over_sound.stop(ctx);
-                let _ = self.game_over_sound.play(ctx);
+                self.game_over_sound.stop();
+                self.game_over_sound.play();
             } else {
                 if has_anticipatory {
-                    let _ = self.anticipatory_sound.stop(ctx);
-                    let _ = self.anticipatory_sound.play(ctx);
+                    self.anticipatory_sound.stop();
+                    self.anticipatory_sound.play();
                 }
                 if max_cleared_count > 0 {
                     let idx = (max_cleared_count - 1).min(3);
-                    let _ = self.line_clear_sounds[idx].stop(ctx);
-                    let _ = self.line_clear_sounds[idx].play(ctx);
+                    self.line_clear_sounds[idx].stop();
+                    self.line_clear_sounds[idx].play();
                 }
             }
             if let Some(ref event) = latest_event {
@@ -368,7 +371,7 @@ impl EventHandler for App {
             self.displayed_state = self.game.snapshot();
             self.is_game_over = false;
         }
-        self.receive_events(ctx);
+        self.receive_events();
         Ok(())
     }
 
@@ -392,7 +395,10 @@ impl EventHandler for App {
         _repeated: bool,
     ) -> GameResult {
         if self.is_demo_mode {
-            if matches!(input.keycode, Some(KeyCode::Return) | Some(KeyCode::Space)) {
+            if matches!(
+                input.event.physical_key,
+                PhysicalKey::Code(KeyCode::Enter) | PhysicalKey::Code(KeyCode::Space)
+            ) {
                 let (sender, events) = mpsc::channel();
                 self.game = Game::new(sender);
                 self.events = events;
@@ -404,7 +410,10 @@ impl EventHandler for App {
         }
 
         if self.is_game_over {
-            if matches!(input.keycode, Some(KeyCode::Return) | Some(KeyCode::Space)) {
+            if matches!(
+                input.event.physical_key,
+                PhysicalKey::Code(KeyCode::Enter) | PhysicalKey::Code(KeyCode::Space)
+            ) {
                 let (sender, events) = mpsc::channel();
                 self.game = Game::new(sender);
                 self.events = events;
@@ -414,19 +423,19 @@ impl EventHandler for App {
             return Ok(());
         }
 
-        match input.keycode {
-            Some(KeyCode::Left) => self.game.move_by(-1, 0),
-            Some(KeyCode::Right) => self.game.move_by(1, 0),
-            Some(KeyCode::Down) => self.game.move_by(0, 1),
-            Some(KeyCode::Up) => self.game.rotate_clockwise(),
-            Some(KeyCode::Z) => self.game.rotate_counterclockwise(),
-            Some(KeyCode::C) => self.game.hold_piece(),
-            Some(KeyCode::T) => self.game.toggle_debug_line_blocks(),
-            Some(KeyCode::L) => self.game.make_next_line_blocks(10),
+        match input.event.physical_key {
+            PhysicalKey::Code(KeyCode::ArrowLeft) => self.game.move_by(-1, 0),
+            PhysicalKey::Code(KeyCode::ArrowRight) => self.game.move_by(1, 0),
+            PhysicalKey::Code(KeyCode::ArrowDown) => self.game.move_by(0, 1),
+            PhysicalKey::Code(KeyCode::ArrowUp) => self.game.rotate_clockwise(),
+            PhysicalKey::Code(KeyCode::KeyZ) => self.game.rotate_counterclockwise(),
+            PhysicalKey::Code(KeyCode::KeyC) => self.game.hold_piece(),
+            PhysicalKey::Code(KeyCode::KeyT) => self.game.toggle_debug_line_blocks(),
+            PhysicalKey::Code(KeyCode::KeyL) => self.game.make_next_line_blocks(10),
             _ => {}
         }
 
-        self.receive_events(_ctx);
+        self.receive_events();
         Ok(())
     }
 }
@@ -486,10 +495,7 @@ fn copy_screenshot(ctx: &Context, destination: &Path) -> GameResult {
     if let Some(parent) = destination.parent().filter(|p| !p.as_os_str().is_empty()) {
         std::fs::create_dir_all(parent)?;
     }
-    let mut encoded = Vec::new();
-    // ggez 0.9 has no `Filesystem::read`; open + read_to_end instead.
-    use std::io::Read as _;
-    ctx.fs.open("/screenshot.png")?.read_to_end(&mut encoded)?;
+    let encoded = ctx.fs.read("/screenshot.png")?;
     std::fs::write(destination, encoded)?;
     println!("Screenshot saved to {}", destination.display());
     Ok(())

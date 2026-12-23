@@ -16,4 +16,4 @@ eframe = "0.38"
 # `p2p_chat::advertise` (same version the library itself uses): the GUI
 # stores the daemon while listening/connected and drops it to withdraw
 # the LAN announcement.
-mdns-sd = "0.22"
+mdns-sd = "0.23.1"

@@ -2,8 +2,11 @@ use std::time::Instant;
 
 use egui::{pos2, vec2, Key, PointerButton, Pos2, RawInput};
 use ggez::{
-	event::MouseButton,
-	input::keyboard::{KeyCode, KeyMods},
+	input::keyboard::KeyInput,
+	winit::{
+		event::MouseButton,
+		keyboard::{Key as WinitKey, ModifiersState, NamedKey},
+	},
 };
 
 /// Contains and manages everything related to the [`egui`] input
@@ -12,10 +15,14 @@ use ggez::{
 pub struct Input {
 	dt: Instant,
 	pointer_pos: Pos2,
+	/// Last modifiers reported by a key/button event, attached to
+	/// `MouseWheel` events (egui reads Ctrl+scroll as zoom).
+	modifiers: egui::Modifiers,
+	/// Window size in egui points — re-applied to `raw` every
+	/// frame because `RawInput::take` consumes `screen_rect`.
+	screen_size: egui::Vec2,
 	pub(crate) raw: RawInput,
 	pub(crate) scale_factor: f32,
-	backspace_press_time: Option<Instant>,
-	backspace_last_repeat: Option<Instant>,
 }
 
 impl Default for Input {
@@ -24,111 +31,94 @@ impl Default for Input {
 		Self {
 			dt: Instant::now(),
 			pointer_pos: Default::default(),
+			modifiers: egui::Modifiers::NONE,
+			screen_size: Default::default(),
 			raw: Default::default(),
 			scale_factor: 1.0,
-			backspace_press_time: None,
-			backspace_last_repeat: None,
 		}
 	}
 }
 
 impl Input {
 	pub(crate) fn take(&mut self) -> RawInput {
+		self.raw.screen_rect = Some(egui::Rect::from_min_size(Pos2::ZERO, self.screen_size));
 		self.raw.predicted_dt = self.dt.elapsed().as_secs_f32();
 		self.dt = Instant::now();
 		self.raw.take()
 	}
 
-	/// It updates egui of what is happening in the input (keys pressed, mouse position, etc), but it doesn't updates
-	/// the information of the pressed characters, to update that information you have to
-	/// use the function [text_input_event](Input:: text_input_event)
-	pub fn update(&mut self, ctx: &ggez::Context) {
-		/*======================= Keyboard =======================*/
-		let backspace_pressed = ctx.keyboard.pressed_keys().contains(&KeyCode::Back);
-		if backspace_pressed {
-			if ctx.keyboard.is_key_just_pressed(KeyCode::Back) {
-				self.backspace_press_time = Some(Instant::now());
-				self.backspace_last_repeat = Some(Instant::now());
-				if let Some(key) = translate_keycode(KeyCode::Back) {
-					self.raw.events.push(egui::Event::Key {
-						key,
-						physical_key: None,
-						pressed: true,
-						repeat: false,
-						modifiers: translate_modifier(ctx.keyboard.active_mods()),
-					})
-				}
-			} else {
-				if let Some(press_time) = self.backspace_press_time {
-					if press_time.elapsed().as_secs_f32() >= 0.4 {
-						if let Some(last_repeat) = self.backspace_last_repeat {
-							if last_repeat.elapsed().as_secs_f32() >= 0.05 {
-								if let Some(key) = translate_keycode(KeyCode::Back) {
-									self.raw.events.push(egui::Event::Key {
-										key,
-										physical_key: None,
-										pressed: true,
-										repeat: true,
-										modifiers: translate_modifier(ctx.keyboard.active_mods()),
-									})
-								}
-								self.backspace_last_repeat = Some(Instant::now());
-							}
-						}
-					}
-				}
-			}
-		} else {
-			self.backspace_press_time = None;
-			self.backspace_last_repeat = None;
-		}
-
-		for key in ctx.keyboard.pressed_keys() {
-			if *key != KeyCode::Back && ctx.keyboard.is_key_just_pressed(*key) {
-				if let Some(key) = translate_keycode(*key) {
-					self.raw.events.push(egui::Event::Key {
-						key,
-						physical_key: None,
-						pressed: true,
-						repeat: false,
-						modifiers: translate_modifier(ctx.keyboard.active_mods()),
-					})
-				}
-			}
-		}
-
-		/*======================= Mouse =======================*/
-		let ggez::mint::Point2 { x, y } = ctx.mouse.position();
+	/// Forwards a ggez `mouse_motion_event` to egui.
+	pub fn on_pointer_moved(&mut self, x: f32, y: f32) {
 		self.pointer_pos = pos2(x / self.scale_factor, y / self.scale_factor);
 		self.raw
 			.events
 			.push(egui::Event::PointerMoved(self.pointer_pos));
+	}
 
-		for button in [MouseButton::Left, MouseButton::Middle, MouseButton::Right] {
-			if ctx.mouse.button_just_pressed(button) {
-				self.raw.events.push(egui::Event::PointerButton {
-					button: match button {
-						MouseButton::Left => PointerButton::Primary,
-						MouseButton::Right => PointerButton::Secondary,
-						MouseButton::Middle => PointerButton::Middle,
-						_ => unreachable!(),
-					},
-					pos: self.pointer_pos,
-					pressed: true,
-					modifiers: translate_modifier(ctx.keyboard.active_mods()),
+	/// Forwards a ggez `mouse_button_down_event`/`mouse_button_up_event`
+	/// to egui. `mods` is `ctx.keyboard.active_modifiers`.
+	pub fn on_pointer_button(
+		&mut self,
+		x: f32,
+		y: f32,
+		button: MouseButton,
+		pressed: bool,
+		mods: ModifiersState,
+	) {
+		let Some(button) = translate_mouse_button(button) else {
+			return;
+		};
+		self.modifiers = translate_modifiers(mods);
+		self.on_pointer_moved(x, y);
+		self.raw.events.push(egui::Event::PointerButton {
+			button,
+			pos: self.pointer_pos,
+			pressed,
+			modifiers: self.modifiers,
+		});
+	}
+
+	/// Forwards a ggez `mouse_wheel_event` to egui.
+	pub fn on_mouse_wheel(&mut self, x: f32, y: f32) {
+		self.raw.events.push(egui::Event::MouseWheel {
+			unit: egui::MouseWheelUnit::Point,
+			delta: vec2(x, y),
+			phase: egui::TouchPhase::Move,
+			source: egui::MouseWheelSource::Unknown,
+			modifiers: self.modifiers,
+		});
+	}
+
+	/// Forwards a ggez `key_down_event`/`key_up_event` to egui: named
+	/// keys become `Event::Key`s and character-producing keys
+	/// additionally become `Event::Text` — egui's `TextEdit` inserts
+	/// on `Event::Text`, not on key events. Ctrl/Alt/Super chords
+	/// produce no text, so e.g. Ctrl+C is a shortcut, never typed
+	/// into a field.
+	pub fn on_key(&mut self, input: &KeyInput, pressed: bool, repeat: bool) {
+		let modifiers = translate_modifiers(input.mods);
+		self.modifiers = modifiers;
+		if let WinitKey::Named(named) = &input.event.logical_key {
+			if let Some(key) = translate_named_key(named) {
+				self.raw.events.push(egui::Event::Key {
+					key,
+					physical_key: None,
+					pressed,
+					repeat,
+					modifiers,
 				});
-			} else if ctx.mouse.button_just_released(button) {
-				self.raw.events.push(egui::Event::PointerButton {
-					button: match button {
-						MouseButton::Left => PointerButton::Primary,
-						MouseButton::Right => PointerButton::Secondary,
-						MouseButton::Middle => PointerButton::Middle,
-						_ => unreachable!(),
-					},
-					pos: self.pointer_pos,
-					pressed: false,
-					modifiers: translate_modifier(ctx.keyboard.active_mods()),
-				});
+			}
+		}
+		if pressed {
+			let chorded = input
+				.mods
+				.intersects(ModifiersState::CONTROL | ModifiersState::ALT | ModifiersState::SUPER);
+			if !chorded {
+				for c in typed_text(&input.event.logical_key).chars() {
+					if !c.is_control() {
+						self.raw.events.push(egui::Event::Text(c.to_string()));
+					}
+				}
 			}
 		}
 	}
@@ -139,82 +129,71 @@ impl Input {
 		self.resize_event(w, h);
 	}
 
-	/// Update screen_rect data with window size
+	/// Update the window size used for the screen_rect
 	pub fn resize_event(&mut self, w: f32, h: f32) {
-		self.raw.screen_rect = Some(egui::Rect::from_min_size(
-			Default::default(),
-			vec2(w, h) / self.scale_factor,
-		));
+		self.screen_size = vec2(w, h) / self.scale_factor;
 	}
+}
 
-	/// lets you know the rotation of the mouse wheel
-	pub fn mouse_wheel_event(&mut self, x: f32, y: f32) {
-		self.raw.events.push(egui::Event::Scroll(vec2(x, y)));
-	}
-
-	/// lets know what character is pressed on the keyboard
-	pub fn text_input_event(&mut self, ch: char) {
-		if is_printable(ch) {
-			self.raw.events.push(egui::Event::Text(ch.to_string()));
-		}
+/// The text a logical key produces when typed into a text field:
+/// the character itself, or `" "` for the (named) space bar.
+fn typed_text(key: &WinitKey) -> String {
+	match key {
+		WinitKey::Character(s) => s.to_string(),
+		WinitKey::Named(NamedKey::Space) => " ".to_string(),
+		_ => String::new(),
 	}
 }
 
 #[inline]
-fn translate_keycode(key: KeyCode) -> Option<egui::Key> {
+fn translate_mouse_button(button: MouseButton) -> Option<PointerButton> {
+	Some(match button {
+		MouseButton::Left => PointerButton::Primary,
+		MouseButton::Middle => PointerButton::Middle,
+		MouseButton::Right => PointerButton::Secondary,
+		_ => return None,
+	})
+}
+
+/// Map a winit named (non-character) key to its egui equivalent,
+/// for the keys a form can care about. Modifier keys themselves
+/// and everything else return `None` (egui tracks modifiers from
+/// the modifier state carried by each event).
+#[inline]
+fn translate_named_key(key: &NamedKey) -> Option<Key> {
 	Some(match key {
-		KeyCode::Escape => Key::Escape,
-		KeyCode::Insert => Key::Insert,
-		KeyCode::Home => Key::Home,
-		KeyCode::Delete => Key::Delete,
-		KeyCode::End => Key::End,
-		KeyCode::PageDown => Key::PageDown,
-		KeyCode::PageUp => Key::PageUp,
-		KeyCode::Left => Key::ArrowLeft,
-		KeyCode::Up => Key::ArrowUp,
-		KeyCode::Right => Key::ArrowRight,
-		KeyCode::Down => Key::ArrowDown,
-		KeyCode::Back => Key::Backspace,
-		KeyCode::Return => Key::Enter,
-		KeyCode::Tab => Key::Tab,
-		KeyCode::Space => Key::Space,
-
-		KeyCode::A => Key::A,
-		KeyCode::K => Key::K,
-		KeyCode::U => Key::U,
-		KeyCode::W => Key::W,
-		KeyCode::Z => Key::Z,
-
-		_ => {
-			return None;
-		}
+		NamedKey::Enter => Key::Enter,
+		NamedKey::Escape => Key::Escape,
+		NamedKey::Backspace => Key::Backspace,
+		NamedKey::Delete => Key::Delete,
+		NamedKey::Insert => Key::Insert,
+		NamedKey::Tab => Key::Tab,
+		NamedKey::Space => Key::Space,
+		NamedKey::ArrowUp => Key::ArrowUp,
+		NamedKey::ArrowDown => Key::ArrowDown,
+		NamedKey::ArrowLeft => Key::ArrowLeft,
+		NamedKey::ArrowRight => Key::ArrowRight,
+		NamedKey::Home => Key::Home,
+		NamedKey::End => Key::End,
+		NamedKey::PageUp => Key::PageUp,
+		NamedKey::PageDown => Key::PageDown,
+		_ => return None,
 	})
 }
 
 #[inline]
-fn translate_modifier(keymods: KeyMods) -> egui::Modifiers {
+fn translate_modifiers(mods: ModifiersState) -> egui::Modifiers {
 	egui::Modifiers {
-		alt: keymods.intersects(KeyMods::ALT),
-		ctrl: keymods.intersects(KeyMods::CTRL),
-		shift: keymods.intersects(KeyMods::SHIFT),
-
+		alt: mods.contains(ModifiersState::ALT),
+		ctrl: mods.contains(ModifiersState::CONTROL),
+		shift: mods.contains(ModifiersState::SHIFT),
 		#[cfg(not(target_os = "macos"))]
 		mac_cmd: false,
 		#[cfg(not(target_os = "macos"))]
-		command: keymods.intersects(KeyMods::CTRL),
-
+		command: mods.contains(ModifiersState::CONTROL),
 		#[cfg(target_os = "macos")]
-		mac_cmd: keymods.intersects(KeyMods::LOGO),
+		mac_cmd: mods.contains(ModifiersState::SUPER),
 		#[cfg(target_os = "macos")]
-		command: keymods.intersects(KeyMods::LOGO),
+		command: mods.contains(ModifiersState::SUPER),
 	}
-}
-
-#[inline]
-fn is_printable(chr: char) -> bool {
-	let is_in_private_use_area = ('\u{e000}'..='\u{f8ff}').contains(&chr)
-		|| ('\u{f0000}'..='\u{ffffd}').contains(&chr)
-		|| ('\u{100000}'..='\u{10fffd}').contains(&chr);
-
-	!is_in_private_use_area && !chr.is_ascii_control()
 }

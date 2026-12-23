@@ -155,13 +155,10 @@ mod tests {
     fn discover_with_tiny_timeout_does_not_hang() {
         // Headless sandboxes may have no multicast at all; both the Ok
         // and Err outcomes are acceptable, hanging is not.
-        match discover(Duration::from_millis(50)) {
-            Ok(peers) => {
-                for peer in &peers {
-                    assert_ne!(peer.address.port(), 0);
-                }
+        if let Ok(peers) = discover(Duration::from_millis(50)) {
+            for peer in &peers {
+                assert_ne!(peer.address.port(), 0);
             }
-            Err(_) => {}
         }
     }
 }

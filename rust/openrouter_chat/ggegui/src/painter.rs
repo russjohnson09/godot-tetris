@@ -26,10 +26,18 @@ impl Painter {
 			},
 		});
 		for (id, mesh, clip) in self.paint_jobs.iter() {
-			canvas.set_scissor_rect(*clip).unwrap();
+			if clip.w <= 0.0 || clip.h <= 0.0 {
+				continue;
+			}
+			let Some(texture) = self.textures.get(id) else {
+				continue;
+			};
+			if canvas.set_scissor_rect(*clip).is_err() {
+				continue;
+			}
 			canvas.draw_textured_mesh(
 				mesh.clone(),
-				self.textures[id].clone(),
+				texture.clone(),
 				graphics::DrawParam::default().scale([scale_factor, scale_factor]),
 			);
 		}
@@ -83,9 +91,9 @@ impl Painter {
 						),
 					));
 				}
-				egui::epaint::Primitive::Callback(_) => {
-					panic!("Custom rendering callbacks are not implemented yet");
-				}
+				// Custom rendering callbacks and Clear primitives are
+				// not implemented; skip them rather than panic.
+				_ => {}
 			}
 		}
 	}
@@ -96,17 +104,18 @@ impl Painter {
 		textures_delta: egui::TexturesDelta,
 	) {
 		// set textures
-		for (id, delta) in &textures_delta.set {
-			if delta.pos.is_some() {
-				eprintln!("Error: Non-zero offset texture updates are not implemented yet");
-				continue;
-			}
-			let image = match &delta.image {
-				egui::ImageData::Color(image) => color_to_image(image, ctx),
-				egui::ImageData::Font(image) => font_to_image(image, ctx),
-			};
+		for (id, deltas) in &textures_delta.set {
+			for delta in deltas {
+				if delta.pos.is_some() {
+					eprintln!("Error: Non-zero offset texture updates are not implemented yet");
+					continue;
+				}
+				// egui uploads the font atlas as a `ColorImage` like any
+				// other texture — `ImageData` has no other variants.
+				let egui::ImageData::Color(image) = &delta.image;
 
-			self.textures.insert(*id, image);
+				self.textures.insert(*id, color_to_image(image.as_ref(), ctx));
+			}
 		}
 
 		// free textures
@@ -120,13 +129,13 @@ impl Painter {
 fn color_to_image(color: &egui::ColorImage, ctx: &mut ggez::Context) -> graphics::Image {
 	assert_eq!(
 		color.width() * color.height(),
-		color.pixels.len(),
+		color.pixels().len(),
 		"Mismatch between texture size and texel count"
 	);
 
-	let mut pixels: Vec<u8> = Vec::with_capacity(color.pixels.len() * 4);
+	let mut pixels: Vec<u8> = Vec::with_capacity(color.pixels().len() * 4);
 
-	for pixel in &color.pixels {
+	for pixel in color.pixels() {
 		pixels.extend(pixel.to_array());
 	}
 
@@ -136,28 +145,5 @@ fn color_to_image(color: &egui::ColorImage, ctx: &mut ggez::Context) -> graphics
 		graphics::ImageFormat::Rgba8UnormSrgb,
 		color.width() as u32,
 		color.height() as u32,
-	)
-}
-
-// Generate Image from egui FontImage
-fn font_to_image(font: &egui::FontImage, ctx: &mut ggez::Context) -> graphics::Image {
-	assert_eq!(
-		font.width() * font.height(),
-		font.pixels.len(),
-		"Mismatch between texture size and texel count"
-	);
-
-	let mut pixels: Vec<u8> = Vec::with_capacity(font.pixels.len() * 4);
-
-	for pixel in font.srgba_pixels(None) {
-		pixels.extend(pixel.to_array());
-	}
-
-	graphics::Image::from_pixels(
-		ctx,
-		pixels.as_slice(),
-		graphics::ImageFormat::Rgba8UnormSrgb,
-		font.width() as u32,
-		font.height() as u32,
 	)
 }

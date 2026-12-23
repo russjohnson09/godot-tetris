@@ -38,11 +38,11 @@ secure_password_store_core = { path = "../../secure_password_store/core" }
 
 # Android only: initialize ndk-context from inside the extension
 # (Option A, src/android_context_init.rs) so the secure store's
-# Android backend works in a stock Godot export. Same versions
-# android-native-keyring-store 2.x (via secure_password_store_core)
-# already pulls in, so no new crates enter the tree.
+# Android backend works in a stock Godot export. ndk-context is the
+# same version android-native-keyring-store 2.x (via
+# secure_password_store_core) already pulls in.
 [target.'cfg(target_os = "android")'.dependencies]
-jni = "0.21"
+jni = "0.22.5"
 ndk-context = "0.1"
 # On Android, Godot invokes the GDExtension per-level `initialize`
 # callbacks (Servers/Scene) and the MainLoop startup callback on a
