@@ -51,6 +51,13 @@ jobs:
   implement:
     needs: pick-issue
     if: ${{ needs.pick-issue.outputs.issue_number != '' }}
+    # A reusable-workflow call can only request permissions the calling
+    # job grants; devin-implement-issue.yml needs these to push branches
+    # and open PRs.
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
     uses: ./.github/workflows/devin-implement-issue.yml
     with:
       issue_number: ${{ needs.pick-issue.outputs.issue_number }}
