@@ -17,8 +17,35 @@ env:
   GODOT_VERSION: "4.8"
 
 jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.filter.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dorny/paths-filter@v3
+        id: filter
+        # Only meaningful on pull_request; on workflow_dispatch the
+        # output stays empty and both test jobs run as before.
+        if: github.event_name == 'pull_request'
+        with:
+          # docs_only is true only when EVERY changed file is
+          # documentation-ish; any code/asset/config change runs tests.
+          predicate-quantifier: every
+          filters: |
+            docs_only:
+              - '**/*.md'
+              - '**/*.MD'
+              - 'docs/**'
+              - 'LICENSE*'
+              - '.gitignore'
+              - '.gitattributes'
+
   rust-tests:
     name: Rust tests and clippy
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     timeout-minutes: 120
     runs-on: ubuntu-latest
     steps:
@@ -72,6 +99,8 @@ jobs:
 
   godot-tests:
     name: Godot headless tests
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     timeout-minutes: 60
     runs-on: ubuntu-latest
     steps:
