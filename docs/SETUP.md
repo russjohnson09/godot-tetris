@@ -63,7 +63,7 @@ and PowerShell. Use the `_console.exe` build — the plain
 
 For recording gameplay video, the standard path is Docker — it is
 headless (no window, GPU, or sound card needed), captures audio, and
-runs in CI (`.github/workflows/record-videos.yml` uploads MP4s as
+runs in CI (`.github/workflows/record-assets.yml` uploads MP4s as
 artifacts). See `build-scripts/Dockerfile.record` and
 `build-scripts/README.MD`:
 

@@ -12,6 +12,6 @@ linux.debug.x86_64 = "res://../../rust/spider_godot/target/debug/libspider_godot
 linux.release.x86_64 = "res://../../rust/spider_godot/target/release/libspider_godot.so"
 
 ; Android libraries built by cargo-ndk in the APK workflow
-; (.github/workflows/build-apks-dispatch.yml). 
+; (.github/workflows/build-board-games-android.yml). 
 android.debug.arm64 = "res://../../rust/spider_godot/target/aarch64-linux-android/debug/libspider_godot.so"
 android.release.arm64 = "res://../../rust/spider_godot/target/aarch64-linux-android/release/libspider_godot.so"

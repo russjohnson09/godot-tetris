@@ -9,8 +9,7 @@ name: Record assets
 #                 x11grab, no GPU needed).
 #   godot-assets  MP4 video + PNG snapshot frame per godot/* project,
 #                 via build-scripts/Dockerfile.record +
-#                 record-game-video.sh -- the same recorder
-#                 record-videos.yml uses, but covering ALL projects
+#                 record-game-video.sh, covering ALL projects
 #                 including the ones with Rust GDExtensions (their
 #                 linux .so's are built on the runner first; the repo
 #                 is mounted into the container at /workspace).
@@ -50,6 +49,11 @@ jobs:
             build-essential pkg-config clang libclang-dev perl cmake ninja-build \
             libssl-dev \
             libsdl2-dev libasound2-dev libpulse-dev libudev-dev \
+            # golf_kids_gui -> tts_wrapper -> speech-dispatcher-sys needs
+            # libspeechd.h at build time (and -lspeechd to link); the
+            # recorder also dlopens libxkbcommon-x11.so.0 via
+            # xkbcommon-dl.
+            libspeechd-dev libxkbcommon-x11-0 \
             xvfb x11-utils xdotool ffmpeg
 
       - name: Cache cargo
@@ -133,20 +137,21 @@ jobs:
       # x86_64 host. The .gdextension files point at each crate's
       # target/debug/ directory, which the container sees through the
       # /workspace mount. Built once here rather than per project.
-      - name: Build GDExtensions used by godot projects
-        run: |
-          set -euo pipefail
-          cargo build --manifest-path rust/checkers/checkers_godot/Cargo.toml -p checkers_godot
-          cargo build --manifest-path rust/firebase/auth_godot/Cargo.toml -p firebase_auth_godot
-          cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml -p klondike_godot
-          cargo build --manifest-path rust/spider_godot/Cargo.toml -p spider_godot
-          cargo build --manifest-path rust/crt_warp_shader/Cargo.toml
-          cargo build --manifest-path rust/example_godot_extension/Cargo.toml
-          cargo build --manifest-path rust/tv_static_shader/Cargo.toml
-          cargo build --manifest-path rust/openrouter_chat/Cargo.toml -p openrouter_chat_godot
-          cargo build --manifest-path rust/othello/Cargo.toml -p othello_godot
-          cargo build --manifest-path rust/secure_password_store/Cargo.toml -p secure_password_store_godot
-          cargo build --manifest-path rust/tetris/Cargo.toml -p tetris_godot
+      # Specs with no package build the crate's default target.
+      - uses: ./.github/actions/build-gdextensions
+        with:
+          specs: |
+            rust/checkers/checkers_godot checkers_godot
+            rust/firebase/auth_godot firebase_auth_godot
+            rust/klondike/klondike_godot klondike_godot
+            rust/spider_godot spider_godot
+            rust/crt_warp_shader
+            rust/example_godot_extension
+            rust/tv_static_shader
+            rust/openrouter_chat openrouter_chat_godot
+            rust/othello othello_godot
+            rust/secure_password_store secure_password_store_godot
+            rust/tetris tetris_godot
 
       - name: Build recorder image
         run: docker build -f build-scripts/Dockerfile.record -t godot-tetris/record:latest .

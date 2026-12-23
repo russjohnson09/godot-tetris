@@ -151,7 +151,7 @@ pub struct TvStaticRect {
     /// values and forwards the result to the shader's `intensity` uniform
     /// immediately, so edits take effect without restarting the scene.
     #[export(range = (0.0, 1.0, 0.01))]
-    #[var(get, set = set_intensity)]
+    #[var(set = set_intensity)]
     intensity: f64,
 
     /// Which static variation to draw: `0` = fine snow (per-pixel, the
@@ -163,26 +163,26 @@ pub struct TvStaticRect {
     /// out-of-range values are clamped to `0..=2` and forwarded to the
     /// shader's `mode` uniform.
     #[export(range = (0.0, 2.0, 1.0))]
-    #[var(get, set = set_mode)]
+    #[var(set = set_mode)]
     mode: i64,
 
     /// Block edge length in pixels for modes 1–2 (mode 2 uses twice this).
     /// Larger values are chunkier/blockier; clamped to `2.0..=32.0`.
     #[export(range = (2.0, 32.0, 1.0))]
-    #[var(get, set = set_block_size)]
+    #[var(set = set_block_size)]
     block_size: f64,
 
     /// Traveling-wave spatial frequency in modes 1–2 (cycles per 1000px
     /// of travel; higher means more, tighter bands). Clamped to
     /// `0.5..=20.0`.
     #[export(range = (0.5, 20.0, 0.1))]
-    #[var(get, set = set_wave_frequency)]
+    #[var(set = set_wave_frequency)]
     wave_frequency: f64,
 
     /// Traveling-wave speed in cycles per second in modes 1–2; `0.0`
     /// freezes the waves (the blocks still flicker). Clamped to `0.0..=10.0`.
     #[export(range = (0.0, 10.0, 0.1))]
-    #[var(get, set = set_wave_speed)]
+    #[var(set = set_wave_speed)]
     wave_speed: f64,
 
     /// The material this node creates and owns. `None` until first needed

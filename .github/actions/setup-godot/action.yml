@@ -1,0 +1,97 @@
+name: Setup Godot editor
+
+description: >-
+  Download and install a pinned Godot editor on Linux or Windows runners,
+  optionally installing a subset of the export templates. Adds the binary
+  directory to PATH for subsequent steps.
+
+inputs:
+  version:
+    description: Godot version (e.g. "4.8")
+    required: true
+  templates:
+    description: >-
+      Which export templates to install:
+      none = editor only, linux = linux_* templates, android = android_* +
+      linux_* templates, all = every template file.
+    required: false
+    default: "none"
+    type: choice
+    options:
+      - none
+      - linux
+      - android
+      - all
+
+runs:
+  using: composite
+  steps:
+    - name: Install Godot ${{ inputs.version }}
+      shell: bash
+      env:
+        GODOT_VERSION: ${{ inputs.version }}
+        TEMPLATES: ${{ inputs.templates }}
+      run: |
+        set -x
+        set -euo pipefail
+        base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
+        tmp_dir="$(mktemp -d)"
+
+        if [ "${RUNNER_OS}" = "Windows" ]; then
+          # 7-Zip is preinstalled on windows-latest runners.
+          export PATH="$PATH:/c/Program Files/7-Zip"
+          curl -fL -o "${tmp_dir}/godot.zip" "${base_url}/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
+          7z x -y "${tmp_dir}/godot.zip" -o"${tmp_dir}/godot"
+          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_win64.exe" "$HOME/.local/bin/godot"
+        else
+          curl -fL -o "${tmp_dir}/godot.zip" "${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
+          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
+        fi
+
+        if [ "${TEMPLATES}" != "none" ]; then
+          curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          if [ "${RUNNER_OS}" = "Windows" ]; then
+            # On Windows Godot reads templates from %APPDATA%/Godot/export_templates/,
+            # not the XDG path used on Linux.
+            templates_dir="$APPDATA/Godot/export_templates/${GODOT_VERSION}.stable"
+            mkdir -p "$templates_dir"
+            7z x -y "${tmp_dir}/templates.tpz" -o"${tmp_dir}/templates"
+            find "${tmp_dir}/templates" -type f -exec cp {} "$templates_dir/" \;
+            test -f "$templates_dir/windows_debug_x86_64.exe"
+            test -f "$templates_dir/windows_release_x86_64.exe"
+            test -f "$templates_dir/version.txt"
+          else
+            templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+            mkdir -p "$templates_dir"
+            unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"
+            case "${TEMPLATES}" in
+              linux)
+                find "${tmp_dir}/templates" -name 'linux_debug.x86_64' -exec cp {} "$templates_dir/" \;
+                find "${tmp_dir}/templates" -name 'linux_release.x86_64' -exec cp {} "$templates_dir/" \;
+                find "${tmp_dir}/templates" -name 'version.txt' -exec cp {} "$templates_dir/" \;
+                test -f "$templates_dir/linux_debug.x86_64"
+                test -f "$templates_dir/linux_release.x86_64"
+                ;;
+              android)
+                find "${tmp_dir}/templates" -name 'android_debug.apk' -exec cp {} "$templates_dir/" \;
+                find "${tmp_dir}/templates" -name 'android_release.apk' -exec cp {} "$templates_dir/" \;
+                find "${tmp_dir}/templates" -name 'linux_debug.x86_64' -exec cp {} "$templates_dir/" \;
+                find "${tmp_dir}/templates" -name 'linux_release.x86_64' -exec cp {} "$templates_dir/" \;
+                find "${tmp_dir}/templates" -name 'version.txt' -exec cp {} "$templates_dir/" \;
+                test -f "$templates_dir/android_debug.apk"
+                test -f "$templates_dir/android_release.apk"
+                test -f "$templates_dir/linux_debug.x86_64"
+                test -f "$templates_dir/linux_release.x86_64"
+                ;;
+              all)
+                find "${tmp_dir}/templates" -type f -exec cp {} "$templates_dir/" \;
+                ;;
+            esac
+            test -f "$templates_dir/version.txt"
+          fi
+        fi
+
+        rm -rf "${tmp_dir}"
+        "$HOME/.local/bin/godot" --version
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"

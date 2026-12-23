@@ -2,8 +2,8 @@ name: test
 
 # PR gate: Rust workspace tests + headless Godot project tests.
 #
-# Environment setup is templated on .github/workflows/opencode-implement.yml
-# (same pinned GODOT_VERSION, same Godot editor download/install steps).
+# Environment setup uses .github/actions/setup-godot (same pinned
+# GODOT_VERSION as the other workflows).
 #
 # Rust: `cargo fmt --check` (own job) plus `cargo test --workspace`
 # for each workspace in the list scripts/check.sh uses. clippy is not
@@ -174,28 +174,16 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
-      # Godot editor install -- copied from opencode-implement.yml
-      # ("Install Godot editor" step), minus the export templates which
-      # headless tests don't need.
-      - name: Install Godot editor
-        shell: bash
+      - name: Install Godot runtime deps
         run: |
-          set -x
-          set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri
-          base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
-          full_url="${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
 
-          tmp_dir="$(mktemp -d)"
-          curl -fL -o "${tmp_dir}/godot.zip" "$full_url"
-          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
-          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
-          rm -rf "${tmp_dir}"
-
-          "$HOME/.local/bin/godot" --version
-
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      # Headless tests don't need export templates.
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          templates: none
 
       - name: Check godot version
         run: |
@@ -206,18 +194,13 @@ jobs:
       # build the host (linux x86_64) debug libs first so projects like
       # board_games resolve CheckersGodot/FirebaseAuth/KlondikeGodot/
       # SpiderGodot.
-      - name: Build GDExtensions used by godot test projects
-        run: |
-          set -euo pipefail
-          for spec in \
-            "rust/checkers/checkers_godot checkers_godot" \
-            "rust/firebase/auth_godot firebase_auth_godot" \
-            "rust/klondike/klondike_godot klondike_godot" \
-            "rust/spider_godot spider_godot"; do
-            dir="${spec% *}"
-            pkg="${spec#* }"
-            cargo build --manifest-path "${dir}/Cargo.toml" -p "${pkg}"
-          done
+      - uses: ./.github/actions/build-gdextensions
+        with:
+          specs: |
+            rust/checkers/checkers_godot checkers_godot
+            rust/firebase/auth_godot firebase_auth_godot
+            rust/klondike/klondike_godot klondike_godot
+            rust/spider_godot spider_godot
 
       - name: Run headless Godot tests
         run: |

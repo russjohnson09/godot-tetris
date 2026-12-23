@@ -46,13 +46,6 @@ jobs:
             linux_name: BoardGamesLinux.zip
 
     steps:
-      # Filter matrix based on workflow_dispatch input
-      - name: Filter matrix
-        if: github.event.inputs.project != '' && matrix.project != github.event.inputs.project
-        run: | 
-          echo "Skipping ${{ matrix.project }} (not selected)"
-          exit 0
-
       # Branch ref checkout: resolves the branch head including any recent commits
       - uses: actions/checkout@v6
         with:
@@ -64,10 +57,10 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
-      - name: Install sound
-        run: | 
+      - name: Install sound and xvfb
+        run: |
           sudo apt update
-          sudo apt install libudev-dev libasound2-dev pkg-config -y
+          sudo apt install libudev-dev libasound2-dev pkg-config xvfb -y
 
       - name: Install Java 17
         uses: actions/setup-java@v4
@@ -75,38 +68,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install Godot editor and export templates for APK export
-        shell: bash
-        run: | 
-          set -x
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb
-          base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
-          full_url="${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          
-          tmp_dir="$(mktemp -d)"
-          curl -fL -o "${tmp_dir}/godot.zip" "$full_url"
-          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
-          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
-          curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-          mkdir -p "$templates_dir"
-          # Extract all templates and copy known files explicitly to avoid glob issues
-          unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"
-          find "${tmp_dir}/templates" -name 'android_debug.apk' -exec cp {} "$templates_dir/" \;
-          find "${tmp_dir}/templates" -name 'android_release.apk' -exec cp {} "$templates_dir/" \;
-          find "${tmp_dir}/templates" -name 'linux_debug.x86_64' -exec cp {} "$templates_dir/" \;
-          find "${tmp_dir}/templates" -name 'linux_release.x86_64' -exec cp {} "$templates_dir/" \;
-          find "${tmp_dir}/templates" -name 'version.txt' -exec cp {} "$templates_dir/" \;
-          test -f "$templates_dir/android_debug.apk"
-          test -f "$templates_dir/android_release.apk"
-          test -f "$templates_dir/linux_debug.x86_64"
-          test -f "$templates_dir/linux_release.x86_64"
-          "$HOME/.local/bin/godot" --version
-          
-          # add to path
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          templates: android
 
       - name: Check godot version
         run: | 
@@ -158,36 +123,23 @@ jobs:
           cat "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
 
       - name: Build host GDExtensions, debug (checkers_godot, firebase_auth_godot, klondike_godot, spider_godot)
-        shell: bash
-        run: | 
-          set -euo pipefail
-          cargo build --manifest-path rust/checkers/checkers_godot/Cargo.toml -p checkers_godot
-          ls -lh rust/checkers/checkers_godot/target/debug/libcheckers_godot.so
-          cargo build --manifest-path rust/firebase/auth_godot/Cargo.toml -p firebase_auth_godot
-          ls -lh rust/firebase/auth_godot/target/debug/libfirebase_auth_godot.so
-          cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml -p klondike_godot
-          ls -lh rust/klondike/klondike_godot/target/debug/libklondike_godot.so
-          cargo build --manifest-path rust/spider_godot/Cargo.toml -p spider_godot
-          ls -lh rust/spider_godot/target/debug/libspider_godot.so
+        uses: ./.github/actions/build-gdextensions
+        with:
+          specs: |
+            rust/checkers/checkers_godot checkers_godot
+            rust/firebase/auth_godot firebase_auth_godot
+            rust/klondike/klondike_godot klondike_godot
+            rust/spider_godot spider_godot
 
       - name: Build Android arm64 GDExtensions (debug)
-        shell: bash
-        run: | 
-          set -euo pipefail
-          for spec in \
-            "rust/checkers/checkers_godot checkers_godot" \
-            "rust/firebase/auth_godot firebase_auth_godot" \
-            "rust/klondike/klondike_godot klondike_godot" \
-            "rust/spider_godot spider_godot"
-          do
-            dir="${spec% *}"
-            pkg="${spec#* }"
-            (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build -p "${pkg}")
-            built="${dir}/target/${ANDROID_TARGET}/debug/lib${pkg}.so"
-            test -f "${built}"
-            ls -lh "${built}"
-            file "${built}"
-          done
+        uses: ./.github/actions/build-gdextensions
+        with:
+          android_abi: ${{ env.ANDROID_ABI }}
+          specs: |
+            rust/checkers/checkers_godot checkers_godot
+            rust/firebase/auth_godot firebase_auth_godot
+            rust/klondike/klondike_godot klondike_godot
+            rust/spider_godot spider_godot
 
       - name: Build APK with Godot editor (debug)
         shell: bash

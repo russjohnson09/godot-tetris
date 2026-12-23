@@ -37,6 +37,10 @@
 // `Result<_, godot::meta::error::CallError>`; that error type is large
 // (176 bytes) but is generated code we cannot shrink, so allow the lint.
 #![allow(clippy::result_large_err)]
+// The `step_applied` signal takes 8 arguments; the `#[godot_api]`
+// registration glue for it exceeds clippy's too_many_arguments
+// threshold, and that code is generated so we cannot shrink it.
+#![allow(clippy::too_many_arguments)]
 
 use std::collections::VecDeque;
 
@@ -407,9 +411,7 @@ impl CheckersCore {
     }
 
     fn quit(&mut self) {
-        if let Some(mut tree) = self.base().get_tree() {
-            tree.quit();
-        }
+        self.base().get_tree().quit();
     }
 
     fn light_is_ai(&self) -> bool {
