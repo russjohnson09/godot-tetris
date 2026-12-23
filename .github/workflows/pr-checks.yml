@@ -1,0 +1,142 @@
+name: PR checks
+
+# Gate for pull requests: Rust tests + clippy across every workspace, and
+# the headless GDScript tests under godot/*/tests/. The job names below are
+# referenced by the required_status_checks rule in the "main-2" ruleset --
+# renaming a job here without updating the ruleset will block merges.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  rust-tests:
+    name: Rust tests and clippy
+    timeout-minutes: 120
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # rust/othello game assets are Git LFS.
+          lfs: true
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+
+      - uses: ./.github/actions/setup-native-deps
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          # Workspace roots covered by scripts/run-rust-tests-and-lint.sh:
+          # the shared ggez workspace plus every standalone crate dir.
+          workspaces: |
+            rust
+            rust/chat_firebase
+            rust/checkers/checkers_godot
+            rust/crt_warp_shader
+            rust/example_godot_extension
+            rust/firebase/auth_godot
+            rust/gba_rust
+            rust/golf_kids
+            rust/klondike/klondike_godot
+            rust/loss
+            rust/microphone
+            rust/openrouter_chat
+            rust/othello
+            rust/p2p_chat
+            rust/script-tools
+            rust/secure_password_store
+            rust/soundboard
+            rust/speech_synthesis
+            rust/spider_godot
+            rust/sqlite_chat
+            rust/straycat_wrapper
+            rust/stylophone
+            rust/tetris
+            rust/tetromino_sheet
+            rust/tts_wrapper
+            rust/tv_static_shader
+            rust/voicebank_creator
+            rust/webrtc_firebase
+
+      - name: Run Rust tests and clippy
+        run: ./scripts/run-rust-tests-and-lint.sh
+
+  godot-tests:
+    name: Godot headless tests
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # board_games card art and othello assets are Git LFS.
+          lfs: true
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+
+      - uses: ./.github/actions/setup-native-deps
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust
+            rust/checkers/checkers_godot
+            rust/klondike/klondike_godot
+            rust/spider_godot
+            rust/firebase/auth_godot
+
+      # GDExtensions referenced by the .gdextension files in the projects
+      # under test (board_games, checkers). The .gdextension files point at
+      # each crate's target/debug/ directory in the checkout.
+      - uses: ./.github/actions/build-gdextensions
+        with:
+          specs: |
+            rust/checkers/checkers_godot checkers_godot
+            rust/firebase/auth_godot firebase_auth_godot
+            rust/klondike/klondike_godot klondike_godot
+            rust/spider_godot spider_godot
+
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          templates: none
+
+      # Each test_*.gd extends SceneTree and exits 0/1, so the step fails
+      # on the first failing test. Import runs once per project before its
+      # tests (registers global class_name scripts, generates .godot/).
+      - name: Import and run godot tests
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          run_project_tests() {
+            local project="$1"
+            shift
+            echo "=== ${project} ==="
+            godot --headless --path "godot/${project}" --import
+            local script
+            for script in "$@"; do
+              echo "--- ${script} ---"
+              godot --headless --audio-driver Dummy --path "godot/${project}" -s "res://${script}"
+            done
+          }
+
+          run_project_tests board_games \
+            tests/test_klondike.gd \
+            tests/test_klondike_seed.gd \
+            tests/test_firebase_auth_wiring.gd \
+            spider/tests/test_spider.gd
+
+          run_project_tests bpm \
+            tests/test_beat_tracker.gd
+
+          run_project_tests checkers \
+            tests/test_firebase_auth_wiring.gd

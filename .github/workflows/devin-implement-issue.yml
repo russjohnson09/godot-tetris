@@ -12,6 +12,16 @@ on:
         type: string
         required: false
         default: ""
+      devin_verbosity:
+        description: "devin CLI output verbosity (0 quiet - 3 verbose)"
+        type: choice
+        options:
+          - "0"
+          - "1"
+          - "2"
+          - "3"
+        required: false
+        default: "2"
 
 env:
   GODOT_VERSION: "4.8"
@@ -20,6 +30,7 @@ env:
   GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
   DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
   ISSUE_NUMBER: ${{ inputs.issue_number }}
+  DEVIN_VERBOSITY: ${{ inputs.devin_verbosity }}
 
 # if there is any concurrency at all it is probably on issue number?
 # The whole point of this is to run multiple tasks in the background easily.
@@ -104,7 +115,15 @@ jobs:
       - name: Run devin on issue
         run: |
           set -o pipefail
-          devin -p "$(cat /tmp/issue.md)" --export devin-session.atif.json --respect-workspace-trust false --permission-mode dangerous 2>&1 | tee devin-run.log
+          # Per-line timestamps make the last action time obvious.
+          stdbuf -oL -eL devin -p "$(cat /tmp/issue.md)" \
+            --export devin-session.atif.json \
+            --respect-workspace-trust false \
+            --permission-mode dangerous \
+            --verbosity "$DEVIN_VERBOSITY" \
+            2>&1 | while IFS= read -r line || [ -n "$line" ]; do
+            printf '%s %s\n' "$(date -u +%H:%M:%S)" "$line"
+          done | tee devin-run.log
 
       - name: Commit changes
         if: always()

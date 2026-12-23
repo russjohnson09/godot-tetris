@@ -126,6 +126,22 @@ When editing `.github/workflows/` or `.github/actions/`, read
 `docs/GITHUB_ACTIONS.MD` first — it documents the composite-action and
 orchestrator/reusable-workflow conventions this repo follows.
 
+## Repository rulesets
+
+Branch rulesets for `main` are tracked as code in `github/rulesets/*.json`
+(one file per ruleset, full API payload). After editing them, apply with:
+
+```bash
+./scripts/apply-rulesets.sh          # sync to GitHub (matched by name)
+./scripts/apply-rulesets.sh --dry-run
+```
+
+Merging a ruleset JSON change does **not** activate it — the script must
+be run manually with an admin-authenticated `gh` CLI. The required status
+check contexts in `github/rulesets/main-2.json` must match the job `name:`
+values in `.github/workflows/pr-checks.yml`; renaming a job without
+updating the ruleset will block merges.
+
 ## OpenCode / OpenRouter integration (best practices)
 
 - **Source shared helpers**: `source scripts/opencode-common.sh` before running any task.
