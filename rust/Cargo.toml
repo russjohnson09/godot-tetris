@@ -115,10 +115,8 @@ panic = "warn"
 ggez = "0.10.0"
 resvg = "0.41.0"
 image = "0.25"
-rodio = "0.23"
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
-reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "rustls-tls-webpki-roots"] }
 egui = "0.26.2"
 async-trait = "0.1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
