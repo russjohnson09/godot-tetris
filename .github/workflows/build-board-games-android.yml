@@ -1,32 +1,32 @@
-# Build Godot Board Games for Android
+# Build godot/board_games for Android (debug APK + Linux export).
 #
-# Triggered manually via workflow_dispatch
-# Builds debug APK for board_games project with four GDExtensions (checkers_godot + firebase_auth_godot + klondike_godot + spider_godot)
+# Runs as the second leg of build-board-games.yml (which chains linux ->
+# android -> windows on push), or standalone via workflow_dispatch.
 #
-# It uses the same toolchain as opencode-implement.yml: Godot 4.8, JDK 17, Android SDK 35 / NDK 27.2.12479018, cargo-ndk, Xvfb for import/export.
+# Toolchain: Godot 4.8, JDK 17, Android SDK 35 / NDK 27.2.12479018,
+# cargo-ndk, Xvfb for import/export.
 
-name: Build Board Games for Android
+name: Build Board Games - Android
 
 on:
-  push:
-    branches:
-      - main
-      - feat/*
+  workflow_call:
   workflow_dispatch:
 
-# Only one run per branch at a time; newer runs wait, older pending runs canceled
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 env:
   GODOT_VERSION: "4.8"
+  PROJECT_DIR: "godot/board_games"
+  OUT_DIR: out
   ANDROID_TARGET: aarch64-linux-android
   ANDROID_ABI: arm64-v8a
   NDK_VERSION: "27.2.12479018"
   ANDROID_BUILD_TOOLS_VERSION: "35.0.1"
   ANDROID_PLATFORM_VERSION: "35"
-  OUT_DIR: out
+  APK_NAME: BoardGames.apk
+  LINUX_NAME: BoardGamesLinux.zip
 
 jobs:
   build-apk:
@@ -35,22 +35,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - project: board_games
-            project_dir: godot/board_games
-            apk_name: BoardGames.apk
-            artifact_name: godot-board-games-android-apk-debug
-            linux_name: BoardGamesLinux.zip
-
     steps:
       # Branch ref checkout: resolves the branch head including any recent commits
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.ref }}
-          token: ${{ secrets.GITHUB_TOKEN }}
           # card_table_felt.png is Git LFS; without this the export ships
           # a pointer file and the board renders with a grey background.
           lfs: true
@@ -71,13 +59,13 @@ jobs:
           templates: android
 
       - name: Check godot version
-        run: | 
+        run: |
           which godot
           godot --version
 
       - name: Add Android Rust target
         shell: bash
-        run: | 
+        run: |
           set -euo pipefail
           rustup target add "${ANDROID_TARGET}"
           cargo --version
@@ -87,7 +75,7 @@ jobs:
 
       - name: Install NDK and cargo-ndk
         shell: bash
-        run: | 
+        run: |
           set -euo pipefail
           sdkmanager "platform-tools" "build-tools;${ANDROID_BUILD_TOOLS_VERSION}" "platforms;android-${ANDROID_PLATFORM_VERSION}" "ndk;${NDK_VERSION}"
           echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
@@ -96,7 +84,7 @@ jobs:
 
       - name: Configure Godot editor Android settings
         shell: bash
-        run: | 
+        run: |
           set -euo pipefail
           test -d "${JAVA_HOME}/bin"
           test -x "${ANDROID_SDK_ROOT}/platform-tools/adb"
@@ -129,11 +117,8 @@ jobs:
 
       - name: Build APK with Godot editor (debug)
         shell: bash
-        working-directory: ${{ matrix.project_dir }}
-        env:
-          MATRIX_APK_NAME: ${{ matrix.apk_name }}
-          MATRIX_LINUX_NAME: ${{ matrix.linux_name }}
-        run: | 
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
           set -euo pipefail
           export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/godot/keystores/debug.keystore"
           export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
@@ -141,72 +126,60 @@ jobs:
           mkdir -p build
           xvfb-run -a "$HOME/.local/bin/godot" \
             --rendering-driver opengl3 --audio-driver Dummy \
-            --export-debug Android "build/${MATRIX_APK_NAME}"
-          test -s "build/${MATRIX_APK_NAME}"
-          ls -lh "build/${MATRIX_APK_NAME}"
-          
-          # Build Linux export (debug)
+            --export-debug Android "build/${APK_NAME}"
+          test -s "build/${APK_NAME}"
+          ls -lh "build/${APK_NAME}"
+
+          # Build Linux export (debug) alongside the APK
           xvfb-run -a "$HOME/.local/bin/godot" \
             --rendering-driver opengl3 --audio-driver Dummy \
-            --export-debug Linux "build/${MATRIX_LINUX_NAME}"
-          test -s "build/${MATRIX_LINUX_NAME}"
-          ls -lh "build/${MATRIX_LINUX_NAME}"
+            --export-debug Linux "build/${LINUX_NAME}"
+          test -s "build/${LINUX_NAME}"
+          ls -lh "build/${LINUX_NAME}"
 
-      - name: Stage APK for upload
+      - name: Stage artifacts
         shell: bash
-        env:
-          MATRIX_PROJECT_DIR: ${{ matrix.project_dir }}
-          MATRIX_APK_NAME: ${{ matrix.apk_name }}
-          MATRIX_LINUX_NAME: ${{ matrix.linux_name }}
-        run: | 
+        run: |
           set -euo pipefail
           mkdir -p "$OUT_DIR"
-          cp "${MATRIX_PROJECT_DIR}/build/${MATRIX_APK_NAME}" "$OUT_DIR/${MATRIX_APK_NAME}"
-          cp "${MATRIX_PROJECT_DIR}/build/${MATRIX_LINUX_NAME}" "$OUT_DIR/${MATRIX_LINUX_NAME}"
-          test -s "$OUT_DIR/$MATRIX_APK_NAME"
-          ls -lh "$OUT_DIR/$MATRIX_APK_NAME"
-          file "$OUT_DIR/$MATRIX_APK_NAME"
-          file "$OUT_DIR/${MATRIX_LINUX_NAME}"
+          cp "${PROJECT_DIR}/build/${APK_NAME}" "$OUT_DIR/${APK_NAME}"
+          cp "${PROJECT_DIR}/build/${LINUX_NAME}" "$OUT_DIR/${LINUX_NAME}"
+          test -s "$OUT_DIR/${APK_NAME}"
+          ls -lh "$OUT_DIR/${APK_NAME}"
+          file "$OUT_DIR/${APK_NAME}"
+          file "$OUT_DIR/${LINUX_NAME}"
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact_name }}
-          path: ${{ env.OUT_DIR }}/${{ matrix.apk_name }}
+          name: godot-board-games-android-apk-debug
+          path: ${{ env.OUT_DIR }}/${{ env.APK_NAME }}
           if-no-files-found: error
 
       - name: Zip Linux build for artifact
         shell: bash
-        env:
-          MATRIX_LINUX_NAME: ${{ matrix.linux_name }}
-        run: | 
+        run: |
           set -euo pipefail
-          test -s "$OUT_DIR/${MATRIX_LINUX_NAME}"
-          cp "$OUT_DIR/${MATRIX_LINUX_NAME}" "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
-          echo "Linux build: $OUT_DIR/${MATRIX_LINUX_NAME}.zip"
-          test -s "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
-          ls -lh "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
-          python3 -m zipfile -l "$OUT_DIR/${MATRIX_LINUX_NAME}.zip"
+          test -s "$OUT_DIR/${LINUX_NAME}"
+          cp "$OUT_DIR/${LINUX_NAME}" "$OUT_DIR/${LINUX_NAME}.zip"
+          echo "Linux build: $OUT_DIR/${LINUX_NAME}.zip"
+          test -s "$OUT_DIR/${LINUX_NAME}.zip"
+          ls -lh "$OUT_DIR/${LINUX_NAME}.zip"
+          python3 -m zipfile -l "$OUT_DIR/${LINUX_NAME}.zip"
 
       - name: Upload Linux build
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact_name }}-linux
-          path: ${{ env.OUT_DIR }}/${{ matrix.linux_name }}.zip
+          name: godot-board-games-android-apk-debug-linux
+          path: ${{ env.OUT_DIR }}/${{ env.LINUX_NAME }}.zip
           if-no-files-found: error
-
 
       - name: Summary
         shell: bash
-        env:
-          MATRIX_PROJECT_DIR: ${{ matrix.project_dir }}
-          MATRIX_APK_NAME: ${{ matrix.apk_name }}
-          MATRIX_LINUX_NAME: ${{ matrix.linux_name }}
-          MATRIX_ARTIFACT_NAME: ${{ matrix.artifact_name }}
-        run: | 
-          { 
-            echo "### ${MATRIX_PROJECT_DIR} APK from workflow_dispatch"
-            echo "" 
-            echo "This matrix leg built the debug APK and Linux export natively on the runner (host extension build when the project has a GDExtension + Xvfb import, arm64-v8a \`cargo ndk\` build when applicable, Godot \`--export-debug\`) from the branch head, using the Java 17 / Android SDK+NDK / non-mono Godot 4.8 toolchain installed in this job, and staged it at \`$OUT_DIR/$MATRIX_APK_NAME\`. It also built a Linux export at \`$OUT_DIR/${MATRIX_LINUX_NAME}\`."
-            echo "Install it with \`adb install $MATRIX_APK_NAME\`. Signed with the throwaway debug keystore generated in-job -- supply a real release keystore before distributing a release APK. To ship an update over an installed APK, bump \`version/code\` in ${MATRIX_PROJECT_DIR}/export_presets.cfg first (Android refuses same/lower version codes)." 
+        run: |
+          {
+            echo "### ${PROJECT_DIR} APK"
+            echo ""
+            echo "Built the debug APK and Linux export natively on the runner (host extension build + Xvfb import, arm64-v8a \`cargo ndk\` build, Godot \`--export-debug\`) from the branch head, using the Java 17 / Android SDK+NDK / non-mono Godot 4.8 toolchain installed in this job. Staged at \`$OUT_DIR/${APK_NAME}\` and \`$OUT_DIR/${LINUX_NAME}\`."
+            echo "Install it with \`adb install ${APK_NAME}\`. Signed with the throwaway debug keystore generated in-job -- supply a real release keystore before distributing a release APK. To ship an update over an installed APK, bump \`version/code\` in ${PROJECT_DIR}/export_presets.cfg first (Android refuses same/lower version codes)."
           } >> "$GITHUB_STEP_SUMMARY"

@@ -1,11 +1,17 @@
-name: Build Godot Board Games for Windows
+# Build godot/board_games for Windows.
+#
+# Runs as the last leg of build-board-games.yml (which chains linux ->
+# android -> windows on push), or standalone via workflow_dispatch.
+
+name: Build Board Games - Windows
 
 on:
-  push:
-    branches:
-      - main
-      - feat/*
+  workflow_call:
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   GODOT_VERSION: "4.8"
@@ -22,8 +28,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.ref }}
-          token: ${{ secrets.GITHUB_TOKEN }}
           # card_table_felt.png is Git LFS; without this the export ships
           # a pointer file and the board renders with a grey background.
           lfs: true
