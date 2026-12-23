@@ -79,3 +79,19 @@ build-scripts/capture-ggez-screenshots.sh
 
 ### Tetris
 ![alt text](../rust/tetris/screenshots/tetris.png)
+
+## Recorded media snapshots (`docs/screenshots/`)
+
+`record-assets.yml` also produces a snapshot PNG and an MP4 per Rust
+ggez game (artifact `rust-assets`). Copies of that media live under
+`docs/screenshots/` as `rust_<game>.png` / `rust_<game>.mp4`:
+
+- `rust_*.png` files are committed and stored via Git LFS (the `*.png`
+  rule in `.gitattributes` already covers them).
+- `rust_*.mp4` files are **not tracked** — `/docs/screenshots/*.mp4`
+  in `.gitignore` keeps them local-only. They exist only as workflow
+  artifacts (14-day retention) and in local checkouts.
+
+There is no automated sync from the workflow artifacts into
+`docs/screenshots/` yet; copy them down from the run's `rust-assets`
+artifact when they need refreshing.
