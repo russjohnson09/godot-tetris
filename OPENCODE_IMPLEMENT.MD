@@ -220,3 +220,88 @@ Pre-generate and cache audio streams during scene initialization to eliminate on
 - No breaking changes to the API or behavior
 
 This fix ensures that sound effects play immediately after checkers move actions, providing a more responsive user experience.
+
+---
+
+# Implementation Summary: Free-for-commercial-use asset research
+
+## Goal
+
+Search for free-for-commercial-use (CC0 / public domain) assets that may
+be useful for any of the Rust or Godot projects in this monorepo,
+record the findings per the established provenance format, and commit
+them.
+
+## Search
+
+The repository already carries extensive asset research and adoption
+records under `docs/assets/` (researched candidates in
+`docs/assets/researched/`, adopted assets in `docs/assets/used/`, plus
+`docs/FREE_SOUNDS_AND_IMAGES.MD` and `docs/PUBLIC_DOMAIN_RESOURCES.MD`
+as cross-repo indexes). Coverage before this change:
+
+- **Adopted**: Klondike card SVGs (CC0, Wikimedia Commons), racing
+  audio (CC0, Freesound), checkers pieces/board
+  (`VerzatileDev` Checkers, CC0), checkers board tiles
+  (`gexclash` Little Chess, CC0), king crown overlay (FreeGameUI,
+  CC0), board background felt (LivePBR, CC0).
+- **Researched, not adopted**: chess packs (Screaming Brain Studios,
+  GChoc, JoyTree Studios, ...), checkers alternates (moxica, Rad
+  Potato, Kenney Boardgame Pack), crown sprites (Pixor, Kutejnikov,
+  Flowly, ...).
+
+Two Rust projects had **no asset research at all**:
+`rust/math_quiz` (text-only ggez quiz UI) and `rust/marbles`
+(procedurally drawn After Dark screensaver). Both are asset-free by
+design, so the gap was documentation, not missing art — CC0 candidates
+were identified so a future visual polish pass has a vetted list to
+pick from.
+
+## Changes Made
+
+1. **`docs/assets/researched/MATH_QUIZ_ASSETS.MD`** (new) — CC0
+   candidates for `rust/math_quiz`: Kenney Board Game Icons (PNG+SVG,
+   number/operator/feedback icons), Kenney Boardgame Pack (490 generic
+   game assets + CC0 sound effects usable as answer feedback), Kenney
+   UI Pack (panels/buttons), and Freesound CC0 audio per the racing
+   project's precedent. Includes the license checklist from
+   `docs/FREE_SOUNDS_AND_IMAGES.MD` for future adoption.
+
+2. **`docs/assets/researched/MARBLES_ASSETS.MD`** (new) — CC0
+   candidates for `rust/marbles`: Kenney Board Game Icons and
+   Boardgame Pack round tokens (marble-face/pin variants), the
+   in-repo CC0 `card_table_felt.png` as a board background, and a
+   rejected 1-bit fallback. Notes that the app is deliberately
+   procedural and no adoption is currently recommended.
+
+Both files follow the existing research format (candidates table with
+source URL / license / format / notes, recommendation, license
+checklist) so they slot into the same `docs/assets/` workflow:
+when an asset is actually adopted, a `docs/assets/used/*.MD` record is
+created and `docs/FREE_SOUNDS_AND_IMAGES.MD` is updated.
+
+## Existing free-for-commercial-use assets confirmed (no changes needed)
+
+- **Rust**: Klondike 54 card SVGs (CC0, Wikimedia Commons —
+  `rust/klondike/docs/ASSETS_USED.MD`); racing engine/rev/skid/horn
+  loops (CC0, Freesound — `rust/racing/app/assets/sounds/SOURCES.MD`);
+  chess icon (CC BY-SA 3.0, Wikimedia Commons).
+- **Godot**: checkers pieces/board (CC0 VerzatileDev), checkers board
+  tiles (CC0 Little Chess), crown overlay (CC0 FreeGameUI), shared
+  card SVG set + felt background (CC0) in `godot/board_games/assets/`.
+- All of the above are already recorded in
+  `docs/FREE_SOUNDS_AND_IMAGES.MD`,
+  `docs/PUBLIC_DOMAIN_RESOURCES.MD`, and `docs/assets/used/` with
+  source URLs, licenses, authors, and verification dates.
+
+## Newly Added: General CC0 Game Assets Research (`docs/assets/researched/GENERAL_GAME_ASSETS.MD`)
+
+Created 2026-12-23 as a consolidated list covering game packs, OpenGameArt,
+Wikimedia Commons, Poly Haven PBR, and FreeGameUI that may be useful across
+the entire Rust and Godot monorepo. See its full table below.
+
+## Commit
+
+- Commit 8d8c878: "Add CC0 asset research for math_quiz and marbles projects"
+- Commit 9e1a2f7: "Add GENERAL_GAME_ASSETS research for all remaining Rust & Godot games"
+- Branch `feat/assetssearch`, pushed to `origin/feat/assetssearch`.
