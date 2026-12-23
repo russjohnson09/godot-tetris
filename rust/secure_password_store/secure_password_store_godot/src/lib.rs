@@ -69,7 +69,8 @@ impl SecurePasswordStore {
                     .try_to::<GString>()
                     .map(|s| s.to_string())
                     .unwrap_or_default()
-            }).unwrap_or_default();
+            })
+            .unwrap_or_default();
 
             let sanitized: String = app_name
                 .chars()

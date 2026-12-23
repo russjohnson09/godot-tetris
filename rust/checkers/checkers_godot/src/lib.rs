@@ -49,12 +49,12 @@ use checkers_core::{CheckersGame, Color, Piece, StepOutcome, best_turn};
 // play returns "unavailable on web" errors) is linked instead and
 // aliased here so every `checkers_network::` path below is
 // target-agnostic.
-#[cfg(target_family = "wasm")]
-use checkers_network_wasm as checkers_network;
 #[cfg(not(target_family = "wasm"))]
 use checkers_network::{HostedGame, Network};
 #[cfg(target_family = "wasm")]
 use checkers_network::{HostedGame, Network};
+#[cfg(target_family = "wasm")]
+use checkers_network_wasm as checkers_network;
 
 struct CheckersGodotExtension;
 

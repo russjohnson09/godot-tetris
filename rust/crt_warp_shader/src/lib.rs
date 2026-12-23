@@ -138,8 +138,10 @@ impl CrtWarpRect {
 
         if let Some(material) = &mut self.material {
             material.set_shader_parameter("curvature", &self.curvature.to_variant());
-            material.set_shader_parameter("vignette_intensity", &self.vignette_intensity.to_variant());
-            material.set_shader_parameter("scanlines_enabled", &self.scanlines_enabled.to_variant());
+            material
+                .set_shader_parameter("vignette_intensity", &self.vignette_intensity.to_variant());
+            material
+                .set_shader_parameter("scanlines_enabled", &self.scanlines_enabled.to_variant());
             material.set_shader_parameter("scanline_density", &self.scanline_density.to_variant());
         }
     }

@@ -119,8 +119,7 @@ fn created_java_vm() -> Result<JavaVM, String> {
     // into freed memory (observed as SIGSEGV in created_java_vm). The
     // leaked handle is intentional; RTLD_NODELETE additionally blocks
     // any unload.
-    type GetCreatedJavaVMs =
-        unsafe extern "system" fn(*mut *mut c_void, jsize, *mut jsize) -> jint;
+    type GetCreatedJavaVMs = unsafe extern "system" fn(*mut *mut c_void, jsize, *mut jsize) -> jint;
 
     unsafe extern "C" {
         fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_void;

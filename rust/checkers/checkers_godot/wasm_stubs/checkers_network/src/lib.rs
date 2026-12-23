@@ -14,7 +14,7 @@
 use std::sync::mpsc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 
 use checkers_core::Color;
 
@@ -196,4 +196,3 @@ pub fn join(
 pub fn fetch_hosted_games(_id_token: Option<String>) -> Result<Vec<HostedGame>> {
     bail!("{UNAVAILABLE}")
 }
-

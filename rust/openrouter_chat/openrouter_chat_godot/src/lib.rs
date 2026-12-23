@@ -6,11 +6,11 @@
 use godot::classes::ConfigFile;
 use godot::prelude::*;
 use openrouter_chat_core::{
-    build_client, default_rate_limiter, sanitize_input, secret_store, spawn_chat_request,
-    ChatMessage, ChatRequestParams, RateLimiter,
+    ChatMessage, ChatRequestParams, RateLimiter, build_client, default_rate_limiter,
+    sanitize_input, secret_store, spawn_chat_request,
 };
 use reqwest::blocking::Client;
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
 
 const CONFIG_PATH: &str = "user://api_keys.cfg";
 const CONFIG_SECTION: &str = "api_keys";
@@ -224,13 +224,15 @@ impl OpenRouterChatCore {
                 true
             }
             (Err(secure_error), Ok(())) => {
-                self.last_error =
-                    GString::from(&format!("Could not delete from secure storage: {secure_error}"));
+                self.last_error = GString::from(&format!(
+                    "Could not delete from secure storage: {secure_error}"
+                ));
                 false
             }
             (Ok(()), Err(config_error)) => {
-                self.last_error =
-                    GString::from(&format!("Could not delete from Godot user data: {config_error}"));
+                self.last_error = GString::from(&format!(
+                    "Could not delete from Godot user data: {config_error}"
+                ));
                 false
             }
             (Err(secure_error), Err(config_error)) => {
@@ -246,10 +248,8 @@ impl OpenRouterChatCore {
     /// Whether a key exists in either the OS credential store or ConfigFile.
     #[func]
     fn has_stored_api_key(&self, provider: GString) -> bool {
-        matches!(
-            secret_store::has_api_key(&provider.to_string()),
-            Ok(true)
-        ) || load_config_key(&provider.to_string()).is_some()
+        matches!(secret_store::has_api_key(&provider.to_string()), Ok(true))
+            || load_config_key(&provider.to_string()).is_some()
     }
 
     fn api_key_slot(&mut self, provider: &str) -> Option<&mut Option<String>> {
@@ -341,18 +341,13 @@ fn load_config_key(provider: &str) -> Option<String> {
 
 /// Writes a provider key to Godot's user-data ConfigFile.
 fn save_config_key(provider: &str, key: &str) -> Result<(), String> {
-    let normalized =
-        secret_store::normalize_provider(provider).map_err(|e| e.to_string())?;
+    let normalized = secret_store::normalize_provider(provider).map_err(|e| e.to_string())?;
     let mut config = ConfigFile::new_gd();
 
     // Preserve keys already saved for the other provider.
     let _ = config.load(CONFIG_PATH);
 
-    config.set_value(
-        CONFIG_SECTION,
-        normalized.as_str(),
-        &key.to_variant(),
-    );
+    config.set_value(CONFIG_SECTION, normalized.as_str(), &key.to_variant());
 
     let result = config.save(CONFIG_PATH);
     if result == godot::global::Error::OK {
@@ -364,8 +359,7 @@ fn save_config_key(provider: &str, key: &str) -> Result<(), String> {
 
 /// Removes a provider key from Godot's user-data ConfigFile.
 fn delete_config_key(provider: &str) -> Result<(), String> {
-    let normalized =
-        secret_store::normalize_provider(provider).map_err(|e| e.to_string())?;
+    let normalized = secret_store::normalize_provider(provider).map_err(|e| e.to_string())?;
     let mut config = ConfigFile::new_gd();
 
     // There is nothing to remove if the file does not exist yet.

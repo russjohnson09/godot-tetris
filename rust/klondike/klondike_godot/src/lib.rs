@@ -31,7 +31,9 @@ use godot::builtin::{StringName, VarDictionary, Variant};
 use godot::classes::{INode, Node};
 use godot::prelude::*;
 
-use klondike_core::{Autoplay, Card, GameConfig, KlondikeGame, Source, apply_move, is_valid_sequence};
+use klondike_core::{
+    Autoplay, Card, GameConfig, KlondikeGame, Source, apply_move, is_valid_sequence,
+};
 
 struct KlondikeGodotExtension;
 

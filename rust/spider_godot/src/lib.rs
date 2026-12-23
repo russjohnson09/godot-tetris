@@ -116,7 +116,11 @@ impl SpiderCore {
             return false;
         };
         let Selection::Tableau { pile, start } = selection;
-        if self.game.apply_move(SpiderMove::MoveRun { src: pile, start, dest }) {
+        if self.game.apply_move(SpiderMove::MoveRun {
+            src: pile,
+            start,
+            dest,
+        }) {
             self.selection = None;
             self.after_change();
             true
@@ -322,10 +326,7 @@ impl SpiderCore {
     /// Number of cards in tableau column `pile`.
     #[func]
     fn tableau_len(&self, pile: i64) -> i64 {
-        self.game
-            .tableau
-            .get(pile as usize)
-            .map_or(0, Vec::len) as i64
+        self.game.tableau.get(pile as usize).map_or(0, Vec::len) as i64
     }
 
     /// Card at tableau column `pile`, card index `index` (0 =
