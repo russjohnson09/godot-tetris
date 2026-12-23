@@ -47,6 +47,8 @@ rust/checkers/
 │   ├── src/game.rs       CheckersGame, Color, Piece, Square/Hop, MoveError/StepOutcome/Turn, mandatory-capture + maximal-turn enumeration, stepwise hops, undo
 │   ├── src/ai.rs         best_turn — greedy one-ply AI (see below)
 │   └── tests/game_tests.rs   23 integration tests over hand-built positions
+├── web/                checkers_web — dependency-free extern "C" FFI wrapper over the core, built as a
+│                         wasm32 cdylib for the static HTML front-end in html/ (local play only)
 └── app/                checkers_app — ggez 0.10 front-end (binary: checkers)
     ├── src/main.rs       app state machine (menu/playing/summary), menu fields + popup host/join & sign-in/sign-up actions, click-to-select/move input, paced AI turn playback
     ├── src/egui_backend.rs  minimal egui backend for ggez 0.10 (painter ported from vendored ggegui, event-driven input)

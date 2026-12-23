@@ -81,6 +81,9 @@ cargo run --manifest-path rust/Cargo.toml -p mancala_app
 
 English draughts: mandatory captures, multi-jumps, crowning, undo,
 and a one-ply AI. Details: [rust/checkers/README.MD](rust/checkers/README.MD).
+A static HTML/WebAssembly build (same Rust core, local play only)
+lives in [html/](html/README.md) — open `html/index.html` in a
+browser.
 
 ```bash
 cargo run --manifest-path rust/Cargo.toml -p checkers_app
