@@ -222,6 +222,13 @@ GitHub App bots cannot be issue assignees, so the scheduled pick-issue job
 claims work with a `devin-claimed` label + bot comment instead of
 `--add-assignee`.
 
+PR review is a separate app so author and approver identities stay
+distinct (GitHub rejects self-approvals): `devin-review-pr.yml` runs a
+`devin` review pass on bot-authored same-repo PRs and submits
+APPROVE/REQUEST_CHANGES/COMMENT as the reviewer app, authenticated via
+secrets `REVIEWER_APP_CLIENT_ID` + `REVIEWER_APP_PRIVATE_KEY`. Human
+PRs, drafts, and forks are skipped.
+
 ## OpenCode / OpenRouter integration (best practices)
 
 - **Source shared helpers**: `source scripts/opencode-common.sh` before running any task.

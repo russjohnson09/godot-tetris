@@ -1,0 +1,152 @@
+name: devin-review-pr
+
+# Reviews pull requests opened by bots (e.g. devin-implement-issue) using a
+# dedicated GitHub App so the reviewer identity is distinct from the author
+# app -- GitHub rejects self-approvals. Human-authored PRs are skipped.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+env:
+  DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
+  DEVIN_VERBOSITY: "1"
+
+concurrency:
+  # A new push cancels an in-flight review of the same PR.
+  group: devin-review-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    timeout-minutes: 180
+    runs-on: ubuntu-latest
+    # Only bot-authored PRs from this repo: reviewing forks would hand
+    # untrusted code to the agent, and humans review their own PRs.
+    if: >-
+      github.event.pull_request.user.type == 'Bot' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.draft == false
+    permissions:
+      contents: read
+      pull-requests: write
+      checks: read
+    steps:
+      # All gh activity in this workflow authenticates as the reviewer app,
+      # never the PR author app.
+      - name: Mint reviewer app token
+        id: reviewer-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.REVIEWER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.REVIEWER_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-pull-requests: write
+          permission-checks: read
+
+      - name: Authenticate gh/git as reviewer
+        run: echo "GH_TOKEN=${{ steps.reviewer-token.outputs.token }}" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v6
+        with:
+          token: ${{ steps.reviewer-token.outputs.token }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          lfs: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19"
+
+      - name: Install Devin CLI
+        run: |
+          npm install -g devin
+          devin --version
+          # devin CLI ignores DEVIN_API_KEY env; it reads credentials.toml instead
+          mkdir -p "$HOME/.local/share/devin"
+          printf 'windsurf_api_key = "%s"\n' "$DEVIN_API_KEY" > "$HOME/.local/share/devin/credentials.toml"
+          # --respect-workspace-trust false: -p fails in untrusted dirs (fresh CI runner)
+
+      - name: Build review prompt
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          {
+            echo "# Review PR #${PR_NUMBER}"
+            echo
+            gh pr view "$PR_NUMBER" --json title,body,author \
+              --jq '"## PR: \(.title)\n\nAuthor: \(.author.login)\n\n\(.body)"'
+            echo
+            echo "## Diff (base...head)"
+            gh pr diff "$PR_NUMBER"
+            echo
+            echo "## PR checks"
+            gh pr checks "$PR_NUMBER" || true
+            echo
+            cat <<'EOF'
+          ## Instructions for the reviewer
+
+          - Review the pull request diff above against this repository's
+            conventions. Read AGENTS.md first.
+          - Check for: correctness bugs, violations of AGENTS.md rules
+            (Rust style, GDScript conventions, asset provenance docs,
+            GitHub Actions conventions in docs/GITHUB_ACTIONS.MD), missing
+            tests for behavior changes, and secrets or credentials in the diff.
+          - Do NOT modify files, commit, push, or comment on the PR -- the
+            workflow submits your verdict as a formal review.
+          - Do NOT run builds or tests; CI already covers that. Read code only.
+          - Before you finish, write REVIEW_VERDICT.md in the repo root:
+            - First line: exactly `APPROVE`, `REQUEST_CHANGES`, or `COMMENT`.
+            - Then a blank line, then a short markdown review (under ~30
+              lines) with findings ordered by severity. For APPROVE a
+              couple of sentences is enough.
+            - Do NOT commit it -- the workflow reads it and excludes it.
+          EOF
+          } > /tmp/review-prompt.md
+          wc -l /tmp/review-prompt.md
+
+      - name: Run devin review
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -o pipefail
+          devin -p "$(cat /tmp/review-prompt.md)" \
+            --export "devin-review-${PR_NUMBER}.atif.json" \
+            --respect-workspace-trust false \
+            --permission-mode dangerous \
+            --verbosity "$DEVIN_VERBOSITY" \
+            2>&1 | while IFS= read -r line || [ -n "$line" ]; do
+            printf '%s %s\n' "$(date -u +%H:%M:%S)" "$line"
+          done | tee devin-review.log
+
+      - name: Submit review
+        if: always()
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          VERDICT=COMMENT
+          BODY=/tmp/review-body.md
+          if [[ -s REVIEW_VERDICT.md ]]; then
+            VERDICT=$(head -n1 REVIEW_VERDICT.md | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')
+            tail -n +2 REVIEW_VERDICT.md > "$BODY"
+          else
+            echo "Reviewer produced no verdict; posting a comment instead." > "$BODY"
+          fi
+          case "$VERDICT" in
+            APPROVE|REQUEST_CHANGES|COMMENT) ;;
+            *) VERDICT=COMMENT ;;
+          esac
+          gh pr review "$PR_NUMBER" --"$VERDICT" --body-file "$BODY" \
+            || gh pr comment "$PR_NUMBER" --body-file "$BODY" || true
+          echo "Submitted review: $VERDICT"
+
+      - name: Upload devin conversation export
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devin-review-pr-${{ github.event.pull_request.number }}-${{ github.run_id }}
+          path: |
+            devin-review-*.atif.json
+            devin-review.log
+            REVIEW_VERDICT.md
+          if-no-files-found: ignore
+          retention-days: 7
