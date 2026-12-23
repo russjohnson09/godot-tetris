@@ -1,14 +1,15 @@
-name: devin-implement-issue (hourly)
+name: devin-implement-issue (scheduled)
 
-# Hourly scheduler for devin-implement-issue.yml: claim the oldest
+# Scheduler for devin-implement-issue.yml: claim the oldest
 # unclaimed open issue (devin-claimed label), then hand it to the
 # reusable workflow for implementation. Kept as a tiny companion per docs/GITHUB_ACTIONS.MD --
 # triggers that don't fit one `on:` block get their own file.
 # Scheduled workflows only ever run from the default branch.
+# NOTE: */5 is the minimum interval GitHub Actions schedules allow.
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    - cron: "*/5 * * * *"
   workflow_dispatch:
 
 env:
@@ -23,7 +24,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-    # Serializes just the claim step across runs: two overlapping hourly
+    # Serializes just the claim step across runs: two overlapping scheduled
     # runs cannot both pick the same issue before it gets labeled.
     concurrency:
       group: devin-pick-issue
