@@ -181,6 +181,32 @@ check contexts in `github/rulesets/main-2.json` must match the job `name:`
 values in `.github/workflows/pr-checks.yml`; renaming a job without
 updating the ruleset will block merges.
 
+## Commits
+
+Commits made by Devin must use a per-commit identity so they are
+distinguishable from the human maintainer's commits. Do **not** set
+`user.name`/`user.email` in git config (global or local). Instead pass
+the identity on the commit command itself:
+
+```bash
+git -c user.name="Devin" -c user.email="devin@cognition.ai" commit ...
+```
+
+Keep the `Co-Authored-By: Devin` trailer in the commit message as an
+additional marker.
+
+The unattended background task (`devin-implement-issue.yml`, called by
+`devin-implement-issue-hourly.yml`) uses a different identity: the
+**devin-bot GitHub App**. It mints an installation token via
+`actions/create-github-app-token` (secrets `DEVIN_APP_CLIENT_ID` +
+`DEVIN_APP_PRIVATE_KEY`) and that token drives checkout/push, `gh pr
+create`, issue comments, and commits — so PRs, comments, and commits
+all appear as `devin-bot[bot]`. Commit author email is built at runtime
+as `<bot-user-id>+devin-bot[bot]@users.noreply.github.com` (the id comes
+from `gh api /users/devin-bot[bot]`, *not* the app id). The hourly
+pick-issue job stays on `WORKFLOW_TOKEN` because GitHub App bots cannot
+be issue assignees.
+
 ## OpenCode / OpenRouter integration (best practices)
 
 - **Source shared helpers**: `source scripts/opencode-common.sh` before running any task.
