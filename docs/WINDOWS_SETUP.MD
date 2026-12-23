@@ -27,8 +27,11 @@ Android toolchain, and the emulator test loop for `godot/board_games`.
   (API 36 — includes ARM-to-x86 translation, so the arm64-v8a-only
   `board_games` APK runs on it).
 - AVD: `Medium_Phone_API_36.0`.
-- `adb`/`emulator`/`aapt` are **not** on `PATH`; scripts locate them
-  under the SDK via `ANDROID_SDK_ROOT` / `ANDROID_HOME` / the
+- `adb` is on `PATH` via the same `~/bin/` shim pattern:
+  `~/bin/adb` → `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`
+  (plus `adb.cmd` for cmd.exe/PowerShell).
+- `emulator`/`aapt` are **not** on `PATH`; scripts locate them under
+  the SDK via `ANDROID_SDK_ROOT` / `ANDROID_HOME` / the
   `%LOCALAPPDATA%\Android\Sdk` default.
 
 ## Running the board_games APK on the emulator
@@ -59,10 +62,10 @@ SDK="$LOCALAPPDATA/Android/Sdk"
   -p com.example.boardgames -c android.intent.category.LAUNCHER 1
 ```
 
-Logs:
+Logs (now that `adb` is on `PATH`):
 
 ```bash
-"$SDK/platform-tools/adb.exe" -s emulator-5554 logcat
+adb -s emulator-5554 logcat
 ```
 
 When the script boots the emulator itself, emulator stdout/stderr go
