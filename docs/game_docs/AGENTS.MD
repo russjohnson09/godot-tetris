@@ -1,9 +1,8 @@
 # AGENTS.md — game_docs
 
-This folder holds paired documentation for each Godot game in the repo:
-one **game design document** (GDD) and one **technical notes** doc per
-game/project. Keep both current when game behavior or architecture
-changes — stale docs are worse than none.
+See `README.MD` in this folder for the human-readable description of
+these docs. This file holds the conventions for creating and updating
+them.
 
 ## Layout
 
@@ -20,25 +19,20 @@ matching pair.
 
 ## GDD guidelines (`gdd/`)
 
-The GDD sells the game to a reader — it describes *what* the game is
-and *who* it's for, never *how* it's built.
-
 - **Do include:** elevator pitch, vision, target audience, core design
   pillars, gameplay loop, controls, enemies/features described by
   player-facing behavior, art direction, success criteria, and
   out-of-scope items.
 - **Do not include:** engine or framework names, programming languages,
-  crates, file paths, architecture diagrams, backend details, or
-  library choices. Functionality may be described in user terms
-  ("play online against a friend," "host or join a game") but never by
-  its implementation (no WebRTC, Firebase, GDExtension, etc.).
+  crates, file paths, architecture, backend details, or library choices.
+  Functionality may be described in user terms ("play online against a
+  friend," "host or join a game") but never by its implementation (no
+  WebRTC, Firebase, GDExtension, etc.).
 - **Length:** roughly one page. High-level only — no tuning values,
   exact mechanics tables, or implementation specifics.
 - **Tone:** marketing/design register, not engineering.
 
 ## Tech doc guidelines (`tech/`)
-
-The tech doc explains *how* the GDD is implemented — but stays high-level.
 
 - **Do include:** engine and language, project directory, the Rust
   crates/GDExtension nodes that own rules and presentation, the

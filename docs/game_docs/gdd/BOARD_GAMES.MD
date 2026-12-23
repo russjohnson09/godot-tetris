@@ -4,6 +4,9 @@
 gamers, card-game fans · **Platforms:** Desktop and mobile
 
 ## Elevator Pitch
+Windows used to ship with minesweeper, solitaire, and pinball without any internet connectivity. The fact that all things are now connected to the internet also means that all things can have adds served to them. Even very simple apps are now free with adds. This app offers a way for users to enjoy very basic card and board games without being subjected to these adds.
+
+These games are quick 5 - 10 minute sessions in most cases.
 
 One app, a shelf of classic board games: Checkers (local or online),
 Klondike, and Spider Solitaire. Pick a game from the front page and
