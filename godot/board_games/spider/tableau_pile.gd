@@ -56,7 +56,7 @@ func set_card_size(card: Vector2) -> void:
 
 
 ## Vertical distance between consecutive card tops, shared by all
-## seven piles so rows line up.
+## ten piles so rows line up.
 func set_row_step(step: float) -> void:
 	_step = step
 	_relayout()

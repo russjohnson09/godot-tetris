@@ -44,6 +44,7 @@ func open(auth_node: Node) -> void:
 	auth = auth_node
 	fell_back = false
 	was_busy = false
+	attempted = false
 	password_edit.text = ""
 	status_label.text = ""
 	visible = true
@@ -52,9 +53,8 @@ func open(auth_node: Node) -> void:
 
 func hide_popup() -> void:
 	visible = false
-	if auth != null:
-		# Never leave a typed password behind in the field.
-		password_edit.text = ""
+	# Never leave a typed password behind in the field.
+	password_edit.text = ""
 
 
 func _unhandled_input(event: InputEvent) -> void:

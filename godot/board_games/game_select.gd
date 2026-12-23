@@ -30,9 +30,10 @@ func _ready() -> void:
 	if OS.get_name() == "Android":
 		get_tree().change_scene_to_file("res://game_select_android.tscn")
 		return
-	# The project viewport is sized for phones (844x390); on desktop
-	# open a normal window instead — stretch/aspect=expand scales the
-	# layout to fit.
+	# Make the desktop window size explicit (the project viewport is
+	# already 1280x800, but keep it pinned here so a future
+	# phone-first viewport change can't shrink the desktop window).
+	# stretch/aspect=expand scales the layout to fit.
 	DisplayServer.window_set_size(Vector2i(1280, 800))
 	checkers_button.pressed.connect(_on_checkers_pressed)
 	klondike_button.pressed.connect(_on_klondike_pressed)
@@ -134,10 +135,10 @@ func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 		else:
 			signed_in_label.visible = false
 			signed_in_label.text = ""
-			sign_in_temp_btn.visible = true
-			sign_in_email_btn.visible = true
-			link_account_btn.visible = false
-			sign_out_btn.visible = false
+		sign_in_temp_btn.visible = true
+		sign_in_email_btn.visible = true
+		link_account_btn.visible = false
+		sign_out_btn.visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
