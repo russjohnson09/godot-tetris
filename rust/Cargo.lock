@@ -790,6 +790,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "checkers_web"
+version = "0.1.0"
+dependencies = [
+ "checkers_core",
+]
+
+[[package]]
 name = "chess_app"
 version = "0.1.0"
 dependencies = [

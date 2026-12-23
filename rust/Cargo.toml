@@ -6,6 +6,7 @@ members = [
     "checkers/core",
     "checkers/network",
     "checkers/app",
+    "checkers/web",
     "chess/core",
     "chess/app",
     "chinese_checkers/core",
