@@ -177,7 +177,14 @@ created and `docs/FREE_SOUNDS_AND_IMAGES.MD` is updated.
   `docs/PUBLIC_DOMAIN_RESOURCES.MD`, and `docs/assets/used/` with
   source URLs, licenses, authors, and verification dates.
 
+## Newly Added: General CC0 Game Assets Research (`docs/assets/researched/GENERAL_GAME_ASSETS.MD`)
+
+Created 2026-12-23 as a consolidated list covering game packs, OpenGameArt,
+Wikimedia Commons, Poly Haven PBR, and FreeGameUI that may be useful across
+the entire Rust and Godot monorepo. See its full table below.
+
 ## Commit
 
 - Commit 8d8c878: "Add CC0 asset research for math_quiz and marbles projects"
+- Commit 9e1a2f7: "Add GENERAL_GAME_ASSETS research for all remaining Rust & Godot games"
 - Branch `feat/assetssearch`, pushed to `origin/feat/assetssearch`.
