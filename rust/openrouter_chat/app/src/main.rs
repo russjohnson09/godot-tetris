@@ -1,20 +1,14 @@
-use ggegui::{egui, Gui};
-use ggez::{
-    event,
-    graphics,
-    Context,
-    ContextBuilder,
-    GameResult,
-};
-use ggez::conf::WindowSetup;
-use std::sync::{mpsc, Arc, Mutex};
-use std::time::Instant;
-use reqwest::blocking::Client;
 use dotenvy::dotenv;
+use ggegui::{Gui, egui};
+use ggez::conf::WindowSetup;
+use ggez::{Context, ContextBuilder, GameResult, event, graphics};
 use openrouter_chat_core::{
-    build_client, default_rate_limiter, sanitize_input, spawn_chat_request, ChatMessage,
-    ChatRequestParams, RateLimiter,
+    ChatMessage, ChatRequestParams, RateLimiter, build_client, default_rate_limiter,
+    sanitize_input, spawn_chat_request,
 };
+use reqwest::blocking::Client;
+use std::sync::{Arc, Mutex, mpsc};
+use std::time::Instant;
 
 struct ChatApp {
     gui: Gui,
@@ -42,15 +36,14 @@ impl ChatApp {
         if let Err(e) = dotenv() {
             eprintln!("Warning: could not load .env file: {}", e);
         }
-        let openrouter_model = std::env::var("OPENROUTER_MODEL")
-            .unwrap_or_else(|_| "openrouter/free".to_string());
-        let google_model = std::env::var("GOOGLE_MODEL")
-            .unwrap_or_else(|_| "gemini-2.0-flash".to_string());
+        let openrouter_model =
+            std::env::var("OPENROUTER_MODEL").unwrap_or_else(|_| "openrouter/free".to_string());
+        let google_model =
+            std::env::var("GOOGLE_MODEL").unwrap_or_else(|_| "gemini-2.0-flash".to_string());
         let openrouter_api_key = std::env::var("OPENROUTER_API_KEY").ok();
         let google_api_key = std::env::var("GOOGLE_GENERATIVE_AI_API_KEY").ok();
 
-        let provider = std::env::var("CHAT_PROVIDER")
-            .unwrap_or_else(|_| "OpenRouter".to_string());
+        let provider = std::env::var("CHAT_PROVIDER").unwrap_or_else(|_| "OpenRouter".to_string());
         let providers = vec!["OpenRouter".to_string(), "Google".to_string()];
 
         let client = build_client();
@@ -61,7 +54,11 @@ impl ChatApp {
                 "gemini-1.5-flash".to_string(),
                 "gemini-1.5-pro".to_string(),
             ];
-            let m = if models.contains(&google_model) { google_model.clone() } else { models[0].clone() };
+            let m = if models.contains(&google_model) {
+                google_model.clone()
+            } else {
+                models[0].clone()
+            };
             (models, m)
         } else {
             let models = vec![
@@ -71,7 +68,11 @@ impl ChatApp {
                 "openai/gpt-4o-mini".to_string(),
                 "google/gemini-2.0-flash".to_string(),
             ];
-            let m = if models.contains(&openrouter_model) { openrouter_model.clone() } else { models[0].clone() };
+            let m = if models.contains(&openrouter_model) {
+                openrouter_model.clone()
+            } else {
+                models[0].clone()
+            };
             (models, m)
         };
 
@@ -81,8 +82,16 @@ impl ChatApp {
             provider: provider.clone(),
             providers,
             model: model.clone(),
-            openrouter_model: if provider == "OpenRouter" { model.clone() } else { openrouter_model },
-            google_model: if provider == "Google" { model.clone() } else { google_model },
+            openrouter_model: if provider == "OpenRouter" {
+                model.clone()
+            } else {
+                openrouter_model
+            },
+            google_model: if provider == "Google" {
+                model.clone()
+            } else {
+                google_model
+            },
             openrouter_api_key,
             google_api_key,
             messages: Vec::new(),
@@ -291,7 +300,11 @@ impl event::EventHandler for ChatApp {
                 .stick_to_bottom(true)
                 .show(ui, |ui| {
                     for msg in &self.messages {
-                        let label = if msg.role == "user" { "You:" } else { "Assistant:" };
+                        let label = if msg.role == "user" {
+                            "You:"
+                        } else {
+                            "Assistant:"
+                        };
                         ui.horizontal(|ui| {
                             ui.label(egui::RichText::new(label).strong());
                         });
@@ -321,40 +334,24 @@ impl event::EventHandler for ChatApp {
     }
 
     fn draw(&mut self, ctx: &mut Context) -> GameResult {
-        let mut canvas = graphics::Canvas::from_frame(
-            ctx,
-            graphics::Color::from_rgb(240, 248, 255),
-        );
+        let mut canvas =
+            graphics::Canvas::from_frame(ctx, graphics::Color::from_rgb(240, 248, 255));
         canvas.draw(&self.gui, graphics::DrawParam::default());
         canvas.finish(ctx)?;
         Ok(())
     }
 
-    fn text_input_event(
-        &mut self,
-        _ctx: &mut Context,
-        character: char,
-    ) -> GameResult {
+    fn text_input_event(&mut self, _ctx: &mut Context, character: char) -> GameResult {
         self.gui.input.text_input_event(character);
         Ok(())
     }
 
-    fn mouse_wheel_event(
-        &mut self,
-        _ctx: &mut Context,
-        x: f32,
-        y: f32,
-    ) -> GameResult {
+    fn mouse_wheel_event(&mut self, _ctx: &mut Context, x: f32, y: f32) -> GameResult {
         self.gui.input.mouse_wheel_event(x, y);
         Ok(())
     }
 
-    fn resize_event(
-        &mut self,
-        _ctx: &mut Context,
-        width: f32,
-        height: f32,
-    ) -> GameResult {
+    fn resize_event(&mut self, _ctx: &mut Context, width: f32, height: f32) -> GameResult {
         self.gui.input.resize_event(width, height);
         Ok(())
     }
@@ -363,8 +360,7 @@ impl event::EventHandler for ChatApp {
 pub fn main() -> GameResult {
     let window_mode = ggez::conf::WindowMode::default().dimensions(800.0, 600.0);
     let window_setup = WindowSetup::default().title("chat");
-    let cb = ContextBuilder::new("chat", "ggez")
-        .window_mode(window_mode);
+    let cb = ContextBuilder::new("chat", "ggez").window_mode(window_mode);
     let (mut ctx, event_loop) = cb.window_setup(window_setup).build()?;
     let state = ChatApp::new(&mut ctx)?;
     event::run(ctx, event_loop, state)

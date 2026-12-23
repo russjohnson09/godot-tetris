@@ -1,7 +1,7 @@
 use reqwest::blocking::Client;
 use reqwest::header::HeaderMap;
 use serde::{Deserialize, Serialize};
-use std::sync::{mpsc, Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -41,9 +41,7 @@ pub struct ChatRequestParams {
 /// Spawns a chat request on a worker thread and returns a receiver for the
 /// result. This avoids duplicating the thread + mpsc channel pattern across
 /// front-ends (ggez, Godot, etc.).
-pub fn spawn_chat_request(
-    params: ChatRequestParams,
-) -> mpsc::Receiver<Result<String, String>> {
+pub fn spawn_chat_request(params: ChatRequestParams) -> mpsc::Receiver<Result<String, String>> {
     let (tx, rx) = mpsc::channel();
     thread::spawn(move || {
         let result = perform_chat_request(
@@ -155,7 +153,11 @@ pub fn sanitize_input(input: &str) -> String {
     let mut result = String::with_capacity(input.len());
     for ch in input.chars() {
         match ch {
-            '\u{0000}'..='\u{0008}' | '\u{000b}' | '\u{000c}' | '\u{000e}'..='\u{001f}' | '\u{007f}' => {
+            '\u{0000}'..='\u{0008}'
+            | '\u{000b}'
+            | '\u{000c}'
+            | '\u{000e}'..='\u{001f}'
+            | '\u{007f}' => {
                 continue;
             }
             _ => result.push(ch),
@@ -178,8 +180,7 @@ fn parse_retry_after(headers: &HeaderMap) -> Option<Duration> {
 /// into a `SystemTime`.
 fn parse_http_date(value: &str) -> Option<SystemTime> {
     const MONTHS: [&str; 12] = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
     ];
     const WEEKDAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     let mut parts: Vec<&str> = value
@@ -193,7 +194,10 @@ fn parse_http_date(value: &str) -> Option<SystemTime> {
         return None;
     }
     let day: i64 = parts[0].parse().ok()?;
-    let month = MONTHS.iter().position(|m| m.eq_ignore_ascii_case(parts[1]))? as i64 + 1;
+    let month = MONTHS
+        .iter()
+        .position(|m| m.eq_ignore_ascii_case(parts[1]))? as i64
+        + 1;
     let year: i64 = parts[2].parse().ok()?;
     let time: Vec<&str> = parts[3].split(':').collect();
     if time.len() != 3 {

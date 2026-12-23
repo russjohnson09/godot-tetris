@@ -54,11 +54,7 @@ fn main() {
         let outcome = if rating.won { "WON " } else { "lose" };
         println!(
             "  seed {:>12}  {}  moves={:<5} face_down_at_deal={} step_limit={}",
-            rating.seed,
-            outcome,
-            rating.moves,
-            rating.face_down_at_deal,
-            rating.hit_step_limit
+            rating.seed, outcome, rating.moves, rating.face_down_at_deal, rating.hit_step_limit
         );
     }
 }

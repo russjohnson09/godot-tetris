@@ -103,3 +103,68 @@ Placed after `architectures/x86_64=false` and before `version/code=2`.
 
 - Commit 4cfb675: "Fix board_games Android APK signing: enable codesign/timestamp for arm64-v8a export"
 - Pushed to branch `utau/test-chiaki` with `--force-with-lease` after amending the commit message.
+---
+
+# Implementation Summary: Rust fmt/clippy/test fixes (CI-gated workspaces)
+
+Fixed the Rust directories that gate CI (`scripts/check.sh` / `.github/workflows/test.yml` workspace list): `rust/` (shared ggez workspace), `rust/tetris`, `rust/microphone`, `rust/othello`, `rust/soundboard`, `rust/openrouter_chat`. All six now pass `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, and `cargo test --workspace`.
+
+## Changes Made
+
+1. **`rust/` (shared workspace)** — `cargo fmt` fixed drift in
+   `klondike/core/src/bin/find_easy_seeds.rs`; clippy `collapsible_if`
+   errors in `klondike/app/src/main.rs` `parse_seed()` collapsed to
+   let-chains (`if let ... && let ...`).
+
+2. **`rust/othello`** — `src/render_shared.rs` test
+   `test_output_game_over_screen` used `.expect()` twice; this workspace's
+   `clippy.toml` sets `allow-expect-in-tests = false`, so the test now
+   returns `Result<(), Box<dyn std::error::Error>>` and uses `?` instead.
+
+3. **`rust/openrouter_chat`** — `cargo fmt` fixed drift in `app/src/main.rs`
+   and `core/src/lib.rs`; `openrouter_chat_godot/src/lib.rs` added the
+   standard Tier-C Godot-glue header (`#![allow(unsafe_code)]` with SAFETY
+   comment, matching `tetris_godot`/`soundboard_godot`) for the required
+   `unsafe impl ExtensionLibrary`.
+
+4. **`rust/tetris`, `rust/microphone`, `rust/soundboard`** — already clean;
+   no changes needed.
+
+## Verification
+
+- `cargo fmt --all -- --check`: pass for all six CI workspaces.
+- `cargo clippy --all-targets -- -D warnings`: pass for all six.
+- `cargo test --workspace`: pass for all six (including
+  `othello render_shared::tests::test_output_game_over_screen`).
+
+## Remaining Work (not fixed in this pass)
+
+`cargo fmt --check` still fails in these standalone workspaces (mechanical
+`cargo fmt` fixes only — clippy/test status not yet surveyed):
+
+- `rust/checkers/checkers_godot` (fmt drift via `klondike/core` path dep +
+  `klondike_godot/src/lib.rs`)
+- `rust/firebase/auth_godot` (`secure_password_store_godot/src/lib.rs`)
+- `rust/firebase/note_taker` (`gui/src/main.rs`, many sites)
+- `rust/golf_kids` (`gui/src/{layout,main,render}.rs`, many sites)
+- `rust/klondike/klondike_godot` (`klondike_godot/src/lib.rs`)
+- `rust/loss` (`src/lib.rs`, `gui/src/main.rs`)
+- `rust/p2p_chat` (`gui/src/main.rs`, many sites)
+- `rust/secure_password_store` (`secure_password_store_godot/src/lib.rs`)
+- `rust/sega_genesis_sound` (`src/{format,lib,sound}.rs`)
+- `rust/speech_synthesis` (`src/{lib,main}.rs`)
+- `rust/spider_godot` (`spider_godot/src/lib.rs`)
+- `rust/sqlite_chat` (`src/{lib.rs,bin/gui.rs}`)
+- `rust/straycat_wrapper` (`src/{lib.rs,bin/gui.rs}`, many sites)
+
+Also not yet surveyed for clippy/test failures: `chat_firebase`,
+`crt_warp_shader`, `example_godot_extension`, `gba_rust` (bare-metal,
+clippy-only per `run-rust-tests-and-lint.sh`), `script-tools`,
+`stylophone`, `tetromino_sheet`, `tts_wrapper`, `tv_static_shader`,
+`voicebank_creator`, `webrtc_firebase`, and the non-workspace member dirs
+(e.g. `rust/audio`, `rust/rustdocs`).
+
+Note: running the othello test suite regenerates tracked PNGs under
+`rust/othello/assets/` (`board.png`, `black_piece.png`, `white_piece.png`,
+`game_over.png`); those test-output changes were intentionally left
+uncommitted.
