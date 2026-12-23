@@ -372,6 +372,64 @@ docker run --rm -v "$PWD/out:/out" godot-checkers/android-apk
 Then install it on a device/emulator with
 `adb install out/Checkers.apk` (or copy it to the device).
 
+### Running on an Android emulator
+
+`scripts/run-android-emulator.sh` (repository root) boots an AVD if
+none is running, waits for boot, installs the APK and launches the
+app — the whole test loop in one command:
+
+```bash
+# from the repository root:
+./scripts/run-android-emulator.sh
+# -> installs godot/board_games/build/android/BoardGames.apk on the
+#    first AVD in ~/.android/avd and launches com.example.boardgames
+
+./scripts/run-android-emulator.sh path/to/app.apk My_AVD   # overrides
+```
+
+The script locates `adb`/`emulator`/`aapt` under the Android SDK
+(`ANDROID_SDK_ROOT`, `ANDROID_HOME`, or the Android Studio default
+`%LOCALAPPDATA%/Android/Sdk`), so they do not need to be on `PATH`.
+If `install -r` fails (signature or version-code conflict, e.g. a CI
+artifact signed with a different throwaway keystore) it uninstalls and
+reinstalls automatically.
+
+The APK is **arm64-v8a only**, so on an x86_64 host use an emulator
+system image with API 30+ (Android 11+), which includes ARM-to-x86
+binary translation — e.g. the `google_apis_playstore;x86_64`
+API 36 image. Older x86_64 images fail with
+`INSTALL_FAILED_NO_MATCHING_ABIS`; shipping x86_64 would additionally
+require enabling `architectures/x86_64` in `export_presets.cfg`,
+adding `x86_64` entries to the `.gdextension` files, and building with
+`--build-arg ANDROID_ABI=x86_64 --build-arg ANDROID_TARGET=x86_64-linux-android`
+(see the `Dockerfile` header).
+
+Manual equivalent, if you want to drive `adb` yourself:
+
+```bash
+SDK="$LOCALAPPDATA/Android/Sdk"   # or $ANDROID_SDK_ROOT
+"$SDK/emulator/emulator.exe" -avd <avd-name> &
+"$SDK/platform-tools/adb.exe" wait-for-device
+"$SDK/platform-tools/adb.exe" shell \
+  'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 2; done'
+"$SDK/platform-tools/adb.exe" install -r \
+  godot/board_games/build/android/BoardGames.apk
+"$SDK/platform-tools/adb.exe" shell monkey \
+  -p com.example.boardgames -c android.intent.category.LAUNCHER 1
+```
+
+Logs while testing:
+
+```bash
+"$SDK/platform-tools/adb.exe" -s emulator-5554 logcat
+```
+
+Filter for `Godot`, `godot`, `FATAL`, `Can't open`, and
+`Error loading extension` — a missing/unbuilt GDExtension shows up as
+`Can't open dynamic library: ../../rust/...` followed by
+`Error loading extension`, and the affected game simply renders
+nothing.
+
 Updating an existing install requires a higher version code: Android
 refuses to install an APK whose `version/code` (in
 `export_presets.cfg`) is not greater than the version already on the
