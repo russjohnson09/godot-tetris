@@ -76,6 +76,40 @@ jobs:
           printf 'windsurf_api_key = "%s"\n' "$DEVIN_API_KEY" > "$HOME/.local/share/devin/credentials.toml"
           # --respect-workspace-trust false: -p fails in untrusted dirs (fresh CI runner)
 
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          # Same workspace set as pr-checks.yml -- devin may touch any crate.
+          workspaces: |
+            rust
+            rust/chat_firebase
+            rust/checkers/checkers_godot
+            rust/crt_warp_shader
+            rust/example_godot_extension
+            rust/firebase/auth_godot
+            rust/gba_rust
+            rust/klondike/klondike_godot
+            rust/loss
+            rust/microphone
+            rust/openrouter_chat
+            rust/othello
+            rust/p2p_chat
+            rust/platformer
+            rust/script-tools
+            rust/secure_password_store
+            rust/soundboard
+            rust/speech_synthesis
+            rust/spider_godot
+            rust/sqlite_chat
+            rust/straycat_wrapper
+            rust/stylophone
+            rust/tetris
+            rust/tetromino_sheet
+            rust/tts_wrapper
+            rust/tv_static_shader
+            rust/voicebank_creator
+            rust/webrtc_firebase
+
       - name: Cargo build
         run: |
           cargo build --manifest-path ./rust/Cargo.toml
