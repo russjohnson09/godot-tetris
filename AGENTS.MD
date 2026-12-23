@@ -50,6 +50,34 @@ cargo test --manifest-path rust/Cargo.toml -p <crate>
 - `rust/clippy.toml` allows unwrap/expect/panic inside `#[test]`/`#[cfg(test)]` code only — non-`#[test]` helpers in `tests/` files are still linted.
 - klondike crates override to `deny` per crate. See `docs/technical/CLIPPY_TOML.MD` and `docs/RUST_STYLE_GUIDE.MD` §3.
 
+## Readability
+
+This repo prioritizes code a human can read top-to-bottom without decoding.
+When two versions are both correct, choose the clearer one — not the shorter
+or cleverer one. Applies to every language in the repo (Rust, GDScript,
+shell, docs-adjacent tooling).
+
+- **Names carry meaning.** Prefer `cells_cleared_this_frame` over `n`; spell
+  out abbreviations in public APIs and use domain terms in locals. A reader
+  should not have to expand a name mentally.
+- **Small, single-purpose functions.** If a function needs a comment to
+  explain its control flow, split it or rename it. Keep nesting shallow —
+  prefer early returns over deep `if`/`else` pyramids.
+- **Explicit over implicit.** Avoid dense one-liners, nested ternaries,
+  chained pipelines that hide the data flow, and magic numbers (name them
+  constants). The straightforward version is the right version.
+- **Comments explain *why*, not *what*.** Don't narrate the code. Reserve
+  comments for non-obvious invariants, domain rules, workarounds, and
+  surprising behavior; delete comments that just restate the line.
+- **Match the file you're in.** Follow the surrounding naming, structure,
+  and idioms. Don't introduce a new pattern in one file when the codebase
+  already has an established one.
+- **Don't be clever for its own sake.** No golfed code, no abbreviations for
+  brevity, no "optimization" that obscures intent. Fast enough and readable
+  beats fast.
+- **Docs track the code.** When you change behavior, update the relevant
+  doc comments/docs in the same edit — stale docs are worse than none.
+
 ## Testing Godot projects
 
 House style is dependency-free headless checks: a script that
