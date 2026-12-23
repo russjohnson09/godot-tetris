@@ -6,11 +6,11 @@ for tasks across the codebase.
 
 ## Repository structure
 
-- **Root** (`/home/runner/work/godot-tetris/godot-tetris/`) – top-level documentation, scripts, CI templates, and links to subdirectories.
-- **`docs/`** – design documents and reference pages (e.g., SCREENSHOTS.MD, SOLITAIRE.MD, AI_LIBRARIES.MD). Markdown notes for developers and contributors.
+- **Root** – top-level documentation, scripts, CI templates, and links to subdirectories.
+- **`docs/`** – design documents and reference pages (e.g., SCREENSHOTS.MD, SOLITAIRE.MD, RUST_STYLE_GUIDE.MD). Markdown notes for developers and contributors.
 - **`scripts/`** – shell helpers for OpenCode automation: `opencode-review.sh`, `check.sh`, `pull-github-job-logs.sh`, and Slack senders (`send-slack-message`, `send-slack-file`). Source `opencode-common.sh` to get shared bulk logic.
 - **`build-scripts/`** – Dockerfiles and build tooling for Rust workspaces and Godot projects (screenshots, video capture, Android APK).
-- **`godot/`** – Godot 4 projects (e.g., `godot-tetris/`, `godot_othello/`, `godot_openrouter_chat/`). Each is a Godot editor folder containing `.gd` files and a GDExtension built from a matching Rust core crate.
+- **`godot/`** – Godot 4 projects (e.g., `tetris/`, `othello/`, `board_games/`). Each is a Godot editor folder containing `.gd` files and optionally a GDExtension built from a matching Rust crate.
 - **`rust/`** – Rust workspace crates. Typical layout per project:
   ```
   rust/<game_name>/
@@ -120,38 +120,11 @@ Conventions for new tests:
   follow; plain `new()` is only acceptable for trivial one-off helpers
   like invisible click-catcher rects.
 
-## GitHub Actions conventions
+## GitHub Actions
 
-Keep workflow files small enough for a human to read top-to-bottom; a
-workflow that needs scrolling to understand belongs in pieces.
-
-- **Shared setup lives in composite actions** under `.github/actions/`:
-  - `setup-native-deps` — the single apt package list for ubuntu runners
-    (Rust build tools, SDL/audio dev libs, Xvfb/GL/ffmpeg, speechd).
-    Superset is intentional; add packages there rather than per-workflow.
-  - `setup-godot` — pinned Godot editor + export templates
-    (`templates: none|linux|android|all`).
-  - `build-gdextensions` — generic `cargo build`/`cargo ndk` runner driven
-    by a `specs` list.
-  - `build-board-games-gdextensions` — same builds with the four
-    board_games crates baked in (composite actions cannot `uses:` other
-    actions, so it duplicates the small build loop).
-- **Sequence multi-leg pipelines with a thin orchestrator + reusable
-  workflows**, not one long file and not cross-file `needs:` (which
-  doesn't exist). Pattern, see `build-board-games.yml`:
-  - The orchestrator has only `jobs.<leg>.uses:
-    ./.github/workflows/<leg>.yml` plus `needs:` — failed/skipped needs
-    skip dependents automatically.
-  - Each leg workflow uses `on: [workflow_call, workflow_dispatch]` so it
-    can be dispatched individually from the Actions tab.
-  - `./`-relative reusable workflows resolve at the caller's ref, so
-    branch pushes test the branch's own copy.
-- **Triggers that can't be expressed in one `on:` block** get a tiny
-  companion workflow (see `record-assets-on-change.yml`, which calls
-  `record-assets.yml` via `workflow_call` when the workflow file itself
-  changes on any branch).
-- Per-project failures in recording loops are warnings, not job killers
-  (`if: always()` on upload steps) — see `record-assets.yml`.
+When editing `.github/workflows/` or `.github/actions/`, read
+`docs/GITHUB_ACTIONS.MD` first — it documents the composite-action and
+orchestrator/reusable-workflow conventions this repo follows.
 
 ## OpenCode / OpenRouter integration (best practices)
 

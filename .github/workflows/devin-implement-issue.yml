@@ -78,6 +78,8 @@ jobs:
           git rev-parse HEAD > /tmp/base-sha
           git checkout -b "$BRANCH_NAME"
 
+      # Prompt = issue title/body (via gh api) + fixed agent instructions
+      # (scope limits: no git/PR, follow AGENTS.MD) + optional extra_instructions.
       - name: Build prompt from issue
         run: |
           gh api "repos/${{ github.repository }}/issues/${ISSUE_NUMBER}" \
