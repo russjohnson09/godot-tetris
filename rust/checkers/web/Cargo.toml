@@ -1,0 +1,24 @@
+[package]
+name = "checkers_web"
+version = "0.1.0"
+edition = "2024"
+description = "Dependency-free wasm32 FFI wrapper over checkers_core, driving the static HTML front-end in html/ (local play only: human/AI per side)."
+
+# A cdylib so `cargo build --target wasm32-unknown-unknown` produces a
+# .wasm the page can instantiate; the rlib half keeps the crate
+# unit-testable on native targets through `cargo test -p checkers_web`.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+checkers_core = { path = "../core" }
+
+# Mirrors the shared workspace's clippy set (rust/Cargo.toml
+# [workspace.lints]) minus `unsafe_code`: every exported symbol needs
+# `#[unsafe(no_mangle)]` to reach the wasm export table, which trips
+# that lint by design. Everything else stays active.
+[lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
