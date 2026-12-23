@@ -44,6 +44,19 @@ pub struct Level {
 }
 
 impl Level {
+    /// Empty 0x0 level used as the fallback when a hand-authored
+    /// level fails to parse; `validate()` reports it as broken.
+    fn empty() -> Self {
+        Level {
+            width: 0,
+            height: 0,
+            cells: Vec::new(),
+            player_spawn: (0, 0),
+            enemies: Vec::new(),
+            goal: (0, 0),
+        }
+    }
+
     /// Cell at tile `(col, row)`; out-of-bounds reads as `Empty`
     /// (the world edge is open air — pits kill).
     pub fn cell(&self, col: u32, row: u32) -> Cell {
@@ -105,7 +118,11 @@ impl Level {
 /// no `P` or no `>` marker.
 pub fn from_ascii(rows: &[&str]) -> Result<Level, String> {
     let height = rows.len() as u32;
-    let width = rows.iter().map(|row| row.chars().count() as u32).max().unwrap_or(0);
+    let width = rows
+        .iter()
+        .map(|row| row.chars().count() as u32)
+        .max()
+        .unwrap_or(0);
 
     let mut cells = vec![Cell::Empty; (width * height) as usize];
     let mut player_spawn = None;
@@ -173,7 +190,12 @@ pub fn level_1() -> Level {
         "################    ###############    ####################    ##################    ####################    ################    ###########",
         "################    ###############    ####################    ##################    ####################    ################    ###########",
     ])
-    .unwrap_or_else(|err| panic!("level_1 is hand-authored and must parse: {err}"))
+    // The ASCII above is hand-authored; the unit tests assert it
+    // parses and validates, so a parse failure here is a bug the
+    // test suite catches. Falling back to an empty level keeps the
+    // game bootable (and `validate()` reports the breakage)
+    // instead of panicking inside the engine.
+    .unwrap_or_else(|_| Level::empty())
 }
 
 /// All shipped levels, in order.
@@ -201,7 +223,10 @@ mod tests {
     #[test]
     fn markers_are_on_expected_cells() {
         let level = level_1();
-        assert_eq!(level.cell(level.player_spawn.0, level.player_spawn.1), Cell::Empty);
+        assert_eq!(
+            level.cell(level.player_spawn.0, level.player_spawn.1),
+            Cell::Empty
+        );
         assert_eq!(level.cell(level.goal.0, level.goal.1), Cell::Empty);
         assert!(!level.enemies.is_empty());
         for enemy in &level.enemies {

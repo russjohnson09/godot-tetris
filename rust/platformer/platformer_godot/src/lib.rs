@@ -10,7 +10,7 @@
 //! the tile map, collision, and entity spawns without duplicating
 //! the level format.
 
-use godot::builtin::{PackedByteArray, VarDictionary, VarArray, Vector2i};
+use godot::builtin::{PackedByteArray, VarArray, VarDictionary, Vector2i};
 use godot::prelude::*;
 use platformer_core::{level, tiles::TILE_SIZE, Level};
 

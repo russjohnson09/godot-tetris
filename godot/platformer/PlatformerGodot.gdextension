@@ -1,0 +1,17 @@
+[configuration]
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.6
+reloadable = true
+
+[libraries]
+
+; NOTE: paths are res://../../rust/... (repo-root relative): this project
+; lives in godot/platformer/, so res://../rust/... would resolve to the
+; non-existent godot/rust/... (same fix as godot/tetris/TetrisGodot).
+; The platformer workspace root is rust/platformer/, so cargo output lands
+; in rust/platformer/target/.
+windows.debug.x86_64 =   "res://../../rust/platformer/target/debug/platformer_godot.dll"
+windows.release.x86_64 = "res://../../rust/platformer/target/release/platformer_godot.dll"
+
+linux.debug.x86_64 = "res://../../rust/platformer/target/debug/libplatformer_godot.so"
+linux.release.x86_64 = "res://../../rust/platformer/target/release/libplatformer_godot.so"

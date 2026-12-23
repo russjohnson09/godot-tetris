@@ -8,6 +8,10 @@
 //!
 //!   cargo run -p platformer_core --bin gen_assets
 //!
+// Asset generation utility: panicking on failure to write assets is correct
+// here (same policy as othello/src/asset_gen.rs).
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+//!
 //! Output: a 5x1 sheet of 16px tiles, left to right:
 //!   0 DIRT_A   1 DIRT_B   2 GRASS_A   3 GRASS_B   4 STONE
 //!
