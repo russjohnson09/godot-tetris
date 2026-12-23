@@ -45,6 +45,20 @@ cargo test --manifest-path rust/Cargo.toml -p <crate>
 6. Verify edits with targeted checks (`cargo check --tests`, `cargo test <test_name>`, and `cargo clippy --all-targets -- -D warnings` for lint cleanliness).
 7. Fix root causes of compiler errors; do not silence warnings with `#[allow(...)]`.
 
+### Rust `target/` disk usage
+
+`rust/` holds ~30 independent Cargo workspaces (see the `exclude` array
+in `rust/Cargo.toml`), each with its own `target/` — together they can
+exceed 100 GB. When disk gets tight, reclaim it with:
+
+```bash
+./build-scripts/cargo-clean-all.sh --dry-run   # preview sizes
+./build-scripts/cargo-clean-all.sh             # cargo clean per workspace root
+```
+
+See `docs/REDUCE_DUPLICATE_DEPS.MD` for why the workspaces are split
+and whether the duplicated `target/` directories can be reduced.
+
 ### Clippy lints
 - The shared ggez workspace (`rust/Cargo.toml`) declares `[workspace.lints]` (`unsafe_code`, `clippy::all`, `unwrap_used`, `expect_used`, `panic`); member crates opt in via `[lints] workspace = true`.
 - `rust/clippy.toml` allows unwrap/expect/panic inside `#[test]`/`#[cfg(test)]` code only — non-`#[test]` helpers in `tests/` files are still linted.

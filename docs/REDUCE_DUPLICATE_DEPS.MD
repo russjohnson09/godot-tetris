@@ -1,0 +1,121 @@
+# Reducing duplicate Rust dependencies and `target/` directories
+
+This repo contains many independent Cargo projects under `rust/`. Each
+one keeps its own `target/` directory, so the same dependencies
+(`serde`, `anyhow`, `ggez`, `godot`, …) are compiled and stored once per
+project. On a developer machine this accumulates to **~100 GB** of build
+artifacts (observed Dec 2026: 29 workspaces, ~97.5 GiB of `target/`
+directories).
+
+All `target/` directories are gitignored and fully regenerable — they
+are a disk-space problem, not a correctness problem.
+
+## Why there are so many workspaces
+
+`rust/Cargo.toml` is the shared **ggez workspace** (board-game `core`/`app`
+crates). Its `exclude` array lists ~30 directories that are **standalone
+workspaces** — each has its own `[workspace]` table, `Cargo.lock`, and
+`target/`.
+
+The split is deliberate: the Godot GDExtension crates (`*_godot`,
+`firebase/auth_godot`, `platformer`, `othello`, `tetris`, …) build a
+`cdylib` against the `godot` crate. Keeping them out of the ggez
+workspace prevents the `godot` crate (and its Android cross-build
+requirements) from being pulled into every ggez app's dependency graph.
+See the comments in `rust/Cargo.toml`'s `exclude` array and
+`rust/build-all.sh`'s `STANDALONE_DIRS` list.
+
+## Cleaning up build artifacts
+
+`build-scripts/cargo-clean-all.sh` is the escape hatch. It finds every
+`Cargo.toml` under `rust/`, resolves each one's workspace root and
+target directory via `cargo metadata --offline --no-deps`, and runs
+`cargo clean` **once per distinct workspace root** (member crates share
+the root's `target/`).
+
+```bash
+build-scripts/cargo-clean-all.sh --dry-run   # list workspaces + sizes; delete nothing
+build-scripts/cargo-clean-all.sh             # actually clean (~100 GB reclaimable)
+build-scripts/cargo-clean-all.sh --dry-run path/to/other/tree   # scan a different tree
+```
+
+Workspaces without a `target/` directory are skipped; a failure on one
+project does not stop the rest, and the script exits non-zero if
+anything failed. See `build-scripts/README.MD` for details.
+
+Run it periodically (or when disk gets tight) — there is no automated
+cleanup; CI runners start from clean checkouts anyway.
+
+## Can the redundant `target/` directories be reduced?
+
+The duplication is a direct consequence of the standalone-workspace
+split. Options, roughly in order of invasiveness:
+
+### 1. Status quo + periodic `cargo-clean-all.sh` (current approach)
+
+Zero risk, zero code changes. Cost: every `cargo build`/`test` in each
+workspace recompiles shared deps into its own `target/`, and disk usage
+regrows until cleaned. This is what the repo does today.
+
+### 2. Shared `target/` directory via `build.target-dir`
+
+A single `rust/.cargo/config.toml` with:
+
+```toml
+[build]
+target-dir = "target"   # resolves to rust/target for every workspace under rust/
+```
+
+would make **all** workspaces share `rust/target`, so common
+dependencies are compiled once instead of ~30 times. Cargo fingerprints
+artifacts per feature-set/profile, so different workspaces coexist
+safely in one directory.
+
+**Blockers / costs — this is why it is not enabled:**
+
+- **`.gdextension` paths are hard-coded per project.** Every
+  `godot/**/*.gdextension` file points at
+  `res://../../rust/<project>/target/<profile>/lib<name>.so|dll`
+  (e.g. `godot/othello/OthelloGodot.gdextension` →
+  `rust/othello/target/debug/libothello_godot.so`). Switching to a
+  shared target dir requires updating every `.gdextension` file to
+  `res://../../rust/target/...`. Library file names are unique per
+  crate, so the shared `debug/`/`release/` dirs can host them all — but
+  every file must be found and edited.
+- **`cargo clean` becomes a footgun.** `cargo clean` in *any* workspace
+  removes the entire shared `target/` directory, wiping artifacts for
+  all ~30 projects. `cargo-clean-all.sh` would also collapse to a
+  single clean.
+- **`rust/build-all.sh --android`** sets per-crate `CARGO_TARGET_DIR`
+  overrides for crates whose `.gdextension` paths expect a specific
+  layout (see the `secure_password_store` comment); those expectations
+  would need re-checking.
+- Workflows under `.github/workflows/` may reference per-project
+  `target/` paths for artifact upload; they would need auditing.
+
+If adopted, do it as a dedicated change: add the config, update all
+`.gdextension` files, audit `build-all.sh` and workflows, and document
+the new `cargo clean` semantics.
+
+### 3. Consolidate the standalone workspaces into fewer workspaces
+
+Rejected. Merging e.g. all `*_godot` crates into one workspace would
+still duplicate the `godot` crate's deps across unrelated crates, and
+merging them into the ggez workspace is exactly what the `exclude`
+split exists to prevent (see above).
+
+### 4. Compiler caches (sccache, shared CARGO_HOME registry)
+
+`CARGO_HOME` (the registry cache in `~/.cargo`) is already shared across
+workspaces — only `target/` is duplicated. Tools like `sccache` can
+share *compiled artifact* caches across workspaces and machines, which
+reduces rebuild time but does not shrink `target/` itself. Worth
+considering for CI speed, not for this disk problem.
+
+## Recommendation
+
+Keep the per-workspace `target/` layout (the `.gdextension` path
+coupling makes option 2 a real migration, not a config tweak) and run
+`build-scripts/cargo-clean-all.sh` when disk usage grows. If the ~100 GB
+recurrence becomes annoying, option 2 is the only change that actually
+eliminates the duplication rather than periodically deleting it.
