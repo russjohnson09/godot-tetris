@@ -435,6 +435,35 @@ cargo build --manifest-path rust/spider_godot/Cargo.toml
 godot --headless --path godot/board_games -s res://spider/tests/test_spider.gd
 ```
 
+## Web export
+
+The `Web` preset in `export_presets.cfg` writes to
+`build/web/BoardGames.html` (plus the `.pck`/`.wasm`/`.js` files
+next to it). Export it from the project directory with the Godot
+editor (Project → Export) or the command line (Web export
+templates must be installed):
+
+```bash
+cd godot/board_games
+godot --export-release Web "build/web/BoardGames.html"
+```
+
+To try the build locally, serve the `build/` directory over HTTP
+(the game cannot run from `file://` — the `.wasm` needs the right
+MIME type and `SharedArrayBuffer`):
+
+```bash
+cd godot/board_games/build
+npx serve .
+```
+
+then open <http://localhost:3000/web/BoardGames> in a browser.
+
+Note: the preset sets `variant/extensions_support=false`, so the
+Rust GDExtension logic nodes (`CheckersCore`, `KlondikeCore`,
+`SpiderCore`, `FirebaseAuth`) are not available in the web build —
+games whose rules live in those extensions will not work there.
+
 ## Mobile screenshots
 
 Screenshots at phone sizes, generated on demand (locally or in
