@@ -9,8 +9,11 @@ on:
   workflow_call:
   workflow_dispatch:
 
+# Group must NOT be built from github.workflow: inside a reusable
+# workflow that context is the *caller's* name, so this would collide
+# with build-board-games.yml's own group and deadlock/fail the call.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: board-games-linux-${{ github.ref }}
   cancel-in-progress: false
 
 env:

@@ -35,6 +35,11 @@ cross-file `needs:` (which doesn't exist). Pattern, see
   can be dispatched individually from the Actions tab.
 - `./`-relative reusable workflows resolve at the caller's ref, so
   branch pushes test the branch's own copy.
+- Inside a called workflow `github.workflow` is the *caller's* name, so
+  a `concurrency.group` built from it collides with the orchestrator's
+  own group and the call fails before any job is created. Give each
+  reusable workflow a literal group prefix (see the `board-games-*`
+  groups in `build-board-games-{linux,android,windows}.yml`).
 
 ## Triggers that don't fit one `on:` block
 
