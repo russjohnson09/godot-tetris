@@ -35,6 +35,11 @@ cross-file `needs:` (which doesn't exist). Pattern, see
   can be dispatched individually from the Actions tab.
 - `./`-relative reusable workflows resolve at the caller's ref, so
   branch pushes test the branch's own copy.
+- Reusable leg workflows carry no `concurrency` block: inside a called
+  workflow `github.workflow` is the *caller's* name, so a group built
+  from it collides with the orchestrator's own group and the call
+  fails before any job is created. The orchestrator's top-level
+  `concurrency` already serializes runs.
 
 ## Triggers that don't fit one `on:` block
 

@@ -1,0 +1,23 @@
+# game_docs
+
+Paired documentation for each Godot game in this repo. Every game gets
+two documents:
+
+- **`gdd/<GAME>.MD`** — the game design document. Describes what the
+  game is and who it's for: pitch, vision, audience, design pillars,
+  gameplay loop, controls, features, art direction, success criteria,
+  and what's out of scope. It is deliberately free of implementation
+  detail — no engine, language, or backend mentions — so it can be read
+  by designers, stakeholders, or anyone evaluating the game.
+
+- **`tech/<GAME>.MD`** — the technical notes. Explains how the game is
+  implemented at a high level: engine, project layout, the Rust
+  crates/GDExtension nodes that own rules and presentation, testing,
+  and how to run it. Roughly one page; links up to the matching GDD.
+
+Each pair is named after the project directory under `godot/`
+(`godot/platformer` → `PLATFORMER.MD`, `godot/board_games` →
+`BOARD_GAMES.MD`). When a new game is added, add a matching pair.
+
+Keep both documents current when game behavior or architecture changes
+— stale docs are worse than none.

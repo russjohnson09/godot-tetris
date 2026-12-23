@@ -12,9 +12,9 @@ on:
   workflow_call:
   workflow_dispatch:
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+# No concurrency block: inside a reusable workflow github.workflow is the
+# caller's name, so a group built from it collides with the orchestrator's
+# own group and the call fails. The orchestrator already serializes legs.
 
 env:
   GODOT_VERSION: "4.8"
