@@ -55,7 +55,9 @@ env:
 
 jobs:
   implement:
-    timeout-minutes: 360
+    # Long: the devin run plus up to MAX_FIX_ATTEMPTS rounds of waiting on
+    # pr-checks.yml and re-running devin to fix failures.
+    timeout-minutes: 600
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -73,6 +75,10 @@ jobs:
           permission-contents: write
           permission-issues: write
           permission-pull-requests: write
+          # Read-only scopes for the post-PR check-wait loop: gh pr checks
+          # needs checks, gh run list/view needs actions.
+          permission-checks: read
+          permission-actions: read
 
       - name: Authenticate gh/git as devin-bot
         run: echo "GH_TOKEN=${{ steps.devin-bot-token.outputs.token }}" >> "$GITHUB_ENV"
@@ -247,11 +253,129 @@ jobs:
             echo ""
             gh api "repos/${{ github.repository }}/issues/${ISSUE_NUMBER}" --jq '.body'
           } > /tmp/pr-body.md
-          gh pr create \
+          PR_URL=$(gh pr create \
             --base main \
             --head "$BRANCH_NAME" \
             --title "fix: ${ISSUE_TITLE} (closes #${ISSUE_NUMBER})" \
-            --body-file /tmp/pr-body.md
+            --body-file /tmp/pr-body.md)
+          echo "PR_URL=$PR_URL" >> "$GITHUB_ENV"
+          echo "PR_NUMBER=${PR_URL##*/}" >> "$GITHUB_ENV"
+
+      # Watch the PR's checks (pr-checks.yml). On failure, hand the failing
+      # check output and job logs back to devin for another fix round,
+      # commit, and push to the same branch; repeat up to MAX_FIX_ATTEMPTS.
+      - name: Wait for PR checks and let devin fix failures
+        if: success()
+        env:
+          MAX_FIX_ATTEMPTS: "3"
+          CHECK_WAIT_SECONDS: "5400"
+        run: |
+          set -uo pipefail
+          if [[ -z "${PR_NUMBER:-}" ]]; then
+            echo "No PR was created; nothing to wait on."
+            exit 0
+          fi
+          echo "Watching checks for PR #${PR_NUMBER} (branch ${BRANCH_NAME})"
+
+          CHECKS_FAILED=0
+          wait_for_checks() {
+            local deadline=$((SECONDS + CHECK_WAIT_SECONDS))
+            while :; do
+              local json pending failed total
+              json=$(gh pr checks "$PR_NUMBER" --json bucket,name 2>/dev/null) || json='[]'
+              pending=$(jq '[.[] | select(.bucket == "pending")] | length' <<<"$json")
+              failed=$(jq '[.[] | select(.bucket == "fail" or .bucket == "cancel")] | length' <<<"$json")
+              total=$(jq 'length' <<<"$json")
+              echo "PR checks: total=${total} pending=${pending} failed=${failed}"
+              # total==0 means checks haven't registered yet (PR was just
+              # opened) or a transient gh error -- keep polling.
+              if [[ "$total" -gt 0 && "$pending" -eq 0 ]]; then
+                CHECKS_FAILED="$failed"
+                return 0
+              fi
+              if (( SECONDS >= deadline )); then
+                echo "Timed out after ${CHECK_WAIT_SECONDS}s waiting for PR checks"
+                return 1
+              fi
+              sleep 60
+            done
+          }
+
+          APP_SLUG="${{ steps.devin-bot-token.outputs.app-slug }}"
+          BOT_USER_ID=$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)
+          BOT_NAME="${APP_SLUG}[bot]"
+          BOT_EMAIL="${BOT_USER_ID}+${APP_SLUG}[bot]@users.noreply.github.com"
+
+          commit_and_push_fixes() {
+            local attempt="$1"
+            git add -A
+            git reset OPENCODE_IMPLEMENT.MD DEVIN_SUMMARY.md 2>/dev/null || true
+            if git diff --cached --quiet; then
+              echo "Devin produced no changes for fix attempt ${attempt}"
+              return 1
+            fi
+            git -c user.name="$BOT_NAME" -c user.email="$BOT_EMAIL" commit \
+              -m "fix: address PR check failures for issue #${ISSUE_NUMBER} (attempt ${attempt})" \
+              -m "Produced by devin-implement-issue workflow (devin CLI)."
+            git push
+          }
+
+          run_devin_fix() {
+            local attempt="$1"
+            {
+              echo "# Follow-up for PR #${PR_NUMBER}: CI checks are failing"
+              echo
+              echo "The pull request for issue #${ISSUE_NUMBER} has failing checks."
+              echo "Read the failing check output below, find the root cause, and fix it."
+              echo "Follow AGENTS.MD conventions (read it first)."
+              echo "Verify your work with the repo's checks where practical."
+              echo "Do NOT create branches, commit, push, or open pull requests -- the workflow handles git after you finish."
+              echo "Before you finish, update DEVIN_SUMMARY.md in the repo root: first line a single-sentence summary, then a blank line and a short markdown explanation of the fix."
+              echo
+              echo "## PR checks"
+              gh pr checks "$PR_NUMBER" || true
+              echo
+              echo "## Failed job logs (tail of each failed run on this branch)"
+              local run_id
+              for run_id in $(gh run list --branch "$BRANCH_NAME" --limit 10 \
+                  --json databaseId,conclusion \
+                  --jq '.[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out") | .databaseId'); do
+                echo
+                echo "### workflow run ${run_id}"
+                gh run view "$run_id" --log-failed 2>/dev/null | tail -n 500 || true
+              done
+            } > /tmp/fix-prompt.md
+            wc -l /tmp/fix-prompt.md
+
+            set -o pipefail
+            devin -p "$(cat /tmp/fix-prompt.md)" \
+              --export "devin-fix-${attempt}.atif.json" \
+              --respect-workspace-trust false \
+              --permission-mode dangerous \
+              --verbosity "$DEVIN_VERBOSITY" \
+              2>&1 | while IFS= read -r line || [ -n "$line" ]; do
+                printf '%s %s\n' "$(date -u +%H:%M:%S)" "$line"
+              done | tee -a devin-run.log
+          }
+
+          attempt=0
+          while :; do
+            wait_for_checks || exit 1
+            if [[ "$CHECKS_FAILED" -eq 0 ]]; then
+              echo "All PR checks passed."
+              exit 0
+            fi
+            echo "PR checks failing (${CHECKS_FAILED} failed/cancelled)"
+            if (( attempt >= MAX_FIX_ATTEMPTS )); then
+              echo "Giving up after ${MAX_FIX_ATTEMPTS} fix attempts; checks still failing."
+              exit 1
+            fi
+            attempt=$((attempt + 1))
+            echo "=== devin fix attempt ${attempt}/${MAX_FIX_ATTEMPTS} ==="
+            run_devin_fix "$attempt" || break
+            commit_and_push_fixes "$attempt" || break
+          done
+          exit 1
 
       - name: Comment on issue with run link
         if: always()
@@ -265,7 +389,7 @@ jobs:
         with:
           name: devin-issue-${{ inputs.issue_number }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            devin-session.atif.json
+            devin-*.atif.json
             devin-run.log
             DEVIN_SUMMARY.md
           if-no-files-found: ignore

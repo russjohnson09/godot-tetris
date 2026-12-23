@@ -167,6 +167,14 @@ while IFS= read -r -d '' manifest; do
         fi
     fi
 
+    # Canonicalise the workspace root: `cargo metadata` can report the
+    # same directory in different spellings (e.g. "D:\\..." vs
+    # "/d/..."), which would defeat the dedup below and double-count
+    # sizes in the summary.
+    if [ -d "${ws_root}" ]; then
+        ws_root="$(cd "${ws_root}" && pwd)"
+    fi
+
     # Each distinct workspace root (hence target directory) once.
     case $'\n'"${seen_roots}"$'\n' in
         *$'\n'"${ws_root}"$'\n'*) continue ;;

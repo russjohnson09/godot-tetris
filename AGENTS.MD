@@ -45,6 +45,20 @@ cargo test --manifest-path rust/Cargo.toml -p <crate>
 6. Verify edits with targeted checks (`cargo check --tests`, `cargo test <test_name>`, and `cargo clippy --all-targets -- -D warnings` for lint cleanliness).
 7. Fix root causes of compiler errors; do not silence warnings with `#[allow(...)]`.
 
+### Rust `target/` disk usage
+
+`rust/` holds ~30 independent Cargo workspaces (see the `exclude` array
+in `rust/Cargo.toml`), each with its own `target/` — together they can
+exceed 100 GB. When disk gets tight, reclaim it with:
+
+```bash
+./build-scripts/cargo-clean-all.sh --dry-run   # preview sizes
+./build-scripts/cargo-clean-all.sh             # cargo clean per workspace root
+```
+
+See `docs/REDUCE_DUPLICATE_DEPS.MD` for why the workspaces are split
+and whether the duplicated `target/` directories can be reduced.
+
 ### Clippy lints
 - The shared ggez workspace (`rust/Cargo.toml`) declares `[workspace.lints]` (`unsafe_code`, `clippy::all`, `unwrap_used`, `expect_used`, `panic`); member crates opt in via `[lints] workspace = true`.
 - `rust/clippy.toml` allows unwrap/expect/panic inside `#[test]`/`#[cfg(test)]` code only — non-`#[test]` helpers in `tests/` files are still linted.
@@ -197,15 +211,16 @@ additional marker.
 
 The unattended background task (`devin-implement-issue.yml`, called by
 `devin-implement-issue-hourly.yml`) uses a different identity: the
-**devin-bot GitHub App**. It mints an installation token via
+**russjohnson-devin-bot GitHub App**. It mints an installation token via
 `actions/create-github-app-token` (secrets `DEVIN_APP_CLIENT_ID` +
 `DEVIN_APP_PRIVATE_KEY`) and that token drives checkout/push, `gh pr
 create`, issue comments, and commits — so PRs, comments, and commits
-all appear as `devin-bot[bot]`. Commit author email is built at runtime
-as `<bot-user-id>+devin-bot[bot]@users.noreply.github.com` (the id comes
-from `gh api /users/devin-bot[bot]`, *not* the app id). The hourly
-pick-issue job stays on `WORKFLOW_TOKEN` because GitHub App bots cannot
-be issue assignees.
+all appear as `russjohnson-devin-bot[bot]`. Commit author email is built at runtime
+as `<bot-user-id>+russjohnson-devin-bot[bot]@users.noreply.github.com`
+(the id comes from `gh api /users/<slug>[bot]`, *not* the app id).
+GitHub App bots cannot be issue assignees, so the hourly pick-issue job
+claims work with a `devin-claimed` label + bot comment instead of
+`--add-assignee`.
 
 ## OpenCode / OpenRouter integration (best practices)
 
