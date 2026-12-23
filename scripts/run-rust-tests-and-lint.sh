@@ -69,6 +69,7 @@ standalone_manifests=(
   "$RUST_DIR/openrouter_chat/Cargo.toml"
   "$RUST_DIR/othello/Cargo.toml"
   "$RUST_DIR/p2p_chat/Cargo.toml"
+  "$RUST_DIR/platformer/Cargo.toml"
   "$RUST_DIR/script-tools/Cargo.toml"
   "$RUST_DIR/secure_password_store/Cargo.toml"
   "$RUST_DIR/soundboard/Cargo.toml"

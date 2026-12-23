@@ -120,6 +120,7 @@ jobs:
             rust/firebase/auth_godot
             rust/klondike/klondike_godot
             rust/spider_godot
+            rust/platformer
 
       # Every GDExtension any godot/ project needs, built for the linux
       # x86_64 host. The .gdextension files point at each crate's
@@ -140,6 +141,7 @@ jobs:
             rust/othello othello_godot
             rust/secure_password_store secure_password_store_godot
             rust/tetris tetris_godot
+            rust/platformer platformer_godot
 
       - name: Build recorder image
         run: docker build -f build-scripts/Dockerfile.record -t godot-tetris/record:latest .
@@ -192,6 +194,7 @@ jobs:
           marbles|1024|768|20|
           openrouter_chat|1152|648|15|
           othello|1152|648|25|1 2 Return
+          platformer|480|270|20|d d d d d space j d d d d space j d d d
           secure_password_store|1152|648|15|
           tetris|1152|648|20|
           tv_static_shader|640|360|15|

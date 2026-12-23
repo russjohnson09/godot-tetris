@@ -69,6 +69,11 @@ exclude = [
     "openrouter_chat",
     "othello",
     "p2p_chat",
+    # Standalone workspace like checkers/checkers_godot: the Godot
+    # GDExtension for godot/platformer, kept out of this ggez
+    # workspace so the cdylib does not drag the `godot` crate into
+    # every ggez app's build.
+    "platformer",
     "script-tools",
     "secure_password_store",
     "firebase/note_taker",

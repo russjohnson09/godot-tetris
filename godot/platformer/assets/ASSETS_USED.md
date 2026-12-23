@@ -21,6 +21,8 @@ All artwork comes from ansimuz's "Mega Bot" pack (CC0) except
 |---|---|---|
 | `enemy1.png` | `scripts/enemy.gd` (`TEX[0]`) | kind 1: slower, 2 HP |
 | `enemy2.png` | `scripts/enemy.gd` (`TEX[1]`) | kind 2: faster, 1 HP |
+| `enemy3.png` | `scripts/enemy.gd` (`TEX[2]`) | kind 3: flyer drone, 1 HP — **generated** by `gen_assets.rs` |
+| `enemy4.png` | `scripts/enemy.gd` (`TEX[3]`) | kind 4: hopper, 2 HP — **generated** by `gen_assets.rs` |
 
 ## Effects
 
@@ -35,6 +37,9 @@ All artwork comes from ansimuz's "Mega Bot" pack (CC0) except
 |---|---|---|
 | `bg.png` | `scripts/bg.gd` | 64×112 purple city strip, tiled across level width on a `Parallax2D` (0.6× scroll). Black sky pixels repainted dark indigo. |
 | `tiles.png` | `scripts/level.gd` | **Generated** by `rust/platformer/platformer_core/src/bin/gen_assets.rs` — 5 tiles (dirt A/B, grass A/B, stone) in the pack's palette. The pack's own `megabot_tileset.png` autotile layout was too ambiguous to decode, so it is kept only as reference (unused). |
+
+The moving platform (`scripts/moving_platform.gd`) draws its metal
+slab procedurally in `_draw()`, like `goal.gd` — no image asset.
 
 ## Other
 
