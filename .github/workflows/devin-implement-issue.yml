@@ -21,6 +21,12 @@ env:
   DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
   ISSUE_NUMBER: ${{ inputs.issue_number }}
 
+# if there is any concurrency at all it is probably on issue number?
+# The whole point of this is to run multiple tasks in the background easily.
+# concurrency:
+  # group: ${{ github.workflow }}-${{ github.ref }}
+  # cancel-in-progress: false
+
 jobs:
   implement:
     timeout-minutes: 360
