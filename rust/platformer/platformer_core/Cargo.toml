@@ -1,0 +1,14 @@
+[package]
+name = "platformer_core"
+version = "0.1.0"
+edition = "2021"
+
+[lints]
+workspace = true
+
+[lib]
+name = "platformer_core"
+path = "src/lib.rs"
+
+[dependencies]
+image.workspace = true

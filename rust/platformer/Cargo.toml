@@ -1,0 +1,17 @@
+[workspace]
+members = ["platformer_core", "platformer_godot"]
+resolver = "2"
+default-members = ["platformer_core", "platformer_godot"]
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+
+[workspace.dependencies]
+image = "0.25.10"
+godot = "0.5.6"

@@ -1,0 +1,225 @@
+//! Level data: ASCII-authored tile grids plus spawn/entity markers.
+//!
+//! ASCII legend (one char per tile):
+//!   `#`  terrain block (auto-tiled to grass/dirt by the renderer)
+//!   `=`  tech/stone block (floating platforms, always stone)
+//!   `P`  player spawn (must sit on empty ground)
+//!   `1`  enemy kind 1 spawn
+//!   `2`  enemy kind 2 spawn
+//!   `>`  level goal
+//!   anything else is empty space
+//!
+//! Rows may be ragged; they are padded with empty cells to the
+//! widest row so levels stay easy to author.
+
+use crate::tiles::Cell;
+
+/// Where a walker enemy starts, in tile coordinates.
+#[derive(Copy, Clone, PartialEq, Eq, Debug)]
+pub struct EnemySpawn {
+    /// Sprite/behaviour variant: 1 or 2 (indexes `enemy1.png` /
+    /// `enemy2.png`).
+    pub kind: u8,
+    /// Tile column.
+    pub col: u32,
+    /// Tile row.
+    pub row: u32,
+}
+
+/// A playable level: tile grid plus gameplay markers.
+#[derive(Clone, Debug)]
+pub struct Level {
+    /// Grid width in tiles.
+    pub width: u32,
+    /// Grid height in tiles.
+    pub height: u32,
+    /// Row-major cells, `width * height` entries.
+    pub cells: Vec<Cell>,
+    /// Player spawn in tile coordinates.
+    pub player_spawn: (u32, u32),
+    /// Enemy spawn points.
+    pub enemies: Vec<EnemySpawn>,
+    /// Goal position in tile coordinates.
+    pub goal: (u32, u32),
+}
+
+impl Level {
+    /// Cell at tile `(col, row)`; out-of-bounds reads as `Empty`
+    /// (the world edge is open air — pits kill).
+    pub fn cell(&self, col: u32, row: u32) -> Cell {
+        if col >= self.width || row >= self.height {
+            return Cell::Empty;
+        }
+        self.cells[(row * self.width + col) as usize]
+    }
+
+    /// Whether the cell is solid terrain or stone.
+    pub fn is_solid(&self, col: u32, row: u32) -> bool {
+        matches!(self.cell(col, row), Cell::Terrain | Cell::Stone)
+    }
+
+    /// Structural problems with the level (missing markers,
+    /// markers inside solid cells, spawn/goal without ground
+    /// below). Returns an empty vec when the level is sane.
+    pub fn validate(&self) -> Vec<String> {
+        let mut problems = Vec::new();
+
+        if self.player_spawn.0 >= self.width || self.player_spawn.1 >= self.height {
+            problems.push("player spawn is outside the grid".to_string());
+        } else if self.is_solid(self.player_spawn.0, self.player_spawn.1) {
+            problems.push("player spawn is inside a solid cell".to_string());
+        }
+
+        if self.goal.0 >= self.width || self.goal.1 >= self.height {
+            problems.push("goal is outside the grid".to_string());
+        } else if self.is_solid(self.goal.0, self.goal.1) {
+            problems.push("goal is inside a solid cell".to_string());
+        }
+
+        for enemy in &self.enemies {
+            if self.is_solid(enemy.col, enemy.row) {
+                problems.push(format!(
+                    "enemy kind {} at ({},{}) is inside a solid cell",
+                    enemy.kind, enemy.col, enemy.row
+                ));
+            }
+        }
+
+        // Spawn and goal need floor within a few tiles below or the
+        // player/enemy falls out of the world on frame one.
+        for (label, (col, row)) in [("player spawn", self.player_spawn), ("goal", self.goal)] {
+            if col < self.width
+                && row < self.height
+                && !(1..=4).any(|dy| self.is_solid(col, row + dy))
+            {
+                problems.push(format!("{label} has no ground within 4 tiles below"));
+            }
+        }
+
+        problems
+    }
+}
+
+/// Parse an ASCII level into a [`Level`]. Rows are padded with
+/// spaces to the widest row. Returns `Err` only if the level has
+/// no `P` or no `>` marker.
+pub fn from_ascii(rows: &[&str]) -> Result<Level, String> {
+    let height = rows.len() as u32;
+    let width = rows.iter().map(|row| row.chars().count() as u32).max().unwrap_or(0);
+
+    let mut cells = vec![Cell::Empty; (width * height) as usize];
+    let mut player_spawn = None;
+    let mut goal = None;
+    let mut enemies = Vec::new();
+
+    for (row_idx, row) in rows.iter().enumerate() {
+        for (col_idx, ch) in row.chars().enumerate() {
+            let col = col_idx as u32;
+            let row_u = row_idx as u32;
+            match ch {
+                '#' => cells[(row_u * width + col) as usize] = Cell::Terrain,
+                '=' => cells[(row_u * width + col) as usize] = Cell::Stone,
+                'P' => player_spawn = Some((col, row_u)),
+                '>' => goal = Some((col, row_u)),
+                '1' | '2' => enemies.push(EnemySpawn {
+                    kind: ch as u8 - b'0',
+                    col,
+                    row: row_u,
+                }),
+                _ => {}
+            }
+        }
+    }
+
+    let player_spawn = player_spawn.ok_or_else(|| "level has no 'P' player spawn".to_string())?;
+    let goal = goal.ok_or_else(|| "level has no '>' goal".to_string())?;
+
+    Ok(Level {
+        width,
+        height,
+        cells,
+        player_spawn,
+        enemies,
+        goal,
+    })
+}
+
+/// Level 1: "Overgrowth" — a jungle-run level that teaches run,
+/// jump gaps, the stone platforms, and introduces both enemy
+/// kinds before the goal.
+pub fn level_1() -> Level {
+    from_ascii(&[
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                                                                            ",
+        "                                                                                          =====                                             ",
+        "                                        =====                                               2       1    ===    =====                       ",
+        "                ===                ===       2         1   ===    =====          === ####################         2     1                   ",
+        "   P                  1                ####################         2       1        ####################    ################           >   ",
+        "################    ###############    ####################    ##################    ####################    ################    ###########",
+        "################    ###############    ####################    ##################    ####################    ################    ###########",
+        "################    ###############    ####################    ##################    ####################    ################    ###########",
+    ])
+    .unwrap_or_else(|err| panic!("level_1 is hand-authored and must parse: {err}"))
+}
+
+/// All shipped levels, in order.
+pub fn all_levels() -> Vec<Level> {
+    vec![level_1()]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn level_1_parses_and_validates() {
+        let level = level_1();
+        let problems = level.validate();
+        assert!(problems.is_empty(), "level_1 problems: {problems:?}");
+    }
+
+    #[test]
+    fn grid_dimensions_are_consistent() {
+        let level = level_1();
+        assert_eq!(level.cells.len(), (level.width * level.height) as usize);
+    }
+
+    #[test]
+    fn markers_are_on_expected_cells() {
+        let level = level_1();
+        assert_eq!(level.cell(level.player_spawn.0, level.player_spawn.1), Cell::Empty);
+        assert_eq!(level.cell(level.goal.0, level.goal.1), Cell::Empty);
+        assert!(!level.enemies.is_empty());
+        for enemy in &level.enemies {
+            assert!(matches!(enemy.kind, 1 | 2));
+        }
+    }
+
+    #[test]
+    fn out_of_bounds_reads_as_empty() {
+        let level = level_1();
+        assert_eq!(level.cell(level.width + 10, 0), Cell::Empty);
+        assert_eq!(level.cell(0, level.height + 10), Cell::Empty);
+    }
+
+    #[test]
+    fn from_ascii_requires_markers() {
+        assert!(from_ascii(&["###", "#P#"]).is_err()); // no goal
+        assert!(from_ascii(&["###", "#>#"]).is_err()); // no spawn
+        assert!(from_ascii(&["#P#", "#>#"]).is_ok());
+    }
+}
