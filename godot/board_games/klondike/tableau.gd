@@ -3,9 +3,9 @@ extends Control
 ## All seven Klondike tableau columns in one scene. Owns the exact
 ## column positions (7 across, 16px margins, 12px gaps) and the
 ## shared row step so card rows line up across piles; the row step
-## shrinks to fit the tallest pile — 16 cards is the real maximum
-## (13 of a suit + 3 buried), and the area is sized so even 20 rows
-## would fit.
+## shrinks to fit the tallest pile — 19 cards is the real maximum
+## (6 buried under a full 13-card King-to-Ace run), and the area is
+## sized so even 20 rows would fit.
 ##
 ## The board pushes deal state via set_state() (array of 7 card-info
 ## arrays) and card size via set_card_size(); clicks come back up as

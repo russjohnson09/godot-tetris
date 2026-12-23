@@ -196,7 +196,9 @@ func _input(event: InputEvent) -> void:
 	if Engine.is_editor_hint() or core == null:
 		return
 	if event.is_action_pressed("ui_cancel"):
-		if game_over_panel != null and game_over_panel.visible:
+		if seed_panel != null and seed_panel.visible:
+			seed_panel.visible = false
+		elif game_over_panel != null and game_over_panel.visible:
 			game_over_panel.visible = false
 		else:
 			get_tree().change_scene_to_file("res://game_select.tscn")

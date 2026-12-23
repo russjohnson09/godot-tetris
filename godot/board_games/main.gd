@@ -66,6 +66,9 @@ func _ready() -> void:
 	online_popup.bind_core(core, auth)
 	sound_player.bind_core(core)
 	core.state_changed.connect(_on_state_changed)
+	# _draw captures the viewport size once; re-run it on window
+	# resizes so the background rect keeps covering the window.
+	get_viewport().size_changed.connect(queue_redraw)
 	_on_state_changed(String(core.get_app_state()))
 
 

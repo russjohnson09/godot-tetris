@@ -3,9 +3,8 @@ extends Control
 ## All ten Spider tableau columns in one scene. Owns the exact
 ## column positions (10 across, 16px margins, 12px gaps) and the
 ## shared row step so card rows line up across piles; the row step
-## shrinks to fit the tallest pile — 16 cards is the real maximum
-## (13 of a suit + 3 buried), and the area is sized so even 20 rows
-## would fit.
+## shrinks to fit the tallest pile, and the area is sized so even
+## 20 rows would fit.
 ##
 ## The board pushes deal state via set_state() (array of card-info
 ## arrays, one per column) and card size via set_card_size(); clicks
