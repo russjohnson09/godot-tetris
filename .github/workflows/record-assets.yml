@@ -23,8 +23,13 @@ name: Record assets
 # steps run with if: always()).
 
 on:
+  # Always on main; also callable via workflow_call so
+  # record-assets-on-change.yml can run it on any branch that edits
+  # this file (a single push trigger cannot OR "main" with a paths
+  # filter).
   push:
     branches: [main]
+  workflow_call:
   workflow_dispatch:
 
 env:

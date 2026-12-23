@@ -25,8 +25,9 @@ crate-type = ["cdylib"]
 # the extension loads at editor init level — i.e. the descriptions shown
 # by F1 help and the inspector property tooltips. Without the feature the
 # comments are rustdoc-only and the editor shows TvStaticRect with no
-# descriptions at all. Requires Godot 4.3+ at editor runtime (hence
-# `compatibility_minimum = 4.3` in TvStaticShader.gdextension); the
+# descriptions at all. `compatibility_minimum = 4.6` in
+# TvStaticShader.gdextension reflects the godot 0.5.x bindings' API
+# level; the
 # feature itself adds no runtime dependency, only compile-time crates
 # of the godot macros.
 # https://godot-rust.github.io/book/register/classes.html
