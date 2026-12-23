@@ -1,0 +1,99 @@
+# Toolchain image for capturing ggez game media: screenshots
+# (build-scripts/capture-ggez-screenshots.sh) and videos
+# (build-scripts/record-ggez-videos.sh), headlessly.
+#
+# Same pattern as Dockerfile.record: toolchain only, no project
+# sources baked in -- the repository is mounted at /workspace at run
+# time and the repo's own scripts do the building and capturing, so
+# one image covers every ggez app under rust/ and always matches what
+# .github/workflows/record-assets.yml produces on the runner.
+#
+# What is inside:
+#   * Rust (rustup, stable by default, minimal profile)
+#   * the native/-dev library set from
+#     .github/actions/setup-native-deps (SDL2/ALSA/PulseAudio/udev for
+#     ggez+rodio, OpenSSL, X11/GL/Vulkan bits) -- the same packages the
+#     CI runner installs, so builds resolve identically
+#   * the capture stack the scripts need: xvfb + xvfb-run (virtual
+#     display), xdotool (record-ggez-videos window lookup), ffmpeg
+#     (x11grab -> libx264), x11-utils (xdpyinfo), Mesa llvmpipe
+#     (software OpenGL, no GPU), alsa-utils, git + git-lfs (the
+#     scripts pull rust/othello's LFS assets when they are pointer
+#     files)
+#
+# The scripts configure their own null ALSA device via
+# ALSA_CONFIG_PATH, so no /etc/asound.conf is needed here.
+#
+# Build and run (from the repository root):
+#
+#   docker build -f build-scripts/Dockerfile.ggez-media \
+#     -t godot-tetris/ggez-media:latest .
+#   docker run --rm -v "$PWD:/workspace" godot-tetris/ggez-media:latest \
+#     bash build-scripts/capture-ggez-screenshots.sh
+#   docker run --rm -v "$PWD:/workspace" godot-tetris/ggez-media:latest \
+#     bash build-scripts/record-ggez-videos.sh
+#
+# On Git Bash (Windows), prefix docker run arguments containing
+# container paths with MSYS_NO_PATHCONV=1, or Git Bash rewrites
+# /workspace into a Windows path.
+#
+# Caveats:
+#   * cargo build writes Linux binaries into the mounted repo's
+#     target/ directories. On a Windows host checkout that mixes ELF
+#     artifacts into the same dirs native builds use; cargo rebuilds
+#     when the platform fingerprint differs, and
+#     build-scripts/cargo-clean-all.sh reclaims the space.
+#   * rust/othello's sprites/sounds are Git LFS: run `git lfs pull`
+#     on the host first (or ensure credentials are available in the
+#     container) or the othello capture fails its pointer check.
+#   * First run compiles the whole rust/ workspace inside the
+#     container; mount a named volume at /root/.cargo/registry to
+#     keep the crate cache between runs, e.g.
+#       -v godot-tetris-cargo-cache:/root/.cargo/registry
+#
+# Useful build args:
+#   RUST_TOOLCHAIN   rustup toolchain channel (default stable, matching
+#                    rust/rust-toolchain.toml)
+
+FROM ubuntu:24.04
+
+ARG RUST_TOOLCHAIN=stable
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    TZ=Etc/UTC \
+    CARGO_HOME=/root/.cargo \
+    RUSTUP_HOME=/root/.rustup \
+    PATH=/root/.cargo/bin:/usr/local/bin:${PATH}
+
+# System dependencies. The Rust/native package set mirrors
+# .github/actions/setup-native-deps (minus libspeechd, which only
+# tts_wrapper needs); the capture packages are what the two scripts
+# exec: xvfb/xvfb-run, xdotool, ffmpeg, xdpyinfo (x11-utils), plus the
+# runtime GL/X11/ALSA libraries the built ggez binaries link against.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+        ca-certificates curl wget file unzip xz-utils tar gzip \
+        git git-lfs perl procps \
+        build-essential pkg-config clang libclang-dev cmake ninja-build \
+        libssl-dev \
+        libsdl2-dev libasound2-dev libpulse-dev libudev-dev \
+        libxkbcommon-x11-0 \
+        libx11-6 libxext6 libxrandr2 libxcursor1 libxfixes3 libxi6 \
+        libxinerama1 libxkbcommon0 \
+        libgl1 libegl1 libgl1-mesa-dri libvulkan1 \
+        libfontconfig1 libdbus-1-3 libasound2t64 libpulse0 libudev1 \
+        fonts-dejavu-core \
+        alsa-utils xvfb x11-utils xdotool ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
+
+# Rust via rustup -- minimal profile; the capture scripts only need
+# cargo/rustc to build the games.
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+        | sh -s -- -y --no-modify-path \
+            --default-toolchain "${RUST_TOOLCHAIN}" \
+            --profile minimal \
+ && cargo --version && rustc --version
+
+WORKDIR /workspace

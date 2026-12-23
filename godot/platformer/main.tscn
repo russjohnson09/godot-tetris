@@ -1,0 +1,39 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/level.gd" id="1_level"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="2_hud"]
+[ext_resource type="PackedScene" path="res://scripts/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scripts/goal.tscn" id="4_goal"]
+[ext_resource type="Script" path="res://scripts/bg.gd" id="5_bg"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_level")
+
+[node name="Background" type="Parallax2D" parent="."]
+scroll_scale = Vector2(0.6, 1)
+
+[node name="Backdrop" type="Node2D" parent="Background"]
+modulate = Color(0.55, 0.5, 0.75, 1)
+script = ExtResource("5_bg")
+
+[node name="LevelCore" type="PlatformerLevel" parent="."]
+
+[node name="Tiles" type="TileMapLayer" parent="."]
+
+[node name="World" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Entities" type="Node2D" parent="."]
+
+[node name="Bullets" type="Node2D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+
+[node name="Goal" parent="." instance=ExtResource("4_goal")]
+position = Vector2(0, 0)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Draw" type="Node2D" parent="HUD"]
+script = ExtResource("2_hud")

@@ -120,11 +120,66 @@ Conventions for new tests:
   follow; plain `new()` is only acceptable for trivial one-off helpers
   like invisible click-catcher rects.
 
+## Asset provenance docs (required)
+
+Third-party and generated assets are documented under `docs/assets/`
+and per-project asset folders. **Any change that adds, removes,
+replaces, or modifies an asset file (images, audio, fonts, tilesets,
+models) MUST update the relevant docs in the same change** — an asset
+change without its doc update is incomplete work.
+
+The system has three layers; keep all applicable ones current:
+
+1. **`docs/assets/used/<PACK>_<AUTHOR>.MD`** — one provenance doc per
+   adopted pack or standalone asset. Records author, source URLs,
+   license, what was adopted vs. rejected, any modifications made to
+   the files, and the license checklist (see existing files like
+   `MEGABOT_ANSIMUZ.MD` for the format).
+2. **Per-project manifest** — `assets/ASSETS_USED.md` (or
+   `SOURCES.MD` for audio) inside the consuming project, listing each
+   file and the script/code that uses it (see
+   `godot/platformer/assets/ASSETS_USED.md`,
+   `rust/klondike/docs/ASSETS_USED.MD`).
+3. **`docs/FREE_SOUNDS_AND_IMAGES.MD`** — the repo-wide index; add a
+   section per asset source with a file/source/license table.
+
+`docs/assets/researched/` holds candidate-asset notes from before a
+pack was chosen — add entries there when researching options, and
+move/link to `used/` once adopted. `docs/assets/DONATION_LINKS.MD`
+tracks author donation pages for adopted packs.
+
+Rules of thumb:
+
+- Never adopt an asset whose license is unknown or non-commercial;
+  CC0/public domain is the default bar (see the checklist in
+  `docs/FREE_SOUNDS_AND_IMAGES.MD`).
+- Record modifications (recolors, crops, resizes, composites) in the
+  provenance doc — modified files are still covered by the pack
+  license but the doc must say what changed.
+- Generated/procedural assets (e.g. `platformer`'s `tiles.png`) are
+  noted as generated, not external, in the manifest.
+
 ## GitHub Actions
 
 When editing `.github/workflows/` or `.github/actions/`, read
 `docs/GITHUB_ACTIONS.MD` first — it documents the composite-action and
 orchestrator/reusable-workflow conventions this repo follows.
+
+## Repository rulesets
+
+Branch rulesets for `main` are tracked as code in `github/rulesets/*.json`
+(one file per ruleset, full API payload). After editing them, apply with:
+
+```bash
+./scripts/apply-rulesets.sh          # sync to GitHub (matched by name)
+./scripts/apply-rulesets.sh --dry-run
+```
+
+Merging a ruleset JSON change does **not** activate it — the script must
+be run manually with an admin-authenticated `gh` CLI. The required status
+check contexts in `github/rulesets/main-2.json` must match the job `name:`
+values in `.github/workflows/pr-checks.yml`; renaming a job without
+updating the ruleset will block merges.
 
 ## OpenCode / OpenRouter integration (best practices)
 

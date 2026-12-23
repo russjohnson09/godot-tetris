@@ -15,8 +15,12 @@ Shared setup lives in composite actions under `.github/actions/`:
 - `build-gdextensions` — generic `cargo build`/`cargo ndk` runner driven
   by a `specs` list.
 - `build-board-games-gdextensions` — same builds with the four
-  board_games crates baked in (composite actions cannot `uses:` other
-  actions, so it duplicates the small build loop).
+  board_games crates baked in (local `uses: ./...` action references
+  aren't supported inside composite actions, so it duplicates the small
+  parallel build loop).
+- `setup-godot` also caches the editor + export templates via
+  `actions/cache` keyed on version/templates/OS, so repeat runs skip
+  the ~1GB release download.
 
 ## Sequencing multi-leg pipelines
 

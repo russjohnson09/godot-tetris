@@ -12,6 +12,16 @@ on:
         type: string
         required: false
         default: ""
+      devin_verbosity:
+        description: "devin CLI output verbosity (0 quiet - 3 verbose)"
+        type: choice
+        options:
+          - "0"
+          - "1"
+          - "2"
+          - "3"
+        required: false
+        default: "2"
 
 env:
   GODOT_VERSION: "4.8"
@@ -20,6 +30,7 @@ env:
   GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
   DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
   ISSUE_NUMBER: ${{ inputs.issue_number }}
+  DEVIN_VERBOSITY: ${{ inputs.devin_verbosity }}
 
 # if there is any concurrency at all it is probably on issue number?
 # The whole point of this is to run multiple tasks in the background easily.
@@ -95,6 +106,10 @@ jobs:
           - Verify your work with the repo's checks (e.g. cargo test/check, godot headless tests) where practical.
           - Do NOT create branches, commit, push, or open pull requests — the workflow handles git and PR creation after you finish.
           - Do NOT modify OPENCODE_IMPLEMENT.MD.
+          - Before you finish, write DEVIN_SUMMARY.md in the repo root:
+            - First line: a single-sentence summary of the issue (used as the commit message subject, so keep it under 72 chars).
+            - Then a blank line, then a short markdown summary of the root cause and the changes you made (what and why). Under ~30 lines.
+            - Do NOT commit it — the workflow excludes it from the commit and uses it for the commit body and PR description.
           EOF
           if [[ -n "${{ inputs.extra_instructions }}" ]]; then
             printf '\n## Extra instructions\n\n%s\n' "${{ inputs.extra_instructions }}" >> /tmp/issue.md
@@ -104,15 +119,34 @@ jobs:
       - name: Run devin on issue
         run: |
           set -o pipefail
-          devin -p "$(cat /tmp/issue.md)" --export devin-session.atif.json --respect-workspace-trust false --permission-mode dangerous 2>&1 | tee devin-run.log
+          # Per-line timestamps make the last action time obvious.
+          stdbuf -oL -eL devin -p "$(cat /tmp/issue.md)" \
+            --export devin-session.atif.json \
+            --respect-workspace-trust false \
+            --permission-mode dangerous \
+            --verbosity "$DEVIN_VERBOSITY" \
+            2>&1 | while IFS= read -r line || [ -n "$line" ]; do
+            printf '%s %s\n' "$(date -u +%H:%M:%S)" "$line"
+          done | tee devin-run.log
 
       - name: Commit changes
         if: always()
         run: |
           git add -A
-          git reset OPENCODE_IMPLEMENT.MD 2>/dev/null || true
+          git reset OPENCODE_IMPLEMENT.MD DEVIN_SUMMARY.md 2>/dev/null || true
           if ! git diff --cached --quiet; then
-            git commit -m "fix: address issue #${ISSUE_NUMBER} (via devin)" || echo "No changes to commit"
+            if [[ -s DEVIN_SUMMARY.md ]]; then
+              SUMMARY_SUBJECT=$(head -n1 DEVIN_SUMMARY.md | cut -c1-72)
+              git commit \
+                -m "fix: ${SUMMARY_SUBJECT} (closes #${ISSUE_NUMBER})" \
+                -m "$(cat DEVIN_SUMMARY.md)" \
+                -m "Produced by devin-implement-issue workflow (devin CLI)." || echo "No changes to commit"
+            else
+              ISSUE_TITLE=$(gh issue view "$ISSUE_NUMBER" --json title --jq '.title' | cut -c1-60)
+              git commit \
+                -m "fix: ${ISSUE_TITLE} (closes #${ISSUE_NUMBER})" \
+                -m "Produced by devin-implement-issue workflow (devin CLI)." || echo "No changes to commit"
+            fi
           else
             echo "No changes produced by devin"
           fi
@@ -126,13 +160,25 @@ jobs:
           fi
           ISSUE_TITLE=$(gh issue view "$ISSUE_NUMBER" --json title --jq '.title')
           git push -u origin "$BRANCH_NAME"
-          cat > /tmp/pr-body.md <<EOF
-          Implements/fixes #${ISSUE_NUMBER}.
-
-          Produced by the devin-implement-issue workflow (devin CLI).
-
-          Closes #${ISSUE_NUMBER}
-          EOF
+          {
+            echo "Implements/fixes #${ISSUE_NUMBER}."
+            echo ""
+            echo "Produced by the devin-implement-issue workflow (devin CLI)."
+            echo ""
+            echo "Closes #${ISSUE_NUMBER}"
+            echo ""
+            if [[ -s DEVIN_SUMMARY.md ]]; then
+              cat DEVIN_SUMMARY.md
+            else
+              echo "## Summary"
+              echo ""
+              echo "_No summary produced by devin._"
+            fi
+            echo ""
+            echo "## Issue #${ISSUE_NUMBER}: ${ISSUE_TITLE}"
+            echo ""
+            gh api "repos/${{ github.repository }}/issues/${ISSUE_NUMBER}" --jq '.body'
+          } > /tmp/pr-body.md
           gh pr create \
             --base main \
             --head "$BRANCH_NAME" \
@@ -153,6 +199,7 @@ jobs:
           path: |
             devin-session.atif.json
             devin-run.log
+            DEVIN_SUMMARY.md
           if-no-files-found: ignore
           retention-days: 7
 

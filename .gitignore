@@ -30,8 +30,14 @@ pi.jsonl
 coverage/
 devin-session.atif.json
 devin-session.*.json
+# devin-implement-issue.yml run outputs (uploaded as workflow artifacts)
+devin-run.log
+DEVIN_SUMMARY.md
 
 # note_taker_gui persisted refresh token (untracked by design)
 session/
 # record-assets.yml staging dir for uploaded media
 artifacts/
+# docs/screenshots media pulled from workflow artifacts: PNGs are
+# committed (Git LFS via *.png), videos stay local-only
+/docs/screenshots/*.mp4

@@ -386,6 +386,64 @@ All other recorder settings (`GODOT_PROJECT_DIR`, `WIDTH`/`HEIGHT`,
 environment variables — see the `record-game-video.sh` header and the
 configuration table above.
 
+## `Dockerfile.ggez-media` — ggez screenshots and videos, headlessly
+
+`Dockerfile.ggez-media` is the Rust-side counterpart of
+`Dockerfile.record`: a toolchain-only image (Rust + the
+`setup-native-deps` package set + Xvfb/xdotool/ffmpeg/Mesa llvmpipe)
+that runs the repo's own capture scripts against whatever checkout is
+mounted at `/workspace`. It exists so local screenshot/video runs use
+the same toolchain and dependencies as the `rust-assets` job in
+[`.github/workflows/record-assets.yml`](../.github/workflows/record-assets.yml)
+— same scripts, same packages, same Xvfb/ffmpeg stack — instead of
+requiring a Linux/WSL host setup that can drift from CI.
+
+```bash
+docker build -f build-scripts/Dockerfile.ggez-media \
+  -t godot-tetris/ggez-media:latest .
+
+# Screenshots -> rust/<game>/screenshots/<game>.png
+docker run --rm -v "$PWD:/workspace" godot-tetris/ggez-media:latest \
+  bash build-scripts/capture-ggez-screenshots.sh
+
+# Videos -> recordings/rust/<game>.mp4
+docker run --rm -v "$PWD:/workspace" godot-tetris/ggez-media:latest \
+  bash build-scripts/record-ggez-videos.sh
+```
+
+On Git Bash (Windows), prefix `docker run` arguments containing
+container paths with `MSYS_NO_PATHCONV=1`, or Git Bash rewrites
+`/workspace` into a Windows path.
+
+To refresh the committed `docs/screenshots/rust_<game>.png` copies
+after a capture run, use the same mapping the workflow's staging step
+uses:
+
+```bash
+for png in rust/*/screenshots/*.png; do
+  game="$(basename "$(dirname "$(dirname "$png")")")"
+  cp "$png" "docs/screenshots/rust_${game}.png"
+done
+```
+
+Caveats:
+
+- `cargo build` writes Linux binaries into the mounted repo's
+  `target/` directories; on a Windows host checkout that mixes ELF
+  artifacts into the dirs native builds use (cargo rebuilds on
+  platform-fingerprint change; `cargo-clean-all.sh` reclaims space).
+- `rust/othello`'s sprites/sounds are Git LFS — `git lfs pull` on the
+  host first, or the othello capture fails its LFS-pointer check.
+- First run compiles the whole `rust/` workspace; keep the crate cache
+  with `-v godot-tetris-cargo-cache:/root/.cargo/registry`.
+- The image has no entrypoint — pass the script to `bash` as shown.
+  `RECORD_SECONDS`, `SCREENSHOT_TIMEOUT`, etc. are the scripts' own
+  environment variables.
+
+| Build arg | Default | Meaning |
+| --- | --- | --- |
+| `RUST_TOOLCHAIN` | `stable` | rustup toolchain channel (matches `rust/rust-toolchain.toml`) |
+
 ## `rust/example_godot_extension/Dockerfile.android` — example: build just the Android `.so` for a Rust GDExtension
 
 For a minimal example that cross-compiles **only the shared library** of a

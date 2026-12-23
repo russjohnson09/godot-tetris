@@ -26,7 +26,30 @@ inputs:
 runs:
   using: composite
   steps:
+    # Create every path the cache below lists so the save step never sees
+    # a missing path (the unused OS's dirs just stay empty).
+    - name: Ensure Godot cache dirs exist
+      shell: bash
+      run: |
+        mkdir -p "$HOME/.local/bin" \
+          "$HOME/.local/share/godot/export_templates" \
+          "$HOME/AppData/Roaming/Godot/export_templates"
+
+    # Caches the ~100MB editor plus up to ~1GB of export templates so
+    # repeat runs skip the GitHub-release download entirely. Keyed by
+    # version + template set + OS because the installed contents differ.
+    - name: Cache Godot ${{ inputs.version }}
+      id: godot-cache
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.local/bin/godot
+          ~/.local/share/godot/export_templates
+          ~/AppData/Roaming/Godot/export_templates
+        key: godot-${{ inputs.version }}-${{ inputs.templates }}-${{ runner.os }}
+
     - name: Install Godot ${{ inputs.version }}
+      if: steps.godot-cache.outputs.cache-hit != 'true'
       shell: bash
       env:
         GODOT_VERSION: ${{ inputs.version }}
@@ -93,5 +116,9 @@ runs:
         fi
 
         rm -rf "${tmp_dir}"
+
+    - name: Verify Godot and add to PATH
+      shell: bash
+      run: |
         "$HOME/.local/bin/godot" --version
         echo "$HOME/.local/bin" >> "$GITHUB_PATH"

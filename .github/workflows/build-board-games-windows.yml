@@ -34,6 +34,15 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust/checkers/checkers_godot
+            rust/firebase/auth_godot
+            rust/klondike/klondike_godot
+            rust/spider_godot
+
       - uses: ./.github/actions/setup-godot
         with:
           version: ${{ env.GODOT_VERSION }}

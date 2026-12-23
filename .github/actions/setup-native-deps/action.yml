@@ -13,10 +13,17 @@ runs:
     - name: Install native dependencies
       shell: bash
       run: |
-        sudo apt-get update
-        sudo apt-get install -y --no-install-recommends \
+        set -euo pipefail
+        pkgs=(
           build-essential pkg-config clang libclang-dev perl cmake ninja-build \
           libssl-dev \
           libsdl2-dev libasound2-dev libpulse-dev libudev-dev \
           libspeechd-dev libxkbcommon-x11-0 libgl1-mesa-dri \
           alsa-utils xvfb x11-utils xdotool ffmpeg
+        )
+        # Runner images ship with apt lists already; only pay for
+        # `apt-get update` when the cached lists can't satisfy the install.
+        if ! sudo apt-get install -y --no-install-recommends "${pkgs[@]}"; then
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends "${pkgs[@]}"
+        fi
