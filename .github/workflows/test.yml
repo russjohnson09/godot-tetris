@@ -5,8 +5,7 @@ name: test
 # Environment setup is templated on .github/workflows/opencode-implement.yml
 # (same pinned GODOT_VERSION, same Godot editor download/install steps).
 #
-# Rust: `cargo fmt --check` (own job; currently fails on pre-existing
-# drift in rust/ and rust/openrouter_chat) plus `cargo test --workspace`
+# Rust: `cargo fmt --check` (own job) plus `cargo test --workspace`
 # for each workspace in the list scripts/check.sh uses. clippy is not
 # gated here -- run scripts/check.sh locally for the full gate.
 # A separate `rust-coverage` job generates cargo-llvm-cov reports
@@ -30,8 +29,7 @@ env:
 
 jobs:
   # Separate job so a fmt failure is visible without skipping the test
-  # jobs. Known to fail today: rust/ and rust/openrouter_chat have
-  # pre-existing fmt drift -- fix with `cargo fmt` in those dirs.
+  # jobs.
   rust-fmt:
     timeout-minutes: 15
     runs-on: ubuntu-latest
@@ -43,7 +41,7 @@ jobs:
       - name: cargo fmt --check
         run: |
           set -euo pipefail
-          for ws in rust rust/tetris rust/microphone rust/othello rust/soundboard rust/openrouter_chat rust/klondike; do
+          for ws in rust rust/tetris rust/microphone rust/othello rust/soundboard rust/openrouter_chat rust/klondike rust/checkers/checkers_godot rust/firebase/auth_godot rust/klondike/klondike_godot rust/spider_godot rust/secure_password_store rust/example_godot_extension rust/crt_warp_shader rust/tv_static_shader; do
             if [ ! -f "$ws/Cargo.toml" ]; then
               continue
             fi
@@ -52,7 +50,7 @@ jobs:
           done
 
   rust:
-    timeout-minutes: 60
+    timeout-minutes: 90
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -77,13 +75,23 @@ jobs:
             rust/othello
             rust/soundboard
             rust/openrouter_chat
+            rust/checkers/checkers_godot
+            rust/firebase/auth_godot
+            rust/klondike/klondike_godot
+            rust/spider_godot
+            rust/secure_password_store
+            rust/example_godot_extension
+            rust/crt_warp_shader
+            rust/tv_static_shader
 
       - name: Run Rust tests
         run: |
           set -euo pipefail
           # Same workspace list as scripts/check.sh (klondike has no
-          # Cargo.toml of its own -- it is a member of the rust/ workspace).
-          for ws in rust rust/tetris rust/microphone rust/othello rust/soundboard rust/openrouter_chat rust/klondike; do
+          # Cargo.toml of its own -- it is a member of the rust/ workspace)
+          # plus the standalone GDExtension/example workspaces that
+          # check.sh does not cover.
+          for ws in rust rust/tetris rust/microphone rust/othello rust/soundboard rust/openrouter_chat rust/klondike rust/checkers/checkers_godot rust/firebase/auth_godot rust/klondike/klondike_godot rust/spider_godot rust/secure_password_store rust/example_godot_extension rust/crt_warp_shader rust/tv_static_shader; do
             if [ ! -f "$ws/Cargo.toml" ]; then
               echo "=== skipping $ws (no Cargo.toml) ==="
               continue
@@ -96,7 +104,7 @@ jobs:
   # rust test job under cargo-llvm-cov instrumentation and uploads the
   # LCOV + HTML reports as artifacts. See scripts/rust-coverage.sh.
   rust-coverage:
-    timeout-minutes: 90
+    timeout-minutes: 120
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -125,6 +133,14 @@ jobs:
             rust/othello
             rust/soundboard
             rust/openrouter_chat
+            rust/checkers/checkers_godot
+            rust/firebase/auth_godot
+            rust/klondike/klondike_godot
+            rust/spider_godot
+            rust/secure_password_store
+            rust/example_godot_extension
+            rust/crt_warp_shader
+            rust/tv_static_shader
 
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@v2
@@ -134,7 +150,10 @@ jobs:
       - name: Generate coverage reports
         run: |
           ./scripts/rust-coverage.sh \
-            rust rust/tetris rust/microphone rust/othello rust/soundboard rust/openrouter_chat
+            rust rust/tetris rust/microphone rust/othello rust/soundboard rust/openrouter_chat \
+            rust/checkers/checkers_godot rust/firebase/auth_godot rust/klondike/klondike_godot \
+            rust/spider_godot rust/secure_password_store rust/example_godot_extension \
+            rust/crt_warp_shader rust/tv_static_shader
 
       - name: Upload coverage artifacts
         uses: actions/upload-artifact@v4

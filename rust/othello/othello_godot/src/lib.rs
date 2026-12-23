@@ -679,8 +679,8 @@ impl OthelloCore {
     }
 
     #[func]
-    fn snapshot(&self) -> Dictionary {
-        let mut result = Dictionary::new();
+    fn snapshot(&self) -> VarDictionary {
+        let mut result = VarDictionary::new();
 
         let mut grid = PackedInt32Array::new();
         for row in self.board.grid.iter() {

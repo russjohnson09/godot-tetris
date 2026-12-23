@@ -30,7 +30,7 @@
 //! is no double-init in practice; if they ever share one export,
 //! keep only one copy of this module.)
 
-use std::ffi::c_void;
+use std::ffi::{c_char, c_int, c_void};
 use std::sync::OnceLock;
 
 use jni::{
@@ -102,17 +102,56 @@ fn created_java_vm() -> Result<JavaVM, String> {
     // `JNI_GetCreatedJavaVMs`: Invocation API entry point exported by the
     // JavaVM implementation; returns every VM created in this process.
     // https://docs.oracle.com/en/java/javase/17/docs/specs/jni/jni.html
-    unsafe extern "system" {
-        fn JNI_GetCreatedJavaVMs(
-            vm_buf: *mut *mut c_void,
-            buf_len: jsize,
-            n_vms: *mut jsize,
-        ) -> jint;
+    //
+    // The symbol lives in libnativehelper.so, which the Android runtime
+    // loads into every app process but does not expose to libraries
+    // dlopen'd later (it is not in the global symbol scope), so a plain
+    // `extern` declaration fails at dlopen time with "cannot locate
+    // symbol". The NDK only ships libnativehelper stubs for API 31+,
+    // above cargo-ndk's default platform, so linking `-lnativehelper`
+    // is not an option either. Resolve it at runtime instead: libdl is
+    // already a DT_NEEDED of this library.
+    //
+    // The dlopen handle must stay open for the process lifetime: the
+    // runtime loads libnativehelper in a different linker namespace, so
+    // this dlopen creates a separate instance whose only reference is
+    // our handle — dlclose would unmap it and the fn pointer would jump
+    // into freed memory (observed as SIGSEGV in created_java_vm). The
+    // leaked handle is intentional; RTLD_NODELETE additionally blocks
+    // any unload.
+    type GetCreatedJavaVMs = unsafe extern "system" fn(*mut *mut c_void, jsize, *mut jsize) -> jint;
+
+    unsafe extern "C" {
+        fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_void;
+        fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
     }
+
+    // RTLD_NOW | RTLD_NODELETE (LP64 Android); bionic ignores lazy
+    // binding anyway.
+    const RTLD_NOW: c_int = 0x2;
+    const RTLD_NODELETE: c_int = 0x1000;
+
+    // SAFETY: the pointers are valid NUL-terminated C strings for the
+    // duration of each call, and the returned fn pointer stays valid
+    // because the library is never unloaded (see above).
+    let lib = unsafe {
+        dlopen(
+            b"libnativehelper.so\0".as_ptr().cast(),
+            RTLD_NOW | RTLD_NODELETE,
+        )
+    };
+    if lib.is_null() {
+        return Err("dlopen(libnativehelper.so) failed".to_string());
+    }
+    let sym = unsafe { dlsym(lib, b"JNI_GetCreatedJavaVMs\0".as_ptr().cast()) };
+    if sym.is_null() {
+        return Err("JNI_GetCreatedJavaVMs not found in libnativehelper.so".to_string());
+    }
+    let get_created_java_vms: GetCreatedJavaVMs = unsafe { std::mem::transmute(sym) };
 
     let mut vm_ptr: *mut c_void = std::ptr::null_mut();
     let mut count: jsize = 0;
-    let status = unsafe { JNI_GetCreatedJavaVMs(&mut vm_ptr, 1, &mut count) };
+    let status = unsafe { get_created_java_vms(&mut vm_ptr, 1, &mut count) };
     if status != 0 || count < 1 || vm_ptr.is_null() {
         return Err(format!(
             "JNI_GetCreatedJavaVMs failed (status {status}, count {count})"

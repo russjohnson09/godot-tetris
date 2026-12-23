@@ -5,11 +5,16 @@ reloadable = true
 
 [libraries]
 
-windows.debug.x86_64 =   "res://../rust/tetris/target/debug/tetris_godot.dll"
-windows.release.x86_64 = "res://../rust/tetris/target/debug/tetris_godot.dll"
+; NOTE: paths are res://../../rust/... (repo-root relative): this project
+; lives in godot/tetris/, so res://../rust/... would resolve to the
+; non-existent godot/rust/... (same fix as godot/othello/OthelloGodot).
+; The tetris workspace root is rust/tetris/, so cargo output lands in
+; rust/tetris/target/.
+windows.debug.x86_64 =   "res://../../rust/tetris/target/debug/tetris_godot.dll"
+windows.release.x86_64 = "res://../../rust/tetris/target/release/tetris_godot.dll"
+
+linux.debug.x86_64 = "res://../../rust/tetris/target/debug/libtetris_godot.so"
+linux.release.x86_64 = "res://../../rust/tetris/target/release/libtetris_godot.so"
 
 #android.debug.arm64 = "res://../../rust/chess_extension/release/libchess_extension.so"
 #android.release.arm64 = "res://../../rust/chess_extension/release/libchess_extension.so"
-
-#linux.debug.x86_64 = "res://bin/librust_extension.so"
-#linux.release.x86_64 = "res://bin/librust_extension.so"

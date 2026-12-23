@@ -1,0 +1,9 @@
+[package]
+name = "checkers_network_wasm"
+version = "0.1.0"
+edition = "2024"
+description = "Web (wasm32) stub of checkers_network: identical API surface, online play returns an error. Aliased to checkers_network via a use statement in checkers_godot on wasm targets."
+
+[dependencies]
+anyhow = "1"
+checkers_core = { path = "../../../core" }

@@ -33,3 +33,5 @@ devin-session.*.json
 
 # note_taker_gui persisted refresh token (untracked by design)
 session/
+# record-assets.yml staging dir for uploaded media
+artifacts/

@@ -24,7 +24,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use godot::builtin::{Dictionary, StringName, Variant};
+use godot::builtin::{StringName, VarDictionary, Variant};
 use godot::classes::{INode, Node};
 use godot::prelude::*;
 
@@ -116,7 +116,11 @@ impl SpiderCore {
             return false;
         };
         let Selection::Tableau { pile, start } = selection;
-        if self.game.apply_move(SpiderMove::MoveRun { src: pile, start, dest }) {
+        if self.game.apply_move(SpiderMove::MoveRun {
+            src: pile,
+            start,
+            dest,
+        }) {
             self.selection = None;
             self.after_change();
             true
@@ -128,8 +132,8 @@ impl SpiderCore {
     /// A Dictionary describing one card for GDScript: rank, suit
     /// index/name, face state, the shared SVG file name under
     /// `res://assets/cards/`, a compact label, and colour.
-    fn card_dict(card: &Card) -> Dictionary {
-        let mut dict = Dictionary::new();
+    fn card_dict(card: &Card) -> VarDictionary {
+        let mut dict = VarDictionary::new();
         dict.set("rank", card.rank as i64);
         dict.set("suit", card.suit.index() as i64);
         dict.set("suit_name", card.suit.name());
@@ -241,8 +245,8 @@ impl SpiderCore {
     /// "tableau" ("" when nothing picked); pile/start are the
     /// tableau column and the first card index of the picked run.
     #[func]
-    fn get_selection(&self) -> Dictionary {
-        let mut dict = Dictionary::new();
+    fn get_selection(&self) -> VarDictionary {
+        let mut dict = VarDictionary::new();
         match self.selection {
             Some(Selection::Tableau { pile, start }) => {
                 dict.set("kind", "tableau");
@@ -322,16 +326,13 @@ impl SpiderCore {
     /// Number of cards in tableau column `pile`.
     #[func]
     fn tableau_len(&self, pile: i64) -> i64 {
-        self.game
-            .tableau
-            .get(pile as usize)
-            .map_or(0, Vec::len) as i64
+        self.game.tableau.get(pile as usize).map_or(0, Vec::len) as i64
     }
 
     /// Card at tableau column `pile`, card index `index` (0 =
     /// bottom). Empty Dictionary when out of range.
     #[func]
-    fn tableau_card(&self, pile: i64, index: i64) -> Dictionary {
+    fn tableau_card(&self, pile: i64, index: i64) -> VarDictionary {
         self.game
             .tableau
             .get(pile as usize)

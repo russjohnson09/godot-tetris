@@ -69,7 +69,8 @@ impl SecurePasswordStore {
                     .try_to::<GString>()
                     .map(|s| s.to_string())
                     .unwrap_or_default()
-            }).unwrap_or_default();
+            })
+            .unwrap_or_default();
 
             let sanitized: String = app_name
                 .chars()
@@ -106,7 +107,7 @@ impl SecurePasswordStore {
                 true
             }
             Err(e) => {
-                self.last_error = e.into();
+                self.last_error = GString::from(&e);
                 false
             }
         }
@@ -120,14 +121,14 @@ impl SecurePasswordStore {
         match core::load_password(&service, &entry_str) {
             Ok(Some(pw)) => {
                 self.last_error = "".into();
-                pw.into()
+                GString::from(&pw)
             }
             Ok(None) => {
                 self.last_error = "".into();
                 "".into()
             }
             Err(e) => {
-                self.last_error = e.into();
+                self.last_error = GString::from(&e);
                 "".into()
             }
         }
@@ -144,7 +145,7 @@ impl SecurePasswordStore {
                 has
             }
             Err(e) => {
-                self.last_error = e.into();
+                self.last_error = GString::from(&e);
                 false
             }
         }
@@ -164,7 +165,7 @@ impl SecurePasswordStore {
                 true
             }
             Err(e) => {
-                self.last_error = e.into();
+                self.last_error = GString::from(&e);
                 false
             }
         }

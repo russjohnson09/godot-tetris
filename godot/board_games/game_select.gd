@@ -93,10 +93,12 @@ func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 	var email := ""
 	var signing_in := false
 	var has_session := false
+	var status := ""
 	if auth != null:
 		email = String(auth.get_signed_in_email())
 		signing_in = bool(auth.is_signing_in())
 		has_session = bool(auth.has_session())
+		status = String(auth.get_status())
 	if not email.is_empty():
 		signed_in_label.visible = true
 		signed_in_label.text = "Signed in as %s" % email
@@ -124,12 +126,18 @@ func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 		link_account_btn.visible = false
 		sign_out_btn.visible = false
 	else:
-		signed_in_label.visible = false
-		signed_in_label.text = ""
-		sign_in_temp_btn.visible = true
-		sign_in_email_btn.visible = true
-		link_account_btn.visible = false
-		sign_out_btn.visible = false
+		# Show any error from the last sign-in attempt (the status line
+		# already carries its own "… failed: …" wording), if present.
+		if not status.is_empty():
+			signed_in_label.visible = true
+			signed_in_label.text = status
+		else:
+			signed_in_label.visible = false
+			signed_in_label.text = ""
+			sign_in_temp_btn.visible = true
+			sign_in_email_btn.visible = true
+			link_account_btn.visible = false
+			sign_out_btn.visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:

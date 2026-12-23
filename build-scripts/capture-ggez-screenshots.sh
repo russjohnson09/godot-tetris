@@ -15,9 +15,18 @@
 #   SCREENSHOT_TIMEOUT  Seconds to allow each capture run
 #                       (default 60)
 #
-# Games covered (the ggez *games*; the ggez chat client in
-# rust/openrouter_chat is not a game and is skipped):
-#   tetris, klondike, mancala, checkers, pyramid, golf, tripeaks, othello, scrabble, chess, chinese_checkers
+# Games covered (every ggez app that supports GGEZ_SCREENSHOT; the
+# ggez chat client in rust/openrouter_chat is not a game and is
+# skipped):
+#   tetris, klondike, mancala, checkers, pyramid, golf, tripeaks,
+#   othello, scrabble, chess, chinese_checkers, canasta, marbles,
+#   math_quiz, peggle, spider_solitaire, tower_of_hanoi, wine_glasses,
+#   golf_kids (GUI)
+#
+# A game whose capture fails is reported and skipped rather than
+# aborting the run, so one broken app does not cost the rest their
+# snapshots; the script still exits non-zero at the end if anything
+# failed.
 #
 # Tetris runs at scale 3.2 (1600px wide): its ggez 0.9
 # `Image::to_pixels` does not pad rows to the GPU-required
@@ -48,22 +57,28 @@ if [ -z "${DISPLAY:-}" ]; then
     fi
 fi
 
+FAILED=()
+
 # capture_one <crate-dir> <binary> <output-png relative to repo root> [extra app args...]
 capture_one() {
     local dir="$1" bin="$2" out="$3"
     shift 3
     mkdir -p "$(dirname "${ROOT}/${out}")"
     rm -f "${ROOT}/${out}"
-    echo "==> ${bin} -> rust/${out#rust/}"
-    (
+    echo "==> ${bin} -> ${out}"
+    if ! (
         cd "${ROOT}/${dir}"
         cargo build --bin "${bin}"
         GGEZ_SCREENSHOT="${ROOT}/${out}" timeout "${TIMEOUT}" \
             "${WRAPPER[@]}" "./target/debug/${bin}" "$@"
-    )
+    ); then
+        echo "WARN: capture failed for ${bin} (${out})" >&2
+        FAILED+=("${bin}")
+        return 0
+    fi
     if [ ! -s "${ROOT}/${out}" ]; then
-        echo "ERROR: ${out} was not created or is empty" >&2
-        exit 1
+        echo "WARN: ${out} was not created or is empty" >&2
+        FAILED+=("${bin}")
     fi
 }
 
@@ -80,6 +95,16 @@ capture_one rust          tripeaks     rust/tripeaks/screenshots/tripeaks.png
 capture_one rust          scrabble     rust/scrabble/screenshots/scrabble.png
 capture_one rust          chess        rust/chess/screenshots/chess.png
 capture_one rust          chinese_checkers rust/chinese_checkers/screenshots/chinese_checkers.png
+capture_one rust          canasta       rust/canasta/screenshots/canasta.png
+capture_one rust          marbles      rust/marbles/screenshots/marbles.png
+capture_one rust          math_quiz    rust/math_quiz/screenshots/math_quiz.png
+capture_one rust          peggle       rust/peggle/screenshots/peggle.png
+capture_one rust          spider_solitaire rust/spider_solitaire/screenshots/spider_solitaire.png
+capture_one rust          tower_of_hanoi rust/tower_of_hanoi/screenshots/tower_of_hanoi.png
+capture_one rust          wine_glasses rust/wine_glasses/screenshots/wine_glasses.png
+# golf_kids is its own workspace (rust/golf_kids); the ggez app is the
+# golf_kids_gui bin (the golf_kids bin is the terminal UI).
+capture_one rust/golf_kids golf_kids_gui rust/golf_kids/screenshots/golf_kids.png
 
 # Othello's sprites/sounds are Git LFS files (*.png/*.wav): a clone
 # made without LFS contains text pointer files instead, which fail
@@ -95,4 +120,8 @@ if head -c 32 "${ROOT}/rust/othello/assets/board.png" | grep -q "git-lfs"; then
 fi
 capture_one rust/othello    othello_game rust/othello/screenshots/othello.png
 
+if [ "${#FAILED[@]}" -gt 0 ]; then
+    echo "==> Done with failures: ${FAILED[*]}" >&2
+    exit 1
+fi
 echo "==> Done: all ggez game screenshots captured"

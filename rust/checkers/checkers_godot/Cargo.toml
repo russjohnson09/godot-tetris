@@ -12,7 +12,7 @@ description = "Godot 4 GDExtension logic node (CheckersCore) driving checkers_co
 # checkers_network crates, exactly as the ggez app depends on the
 # standalone chat_firebase / webrtc_firebase crates.
 [workspace]
-members = ["."]
+members = [".", "wasm_stubs/checkers_network"]
 resolver = "2"
 
 [lib]
@@ -22,6 +22,34 @@ crate-type = ["cdylib"]
 # Same version ("0.2") as every other GDExtension in this repository
 # (rust/example_godot_extension, rust/othello/othello_godot, ...), so
 # cargo shares one downloaded/built copy across all of them.
-godot = "0.2"
+# 0.5.x is required for wasm32 web-export support
+# (godot/experimental-wasm); the API migration was small.
+godot = "0.4.5"
 checkers_core = { path = "../core" }
+
+# The real checkers_network (webrtc/rustls/tokio) cannot compile for
+# wasm32, so on wasm targets the `checkers_network_wasm` stub crate
+# (wasm_stubs/checkers_network, same API surface, "unavailable on
+# web" errors for host/join/list) is linked instead and aliased to
+# `checkers_network` by a cfg'd `use` in src/lib.rs — the
+# `checkers_network::` paths below work unchanged on every target.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
 checkers_network = { path = "../network" }
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+checkers_network_wasm = { path = "wasm_stubs/checkers_network" }
+
+# On Android, Godot invokes the GDExtension per-level `initialize`
+# callbacks (Servers/Scene) and the MainLoop startup callback on a
+# different thread than `__gdext_load_library`. godot 0.4.5's
+# single-threaded binding panics on that ("attempted to access binding
+# from different thread than main thread"), aborting class
+# registration, so Android builds need the thread-safe binding.
+[target.'cfg(target_os = "android")'.dependencies]
+godot = { version = "0.4.5", features = ["experimental-threads"] }
+
+[features]
+# Enable for wasm32 builds (`cargo build --target wasm32-unknown-unknown
+# --features web`): opts the godot crate into its experimental WebAssembly
+# support. Harmless on native targets (the feature only affects wasm cfgs).
+web = ["godot/experimental-wasm", "godot/experimental-wasm-nothreads"]
