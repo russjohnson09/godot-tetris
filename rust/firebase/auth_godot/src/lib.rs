@@ -865,15 +865,15 @@ impl FirebaseAuth {
     /// now) when it is expiring and a refresh token exists;
     /// proceed signed-out (empty token) when there is no session
     /// at all, where the backend's rules decide. Returns a
-    /// Dictionary `{ok: bool, token: String}` — `ok == false`
+    /// VarDictionary `{ok: bool, token: String}` — `ok == false`
     /// means a refresh was started and the caller should tell the
     /// user to retry in a moment (the status line already says
     /// so); `token` is what the caller should send as the
     /// `Authorization: Bearer` credential ("" = anonymous).
     #[func]
-    fn prepare_for_signalling(&mut self, action: GString) -> Dictionary {
+    fn prepare_for_signalling(&mut self, action: GString) -> VarDictionary {
         let action = action.to_string();
-        let mut dict = Dictionary::new();
+        let mut dict = VarDictionary::new();
         dict.set("ok", false);
         dict.set("token", "");
         if self.refresh_rx.is_some() || self.auth_rx.is_some() {
@@ -916,7 +916,7 @@ impl FirebaseAuth {
     #[func]
     fn get_id_token(&self) -> GString {
         if self.id_token_usable() {
-            self.id_token.clone().unwrap_or_default().into()
+            GString::from(self.id_token.clone().unwrap_or_default().as_str())
         } else {
             "".into()
         }
@@ -927,7 +927,7 @@ impl FirebaseAuth {
     /// [`Self::has_session`] for those).
     #[func]
     fn get_signed_in_email(&self) -> GString {
-        self.signed_in_email.clone().unwrap_or_default().into()
+        GString::from(self.signed_in_email.clone().unwrap_or_default().as_str())
     }
 
     /// Firebase Auth user id (`localId`) of the current session
@@ -935,7 +935,7 @@ impl FirebaseAuth {
     /// which carry no email.
     #[func]
     fn get_user_id(&self) -> GString {
-        self.user_id.clone().unwrap_or_default().into()
+        GString::from(self.user_id.clone().unwrap_or_default().as_str())
     }
 
     /// Whether an email sign-in/sign-up request is in flight.
@@ -971,6 +971,6 @@ impl FirebaseAuth {
     /// The current status line ("" when none).
     #[func]
     fn get_status(&self) -> GString {
-        self.status.clone().unwrap_or_default().into()
+        GString::from(self.status.clone().unwrap_or_default().as_str())
     }
 }

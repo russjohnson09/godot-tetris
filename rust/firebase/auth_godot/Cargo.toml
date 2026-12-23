@@ -20,7 +20,7 @@ crate-type = ["cdylib"]
 # Same version ("0.2") as every other GDExtension in this repository
 # (rust/example_godot_extension, rust/othello/othello_godot, ...), so
 # cargo shares one downloaded/built copy across all of them.
-godot = "0.2"
+godot = "0.4.5"
 # Firebase Auth REST client (Identity Toolkit sign-in/sign-up,
 # anonymous provider, Secure Token refresh exchange) — the same
 # client chat_firebase_gui and checkers_network use, so every
