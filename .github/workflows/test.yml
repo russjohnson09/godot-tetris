@@ -5,8 +5,7 @@ name: test
 # Environment setup is templated on .github/workflows/opencode-implement.yml
 # (same pinned GODOT_VERSION, same Godot editor download/install steps).
 #
-# Rust: `cargo fmt --check` (own job; currently fails on pre-existing
-# drift in rust/ and rust/openrouter_chat) plus `cargo test --workspace`
+# Rust: `cargo fmt --check` (own job) plus `cargo test --workspace`
 # for each workspace in the list scripts/check.sh uses. clippy is not
 # gated here -- run scripts/check.sh locally for the full gate.
 # A separate `rust-coverage` job generates cargo-llvm-cov reports
@@ -30,8 +29,7 @@ env:
 
 jobs:
   # Separate job so a fmt failure is visible without skipping the test
-  # jobs. Known to fail today: rust/ and rust/openrouter_chat have
-  # pre-existing fmt drift -- fix with `cargo fmt` in those dirs.
+  # jobs.
   rust-fmt:
     timeout-minutes: 15
     runs-on: ubuntu-latest
