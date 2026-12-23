@@ -12,7 +12,7 @@
 //! cargo run --release -- hello world hello.wav               # write "hello world" to hello.wav
 //! ```
 
-use speech_synthesis::{pcm_to_wav, SpeechSynthesizer, Speaker, SAMPLE_RATE};
+use speech_synthesis::{pcm_to_wav, Speaker, SpeechSynthesizer, SAMPLE_RATE};
 use std::process::ExitCode;
 use std::time::Duration;
 
@@ -69,7 +69,9 @@ fn main() -> ExitCode {
         Ok(speaker) => speaker,
         Err(e) => {
             eprintln!("error: {e}");
-            eprintln!("tip: pass an output path ending in .wav to write the speech to a file instead");
+            eprintln!(
+                "tip: pass an output path ending in .wav to write the speech to a file instead"
+            );
             return ExitCode::FAILURE;
         }
     };

@@ -35,9 +35,5 @@ fn main() -> eframe::Result {
             .with_title("Loss"),
         ..Default::default()
     };
-    eframe::run_native(
-        "Loss",
-        options,
-        Box::new(|_cc| Ok(Box::new(LossApp))),
-    )
+    eframe::run_native("Loss", options, Box::new(|_cc| Ok(Box::new(LossApp))))
 }

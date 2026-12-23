@@ -91,7 +91,11 @@ impl fmt::Display for WrapperError {
                 line: 0,
                 message,
             } => write!(f, "invalid {file}: {message}"),
-            WrapperError::Parse { file, line, message } => {
+            WrapperError::Parse {
+                file,
+                line,
+                message,
+            } => {
                 write!(f, "invalid {file} at line {line}: {message}")
             }
             WrapperError::Voicebank(m) => write!(f, "voicebank error: {m}"),
@@ -211,11 +215,7 @@ pub fn parse_note_sheet(text: &str) -> Result<Vec<Note>, WrapperError> {
         notes.push(parse_note_row(&fields, line_no)?);
     }
     if notes.is_empty() {
-        return Err(parse_error(
-            "note sheet",
-            0,
-            "sheet contains no notes",
-        ));
+        return Err(parse_error("note sheet", 0, "sheet contains no notes"));
     }
     Ok(notes)
 }
@@ -246,11 +246,7 @@ fn parse_note_row(fields: &[&str], line_no: usize) -> Result<Note, WrapperError>
             fields[0]
         )));
     }
-    Ok(Note {
-        midi,
-        beats,
-        lyric,
-    })
+    Ok(Note { midi, beats, lyric })
 }
 
 /// One `oto.ini` entry: which sample WAV holds a lyric, and the timing
@@ -294,10 +290,7 @@ pub fn parse_oto_ini(text: &str) -> Result<HashMap<String, OtoEntry>, WrapperErr
     Ok(entries)
 }
 
-fn parse_oto_line(
-    raw: &str,
-    line_no: usize,
-) -> Result<Option<(String, OtoEntry)>, WrapperError> {
+fn parse_oto_line(raw: &str, line_no: usize) -> Result<Option<(String, OtoEntry)>, WrapperError> {
     let line = raw.trim();
     if line.is_empty() || line.starts_with(';') || line.starts_with('#') {
         return Ok(None);
@@ -585,12 +578,9 @@ impl Resampler for StraycatResampler {
         params: &ResampleParams,
     ) -> Result<(), WrapperError> {
         let args = straycat_args(input_wav, output_wav, params);
-        let output = Command::new(&self.exe)
-            .args(&args)
-            .output()
-            .map_err(|e| {
-                WrapperError::Resampler(format!("could not run {}: {e}", self.exe.display()))
-            })?;
+        let output = Command::new(&self.exe).args(&args).output().map_err(|e| {
+            WrapperError::Resampler(format!("could not run {}: {e}", self.exe.display()))
+        })?;
         if output.status.success() {
             return Ok(());
         }
@@ -680,7 +670,8 @@ pub fn render_song(
                 samples: None,
             },
             Some(midi) => {
-                let (rate, samples) = render_note(i, midi, note, bank, resampler, opts, work.path())?;
+                let (rate, samples) =
+                    render_note(i, midi, note, bank, resampler, opts, work.path())?;
                 check_rate(rate, &mut sample_rate)?;
                 Piece {
                     beats: note.beats,
@@ -787,11 +778,8 @@ impl WorkDir {
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_nanos())
             .unwrap_or(0);
-        let dir = std::env::temp_dir().join(format!(
-            "straycat_wrapper_{}_{}",
-            std::process::id(),
-            nanos
-        ));
+        let dir =
+            std::env::temp_dir().join(format!("straycat_wrapper_{}_{}", std::process::id(), nanos));
         std::fs::create_dir_all(&dir)?;
         Ok(WorkDir(dir))
     }
@@ -813,7 +801,10 @@ fn read_wav_i16(path: &Path) -> Result<(u32, Vec<i16>), WrapperError> {
     let mut reader = hound::WavReader::open(path)
         .map_err(|e| wav_err(format!("could not read {}: {e}", path.display())))?;
     let spec = reader.spec();
-    if spec.channels != 1 || spec.bits_per_sample != 16 || spec.sample_format != hound::SampleFormat::Int {
+    if spec.channels != 1
+        || spec.bits_per_sample != 16
+        || spec.sample_format != hound::SampleFormat::Int
+    {
         return Err(wav_err(format!(
             "{}: expected 16-bit mono PCM WAV, found {} channel(s), {} bits/sample, {:?}",
             path.display(),
@@ -825,7 +816,12 @@ fn read_wav_i16(path: &Path) -> Result<(u32, Vec<i16>), WrapperError> {
     let samples: Vec<i16> = reader
         .samples::<i16>()
         .collect::<Result<_, _>>()
-        .map_err(|e| wav_err(format!("could not decode samples in {}: {e}", path.display())))?;
+        .map_err(|e| {
+            wav_err(format!(
+                "could not decode samples in {}: {e}",
+                path.display()
+            ))
+        })?;
     Ok((spec.sample_rate, samples))
 }
 
@@ -852,8 +848,7 @@ pub fn write_wav(path: &Path, song: &RenderedSong) -> Result<(), WrapperError> {
 
 /// The built-in test song, "Mary Had a Little Lamb" (public-domain
 /// nursery rhyme), embedded from `notes/mary_had_a_little_lamb.tsv`.
-pub const MARY_HAD_A_LITTLE_LAMB_TSV: &str =
-    include_str!("../notes/mary_had_a_little_lamb.tsv");
+pub const MARY_HAD_A_LITTLE_LAMB_TSV: &str = include_str!("../notes/mary_had_a_little_lamb.tsv");
 
 /// Parses the built-in "Mary Had a Little Lamb" note sheet.
 pub fn mary_had_a_little_lamb() -> Result<Vec<Note>, WrapperError> {
@@ -924,7 +919,10 @@ mod tests {
     fn parse_note_sheet_errors() {
         // Bad pitch on line 3.
         let err = parse_note_sheet("# c\nnote\tbeats\tlyric\nH4\t1\tla\n").unwrap_err();
-        assert!(matches!(err, WrapperError::Parse { line: 3, .. }), "{err:?}");
+        assert!(
+            matches!(err, WrapperError::Parse { line: 3, .. }),
+            "{err:?}"
+        );
         // Sung note without a lyric.
         assert!(matches!(
             parse_note_sheet("C4\t1\t\n").unwrap_err(),
@@ -949,12 +947,21 @@ mod tests {
         assert_eq!(entries.len(), 3);
         let a = &entries["a"];
         assert_eq!(a.file, "a.wav");
-        assert_eq!((a.offset_ms, a.consonant_ms, a.cutoff_ms), (0.0, 100.0, 500.0));
+        assert_eq!(
+            (a.offset_ms, a.consonant_ms, a.cutoff_ms),
+            (0.0, 100.0, 500.0)
+        );
         let ka = &entries["ka"]; // trailing '?' stripped, missing cutoff -> 0
-        assert_eq!((ka.offset_ms, ka.consonant_ms, ka.cutoff_ms), (10.0, 20.0, 0.0));
+        assert_eq!(
+            (ka.offset_ms, ka.consonant_ms, ka.cutoff_ms),
+            (10.0, 20.0, 0.0)
+        );
         let su = &entries["su"]; // quotes stripped
         assert_eq!(su.file, "su.wav");
-        assert_eq!((su.offset_ms, su.consonant_ms, su.cutoff_ms), (5.0, 6.0, 7.0));
+        assert_eq!(
+            (su.offset_ms, su.consonant_ms, su.cutoff_ms),
+            (5.0, 6.0, 7.0)
+        );
     }
 
     #[test]
@@ -1033,11 +1040,26 @@ mod tests {
             value: 1000,
         };
         let notes = vec![
-            Note { midi: Some(60), beats: 1.0, lyric: "a".into() },
-            Note { midi: None, beats: 1.0, lyric: String::new() },
-            Note { midi: Some(64), beats: 2.0, lyric: "a".into() },
+            Note {
+                midi: Some(60),
+                beats: 1.0,
+                lyric: "a".into(),
+            },
+            Note {
+                midi: None,
+                beats: 1.0,
+                lyric: String::new(),
+            },
+            Note {
+                midi: Some(64),
+                beats: 2.0,
+                lyric: "a".into(),
+            },
         ];
-        let opts = RenderOptions { tempo_bpm: 100.0, ..Default::default() };
+        let opts = RenderOptions {
+            tempo_bpm: 100.0,
+            ..Default::default()
+        };
         let song = render_song(&notes, &bank, &fake, &opts).unwrap();
 
         assert_eq!(song.sample_rate, 8000);
@@ -1056,7 +1078,11 @@ mod tests {
         assert_eq!(calls[0].length_ms, 500.0);
         assert_eq!(calls[0].tempo_bpm, 100.0);
         assert_eq!(
-            (calls[0].offset_ms, calls[0].consonant_ms, calls[0].cutoff_ms),
+            (
+                calls[0].offset_ms,
+                calls[0].consonant_ms,
+                calls[0].cutoff_ms
+            ),
             (10.0, 100.0, -200.0)
         );
         assert_eq!(calls[1].pitch_midi, 64);
@@ -1074,7 +1100,11 @@ mod tests {
             frames: 10,
             value: 0,
         };
-        let notes = vec![Note { midi: Some(60), beats: 1.0, lyric: "zz".into() }];
+        let notes = vec![Note {
+            midi: Some(60),
+            beats: 1.0,
+            lyric: "zz".into(),
+        }];
         let err = render_song(&notes, &bank, &fake, &Default::default()).unwrap_err();
         assert!(matches!(err, WrapperError::Voicebank(_)), "{err:?}");
         let _ = std::fs::remove_dir_all(&dir);
@@ -1109,8 +1139,8 @@ mod tests {
         // Load the bank root: Voicebank::load merges the subfolders'
         // oto.ini files (CV/, CV_CVC/, CVC_CV/, CCV/, V/, ...), which
         // is where the sheets' consonant+vowel lyrics live.
-        let bank_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("voicebanks/Rizumu_Teion_English_VCCV");
+        let bank_dir =
+            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("voicebanks/Rizumu_Teion_English_VCCV");
         let bank = Voicebank::load(&bank_dir).unwrap();
         let sheets: [(&str, &str, usize); 3] = [
             (

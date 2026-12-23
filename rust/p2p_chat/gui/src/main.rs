@@ -31,8 +31,8 @@
 use eframe::egui;
 use mdns_sd::ServiceDaemon;
 use p2p_chat::{
-    advertise, connect, discover, listen, primary_local_ipv4, DiscoveredPeer, LineSender,
-    PeerLink, SERVICE_TYPE,
+    advertise, connect, discover, listen, primary_local_ipv4, DiscoveredPeer, LineSender, PeerLink,
+    SERVICE_TYPE,
 };
 use std::net::{IpAddr, SocketAddr, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -90,7 +90,10 @@ enum Phase {
 /// Events from the background listener thread.
 enum ListenEvent {
     /// Bound and accepting; `note` explains the mDNS announcement.
-    Listening { addr: SocketAddr, note: Option<String> },
+    Listening {
+        addr: SocketAddr,
+        note: Option<String>,
+    },
     /// A peer connected; the daemon (if announcing) moves to the app
     /// so the announcement stays up for the chat.
     Connected {
@@ -221,9 +224,7 @@ impl P2pGuiApp {
     /// line protocol itself would happily carry blank lines; the
     /// button simply avoids sending accidental empty messages).
     fn can_send(&self) -> bool {
-        self.is_connected()
-            && self.sender.is_some()
-            && !self.input_text.trim().is_empty()
+        self.is_connected() && self.sender.is_some() && !self.input_text.trim().is_empty()
     }
 
     /// **Disconnect** is offered while connected.
@@ -325,10 +326,7 @@ impl P2pGuiApp {
     fn select_peer(&mut self, index: usize) {
         if let Some(peer) = self.discovered.get(index) {
             self.dial_address = peer.address.to_string();
-            self.log(format!(
-                "selected {} at {}",
-                peer.name, peer.address
-            ));
+            self.log(format!("selected {} at {}", peer.name, peer.address));
         }
     }
 
@@ -384,7 +382,8 @@ impl P2pGuiApp {
                         match advertise(&peer_name, ip, addr.port()) {
                             Ok(started) => {
                                 daemon = Some(started);
-                                note = Some(format!("announced as '{peer_name}' on the LAN via mDNS"));
+                                note =
+                                    Some(format!("announced as '{peer_name}' on the LAN via mDNS"));
                             }
                             Err(error) => {
                                 note = Some(format!(
@@ -400,17 +399,13 @@ impl P2pGuiApp {
                         ));
                     }
                     None => {
-                        note = Some("no LAN IPv4 address found — mDNS announcement skipped".to_string());
+                        note = Some(
+                            "no LAN IPv4 address found — mDNS announcement skipped".to_string(),
+                        );
                     }
                 }
             }
-            if tx
-                .send(ListenEvent::Listening {
-                    addr,
-                    note,
-                })
-                .is_err()
-            {
+            if tx.send(ListenEvent::Listening { addr, note }).is_err() {
                 return;
             }
             match p2p_chat::accept(&listener) {
@@ -479,9 +474,8 @@ impl P2pGuiApp {
         self.phase = Phase::Connecting;
         let address_for_thread = address.clone();
         std::thread::spawn(move || {
-            let result = connect(&address_for_thread).map_err(|error| {
-                format!("could not connect to {address_for_thread}: {error}")
-            });
+            let result = connect(&address_for_thread)
+                .map_err(|error| format!("could not connect to {address_for_thread}: {error}"));
             let _ = tx.send(result);
         });
         self.log(format!("connecting to {address}…"));
@@ -599,8 +593,7 @@ impl P2pGuiApp {
             match rx.try_recv() {
                 Ok(ListenEvent::Listening { addr, note }) => {
                     self.listening_addr = Some(addr);
-                    self.lan_hint = primary_local_ipv4()
-                        .map(|ip| format!("{ip}:{}", addr.port()));
+                    self.lan_hint = primary_local_ipv4().map(|ip| format!("{ip}:{}", addr.port()));
                     self.log(format!("listening on {addr}"));
                     if let Some(note) = note {
                         self.log(note);
@@ -791,13 +784,13 @@ impl P2pGuiApp {
                 {
                     self.stop_listening();
                 }
-                ui.weak("Blank port = OS picks one; the status line shows the real address to share.");
+                ui.weak(
+                    "Blank port = OS picks one; the status line shows the real address to share.",
+                );
             });
 
             ui.add_space(4.0);
-            ui.label(
-                egui::RichText::new("2. Discover on this Wi-Fi (mDNS, no server)").strong(),
-            );
+            ui.label(egui::RichText::new("2. Discover on this Wi-Fi (mDNS, no server)").strong());
             ui.horizontal(|ui| {
                 if ui
                     .add_enabled(
@@ -827,9 +820,7 @@ impl P2pGuiApp {
             }
 
             ui.add_space(4.0);
-            ui.label(
-                egui::RichText::new("3. Dial a peer address (shared out-of-band)").strong(),
-            );
+            ui.label(egui::RichText::new("3. Dial a peer address (shared out-of-band)").strong());
             let mut dial_clicked = false;
             ui.horizontal(|ui| {
                 ui.add(
@@ -877,9 +868,7 @@ impl P2pGuiApp {
                         .desired_width(380.0)
                         .hint_text(hint),
                 );
-                if response.lost_focus()
-                    && ui.input(|input| input.key_pressed(egui::Key::Enter))
-                {
+                if response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter)) {
                     send_on_enter = true;
                 }
                 if ui
@@ -1112,10 +1101,7 @@ mod tests {
         app.input_text = "hello?".to_string();
         app.send_message();
         assert_eq!(app.input_text, "hello?");
-        assert!(app
-            .log
-            .iter()
-            .any(|entry| entry.contains("not connected")));
+        assert!(app.log.iter().any(|entry| entry.contains("not connected")));
         assert!(app.messages.is_empty());
     }
 
@@ -1136,11 +1122,17 @@ mod tests {
     #[test]
     fn incoming_lines_poll_into_transcript_as_peer_prefix() {
         let (mut app, _peer_recv, mut peer_send) = connected_app();
-        peer_send.send_line("hi from the other side").expect("peer send");
+        peer_send
+            .send_line("hi from the other side")
+            .expect("peer send");
         // Wait briefly for the receiver thread to forward the line.
         for _ in 0..50 {
             app.poll_background();
-            if app.messages.iter().any(|m| m.contains("hi from the other side")) {
+            if app
+                .messages
+                .iter()
+                .any(|m| m.contains("hi from the other side"))
+            {
                 break;
             }
             std::thread::sleep(Duration::from_millis(10));
@@ -1183,10 +1175,7 @@ mod tests {
         );
         assert!(!app.is_connected());
         assert!(app.messages.contains(&"You: /quit".to_string()));
-        assert!(app
-            .messages
-            .iter()
-            .any(|m| m.contains("You left the chat")));
+        assert!(app.messages.iter().any(|m| m.contains("You left the chat")));
     }
 
     #[test]
@@ -1255,4 +1244,3 @@ mod tests {
         assert!(code == 0 || code == 1, "unexpected exit code {code}");
     }
 }
-

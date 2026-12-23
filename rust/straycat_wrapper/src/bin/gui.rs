@@ -3,9 +3,9 @@
 //! Provides a voicebank selection, a real-time note player with keyboard support,
 //! and a lyric tester.
 
-use std::path::{Path, PathBuf};
-use straycat_wrapper::{Voicebank, StraycatResampler, Resampler, ResampleParams};
 use eframe::egui;
+use std::path::{Path, PathBuf};
+use straycat_wrapper::{ResampleParams, Resampler, StraycatResampler, Voicebank};
 
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
@@ -45,7 +45,8 @@ impl StraycatGuiApp {
             match Voicebank::load(&default_vb) {
                 Ok(b) => {
                     bank = Some(b);
-                    bank_status = "Loaded default voicebank (masato_genki_retake) successfully!".to_string();
+                    bank_status =
+                        "Loaded default voicebank (masato_genki_retake) successfully!".to_string();
                 }
                 Err(e) => {
                     bank_status = format!("Error loading default voicebank: {e}");
@@ -163,7 +164,10 @@ impl StraycatGuiApp {
         if let Err(e) = play_wav_file(&output_wav) {
             self.status_message = format!("Playback error: {e}");
         } else {
-            self.status_message = format!("Played lyric {:?} at pitch {}!", self.lyric, self.pitch_name);
+            self.status_message = format!(
+                "Played lyric {:?} at pitch {}!",
+                self.lyric, self.pitch_name
+            );
         }
     }
 
@@ -218,7 +222,16 @@ impl StraycatGuiApp {
         ui.add_space(20.0);
         ui.heading("Virtual Keyboard / Quick Notes");
         ui.horizontal(|ui| {
-            for (name, pitch) in [("C4", "C4"), ("D4", "D4"), ("E4", "E4"), ("F4", "F4"), ("G4", "G4"), ("A4", "A4"), ("B4", "B4"), ("C5", "C5")] {
+            for (name, pitch) in [
+                ("C4", "C4"),
+                ("D4", "D4"),
+                ("E4", "E4"),
+                ("F4", "F4"),
+                ("G4", "G4"),
+                ("A4", "A4"),
+                ("B4", "B4"),
+                ("C5", "C5"),
+            ] {
                 if ui.button(name).clicked() {
                     self.pitch_name = pitch.to_string();
                     self.play_current_note();

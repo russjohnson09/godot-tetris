@@ -106,7 +106,12 @@ pub fn parse_key_snapshot(json: &str) -> KeySnapshot {
 /// Fetch the current key snapshot from OpenRouter.
 pub fn fetch_key_snapshot(api_key: &str) -> Result<KeySnapshot, String> {
     let auth = format!("Authorization: Bearer {}", api_key);
-    let args = ["-fsS".to_string(), "-H".to_string(), auth, "https://openrouter.ai/api/v1/key".to_string()];
+    let args = [
+        "-fsS".to_string(),
+        "-H".to_string(),
+        auth,
+        "https://openrouter.ai/api/v1/key".to_string(),
+    ];
     let arg_refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
     let body = run_curl(&arg_refs)?;
     let snapshot = parse_key_snapshot(&body);
@@ -162,7 +167,10 @@ pub fn session_cost(before: &KeySnapshot, after: &KeySnapshot) -> Option<Session
 /// slack notifications.
 pub fn quota_status(remaining: i32) -> (bool, Option<String>) {
     if remaining > 0 {
-        (true, Some(format!("Open router has {} requests left today", remaining)))
+        (
+            true,
+            Some(format!("Open router has {} requests left today", remaining)),
+        )
     } else {
         (false, Some("Openrouter free model exhausted".to_string()))
     }
@@ -203,7 +211,10 @@ mod tests {
             parse_numeric_field("{\"usage\": 420.006262049}", "usage"),
             Some(420.006262049)
         );
-        assert_eq!(parse_numeric_field("{\"usage\":1.5e-3}", "usage"), Some(0.0015));
+        assert_eq!(
+            parse_numeric_field("{\"usage\":1.5e-3}", "usage"),
+            Some(0.0015)
+        );
         assert_eq!(parse_numeric_field("{\"usage\":0}", "usage"), Some(0.0));
     }
 
@@ -267,20 +278,43 @@ mod tests {
 
     #[test]
     fn session_cost_free_model_is_zero() {
-        let before = KeySnapshot { remaining: Some(42), usage: Some(7.0), byok_usage: Some(0.0) };
-        let after = KeySnapshot { remaining: Some(35), usage: Some(7.0), byok_usage: Some(0.0) };
+        let before = KeySnapshot {
+            remaining: Some(42),
+            usage: Some(7.0),
+            byok_usage: Some(0.0),
+        };
+        let after = KeySnapshot {
+            remaining: Some(35),
+            usage: Some(7.0),
+            byok_usage: Some(0.0),
+        };
         let cost = session_cost(&before, &after).unwrap();
         assert_eq!(cost.total_usd, 0.0);
     }
 
     #[test]
     fn session_cost_missing_usage_is_none() {
-        let with = KeySnapshot { remaining: None, usage: Some(7.0), byok_usage: None };
-        let without = KeySnapshot { remaining: None, usage: None, byok_usage: None };
+        let with = KeySnapshot {
+            remaining: None,
+            usage: Some(7.0),
+            byok_usage: None,
+        };
+        let without = KeySnapshot {
+            remaining: None,
+            usage: None,
+            byok_usage: None,
+        };
         assert_eq!(session_cost(&without, &with), None);
         assert_eq!(session_cost(&with, &without), None);
         // BYOK missing from both snapshots still yields the credit cost.
-        let cost = session_cost(&with, &KeySnapshot { usage: Some(8.0), ..with.clone() }).unwrap();
+        let cost = session_cost(
+            &with,
+            &KeySnapshot {
+                usage: Some(8.0),
+                ..with.clone()
+            },
+        )
+        .unwrap();
         assert_eq!(cost.credit_usd, 1.0);
         assert_eq!(cost.byok_usd, 0.0);
     }
@@ -289,8 +323,16 @@ mod tests {
     fn session_cost_negative_delta_is_not_clamped() {
         // All-time usage should never go down; if it does (rotated
         // key, ...), surface it instead of silently reporting $0.
-        let before = KeySnapshot { remaining: None, usage: Some(10.0), byok_usage: None };
-        let after = KeySnapshot { remaining: None, usage: Some(9.0), byok_usage: None };
+        let before = KeySnapshot {
+            remaining: None,
+            usage: Some(10.0),
+            byok_usage: None,
+        };
+        let after = KeySnapshot {
+            remaining: None,
+            usage: Some(9.0),
+            byok_usage: None,
+        };
         assert_eq!(session_cost(&before, &after).unwrap().credit_usd, -1.0);
     }
 

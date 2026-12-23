@@ -17,11 +17,7 @@ pub struct SoundSystem {
 impl SoundSystem {
     /// Create a new sound system with all three chips driving registers.
     pub fn new() -> Self {
-        let chips = vec![
-            Chip::Ym2612,
-            Chip::SnesPsg,
-            Chip::Z80,
-        ];
+        let chips = vec![Chip::Ym2612, Chip::SnesPsg, Chip::Z80];
         SoundSystem {
             chips,
             sample_rate_hz: 44_100,

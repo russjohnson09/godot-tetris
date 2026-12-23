@@ -17,7 +17,11 @@ pub fn run_curl(args: &[&str]) -> Result<String, String> {
         .map_err(|e| format!("failed to run curl: {}", e))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-        return Err(format!("curl failed with status {}: {}", output.status, stderr.trim()));
+        return Err(format!(
+            "curl failed with status {}: {}",
+            output.status,
+            stderr.trim()
+        ));
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
@@ -235,7 +239,12 @@ pub fn resolve_thread_ts(explicit: Option<&str>, session: Option<&str>) -> Optio
 /// the same thread. After the first successful call, the response's
 /// thread anchor is saved into the session; calls that pass an explicit
 /// `thread_ts` never overwrite the session.
-pub fn post_message(token: &str, channel: &str, text: &str, thread_ts: Option<&str>) -> Result<String, String> {
+pub fn post_message(
+    token: &str,
+    channel: &str,
+    text: &str,
+    thread_ts: Option<&str>,
+) -> Result<String, String> {
     let explicit = thread_ts.filter(|t| !t.is_empty());
     let effective = resolve_thread_ts(explicit, read_thread_ts(channel).as_deref());
     let payload = build_post_message_payload(channel, text, effective.as_deref());
@@ -264,7 +273,11 @@ pub fn post_message(token: &str, channel: &str, text: &str, thread_ts: Option<&s
 /// Upload a single file using Slack's external upload flow.
 ///
 /// Returns the `file_id` on success.
-pub fn get_upload_url(token: &str, filename: &str, length: u64) -> Result<(String, String), String> {
+pub fn get_upload_url(
+    token: &str,
+    filename: &str,
+    length: u64,
+) -> Result<(String, String), String> {
     let auth = format!("Authorization: Bearer {}", token);
     let args = [
         "-fsS".to_string(),
@@ -279,8 +292,10 @@ pub fn get_upload_url(token: &str, filename: &str, length: u64) -> Result<(Strin
     let arg_refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
     let body = run_curl(&arg_refs)?;
     parse_slack_response(&body)?;
-    let upload_url = extract_string_field(&body, "upload_url").ok_or_else(|| "missing upload_url".to_string())?;
-    let file_id = extract_string_field(&body, "file_id").ok_or_else(|| "missing file_id".to_string())?;
+    let upload_url = extract_string_field(&body, "upload_url")
+        .ok_or_else(|| "missing upload_url".to_string())?;
+    let file_id =
+        extract_string_field(&body, "file_id").ok_or_else(|| "missing file_id".to_string())?;
     Ok((upload_url, file_id))
 }
 
@@ -293,7 +308,14 @@ pub fn get_upload_url(token: &str, filename: &str, length: u64) -> Result<(Strin
 /// document for this endpoint (its example uses `filename=`).
 pub fn upload_file_bytes(upload_url: &str, path: &Path) -> Result<(), String> {
     let file_arg = format!("@{}", path.display());
-    let args = ["-fsS".to_string(), "-X".to_string(), "POST".to_string(), "--data-binary".to_string(), file_arg, upload_url.to_string()];
+    let args = [
+        "-fsS".to_string(),
+        "-X".to_string(),
+        "POST".to_string(),
+        "--data-binary".to_string(),
+        file_arg,
+        upload_url.to_string(),
+    ];
     let arg_refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
     run_curl(&arg_refs)?;
     Ok(())
@@ -308,7 +330,13 @@ pub fn build_complete_upload_payload(
 ) -> String {
     let files_json: Vec<String> = files
         .iter()
-        .map(|(id, title)| format!("{{\"id\":\"{}\",\"title\":\"{}\"}}", json_escape(id), json_escape(title)))
+        .map(|(id, title)| {
+            format!(
+                "{{\"id\":\"{}\",\"title\":\"{}\"}}",
+                json_escape(id),
+                json_escape(title)
+            )
+        })
         .collect();
     let mut s = format!(
         "{{\"files\":[{}],\"channel_id\":\"{}\"}}",
@@ -362,9 +390,11 @@ pub fn complete_upload(
 
 /// Read an entire file into memory (used for length before upload).
 pub fn file_length(path: &Path) -> Result<u64, String> {
-    let mut f = std::fs::File::open(path).map_err(|e| format!("cannot open {}: {}", path.display(), e))?;
+    let mut f =
+        std::fs::File::open(path).map_err(|e| format!("cannot open {}: {}", path.display(), e))?;
     let mut buf = Vec::new();
-    f.read_to_end(&mut buf).map_err(|e| format!("cannot read {}: {}", path.display(), e))?;
+    f.read_to_end(&mut buf)
+        .map_err(|e| format!("cannot read {}: {}", path.display(), e))?;
     Ok(buf.len() as u64)
 }
 
@@ -412,14 +442,18 @@ mod tests {
 
     #[test]
     fn extract_ts_field() {
-        assert_eq!(extract_ts("{\"ok\":true,\"ts\":\"123.456\"}"), Some("123.456".to_string()));
+        assert_eq!(
+            extract_ts("{\"ok\":true,\"ts\":\"123.456\"}"),
+            Some("123.456".to_string())
+        );
         assert_eq!(extract_ts("{\"ok\":true}"), None);
     }
 
     #[test]
     fn parse_slack_response_ok_and_error() {
         assert!(parse_slack_response("{\"ok\":true}").is_ok());
-        let err = parse_slack_response("{\"ok\":false,\"error\":\"channel_not_found\"}").unwrap_err();
+        let err =
+            parse_slack_response("{\"ok\":false,\"error\":\"channel_not_found\"}").unwrap_err();
         assert_eq!(err, "channel_not_found");
     }
 
@@ -436,7 +470,10 @@ mod tests {
         assert!(err.contains("SLACK_BOT_TOKEN"), "{}", err);
         assert!(err.contains("reinstall"), "{}", err);
         // Non-scope errors still surface as the bare error code.
-        assert_eq!(format_slack_error("{\"ok\":false,\"error\":\"invalid_auth\"}"), "invalid_auth");
+        assert_eq!(
+            format_slack_error("{\"ok\":false,\"error\":\"invalid_auth\"}"),
+            "invalid_auth"
+        );
     }
 
     #[test]
@@ -448,7 +485,10 @@ mod tests {
             extract_string_field(body, "upload_url"),
             Some("https://files.slack.com/upload/v1/ABC123".to_string())
         );
-        assert_eq!(extract_string_field(body, "file_id"), Some("F123".to_string()));
+        assert_eq!(
+            extract_string_field(body, "file_id"),
+            Some("F123".to_string())
+        );
     }
 
     #[test]
@@ -467,16 +507,28 @@ mod tests {
 
     #[test]
     fn thread_anchor_falls_back_to_ts() {
-        assert_eq!(thread_anchor("{\"ok\":true,\"ts\":\"123.456\"}"), Some("123.456".to_string()));
+        assert_eq!(
+            thread_anchor("{\"ok\":true,\"ts\":\"123.456\"}"),
+            Some("123.456".to_string())
+        );
         assert_eq!(thread_anchor("{\"ok\":true}"), None);
         assert_eq!(thread_anchor("{\"ok\":true,\"thread_ts\":\"\"}"), None);
     }
 
     #[test]
     fn resolve_thread_ts_precedence() {
-        assert_eq!(resolve_thread_ts(Some("9.9"), Some("1.1")), Some("9.9".to_string()));
-        assert_eq!(resolve_thread_ts(None, Some("1.1")), Some("1.1".to_string()));
-        assert_eq!(resolve_thread_ts(Some(""), Some("1.1")), Some("1.1".to_string()));
+        assert_eq!(
+            resolve_thread_ts(Some("9.9"), Some("1.1")),
+            Some("9.9".to_string())
+        );
+        assert_eq!(
+            resolve_thread_ts(None, Some("1.1")),
+            Some("1.1".to_string())
+        );
+        assert_eq!(
+            resolve_thread_ts(Some(""), Some("1.1")),
+            Some("1.1".to_string())
+        );
         assert_eq!(resolve_thread_ts(None, Some("")), None);
         assert_eq!(resolve_thread_ts(None, None), None);
     }
@@ -484,20 +536,33 @@ mod tests {
     #[test]
     fn thread_file_path_layout() {
         let p = thread_file_path_from("/tmp/state", "4242", "C123");
-        assert_eq!(p, PathBuf::from("/tmp/state/opencode-slack-4242-C123.thread"));
+        assert_eq!(
+            p,
+            PathBuf::from("/tmp/state/opencode-slack-4242-C123.thread")
+        );
         let p = thread_file_path_from("/tmp/state", "local", "C123");
-        assert_eq!(p, PathBuf::from("/tmp/state/opencode-slack-local-C123.thread"));
+        assert_eq!(
+            p,
+            PathBuf::from("/tmp/state/opencode-slack-local-C123.thread")
+        );
     }
 
     #[test]
     fn session_thread_ts_round_trip() {
-        let dir = std::env::temp_dir().join(format!("script-tools-slack-test-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("script-tools-slack-test-{}", std::process::id()));
         let path = dir.join("session.thread");
         assert_eq!(read_thread_ts_at(&path), None);
         save_thread_ts_at(&path, "1700000000.000100");
-        assert_eq!(read_thread_ts_at(&path), Some("1700000000.000100".to_string()));
+        assert_eq!(
+            read_thread_ts_at(&path),
+            Some("1700000000.000100".to_string())
+        );
         save_thread_ts_at(&path, "1700000001.000200");
-        assert_eq!(read_thread_ts_at(&path), Some("1700000001.000200".to_string()));
+        assert_eq!(
+            read_thread_ts_at(&path),
+            Some("1700000001.000200".to_string())
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -505,7 +570,10 @@ mod tests {
     fn complete_upload_payload_shapes() {
         let files = vec![("F1".to_string(), "a.png".to_string())];
         let p = build_complete_upload_payload("C1", None, None, &files);
-        assert_eq!(p, "{\"files\":[{\"id\":\"F1\",\"title\":\"a.png\"}],\"channel_id\":\"C1\"}");
+        assert_eq!(
+            p,
+            "{\"files\":[{\"id\":\"F1\",\"title\":\"a.png\"}],\"channel_id\":\"C1\"}"
+        );
         let p2 = build_complete_upload_payload("C1", Some("note"), Some("111.2"), &files);
         assert!(p2.contains("\"initial_comment\":\"note\""));
         assert!(p2.contains("\"thread_ts\":\"111.2\""));

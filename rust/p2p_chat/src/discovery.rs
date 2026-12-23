@@ -36,11 +36,7 @@ pub struct DiscoveredPeer {
 /// invalid instance name, ...). Discovery is best-effort by design:
 /// callers that fail here can still be reached by dialing their
 /// printed address directly.
-pub fn advertise(
-    name: &str,
-    ip: IpAddr,
-    port: u16,
-) -> Result<ServiceDaemon, mdns_sd::Error> {
+pub fn advertise(name: &str, ip: IpAddr, port: u16) -> Result<ServiceDaemon, mdns_sd::Error> {
     let daemon = ServiceDaemon::new()?;
     let instance = sanitize_instance_name(name);
     let host_name = format!("{}.local.", sanitize_instance_name(&ip.to_string()));
