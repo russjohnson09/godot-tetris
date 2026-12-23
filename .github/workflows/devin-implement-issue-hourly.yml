@@ -1,0 +1,57 @@
+name: devin-implement-issue (hourly)
+
+# Hourly scheduler for devin-implement-issue.yml: claim the oldest
+# unassigned open issue, then hand it to the reusable workflow for
+# implementation. Kept as a tiny companion per docs/GITHUB_ACTIONS.MD --
+# triggers that don't fit one `on:` block get their own file.
+# Scheduled workflows only ever run from the default branch.
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+env:
+  GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+  # pick-issue skips checkout; gh resolves the repo from GH_REPO instead.
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  pick-issue:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    # Serializes just the claim step across runs: two overlapping hourly
+    # runs cannot both pick the same issue before it gets assigned.
+    concurrency:
+      group: devin-pick-issue
+      cancel-in-progress: false
+    outputs:
+      issue_number: ${{ steps.pick.outputs.issue_number }}
+    steps:
+      - name: Find an unassigned issue and claim it
+        id: pick
+        run: |
+          set -euo pipefail
+          issue_number=$(gh issue list --state open --limit 100 \
+            --json number,createdAt,assignees \
+            --jq '[.[] | select(.assignees | length == 0)] | sort_by(.createdAt) | .[0].number // empty')
+          if [[ -z "$issue_number" ]]; then
+            echo "No unassigned open issues; nothing to do."
+            exit 0
+          fi
+          # gh api user fails for app installation tokens; @me still works.
+          bot_login=$(gh api user --jq '.login' || true)
+          gh issue edit "$issue_number" --add-assignee "${bot_login:-@me}"
+          echo "Assigned issue #$issue_number to ${bot_login:-@me}"
+          echo "issue_number=$issue_number" >> "$GITHUB_OUTPUT"
+
+  implement:
+    needs: pick-issue
+    if: ${{ needs.pick-issue.outputs.issue_number != '' }}
+    uses: ./.github/workflows/devin-implement-issue.yml
+    with:
+      issue_number: ${{ needs.pick-issue.outputs.issue_number }}
+    secrets: inherit
