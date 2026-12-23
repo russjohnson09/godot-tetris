@@ -1,0 +1,44 @@
+name: Build GDExtensions
+
+description: >-
+  Build Rust GDExtensions listed in `specs`. By default runs
+  `cargo build --manifest-path <dir>/Cargo.toml [-p <pkg>]` per line.
+  When `android_abi` is set, runs `cargo ndk -t <abi> build` inside each
+  crate directory instead (for Android .so builds).
+
+inputs:
+  specs:
+    description: >-
+      Newline-separated "<crate_dir> <package>" pairs. <package> may be
+      empty for crates with a single/default target.
+    required: true
+  android_abi:
+    description: Android ABI for cargo ndk (e.g. "arm64-v8a"); empty = host build
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Build GDExtensions
+      shell: bash
+      env:
+        SPECS: ${{ inputs.specs }}
+        ANDROID_ABI: ${{ inputs.android_abi }}
+      run: |
+        set -euo pipefail
+        while read -r dir pkg; do
+          [ -n "${dir:-}" ] || continue
+          case "${dir}" in \#*) continue ;; esac
+          if [ -n "${ANDROID_ABI}" ]; then
+            if [ -n "${pkg}" ]; then
+              (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build -p "${pkg}")
+            else
+              (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build)
+            fi
+          elif [ -n "${pkg}" ]; then
+            cargo build --manifest-path "${dir}/Cargo.toml" -p "${pkg}"
+          else
+            cargo build --manifest-path "${dir}/Cargo.toml"
+          fi
+        done <<< "${SPECS}"

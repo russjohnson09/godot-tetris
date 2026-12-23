@@ -6,11 +6,11 @@ for tasks across the codebase.
 
 ## Repository structure
 
-- **Root** (`/home/runner/work/godot-tetris/godot-tetris/`) – top-level documentation, scripts, CI templates, and links to subdirectories.
-- **`docs/`** – design documents and reference pages (e.g., SCREENSHOTS.MD, SOLITAIRE.MD, AI_LIBRARIES.MD). Markdown notes for developers and contributors.
+- **Root** – top-level documentation, scripts, CI templates, and links to subdirectories.
+- **`docs/`** – design documents and reference pages (e.g., SCREENSHOTS.MD, SOLITAIRE.MD, RUST_STYLE_GUIDE.MD). Markdown notes for developers and contributors.
 - **`scripts/`** – shell helpers for OpenCode automation: `opencode-review.sh`, `check.sh`, `pull-github-job-logs.sh`, and Slack senders (`send-slack-message`, `send-slack-file`). Source `opencode-common.sh` to get shared bulk logic.
 - **`build-scripts/`** – Dockerfiles and build tooling for Rust workspaces and Godot projects (screenshots, video capture, Android APK).
-- **`godot/`** – Godot 4 projects (e.g., `godot-tetris/`, `godot_othello/`, `godot_openrouter_chat/`). Each is a Godot editor folder containing `.gd` files and a GDExtension built from a matching Rust core crate.
+- **`godot/`** – Godot 4 projects (e.g., `tetris/`, `othello/`, `board_games/`). Each is a Godot editor folder containing `.gd` files and optionally a GDExtension built from a matching Rust crate.
 - **`rust/`** – Rust workspace crates. Typical layout per project:
   ```
   rust/<game_name>/
@@ -49,6 +49,34 @@ cargo test --manifest-path rust/Cargo.toml -p <crate>
 - The shared ggez workspace (`rust/Cargo.toml`) declares `[workspace.lints]` (`unsafe_code`, `clippy::all`, `unwrap_used`, `expect_used`, `panic`); member crates opt in via `[lints] workspace = true`.
 - `rust/clippy.toml` allows unwrap/expect/panic inside `#[test]`/`#[cfg(test)]` code only — non-`#[test]` helpers in `tests/` files are still linted.
 - klondike crates override to `deny` per crate. See `docs/technical/CLIPPY_TOML.MD` and `docs/RUST_STYLE_GUIDE.MD` §3.
+
+## Readability
+
+This repo prioritizes code a human can read top-to-bottom without decoding.
+When two versions are both correct, choose the clearer one — not the shorter
+or cleverer one. Applies to every language in the repo (Rust, GDScript,
+shell, docs-adjacent tooling).
+
+- **Names carry meaning.** Prefer `cells_cleared_this_frame` over `n`; spell
+  out abbreviations in public APIs and use domain terms in locals. A reader
+  should not have to expand a name mentally.
+- **Small, single-purpose functions.** If a function needs a comment to
+  explain its control flow, split it or rename it. Keep nesting shallow —
+  prefer early returns over deep `if`/`else` pyramids.
+- **Explicit over implicit.** Avoid dense one-liners, nested ternaries,
+  chained pipelines that hide the data flow, and magic numbers (name them
+  constants). The straightforward version is the right version.
+- **Comments explain *why*, not *what*.** Don't narrate the code. Reserve
+  comments for non-obvious invariants, domain rules, workarounds, and
+  surprising behavior; delete comments that just restate the line.
+- **Match the file you're in.** Follow the surrounding naming, structure,
+  and idioms. Don't introduce a new pattern in one file when the codebase
+  already has an established one.
+- **Don't be clever for its own sake.** No golfed code, no abbreviations for
+  brevity, no "optimization" that obscures intent. Fast enough and readable
+  beats fast.
+- **Docs track the code.** When you change behavior, update the relevant
+  doc comments/docs in the same edit — stale docs are worse than none.
 
 ## Testing Godot projects
 
@@ -91,6 +119,12 @@ Conventions for new tests:
   (one card face) and checkers' `scenes/piece.tscn` are the pattern to
   follow; plain `new()` is only acceptable for trivial one-off helpers
   like invisible click-catcher rects.
+
+## GitHub Actions
+
+When editing `.github/workflows/` or `.github/actions/`, read
+`docs/GITHUB_ACTIONS.MD` first — it documents the composite-action and
+orchestrator/reusable-workflow conventions this repo follows.
 
 ## OpenCode / OpenRouter integration (best practices)
 

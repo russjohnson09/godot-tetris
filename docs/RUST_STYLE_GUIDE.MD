@@ -99,6 +99,26 @@ Rules:
 | **`unsafe`** | Avoid. If required (godot-rust boilerplate, FFI), isolate it in a small module with a safety comment and a `#[allow(unsafe_code)]` at the module level only. |
 | **Dependencies** | Do not add new `Cargo.toml` dependencies without an explicit request. Prefer reusing existing workspace deps; see `docs/REDUCE_DUPLICATE_DEPS.MD`. |
 
+### Readability
+
+The repo-wide standard in root `AGENTS.MD` ("Readability") applies here too.
+Rust-specific notes:
+
+- Prefer a plain `for`/`if` over a dense iterator chain when the chain hides
+  the data flow; a short `.map()`/`.filter()` is fine, a five-stage
+  `.flat_map().fold().collect()` puzzle is not.
+- Use `let` bindings to name intermediate values instead of nesting calls:
+  `let cleared = board.clear_lines();` then use `cleared` — don't repeat a
+  complex expression to avoid a variable.
+- Match on enums instead of chaining `if x == Variant::A` comparisons when
+  the set of cases is known; keep `match` arms small enough to read at a
+  glance.
+- `impl` blocks and `pub fn` signatures are part of the readable surface —
+  group related methods, and don't expose helpers that exist only to make a
+  call site shorter.
+- When a `#[cfg(test)]` helper grows complex, that's a sign the production
+  function wants splitting, not that the test needs cleverness.
+
 ## 6. Workspace structure
 
 Every game follows the **core + front-end split**:

@@ -19,7 +19,7 @@ repository into the container at run time (see below).
 For recording videos of Godot projects being played, headlessly and
 with audio, see
 [`Dockerfile.record`](#dockerfilerecord--generic-headless-video-recorder)
-below — the standard recorder used by `.github/workflows/record-videos.yml`.
+below — the standard recorder used by `.github/workflows/record-assets.yml`.
 For a focused example that bakes `godot_othello` (with its Rust
 GDExtension) into the image, see
 [`Dockerfile.record-video`](#dockerfilerecord-video--example-build-a-godot-project-and-record-gameplay).
@@ -330,8 +330,8 @@ Godot projects in this repo: a toolchain-only image (Godot editor +
 Xvfb + ffmpeg + xdotool + PulseAudio + Mesa llvmpipe, no Rust, no
 baked-in project sources) that records whatever repo is mounted at
 `/workspace` at run time. It is what
-[`.github/workflows/record-videos.yml`](../.github/workflows/record-videos.yml)
-uses to produce per-project MP4 artifacts on demand.
+[`.github/workflows/record-assets.yml`](../.github/workflows/record-assets.yml)
+uses to produce per-project MP4 artifacts on every push to main.
 
 ```bash
 docker build -f build-scripts/Dockerfile.record -t godot-tetris/record:latest .

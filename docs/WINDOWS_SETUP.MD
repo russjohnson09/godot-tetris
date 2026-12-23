@@ -7,7 +7,7 @@ Android toolchain, and the emulator test loop for `godot/board_games`.
 
 - Editor: Godot **4.8.stable** at `C:\Godot_v4.8-stable_win64.exe\`
   (matches `GODOT_VERSION: "4.8"` in
-  `.github/workflows/build-board-games-android.yml`).
+  `.github/workflows/build-board-games.yml`).
 - `godot` is on `PATH` via a two-file shim in `~/bin/`:
   - `~/bin/godot` — bash script: `exec "/c/Godot_v4.8-stable_win64.exe/Godot_v4.8-stable_win64_console.exe" "$@"`
   - `~/bin/godot.cmd` — same target for cmd.exe/PowerShell

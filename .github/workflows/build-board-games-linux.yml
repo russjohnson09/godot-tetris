@@ -1,11 +1,17 @@
-name: Build Godot Board Games for Linux
+# Build godot/board_games for Linux.
+#
+# Runs as the first leg of build-board-games.yml (which chains linux ->
+# android -> windows on push), or standalone via workflow_dispatch.
+
+name: Build Board Games - Linux
 
 on:
-  push:
-    branches:
-      - main
-      - feat/*
+  workflow_call:
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   GODOT_VERSION: "4.8"
@@ -22,54 +28,20 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.ref }}
-          token: ${{ secrets.GITHUB_TOKEN }}
           # card_table_felt.png is Git LFS; without this the export ships
           # a pointer file and the board renders with a grey background.
           lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
-      - name: Install sound and build dependencies
-        run: |
-          sudo apt update
-          sudo apt install libudev-dev libasound2-dev pkg-config xvfb -y
+      - uses: ./.github/actions/setup-native-deps
 
-      - name: Install Godot editor and export templates
-        shell: bash
-        run: |
-          set -x
-          set -euo pipefail
-          base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
-          full_url="${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          templates: linux
 
-          tmp_dir="$(mktemp -d)"
-          curl -fL -o "${tmp_dir}/godot.zip" "$full_url"
-          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
-          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
-          
-          curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-          mkdir -p "$templates_dir"
-          unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"
-          find "${tmp_dir}/templates" -name 'linux_debug.x86_64' -exec cp {} "$templates_dir/" \;
-          find "${tmp_dir}/templates" -name 'linux_release.x86_64' -exec cp {} "$templates_dir/" \;
-          find "${tmp_dir}/templates" -name 'version.txt' -exec cp {} "$templates_dir/" \;
-          
-          test -f "$templates_dir/linux_debug.x86_64"
-          test -f "$templates_dir/linux_release.x86_64"
-          "$HOME/.local/bin/godot" --version
-
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-      - name: Build GDExtensions (checkers_godot, firebase_auth_godot, klondike_godot, and spider_godot)
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo build --manifest-path rust/checkers/checkers_godot/Cargo.toml -p checkers_godot
-          cargo build --manifest-path rust/firebase/auth_godot/Cargo.toml -p firebase_auth_godot
-          cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml -p klondike_godot
-          cargo build --manifest-path rust/spider_godot/Cargo.toml -p spider_godot
+      - uses: ./.github/actions/build-board-games-gdextensions
 
       - name: Import project
         shell: bash

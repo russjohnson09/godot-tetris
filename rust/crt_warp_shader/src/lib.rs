@@ -59,19 +59,19 @@ pub struct CrtWarpRect {
     base: Base<ColorRect>,
 
     #[export(range = (0.0, 10.0, 0.1))]
-    #[var(get, set = set_curvature)]
+    #[var(set = set_curvature)]
     curvature: f64,
 
     #[export(range = (0.0, 1.0, 0.01))]
-    #[var(get, set = set_vignette_intensity)]
+    #[var(set = set_vignette_intensity)]
     vignette_intensity: f64,
 
     #[export]
-    #[var(get, set = set_scanlines_enabled)]
+    #[var(set = set_scanlines_enabled)]
     scanlines_enabled: bool,
 
     #[export(range = (100.0, 2000.0, 10.0))]
-    #[var(get, set = set_scanline_density)]
+    #[var(set = set_scanline_density)]
     scanline_density: f64,
 
     material: Option<Gd<ShaderMaterial>>,

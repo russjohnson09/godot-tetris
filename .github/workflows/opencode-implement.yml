@@ -56,38 +56,17 @@ jobs:
           token: ${{ secrets.WORKFLOW_TOKEN }}
           lfs: true
 
-      - name: Set up virtual ALSA sound device
+      - uses: ./.github/actions/setup-native-deps
+
+      - name: Set up virtual ALSA sound device and xvfb
         run: |
-          sudo apt-get update
-          sudo apt-get install -y alsa-utils libasound2-dev libudev-dev pkg-config
           sudo modprobe snd-dummy || true
           aplay -l || true
 
-      - name: Install Godot editor 4.8 stable
-        shell: bash
-        run: |
-          set -x
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb
-          base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
-          full_url="${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-
-          tmp_dir="$(mktemp -d)"
-          curl -fL -o "${tmp_dir}/godot.zip" "$full_url"
-          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
-          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
-
-          # Export templates (may be needed by Godot-based tasks)
-          curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-          mkdir -p "$templates_dir"
-          unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"
-          find "${tmp_dir}/templates" -type f -exec cp {} "$templates_dir/" \;
-
-          "$HOME/.local/bin/godot" --version
-
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          templates: all
 
       - name: Check godot version
         run: |

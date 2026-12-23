@@ -25,19 +25,20 @@ crate-type = ["cdylib"]
 # the extension loads at editor init level — i.e. the descriptions shown
 # by F1 help and the inspector property tooltips. Without the feature the
 # comments are rustdoc-only and the editor shows TvStaticRect with no
-# descriptions at all. Requires Godot 4.3+ at editor runtime (hence
-# `compatibility_minimum = 4.3` in TvStaticShader.gdextension); the
+# descriptions at all. `compatibility_minimum = 4.6` in
+# TvStaticShader.gdextension reflects the godot 0.5.x bindings' API
+# level; the
 # feature itself adds no runtime dependency, only compile-time crates
 # of the godot macros.
 # https://godot-rust.github.io/book/register/classes.html
-godot = { version = "0.4.5", features = ["register-docs"] }
+godot = { version = "0.5.6", features = ["register-docs"] }
 
 # On Android, Godot invokes the GDExtension per-level `initialize`
 # callbacks (Servers/Scene) and the MainLoop startup callback on a
-# different thread than `__gdext_load_library`. godot 0.4.5's
+# different thread than `__gdext_load_library`. godot's
 # single-threaded binding panics on that ("attempted to access binding
 # from different thread than main thread"), aborting class
 # registration, so Android builds need the thread-safe binding.
 [target.'cfg(target_os = "android")'.dependencies]
-godot = { version = "0.4.5", features = ["experimental-threads"] }
+godot = { version = "0.5.6", features = ["experimental-threads"] }
 

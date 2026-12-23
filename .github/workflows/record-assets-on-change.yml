@@ -1,0 +1,14 @@
+name: Record assets (workflow change)
+
+# Fires record-assets.yml on pushes to ANY branch that modify
+# record-assets.yml itself, so workflow edits get exercised before they
+# reach main. Main pushes run record-assets.yml directly, unconditionally.
+
+on:
+  push:
+    paths:
+      - ".github/workflows/record-assets.yml"
+
+jobs:
+  record-assets:
+    uses: ./.github/workflows/record-assets.yml

@@ -1,0 +1,36 @@
+name: Build board_games GDExtensions
+
+description: >-
+  Build the four Rust GDExtensions used by godot/board_games
+  (checkers_godot, firebase_auth_godot, klondike_godot, spider_godot).
+  Specs live here so the android/linux/windows build workflows don't each
+  repeat them. With android_abi set, builds Android .so's via cargo ndk;
+  otherwise builds host debug libs.
+
+inputs:
+  android_abi:
+    description: Android ABI for cargo ndk (e.g. "arm64-v8a"); empty = host build
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Build board_games GDExtensions
+      shell: bash
+      env:
+        ANDROID_ABI: ${{ inputs.android_abi }}
+      run: |
+        set -euo pipefail
+        specs="rust/checkers/checkers_godot checkers_godot
+        rust/firebase/auth_godot firebase_auth_godot
+        rust/klondike/klondike_godot klondike_godot
+        rust/spider_godot spider_godot"
+        while read -r dir pkg; do
+          [ -n "${dir:-}" ] || continue
+          if [ -n "${ANDROID_ABI}" ]; then
+            (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build -p "${pkg}")
+          else
+            cargo build --manifest-path "${dir}/Cargo.toml" -p "${pkg}"
+          fi
+        done <<< "${specs}"

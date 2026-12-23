@@ -1,11 +1,17 @@
-name: Build Godot Board Games for Windows
+# Build godot/board_games for Windows.
+#
+# Runs as the last leg of build-board-games.yml (which chains linux ->
+# android -> windows on push), or standalone via workflow_dispatch.
+
+name: Build Board Games - Windows
 
 on:
-  push:
-    branches:
-      - main
-      - feat/*
+  workflow_call:
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   GODOT_VERSION: "4.8"
@@ -22,57 +28,18 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.ref }}
-          token: ${{ secrets.GITHUB_TOKEN }}
           # card_table_felt.png is Git LFS; without this the export ships
           # a pointer file and the board renders with a grey background.
           lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
-      - name: Install Godot editor and export templates for Windows
-        shell: bash
-        run: |
-          set -x
-          set -euo pipefail
-          # Ensure 7z is available on Windows runners
-          export PATH="$PATH:/c/Program\ Files/7-Zip"
-          base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
-          full_url="${base_url}/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          templates: all
 
-          tmp_dir="$(mktemp -d)"
-          curl -fL -o "${tmp_dir}/godot.zip" "$full_url"
-          7z x -y "${tmp_dir}/godot.zip" -o"${tmp_dir}/godot"
-          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_win64.exe" "$HOME/.local/bin/godot"
-
-          curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
-          # On Windows (Git Bash), Godot looks for export templates at %APPDATA%/Godot/export_templates/,
-          # NOT at $HOME/.local/share/godot/export_templates/ (an XDG path used only on Linux).
-          templates_dir="$APPDATA/Godot/export_templates/${GODOT_VERSION}.stable"
-          mkdir -p "$templates_dir"
-          7z x -y "${tmp_dir}/templates.tpz" -o"${tmp_dir}/templates"
-          # Copy every extracted template file into the templates dir (mirrors the Linux workflow).
-          # Godot 4.x ships architecture-specific templates such as
-          # windows_debug_x86_64.exe / windows_release_x86_64.exe — there are no
-          # files named exactly windows_debug.exe or windows_release.exe in the
-          # .tpz, so copying everything keeps the export working.
-          find "${tmp_dir}/templates" -type f -exec cp {} "$templates_dir/" \;
-
-          test -f "$templates_dir/windows_debug_x86_64.exe"
-          test -f "$templates_dir/windows_release_x86_64.exe"
-          test -f "$templates_dir/version.txt"
-          "$HOME/.local/bin/godot" --version
-
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-      - name: Build GDExtensions (checkers_godot, firebase_auth_godot, klondike_godot, and spider_godot)
-        shell: bash
-        run: |
-          set -euo pipefail
-          cargo build --manifest-path rust/checkers/checkers_godot/Cargo.toml -p checkers_godot
-          cargo build --manifest-path rust/firebase/auth_godot/Cargo.toml -p firebase_auth_godot
-          cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml -p klondike_godot
-          cargo build --manifest-path rust/spider_godot/Cargo.toml -p spider_godot
+      - uses: ./.github/actions/build-board-games-gdextensions
 
       - name: Import project
         shell: bash

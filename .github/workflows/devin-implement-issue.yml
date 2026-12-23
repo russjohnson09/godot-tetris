@@ -1,0 +1,167 @@
+name: devin-implement-issue
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "GitHub issue number to implement/fix"
+        type: string
+        required: true
+      extra_instructions:
+        description: "Optional extra instructions appended to the issue prompt"
+        type: string
+        required: false
+        default: ""
+
+env:
+  GODOT_VERSION: "4.8"
+  SLACK_CHANNEL_ID: G4NKS3G3D
+  SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+  GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+  DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
+  ISSUE_NUMBER: ${{ inputs.issue_number }}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  implement:
+    timeout-minutes: 360
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          token: ${{ secrets.WORKFLOW_TOKEN }}
+          lfs: true
+
+      - uses: ./.github/actions/setup-native-deps
+
+      - name: Set up virtual ALSA sound device and xvfb
+        run: |
+          sudo modprobe snd-dummy || true
+          aplay -l || true
+
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19"
+
+      - name: Install Devin CLI
+        run: |
+          npm install -g devin
+          devin --version
+          # devin CLI ignores DEVIN_API_KEY env; it reads credentials.toml instead
+          mkdir -p "$HOME/.local/share/devin"
+          printf 'windsurf_api_key = "%s"\n' "$DEVIN_API_KEY" > "$HOME/.local/share/devin/credentials.toml"
+          # --respect-workspace-trust false: -p fails in untrusted dirs (fresh CI runner)
+
+      - name: Cargo build
+        run: |
+          cargo build --manifest-path ./rust/Cargo.toml
+
+      - name: Create issue branch
+        run: |
+          ISSUE_TITLE=$(gh issue view "$ISSUE_NUMBER" --json title --jq '.title' | tr -cd '[:alnum:]-' | tr '[:upper:]' '[:lower:]' | cut -c1-40)
+          BRANCH_NAME="devin/issue-${ISSUE_NUMBER}-${ISSUE_TITLE}"
+          echo "BRANCH_NAME=$BRANCH_NAME" >> "$GITHUB_ENV"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config core.hooksPath .githooks
+          git rev-parse HEAD > /tmp/base-sha
+          git checkout -b "$BRANCH_NAME"
+
+      # Prompt = issue title/body (via gh api) + fixed agent instructions
+      # (scope limits: no git/PR, follow AGENTS.MD) + optional extra_instructions.
+      - name: Build prompt from issue
+        run: |
+          gh api "repos/${{ github.repository }}/issues/${ISSUE_NUMBER}" \
+            --jq '"# Issue #\(.number): \(.title)\n\n\(.body)"' > /tmp/issue.md
+          cat >> /tmp/issue.md <<'EOF'
+
+          ## Instructions for the agent
+
+          - Implement or fix the issue described above in this repository.
+          - Follow AGENTS.MD conventions (read it first).
+          - Verify your work with the repo's checks (e.g. cargo test/check, godot headless tests) where practical.
+          - Do NOT create branches, commit, push, or open pull requests — the workflow handles git and PR creation after you finish.
+          - Do NOT modify OPENCODE_IMPLEMENT.MD.
+          EOF
+          if [[ -n "${{ inputs.extra_instructions }}" ]]; then
+            printf '\n## Extra instructions\n\n%s\n' "${{ inputs.extra_instructions }}" >> /tmp/issue.md
+          fi
+          wc -l /tmp/issue.md
+
+      - name: Run devin on issue
+        run: |
+          set -o pipefail
+          devin -p "$(cat /tmp/issue.md)" --export devin-session.atif.json --respect-workspace-trust false --permission-mode dangerous 2>&1 | tee devin-run.log
+
+      - name: Commit changes
+        if: always()
+        run: |
+          git add -A
+          git reset OPENCODE_IMPLEMENT.MD 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "fix: address issue #${ISSUE_NUMBER} (via devin)" || echo "No changes to commit"
+          else
+            echo "No changes produced by devin"
+          fi
+
+      - name: Push branch and open PR
+        if: success()
+        run: |
+          if git diff --quiet "$(cat /tmp/base-sha)" HEAD; then
+            echo "Devin produced no changes; skipping push and PR"
+            exit 0
+          fi
+          ISSUE_TITLE=$(gh issue view "$ISSUE_NUMBER" --json title --jq '.title')
+          git push -u origin "$BRANCH_NAME"
+          cat > /tmp/pr-body.md <<EOF
+          Implements/fixes #${ISSUE_NUMBER}.
+
+          Produced by the devin-implement-issue workflow (devin CLI).
+
+          Closes #${ISSUE_NUMBER}
+          EOF
+          gh pr create \
+            --base main \
+            --head "$BRANCH_NAME" \
+            --title "fix: ${ISSUE_TITLE} (closes #${ISSUE_NUMBER})" \
+            --body-file /tmp/pr-body.md
+
+      - name: Comment on issue with run link
+        if: always()
+        run: |
+          LINK="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          gh issue comment "$ISSUE_NUMBER" --body "devin-implement-issue run: $LINK (branch: \`${BRANCH_NAME:-unknown}\`, status: ${{ job.status }})" || true
+
+      - name: Upload devin conversation export
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devin-issue-${{ inputs.issue_number }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            devin-session.atif.json
+            devin-run.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Send Slack summary
+        if: always()
+        run: |
+          if [[ "${{ job.status }}" == "success" ]]; then
+            STATUS="Passed"
+          else
+            STATUS="Failed"
+          fi
+          LINK="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          MSG="<!channel> devin issue #${ISSUE_NUMBER} run: $LINK - Status: $STATUS"
+          ./scripts/send-slack-message "$MSG" || true

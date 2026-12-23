@@ -7,7 +7,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
-godot = "0.4.5"
+godot = "0.5.6"
 secure_password_store_core = { path = "../core" }
 
 # Option A (see ../ANDROID_SETUP.MD): initialize ndk-context lazily from
@@ -20,8 +20,8 @@ jni = "0.21"
 ndk-context = "0.1"
 # On Android, Godot invokes the GDExtension per-level `initialize`
 # callbacks (Servers/Scene) and the MainLoop startup callback on a
-# different thread than `__gdext_load_library`. godot 0.4.5's
+# different thread than `__gdext_load_library`. godot's
 # single-threaded binding panics on that ("attempted to access binding
 # from different thread than main thread"), aborting class
 # registration, so Android builds need the thread-safe binding.
-godot = { version = "0.4.5", features = ["experimental-threads"] }
+godot = { version = "0.5.6", features = ["experimental-threads"] }

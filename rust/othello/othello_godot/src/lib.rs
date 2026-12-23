@@ -72,30 +72,30 @@ struct OthelloCore {
     /// `OthelloCore` node) falls back to the drawn circle using
     /// `black_piece_color`.
     #[export]
-    #[var(get, set = set_black_piece_texture)]
+    #[var(set = set_black_piece_texture)]
     black_piece_texture: Option<Gd<Texture2D>>,
 
     /// Sprite drawn for white pieces; see `black_piece_texture`.
     #[export]
-    #[var(get, set = set_white_piece_texture)]
+    #[var(set = set_white_piece_texture)]
     white_piece_texture: Option<Gd<Texture2D>>,
 
     /// Piece sprite (and fallback circle) size as a fraction of the cell
     /// size, clamped to `0.1..=2.0` by `set_piece_scale`.
     #[export(range = (0.1, 2.0, 0.01))]
-    #[var(get, set = set_piece_scale)]
+    #[var(set = set_piece_scale)]
     piece_scale: f64,
 
     /// Fill colour of the fallback circle drawn when no
     /// `black_piece_texture` is set (its border is `white_piece_color`).
     #[export]
-    #[var(get, set = set_black_piece_color)]
+    #[var(set = set_black_piece_color)]
     black_piece_color: Color,
 
     /// Fill colour of the fallback circle drawn when no
     /// `white_piece_texture` is set (its border is `black_piece_color`).
     #[export]
-    #[var(get, set = set_white_piece_color)]
+    #[var(set = set_white_piece_color)]
     white_piece_color: Color,
 }
 
@@ -143,10 +143,8 @@ impl INode2D for OthelloCore {
             };
             if game_over {
                 self.app_state = AppState::GameOverSummary;
-                if self.exit_on_game_completion
-                    && let Some(mut tree) = self.base().get_tree()
-                {
-                    tree.quit();
+                if self.exit_on_game_completion {
+                    self.base().get_tree().quit();
                 }
                 self.base_mut().queue_redraw();
                 return;
@@ -693,7 +691,7 @@ impl OthelloCore {
                 grid.push(val);
             }
         }
-        result.set("grid", grid);
+        result.set("grid", &grid.to_variant());
 
         let current_player_val = match self.board.current_player {
             Player::Black => 1,

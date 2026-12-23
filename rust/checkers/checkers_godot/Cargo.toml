@@ -24,7 +24,7 @@ crate-type = ["cdylib"]
 # cargo shares one downloaded/built copy across all of them.
 # 0.5.x is required for wasm32 web-export support
 # (godot/experimental-wasm); the API migration was small.
-godot = "0.4.5"
+godot = "0.5.6"
 checkers_core = { path = "../core" }
 
 # The real checkers_network (webrtc/rustls/tokio) cannot compile for
@@ -41,12 +41,12 @@ checkers_network_wasm = { path = "wasm_stubs/checkers_network" }
 
 # On Android, Godot invokes the GDExtension per-level `initialize`
 # callbacks (Servers/Scene) and the MainLoop startup callback on a
-# different thread than `__gdext_load_library`. godot 0.4.5's
+# different thread than `__gdext_load_library`. godot's
 # single-threaded binding panics on that ("attempted to access binding
 # from different thread than main thread"), aborting class
 # registration, so Android builds need the thread-safe binding.
 [target.'cfg(target_os = "android")'.dependencies]
-godot = { version = "0.4.5", features = ["experimental-threads"] }
+godot = { version = "0.5.6", features = ["experimental-threads"] }
 
 [features]
 # Enable for wasm32 builds (`cargo build --target wasm32-unknown-unknown
