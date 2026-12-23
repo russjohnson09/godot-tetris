@@ -35,13 +35,7 @@ jobs:
           version: ${{ env.GODOT_VERSION }}
           templates: all
 
-      - uses: ./.github/actions/build-gdextensions
-        with:
-          specs: |
-            rust/checkers/checkers_godot checkers_godot
-            rust/firebase/auth_godot firebase_auth_godot
-            rust/klondike/klondike_godot klondike_godot
-            rust/spider_godot spider_godot
+      - uses: ./.github/actions/build-board-games-gdextensions
 
       - name: Import project
         shell: bash

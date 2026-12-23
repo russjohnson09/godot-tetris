@@ -119,24 +119,13 @@ jobs:
           EOF
           cat "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
 
-      - name: Build host GDExtensions, debug (checkers_godot, firebase_auth_godot, klondike_godot, spider_godot)
-        uses: ./.github/actions/build-gdextensions
-        with:
-          specs: |
-            rust/checkers/checkers_godot checkers_godot
-            rust/firebase/auth_godot firebase_auth_godot
-            rust/klondike/klondike_godot klondike_godot
-            rust/spider_godot spider_godot
+      - name: Build host GDExtensions, debug
+        uses: ./.github/actions/build-board-games-gdextensions
 
       - name: Build Android arm64 GDExtensions (debug)
-        uses: ./.github/actions/build-gdextensions
+        uses: ./.github/actions/build-board-games-gdextensions
         with:
           android_abi: ${{ env.ANDROID_ABI }}
-          specs: |
-            rust/checkers/checkers_godot checkers_godot
-            rust/firebase/auth_godot firebase_auth_godot
-            rust/klondike/klondike_godot klondike_godot
-            rust/spider_godot spider_godot
 
       - name: Build APK with Godot editor (debug)
         shell: bash
