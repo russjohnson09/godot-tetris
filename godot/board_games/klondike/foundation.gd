@@ -18,8 +18,6 @@ const SUIT_NAMES := ["Spades", "Hearts", "Diamonds", "Clubs"]
 @onready var ghost: TextureRect = $Ghost
 @onready var card: TextureRect = $Card
 
-var suit := 0
-
 
 func _ready() -> void:
 	_update_ghost_visibility()
@@ -28,7 +26,6 @@ func _ready() -> void:
 ## Which suit this pile holds (0=Spades, 1=Hearts, 2=Diamonds,
 ## 3=Clubs); drives the empty-slot ghost ace.
 func setup(suit_index: int) -> void:
-	suit = suit_index
 	ghost.setup({"face_up": true, "svg": "Ace_of_%s.svg" % SUIT_NAMES[suit_index]})
 
 

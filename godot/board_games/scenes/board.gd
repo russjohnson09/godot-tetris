@@ -20,8 +20,6 @@ extends Node2D
 ## Space = new local game, U = undo, Esc/Q = menu (quit when
 ## networked), matching the previous Rust input handling.
 
-signal square_clicked(file: int, rank: int)
-
 @export var cell_size: float = 64.0:
 	set(value):
 		cell_size = value
@@ -264,7 +262,6 @@ func _handle_mouse_button(button: InputEventMouseButton) -> void:
 		return
 	var logical := _logical_from_display(display)
 	core.click_square(logical.x, logical.y)
-	square_clicked.emit(logical.x, logical.y)
 	refresh()
 
 

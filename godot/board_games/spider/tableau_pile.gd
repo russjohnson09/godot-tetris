@@ -66,11 +66,6 @@ func get_card_nodes() -> Array:
 	return _cards
 
 
-func reset_highlights() -> void:
-	for c in _cards:
-		c.set_highlighted(false)
-
-
 func _fit_slot() -> void:
 	if slot == null:
 		return

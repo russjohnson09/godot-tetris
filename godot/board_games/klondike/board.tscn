@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://hqx0xywxkkia"]
 
 [ext_resource type="Script" uid="uid://bdej6ndbf2myi" path="res://klondike/board.gd" id="1_board"]
-[ext_resource type="Texture2D" uid="uid://drygtgu4lcdf" path="res://assets/textures/card_table_felt.png" id="2_felt"]
+[ext_resource type="Texture2D" uid="uid://bhticf7x5nrdm" path="res://assets/textures/card_table_felt.png" id="2_felt"]
 [ext_resource type="PackedScene" path="res://klondike/sound_player.tscn" id="3_sound"]
-[ext_resource type="FontFile" uid="uid://c1w17y5cdpdkm" path="res://assets/fonts/IM_Fell_English.ttf" id="4_font"]
+[ext_resource type="FontFile" uid="uid://daiwaet4cdb4h" path="res://assets/fonts/IM_Fell_English.ttf" id="4_font"]
 [ext_resource type="PackedScene" path="res://klondike/foundations.tscn" id="5_foundations"]
 [ext_resource type="PackedScene" path="res://klondike/tableau.tscn" id="6_tableau"]
 [ext_resource type="PackedScene" path="res://klondike/stock_waste.tscn" id="7_stockwaste"]

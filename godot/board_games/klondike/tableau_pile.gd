@@ -17,7 +17,6 @@ signal slot_input(event: InputEvent)
 
 const CARD_SCENE := preload("res://klondike/card.tscn")
 const ROW_STEP_MAX := 34.0
-const MIN_STEP := 8.0
 
 @onready var slot: ColorRect = $Slot
 @onready var hit_area: ColorRect = $HitArea

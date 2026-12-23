@@ -338,12 +338,12 @@ func _sync_tableau() -> void:
 		return
 	var piles: Array = []
 	for pile in 7:
-		var len: int = _tableau_len(pile)
+		var pile_len: int = _tableau_len(pile)
 		# A pending reveal is only valid while its card is still the
 		# pile top; anything else (cards added, pile emptied, undo)
 		# reveals it implicitly.
 		var pending_idx: int = _pending_reveal.get(pile, -1)
-		if len == 0 or pending_idx != len - 1:
+		if pile_len == 0 or pending_idx != pile_len - 1:
 			_pending_reveal.erase(pile)
 			pending_idx = -1
 		# The core flips a newly exposed top card immediately. Detect
@@ -351,14 +351,14 @@ func _sync_tableau() -> void:
 		# shrank — i.e. cards were taken, not added) and keep rendering
 		# it face-down until the user clicks it.
 		var prev: Array = _prev_faceup[pile] if pile < _prev_faceup.size() else []
-		var top_up := len > 0 and bool(_tableau_card(pile, len - 1).get("face_up", false))
-		var was_down: bool = len > 0 and len < prev.size() and not prev[len - 1]
+		var top_up := pile_len > 0 and bool(_tableau_card(pile, pile_len - 1).get("face_up", false))
+		var was_down: bool = pile_len > 0 and pile_len < prev.size() and not prev[pile_len - 1]
 		if top_up and was_down:
-			_pending_reveal[pile] = len - 1
-			pending_idx = len - 1
+			_pending_reveal[pile] = pile_len - 1
+			pending_idx = pile_len - 1
 		var infos: Array = []
 		var flags: Array = []
-		for i in len:
+		for i in pile_len:
 			var info: Dictionary = _tableau_card(pile, i)
 			flags.append(bool(info.get("face_up", false)))
 			if info.is_empty():
@@ -608,8 +608,6 @@ func _activate(kind: String, pile: int, index: int) -> void:
 			core.click_stock()
 		"waste":
 			core.pick_waste()
-		"foundation", "foundation_hit":
-			_click_foundation(pile)
 		"tableau":
 			_click_tableau(pile, index)
 		"slot":

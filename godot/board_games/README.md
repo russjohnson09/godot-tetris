@@ -150,7 +150,7 @@ it, exactly as in the ggez app.
 
 ## Project layout
 
-- `project.godot` — Godot project settings (880×720, main scene `res://main.tscn`)
+- `project.godot` — Godot project settings (1280×800, main scene `res://game_select.tscn`)
 - `main.tscn` — root `Main` (thin coordinator script) instancing the `CheckersCore` extension node, the board and sound-player scenes, and a `UiLayer` CanvasLayer holding the HUD/menu/game-over scenes, plus the online popup on its own higher layer
 - `main.gd` — wires each scene to the core (`bind_core`) and switches scene visibility from the core's `state_changed` signal; paints the window background colour; centralizes back navigation (`ui_cancel`/Esc and Android's back button: close popup, else menu/quit)
 - `scenes/hud.tscn` / `hud.gd` — in-game status text and the Main menu/Quit button

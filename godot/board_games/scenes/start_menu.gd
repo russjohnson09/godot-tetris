@@ -8,9 +8,6 @@ extends Control
 ## popup (via the core's open_online_popup signal), Enter starts
 ## a local game, Esc/Q quits.
 
-signal start_requested
-signal online_requested
-
 @export var signed_in_color: Color = Color(1.0, 0.784, 0.157)
 @export var signing_in_color: Color = Color(0.941, 0.863, 0.706)
 @export var idle_color: Color = Color(0.941, 0.863, 0.706)
@@ -100,12 +97,10 @@ func _on_dark_pressed() -> void:
 
 
 func _on_online_pressed() -> void:
-	online_requested.emit()
 	core.request_open_online_popup()
 
 
 func _on_start_pressed() -> void:
-	start_requested.emit()
 	core.start_local_game()
 
 
