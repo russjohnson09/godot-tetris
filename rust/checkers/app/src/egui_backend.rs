@@ -44,6 +44,9 @@ pub struct GuiBackend {
     /// every frame because `RawInput::take` consumes the previous
     /// `screen_rect`.
     screen_size: egui::Vec2,
+    /// Last modifiers reported by a key/button event, attached to
+    /// `MouseWheel` events (egui reads Ctrl+scroll as zoom).
+    modifiers: egui::Modifiers,
     last_frame: Instant,
     painter: Painter,
 }
@@ -55,6 +58,7 @@ impl GuiBackend {
             context: egui::Context::default(),
             raw: RawInput::default(),
             screen_size: vec2(w, h),
+            modifiers: egui::Modifiers::NONE,
             last_frame: Instant::now(),
             painter: Painter::default(),
         }
@@ -68,7 +72,7 @@ impl GuiBackend {
         self.raw.screen_rect = Some(egui::Rect::from_min_size(Pos2::ZERO, self.screen_size));
         self.raw.predicted_dt = self.last_frame.elapsed().as_secs_f32();
         self.last_frame = Instant::now();
-        self.context.begin_frame(self.raw.take());
+        self.context.begin_pass(self.raw.take());
         self.context.clone()
     }
 
@@ -81,7 +85,7 @@ impl GuiBackend {
             shapes,
             pixels_per_point,
             ..
-        } = self.context.end_frame();
+        } = self.context.end_pass();
         self.painter.shapes = self.context.tessellate(shapes, pixels_per_point);
         self.painter.textures_delta.push_front(textures_delta);
     }
@@ -115,6 +119,7 @@ impl GuiBackend {
         let Some(button) = translate_mouse_button(button) else {
             return;
         };
+        self.modifiers = translate_modifiers(mods);
         // egui wants the pointer position carried by the button
         // event itself, not just by the preceding motion event.
         let pos = pos2(x, y);
@@ -123,12 +128,18 @@ impl GuiBackend {
             button,
             pos,
             pressed,
-            modifiers: translate_modifiers(mods),
+            modifiers: self.modifiers,
         });
     }
 
     pub fn on_mouse_wheel(&mut self, x: f32, y: f32) {
-        self.raw.events.push(egui::Event::Scroll(vec2(x, y)));
+        self.raw.events.push(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: vec2(x, y),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Unknown,
+            modifiers: self.modifiers,
+        });
     }
 
     pub fn on_resize(&mut self, width: f32, height: f32) {
@@ -145,6 +156,7 @@ impl GuiBackend {
     /// e.g. Ctrl+C is a shortcut, never typed into a field.
     pub fn on_key(&mut self, input: &KeyInput, pressed: bool, repeat: bool) {
         let modifiers = translate_modifiers(input.mods);
+        self.modifiers = modifiers;
         if let WinitKey::Named(named) = &input.event.logical_key
             && let Some(key) = translate_named_key(named)
         {
@@ -333,16 +345,18 @@ impl Painter {
     }
 
     fn update_textures(&mut self, ctx: &Context, textures_delta: egui::TexturesDelta) {
-        for (id, delta) in &textures_delta.set {
-            if delta.pos.is_some() {
-                eprintln!("Error: Non-zero offset texture updates are not implemented yet");
-                continue;
+        for (id, deltas) in &textures_delta.set {
+            for delta in deltas {
+                if delta.pos.is_some() {
+                    eprintln!("Error: Non-zero offset texture updates are not implemented yet");
+                    continue;
+                }
+                // egui uploads the font atlas as a `ColorImage` like any
+                // other texture — `ImageData` has no other variants.
+                let egui::ImageData::Color(image) = &delta.image;
+                let image = color_to_image(image.as_ref(), ctx);
+                self.textures.insert(*id, image);
             }
-            let image = match &delta.image {
-                egui::ImageData::Color(image) => color_to_image(image, ctx),
-                egui::ImageData::Font(image) => font_to_image(image, ctx),
-            };
-            self.textures.insert(*id, image);
         }
         for id in &textures_delta.free {
             self.textures.remove(id);
@@ -353,11 +367,11 @@ impl Painter {
 fn color_to_image(color: &egui::ColorImage, ctx: &Context) -> graphics::Image {
     assert_eq!(
         color.width() * color.height(),
-        color.pixels.len(),
+        color.pixels().len(),
         "Mismatch between texture size and texel count"
     );
-    let mut pixels: Vec<u8> = Vec::with_capacity(color.pixels.len() * 4);
-    for pixel in &color.pixels {
+    let mut pixels: Vec<u8> = Vec::with_capacity(color.pixels().len() * 4);
+    for pixel in color.pixels() {
         pixels.extend(pixel.to_array());
     }
     graphics::Image::from_pixels(
@@ -366,25 +380,6 @@ fn color_to_image(color: &egui::ColorImage, ctx: &Context) -> graphics::Image {
         graphics::ImageFormat::Rgba8UnormSrgb,
         color.width() as u32,
         color.height() as u32,
-    )
-}
-
-fn font_to_image(font: &egui::FontImage, ctx: &Context) -> graphics::Image {
-    assert_eq!(
-        font.width() * font.height(),
-        font.pixels.len(),
-        "Mismatch between texture size and texel count"
-    );
-    let mut pixels: Vec<u8> = Vec::with_capacity(font.pixels.len() * 4);
-    for pixel in font.srgba_pixels(None) {
-        pixels.extend(pixel.to_array());
-    }
-    graphics::Image::from_pixels(
-        ctx,
-        pixels.as_slice(),
-        graphics::ImageFormat::Rgba8UnormSrgb,
-        font.width() as u32,
-        font.height() as u32,
     )
 }
 

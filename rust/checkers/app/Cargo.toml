@@ -21,10 +21,11 @@ chat_firebase.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 # egui for the online-play popup on the start menu (sign
-# in/sign up, host/join). Pinned to 0.26.2 — the same version the
-# vendored ggegui in rust/openrouter_chat uses, whose painter
-# `src/egui_backend.rs` ports to ggez 0.10 — so the tessellation
-# API the painter relies on is the one already proven in-tree.
+# in/sign up, host/join). The painter in `src/egui_backend.rs`
+# was ported from the vendored ggegui in rust/openrouter_chat
+# (ggez 0.9, egui 0.26) to ggez 0.10; egui is pinned workspace-wide
+# to the version the tessellation API it relies on is written
+# against.
 egui.workspace = true
 
 [[bin]]

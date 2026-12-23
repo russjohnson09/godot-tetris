@@ -28,4 +28,4 @@ golf_core = { path = "../golf/core" }
 tts_wrapper = { path = "../tts_wrapper" }
 # GUI support (golf_kids_gui binary only).
 ggez = "0.10.0"
-resvg = "0.41.0"
+resvg = "0.51.0"

@@ -917,8 +917,10 @@ mod tests {
 
     #[test]
     fn validate_rejects_blank_project() {
-        let mut cfg = FirebaseConfig::default();
-        cfg.project_id = "  ".into();
+        let cfg = FirebaseConfig {
+            project_id: "  ".into(),
+            ..Default::default()
+        };
         assert!(cfg.validate().is_err());
     }
 }
