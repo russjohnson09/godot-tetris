@@ -12,11 +12,6 @@ path = "src/main.rs"
 name = "golf_kids_gui"
 path = "gui/src/main.rs"
 
-[workspace]
-members = ["."]
-default-members = ["."]
-resolver = "2"
-
 [dependencies]
 # Game rules/state, shared with the ggez Golf game. The kid-friendly
 # variant is selected with GolfConfig::kid_friendly() (no face cards).
@@ -27,5 +22,8 @@ golf_core = { path = "../golf/core" }
 # falls back (instructions are still printed) when it is not.
 tts_wrapper = { path = "../tts_wrapper" }
 # GUI support (golf_kids_gui binary only).
-ggez = "0.10.0"
-resvg = "0.51.0"
+ggez.workspace = true
+resvg.workspace = true
+
+[lints]
+workspace = true

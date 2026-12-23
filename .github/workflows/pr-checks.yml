@@ -67,7 +67,6 @@ jobs:
             rust/example_godot_extension
             rust/firebase/auth_godot
             rust/gba_rust
-            rust/golf_kids
             rust/klondike/klondike_godot
             rust/loss
             rust/microphone

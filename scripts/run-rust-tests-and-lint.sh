@@ -63,7 +63,6 @@ standalone_manifests=(
   "$RUST_DIR/example_godot_extension/Cargo.toml"
   "$RUST_DIR/firebase/auth_godot/Cargo.toml"
   "$RUST_DIR/gba_rust/Cargo.toml"
-  "$RUST_DIR/golf_kids/Cargo.toml"
   "$RUST_DIR/loss/Cargo.toml"
   "$RUST_DIR/microphone/Cargo.toml"
   "$RUST_DIR/openrouter_chat/Cargo.toml"
