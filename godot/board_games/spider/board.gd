@@ -1,7 +1,6 @@
 extends Control
 
 const CARD_ASPECT := 1.4
-const CARD_SCENE := preload("res://spider/card.tscn")
 
 var core: Node = null
 
@@ -83,9 +82,9 @@ func refresh() -> void:
 			seed_label.text = "Seed: %d" % s
 	var piles: Array = []
 	for pile in 10:
-		var len = core.tableau_len(pile)
+		var pile_len: int = core.tableau_len(pile)
 		var infos: Array = []
-		for i in len:
+		for i in pile_len:
 			var info: Dictionary = core.tableau_card(pile, i)
 			if not info.is_empty():
 				infos.append(info)

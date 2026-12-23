@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://h7ahk7djyn7d"]
 
-[ext_resource type="Script" uid="uid://dp01tnbt6kgqb" path="res://spider/stock.gd" id="1_stock"]
-[ext_resource type="PackedScene" uid="uid://dmvo1n8q8dlg2" path="res://spider/card.tscn" id="2_card"]
+[ext_resource type="Script" uid="uid://ciu2lyroer56b" path="res://spider/stock.gd" id="1_stock"]
+[ext_resource type="PackedScene" uid="uid://bo5lmnba8k61n" path="res://spider/card.tscn" id="2_card"]
 
 [node name="Stock" type="Control" unique_id=163683705]
 layout_mode = 3

@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dmvo1n8q8dlg2"]
 
-[ext_resource type="Texture2D" uid="uid://mqjjgr57jroe" path="res://assets/cards/Ace_of_Spades.svg" id="1_preview"]
+[ext_resource type="Texture2D" uid="uid://cfdvb5ic183w4" path="res://assets/cards/Ace_of_Spades.svg" id="1_preview"]
 [ext_resource type="Script" uid="uid://bu3q4yr5k0ddg" path="res://klondike/card.gd" id="2_card"]
 
 [node name="Card" type="TextureRect" unique_id=1098810017]

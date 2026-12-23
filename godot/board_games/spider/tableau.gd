@@ -65,11 +65,6 @@ func pile_cards(pile: int) -> Array:
 	return get_child(pile).get_card_nodes()
 
 
-func reset_highlights() -> void:
-	for pile in get_children():
-		pile.reset_highlights()
-
-
 ## Shared vertical step for all piles: capped at ROW_STEP_MAX like
 ## the old per-pile layout, shrunk only when the tallest pile would
 ## overflow the column area.
