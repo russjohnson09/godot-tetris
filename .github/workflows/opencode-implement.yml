@@ -172,10 +172,12 @@ jobs:
           }
 
           run_opencode() {
-            run_with_retry opencode run --print-logs --log-level debug "$PROMPT" 2>&1
+            # --auto: nobody is there to approve prompts in CI; deny rules still apply
+            run_with_retry opencode run --auto --print-logs --log-level debug "$PROMPT" 2>&1
           }
           run_devin() {
-            devin -p "$PROMPT" --export devin-session.atif.json --respect-workspace-trust false
+            # --permission-mode dangerous: auto-approve tool calls in non-interactive -p mode
+            devin -p "$PROMPT" --export devin-session.atif.json --respect-workspace-trust false --permission-mode dangerous
           }
 
           if [[ "$AI_TOOL_ORDER" == "devin" ]]; then

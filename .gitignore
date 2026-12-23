@@ -20,6 +20,8 @@ out
 
 *.exe
 *.wav
+# CHiAKi sample render is intentionally committed (chiaki/README.MD)
+!chiaki/*.wav
 *.db
 opencode.log
 pi.jsonl
