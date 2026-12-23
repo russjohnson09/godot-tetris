@@ -378,7 +378,7 @@ mod tests {
     /// Plays a full AI-vs-AI game to completion and saves the resulting
     /// game over screen image under `assets/game_over.png`.
     #[test]
-    fn test_output_game_over_screen() {
+    fn test_output_game_over_screen() -> Result<(), Box<dyn std::error::Error>> {
         // Ensure the sprite assets exist for `render_frame_to_image`.
         crate::asset_gen::generate_assets();
         crate::asset_gen::generate_sounds();
@@ -404,9 +404,8 @@ mod tests {
         );
 
         // Render the final board (game over screen) and save it to assets/.
-        let frame = render_frame_to_image(&board, 0).expect("failed to render game over frame");
-        frame
-            .save("assets/game_over.png")
-            .expect("failed to save game over screen image");
+        let frame = render_frame_to_image(&board, 0)?;
+        frame.save("assets/game_over.png")?;
+        Ok(())
     }
 }

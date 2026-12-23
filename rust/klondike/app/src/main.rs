@@ -710,23 +710,23 @@ impl KlondikeApp {
 /// Resolves the game seed from [`SEED_ENV_VAR`], command-line arguments
 /// (`--seed` or `--seed=VALUE`), or falls back to time-based seed.
 fn parse_seed() -> u64 {
-    if let Ok(val) = std::env::var(SEED_ENV_VAR) {
-        if let Ok(seed) = val.trim().parse::<u64>() {
-            return seed;
-        }
+    if let Ok(val) = std::env::var(SEED_ENV_VAR)
+        && let Ok(seed) = val.trim().parse::<u64>()
+    {
+        return seed;
     }
     let mut args = std::env::args().peekable();
     while let Some(arg) = args.next() {
         if arg == SEED_FLAG {
-            if let Some(val) = args.next() {
-                if let Ok(seed) = val.trim().parse::<u64>() {
-                    return seed;
-                }
-            }
-        } else if let Some(val) = arg.strip_prefix("--seed=") {
-            if let Ok(seed) = val.trim().parse::<u64>() {
+            if let Some(val) = args.next()
+                && let Ok(seed) = val.trim().parse::<u64>()
+            {
                 return seed;
             }
+        } else if let Some(val) = arg.strip_prefix("--seed=")
+            && let Ok(seed) = val.trim().parse::<u64>()
+        {
+            return seed;
         }
     }
     seed_from_time()
