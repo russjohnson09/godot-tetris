@@ -57,13 +57,7 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
-      - name: Install native dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config clang libclang-dev perl cmake ninja-build \
-            libssl-dev \
-            libsdl2-dev libasound2-dev libpulse-dev libudev-dev
+      - uses: ./.github/actions/setup-native-deps
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
@@ -115,13 +109,7 @@ jobs:
           # binaries cargo-llvm-cov shells out to.
           components: llvm-tools-preview
 
-      - name: Install native dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config clang libclang-dev perl cmake ninja-build \
-            libssl-dev \
-            libsdl2-dev libasound2-dev libpulse-dev libudev-dev
+      - uses: ./.github/actions/setup-native-deps
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
@@ -174,10 +162,7 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
-      - name: Install Godot runtime deps
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri
+      - uses: ./.github/actions/setup-native-deps
 
       # Headless tests don't need export templates.
       - uses: ./.github/actions/setup-godot

@@ -30,10 +30,7 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
-      - name: Install sound and build dependencies
-        run: |
-          sudo apt update
-          sudo apt install libudev-dev libasound2-dev pkg-config xvfb -y
+      - uses: ./.github/actions/setup-native-deps
 
       - uses: ./.github/actions/setup-godot
         with:

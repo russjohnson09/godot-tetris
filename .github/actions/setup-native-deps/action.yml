@@ -1,0 +1,22 @@
+name: Install native dependencies
+
+description: >-
+  Shared apt package set for ubuntu-latest runners. Union of everything the
+  Rust build/test/record and Godot export flows need: Rust build tools,
+  SDL/audio dev libs, Godot runtime deps (Xvfb, GL, ffmpeg capture tools)
+  and speech-dispatcher for tts_wrapper. Superset is intentional -- extra
+  packages are harmless and keep every flow working from one list.
+
+runs:
+  using: composite
+  steps:
+    - name: Install native dependencies
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends \
+          build-essential pkg-config clang libclang-dev perl cmake ninja-build \
+          libssl-dev \
+          libsdl2-dev libasound2-dev libpulse-dev libudev-dev \
+          libspeechd-dev libxkbcommon-x11-0 libgl1-mesa-dri \
+          alsa-utils xvfb x11-utils xdotool ffmpeg

@@ -47,19 +47,7 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
-      - name: Install native dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config clang libclang-dev perl cmake ninja-build \
-            libssl-dev \
-            libsdl2-dev libasound2-dev libpulse-dev libudev-dev \
-            # golf_kids_gui -> tts_wrapper -> speech-dispatcher-sys needs
-            # libspeechd.h at build time (and -lspeechd to link); the
-            # recorder also dlopens libxkbcommon-x11.so.0 via
-            # xkbcommon-dl.
-            libspeechd-dev libxkbcommon-x11-0 \
-            xvfb x11-utils xdotool ffmpeg
+      - uses: ./.github/actions/setup-native-deps
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
@@ -115,12 +103,7 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
-      - name: Install native dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            build-essential pkg-config clang libclang-dev perl cmake ninja-build \
-            libssl-dev ffmpeg
+      - uses: ./.github/actions/setup-native-deps
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2

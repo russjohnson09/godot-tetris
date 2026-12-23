@@ -57,10 +57,7 @@ jobs:
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
 
-      - name: Install sound and xvfb
-        run: |
-          sudo apt update
-          sudo apt install libudev-dev libasound2-dev pkg-config xvfb -y
+      - uses: ./.github/actions/setup-native-deps
 
       - name: Install Java 17
         uses: actions/setup-java@v4
