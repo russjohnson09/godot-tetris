@@ -31,6 +31,9 @@ jobs:
     outputs:
       issue_number: ${{ steps.pick.outputs.issue_number }}
     steps:
+      # NOTE: stays on WORKFLOW_TOKEN (a user token). GitHub App bot
+      # accounts cannot be issue assignees, and this job's claim mechanism
+      # is `--add-assignee`, which requires a user identity.
       - name: Find an unassigned issue and claim it
         id: pick
         run: |

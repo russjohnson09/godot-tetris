@@ -62,9 +62,24 @@ jobs:
       pull-requests: write
       issues: write
     steps:
+      # All gh/git/PR/issue activity in this workflow authenticates as the
+      # devin-bot GitHub App, not the WORKFLOW_TOKEN user.
+      - name: Mint devin-bot app token
+        id: devin-bot-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.DEVIN_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEVIN_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+
+      - name: Authenticate gh/git as devin-bot
+        run: echo "GH_TOKEN=${{ steps.devin-bot-token.outputs.token }}" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@v6
         with:
-          token: ${{ secrets.WORKFLOW_TOKEN }}
+          token: ${{ steps.devin-bot-token.outputs.token }}
           lfs: true
 
       - uses: ./.github/actions/setup-native-deps
@@ -134,8 +149,6 @@ jobs:
           ISSUE_TITLE=$(gh issue view "$ISSUE_NUMBER" --json title --jq '.title' | tr -cd '[:alnum:]-' | tr '[:upper:]' '[:lower:]' | cut -c1-40)
           BRANCH_NAME="devin/issue-${ISSUE_NUMBER}-${ISSUE_TITLE}"
           echo "BRANCH_NAME=$BRANCH_NAME" >> "$GITHUB_ENV"
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config core.hooksPath .githooks
           git rev-parse HEAD > /tmp/base-sha
           git checkout -b "$BRANCH_NAME"
@@ -184,15 +197,21 @@ jobs:
           git add -A
           git reset OPENCODE_IMPLEMENT.MD DEVIN_SUMMARY.md 2>/dev/null || true
           if ! git diff --cached --quiet; then
+            # Attribute commits to the devin-bot app: the noreply email
+            # needs the bot *user* id, not the app id.
+            APP_SLUG="${{ steps.devin-bot-token.outputs.app-slug }}"
+            BOT_USER_ID=$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)
+            BOT_NAME="${APP_SLUG}[bot]"
+            BOT_EMAIL="${BOT_USER_ID}+${APP_SLUG}[bot]@users.noreply.github.com"
             if [[ -s DEVIN_SUMMARY.md ]]; then
               SUMMARY_SUBJECT=$(head -n1 DEVIN_SUMMARY.md | cut -c1-72)
-              git commit \
+              git -c user.name="$BOT_NAME" -c user.email="$BOT_EMAIL" commit \
                 -m "fix: ${SUMMARY_SUBJECT} (closes #${ISSUE_NUMBER})" \
                 -m "$(cat DEVIN_SUMMARY.md)" \
                 -m "Produced by devin-implement-issue workflow (devin CLI)." || echo "No changes to commit"
             else
               ISSUE_TITLE=$(gh issue view "$ISSUE_NUMBER" --json title --jq '.title' | cut -c1-60)
-              git commit \
+              git -c user.name="$BOT_NAME" -c user.email="$BOT_EMAIL" commit \
                 -m "fix: ${ISSUE_TITLE} (closes #${ISSUE_NUMBER})" \
                 -m "Produced by devin-implement-issue workflow (devin CLI)." || echo "No changes to commit"
             fi

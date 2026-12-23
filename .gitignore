@@ -41,3 +41,4 @@ artifacts/
 # docs/screenshots media pulled from workflow artifacts: PNGs are
 # committed (Git LFS via *.png), videos stay local-only
 /docs/screenshots/*.mp4
+*.pem
