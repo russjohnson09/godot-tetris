@@ -480,6 +480,9 @@ func _begin_drag() -> void:
 		for i in range(index, nodes.size()):
 			hidden.append(nodes[i])
 	if infos.is_empty():
+		# No ghost cards were collected — disarm the press so the
+		# next mouse-motion doesn't retry _begin_drag forever.
+		_press = {}
 		return
 	_drag_layer = Control.new()
 	_drag_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -714,6 +717,12 @@ func _start_game(seed: int) -> void:
 		game_over_panel.visible = false
 	if seed_panel != null:
 		seed_panel.visible = false
+	# The reveal delay and flip detection are per-deal state: left
+	# over, they could mark a new deal's face-up top cards as
+	# pending reveals (a stale index that happens to match the new
+	# pile length, or a stale face-down flag from the old deal).
+	_pending_reveal.clear()
+	_prev_faceup.clear()
 	core.new_game(seed)
 
 

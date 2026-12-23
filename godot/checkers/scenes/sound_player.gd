@@ -85,7 +85,7 @@ func _play_crown() -> void:
 
 
 func _play(player: AudioStreamPlayer, override_stream: AudioStream, key: String, base_hz: float, duration: float, amplitude: float) -> void:
-	player.stream = override_stream if override_stream != null else (_generated.get(key) ?? _generated_stream(key, base_hz, duration, amplitude))
+	player.stream = override_stream if override_stream != null else _generated_stream(key, base_hz, duration, amplitude)
 	player.play()
 
 

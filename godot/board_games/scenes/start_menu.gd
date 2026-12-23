@@ -107,6 +107,11 @@ func _on_start_pressed() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if core == null or not visible:
 		return
+	# The start menu stays visible under the online popup; without
+	# this its shortcuts still fire behind the popup (Enter would
+	# start a local game while it is open).
+	if bool(core.is_popup_open()):
+		return
 	if not (event is InputEventKey):
 		return
 	var key_event := event as InputEventKey

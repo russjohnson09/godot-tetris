@@ -126,10 +126,10 @@ func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 		else:
 			signed_in_label.visible = false
 			signed_in_label.text = ""
-			sign_in_temp_btn.visible = true
-			sign_in_email_btn.visible = true
-			link_account_btn.visible = false
-			sign_out_btn.visible = false
+		sign_in_temp_btn.visible = true
+		sign_in_email_btn.visible = true
+		link_account_btn.visible = false
+		sign_out_btn.visible = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
