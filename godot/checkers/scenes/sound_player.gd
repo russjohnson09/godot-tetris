@@ -42,6 +42,14 @@ var _smoothed_noise: float = 0.0
 @onready var crown_player: AudioStreamPlayer = $CrownPlayer
 
 
+func _ready() -> void:
+	# Pre-generate audio streams during scene initialization to eliminate
+	# on-the-fly generation delay when sound effects are played during gameplay.
+	_generated["step"] = _make_knock(step_base_hz, step_duration, step_amplitude)
+	_generated["capture"] = _make_knock(capture_base_hz, capture_duration, capture_amplitude)
+	_generated["crown"] = _make_knock(crown_base_hz, crown_duration, crown_amplitude)
+
+
 func bind_core(new_core: Node) -> void:
 	new_core.step_applied.connect(_on_step_applied)
 
@@ -77,7 +85,7 @@ func _play_crown() -> void:
 
 
 func _play(player: AudioStreamPlayer, override_stream: AudioStream, key: String, base_hz: float, duration: float, amplitude: float) -> void:
-	player.stream = override_stream if override_stream != null else _generated_stream(key, base_hz, duration, amplitude)
+	player.stream = override_stream if override_stream != null else (_generated.get(key) ?? _generated_stream(key, base_hz, duration, amplitude))
 	player.play()
 
 

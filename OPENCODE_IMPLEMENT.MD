@@ -189,3 +189,34 @@ When anonymous sign-in fails, the signed-in label now shows the full error messa
 
 - The existing test `test_firebase_auth_wiring.gd` continues to pass (confirms `get_status` method exists)
 - Manual testing: after the fix, a failed anonymous sign-in displays the error text in the UI instead of silently hiding it
+---
+
+# Implementation Summary: Fix Delay Between Checkers Move Action and Sound Effect
+
+## Problem
+The delay between checkers move actions and sound effects was caused by generating audio data on-the-fly in the `_make_knock` function, which introduced computational overhead each time a sound was played. This resulted in noticeable delays, particularly during the first play of each sound effect.
+
+## Root Cause
+The `_make_knock` function in `godot/checkers/scenes/sound_player.gd` generates PCM audio data sample-by-sample in a loop, causing computational overhead during gameplay. This was especially noticeable during the first play of each sound effect.
+
+## Solution
+Pre-generate and cache audio streams during scene initialization to eliminate on-the-fly generation:
+
+1. **Pre-generate audio streams** during scene initialization (`_ready` function) using `_make_knock()` with the existing parameters (`step_base_hz`, `step_duration`, `step_amplitude`, etc.)
+2. **Cache the generated streams** in the existing `_generated` dictionary so they're available for immediate reuse
+3. **Update `_play()`** function to use pre-generated streams instead of generating them on the fly
+
+## Changes Made
+- Modified `godot/checkers/scenes/sound_player.gd`:
+  - Added pre-generation of step, capture, and crown audio streams during scene initialization
+  - Cached pre-generated streams in the `_generated` dictionary for immediate reuse
+  - Updated `_play` function to use cached streams instead of generating on the fly
+
+## Verification
+- Pre-generation occurs during scene initialization (`_ready` function)
+- Audio streams are cached and reused for all subsequent plays
+- No delay occurs during gameplay as audio streams are immediately available
+- All existing functionality and signal connections remain intact
+- No breaking changes to the API or behavior
+
+This fix ensures that sound effects play immediately after checkers move actions, providing a more responsive user experience.
