@@ -353,7 +353,7 @@ fn get_or_load_card_image(
     static CACHE: Mutex<Option<HashMap<String, ggez::graphics::Image>>> = Mutex::new(None);
 
     let filename = card.svg_filename();
-    let mut cache_guard = CACHE.lock().unwrap();
+    let mut cache_guard = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     let map = cache_guard.get_or_insert_with(HashMap::new);
 
     if let Some(img) = map.get(&filename) {
@@ -383,8 +383,8 @@ fn get_or_load_card_image(
     let data = svg_data.ok_or_else(|| format!("SVG file not found for {}", filename))?;
 
     let opt = usvg::Options::default();
-    let fontdb = usvg::fontdb::Database::new();
-    let rtree = usvg::Tree::from_data(&data, &opt, &fontdb)?;
+    let resolvers = usvg::Resolvers::default();
+    let rtree = usvg::Tree::from_data(&data, &opt, &resolvers)?;
     let size = rtree.size();
     let mut pixmap = tiny_skia::Pixmap::new(size.width() as u32, size.height() as u32)
         .ok_or("Failed to create pixmap")?;

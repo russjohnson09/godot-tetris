@@ -9,9 +9,9 @@ name = "voicebank_creator"
 path = "src/main.rs"
 
 [dependencies]
-cpal = "0.15.3"
+cpal = "0.18.2"
 hound = "3"
-eframe = "0.28.1"
-rfd = "0.14"
+eframe = "0.38.1"
+rfd = "0.18"
 serde = { version = "1.0", features = ["derive"] }
-rodio = "0.18"
+rodio = "0.23"

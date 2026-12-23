@@ -34,6 +34,12 @@ on:
 
 env:
   GODOT_VERSION: "4.8"
+  # setup-rust-toolchain injects CARGO_BUILD_WARNINGS=deny when unset,
+  # which turns any cargo/rustc warning (e.g. an unused workspace
+  # dependency) into a build error. This job produces reviewable media,
+  # not lint gating -- warnings must not block builds. scripts/check.sh
+  # and the test workflows still gate on `clippy -D warnings`.
+  CARGO_BUILD_WARNINGS: "warn"
 
 jobs:
   rust-assets:
@@ -56,7 +62,6 @@ jobs:
             rust
             rust/tetris
             rust/othello
-            rust/golf_kids
 
       - name: Capture Rust game snapshots
         run: ./build-scripts/capture-ggez-screenshots.sh

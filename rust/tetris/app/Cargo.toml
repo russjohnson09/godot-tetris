@@ -7,7 +7,7 @@ edition = "2021"
 workspace = true
 
 [dependencies]
-ggez = "0.9"
+ggez = "0.10"
 tetris_core = { path = "../tetris_core" }
 
 [build-dependencies]

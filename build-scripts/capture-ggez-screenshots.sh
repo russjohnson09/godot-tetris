@@ -102,7 +102,7 @@ capture_one rust          peggle       rust/peggle/screenshots/peggle.png
 capture_one rust          spider_solitaire rust/spider_solitaire/screenshots/spider_solitaire.png
 capture_one rust          tower_of_hanoi rust/tower_of_hanoi/screenshots/tower_of_hanoi.png
 capture_one rust          wine_glasses rust/wine_glasses/screenshots/wine_glasses.png
-# golf_kids is its own workspace (rust/golf_kids); the ggez app is the
+# golf_kids is a member of the shared rust/ workspace; the ggez app is the
 # golf_kids_gui bin (the golf_kids bin is the terminal UI).
 capture_one rust/golf_kids golf_kids_gui rust/golf_kids/screenshots/golf_kids.png
 

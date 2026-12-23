@@ -7,7 +7,7 @@ default-run = "spider_solitaire"
 [dependencies]
 ggez.workspace = true
 spider_solitaire_core = { path = "../core" }
-resvg = "0.41.0"
+resvg = "0.51.0"
 
 [[bin]]
 name = "spider_solitaire"

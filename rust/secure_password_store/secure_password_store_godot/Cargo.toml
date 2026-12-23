@@ -12,11 +12,11 @@ secure_password_store_core = { path = "../core" }
 
 # Option A (see ../ANDROID_SETUP.MD): initialize ndk-context lazily from
 # inside the extension via JNI, so Android storage calls work in a stock
-# Godot export (which never initializes ndk-context itself). These are the
-# same versions android-native-keyring-store 2.x (pulled in by the core
-# crate) already uses, so no new crates enter the tree.
+# Godot export (which never initializes ndk-context itself). ndk-context
+# is the same version android-native-keyring-store 2.x (pulled in by the
+# core crate) already uses.
 [target.'cfg(target_os = "android")'.dependencies]
-jni = "0.21"
+jni = "0.22.5"
 ndk-context = "0.1"
 # On Android, Godot invokes the GDExtension per-level `initialize`
 # callbacks (Servers/Scene) and the MainLoop startup callback on a

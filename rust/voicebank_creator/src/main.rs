@@ -102,12 +102,15 @@ impl VoicebankProject {
             let samples = rec.samples.clone();
             let sample_rate = rec.sample_rate;
             std::thread::spawn(move || {
-                if let Ok((_stream, stream_handle)) = rodio::OutputStream::try_default() {
-                    if let Ok(sink) = rodio::Sink::try_new(&stream_handle) {
-                        let source = rodio::buffer::SamplesBuffer::new(1, sample_rate, samples);
-                        sink.append(source);
-                        sink.sleep_until_end();
-                    }
+                if let Ok(device_sink) = rodio::DeviceSinkBuilder::open_default_sink() {
+                    let player = rodio::Player::connect_new(device_sink.mixer());
+                    let source = rodio::buffer::SamplesBuffer::new(
+                        rodio::ChannelCount::MIN,
+                        rodio::SampleRate::new(sample_rate).unwrap_or(rodio::SampleRate::MIN),
+                        samples,
+                    );
+                    player.append(source);
+                    player.sleep_until_end();
                 }
             });
         }
@@ -176,7 +179,11 @@ impl VoicebankCreatorApp {
     fn new() -> Self {
         let host = cpal::default_host();
         let devices = match host.input_devices() {
-            Ok(iter) => iter.map(|d| d.name().unwrap_or_else(|_| "Unknown Device".to_string())).collect(),
+            Ok(iter) => iter.map(|d| {
+                d.description()
+                    .map(|desc| desc.name().to_string())
+                    .unwrap_or_else(|_| "Unknown Device".to_string())
+            }).collect(),
             Err(_) => vec!["Default Microphone".to_string()],
         };
 
@@ -228,7 +235,7 @@ impl VoicebankCreatorApp {
         let stream = match config.sample_format() {
             cpal::SampleFormat::F32 => {
                 device.build_input_stream(
-                    &stream_config,
+                    stream_config,
                     move |data: &[f32], _: &cpal::InputCallbackInfo| {
                         let mut buf = buffer.lock().unwrap();
                         for frame in data.chunks(channels) {
@@ -241,7 +248,7 @@ impl VoicebankCreatorApp {
             }
             cpal::SampleFormat::I16 => {
                 device.build_input_stream(
-                    &stream_config,
+                    stream_config,
                     move |data: &[i16], _: &cpal::InputCallbackInfo| {
                         let mut buf = buffer.lock().unwrap();
                         for frame in data.chunks(channels) {
@@ -254,7 +261,7 @@ impl VoicebankCreatorApp {
             }
             cpal::SampleFormat::U16 => {
                 device.build_input_stream(
-                    &stream_config,
+                    stream_config,
                     move |data: &[u16], _: &cpal::InputCallbackInfo| {
                         let mut buf = buffer.lock().unwrap();
                         for frame in data.chunks(channels) {
@@ -319,8 +326,8 @@ impl VoicebankCreatorApp {
 }
 
 impl eframe::App for VoicebankCreatorApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
-        egui::CentralPanel::default().show(ctx, |ui| {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        egui::CentralPanel::default().show(ui, |ui| {
         ui.heading("Custom Voicebank Creator (VCCV / Arpasing)");
         ui.separator();
 

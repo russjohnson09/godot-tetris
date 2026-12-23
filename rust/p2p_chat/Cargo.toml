@@ -28,4 +28,4 @@ resolver = "2"
 # the only external dependency; the chat transport itself is std TCP.
 # See README.MD ("Why not iroh/libp2p/WebRTC?") for alternatives that
 # were rejected because they rely on relay/STUN/bootstrap servers.
-mdns-sd = "0.22"
+mdns-sd = "0.23.1"
