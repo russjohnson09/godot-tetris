@@ -10,7 +10,7 @@ workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-godot = "0.2"
+godot = "0.4.5"
 othello_game = { path = "../" }
 
 # Desktop-only jingle playback (see the `cfg` on the `soundboard` import
@@ -18,3 +18,13 @@ othello_game = { path = "../" }
 # the Godot .so, so Android builds skip it at the default API level.
 [target.'cfg(not(target_os = "android"))'.dependencies]
 soundboard = { path = "../../soundboard" }
+
+# On Android, Godot invokes the GDExtension per-level `initialize`
+# callbacks (Servers/Scene) and the MainLoop startup callback on a
+# different thread than `__gdext_load_library`. godot 0.4.5's
+# single-threaded binding panics on that ("attempted to access binding
+# from different thread than main thread"), aborting class
+# registration, so Android builds need the thread-safe binding.
+[target.'cfg(target_os = "android")'.dependencies]
+godot = { version = "0.4.5", features = ["experimental-threads"] }
+

@@ -27,7 +27,7 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use godot::builtin::{Dictionary, StringName, Variant};
+use godot::builtin::{StringName, VarDictionary, Variant};
 use godot::classes::{INode, Node};
 use godot::prelude::*;
 
@@ -184,8 +184,8 @@ impl KlondikeCore {
     /// A Dictionary describing one card for GDScript: rank, suit
     /// index/name, face state, the shared SVG file name under
     /// `res://assets/cards/`, a compact label, and colour.
-    fn card_dict(card: &Card) -> Dictionary {
-        let mut dict = Dictionary::new();
+    fn card_dict(card: &Card) -> VarDictionary {
+        let mut dict = VarDictionary::new();
         dict.set("rank", card.rank as i64);
         dict.set("suit", card.suit.index() as i64);
         dict.set("suit_name", card.suit.name());
@@ -360,8 +360,8 @@ impl KlondikeCore {
     /// pile/start are the tableau/foundation indices involved
     /// (start is the first card index of a picked tableau run).
     #[func]
-    fn get_selection(&self) -> Dictionary {
-        let mut dict = Dictionary::new();
+    fn get_selection(&self) -> VarDictionary {
+        let mut dict = VarDictionary::new();
         match self.selection {
             Some(Selection::Waste) => {
                 dict.set("kind", "waste");
@@ -468,7 +468,7 @@ impl KlondikeCore {
     /// Card at waste index `index` (0 = first turned); only the last
     /// index is playable. Empty Dictionary when out of range.
     #[func]
-    fn waste_card(&self, index: i64) -> Dictionary {
+    fn waste_card(&self, index: i64) -> VarDictionary {
         self.game
             .waste
             .get(index as usize)
@@ -485,7 +485,7 @@ impl KlondikeCore {
     /// Card at tableau pile `pile`, card index `index` (0 = bottom).
     /// Empty Dictionary when out of range.
     #[func]
-    fn tableau_card(&self, pile: i64, index: i64) -> Dictionary {
+    fn tableau_card(&self, pile: i64, index: i64) -> VarDictionary {
         self.game
             .tableau
             .get(pile as usize)
@@ -503,7 +503,7 @@ impl KlondikeCore {
     /// Card at foundation `suit`, index `index` (0 = bottom/ace).
     /// Empty Dictionary when out of range.
     #[func]
-    fn foundation_card(&self, suit: i64, index: i64) -> Dictionary {
+    fn foundation_card(&self, suit: i64, index: i64) -> VarDictionary {
         self.game
             .foundations
             .get(suit as usize)

@@ -97,7 +97,7 @@ impl ExampleGreeter {
         let signal_name = StringName::from("greeted");
         self.base_mut().emit_signal(&signal_name, &[count_variant]);
 
-        message.into()
+        GString::from(&message)
     }
 
     /// How many times [`Self::greet`] has been called on this node.

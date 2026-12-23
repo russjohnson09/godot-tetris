@@ -82,8 +82,8 @@ impl TetrisCore {
     fn on_moved(x: i32, y: i32);
 
     #[func]
-    fn snapshot(&self) -> Dictionary {
-        let mut result = Dictionary::new();
+    fn snapshot(&self) -> VarDictionary {
+        let mut result = VarDictionary::new();
 
         let Some(game) = &self.game else {
             return result;
@@ -91,9 +91,9 @@ impl TetrisCore {
 
         let snapshot = game.snapshot();
 
-        let mut cells = Array::<Dictionary>::new();
+        let mut cells = Array::<VarDictionary>::new();
         for (x, y, is_falling, shape_idx) in snapshot.cells {
-            let mut cell = Dictionary::new();
+            let mut cell = VarDictionary::new();
             cell.set("x", x as i64);
             cell.set("y", y as i64);
             cell.set("is_falling", is_falling);
@@ -101,10 +101,10 @@ impl TetrisCore {
             cells.push(&cell);
         }
 
-        let mut held_cells = Array::<Dictionary>::new();
+        let mut held_cells = Array::<VarDictionary>::new();
         if let Some((_, preview)) = snapshot.held_cells {
             for (x, y) in preview {
-                let mut cell = Dictionary::new();
+                let mut cell = VarDictionary::new();
                 cell.set("x", x as i64);
                 cell.set("y", y as i64);
                 held_cells.push(&cell);

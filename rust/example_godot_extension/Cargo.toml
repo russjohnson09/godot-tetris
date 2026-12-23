@@ -15,4 +15,14 @@ crate-type = ["cdylib"]
 # this repository (rust/othello/othello_godot, rust/soundboard/soundboard_godot,
 # rust/tetris/tetris_godot, rust/openrouter_chat/openrouter_chat_godot), so
 # cargo shares one downloaded/built copy across all of them.
-godot = "0.2"
+godot = "0.4.5"
+
+# On Android, Godot invokes the GDExtension per-level `initialize`
+# callbacks (Servers/Scene) and the MainLoop startup callback on a
+# different thread than `__gdext_load_library`. godot 0.4.5's
+# single-threaded binding panics on that ("attempted to access binding
+# from different thread than main thread"), aborting class
+# registration, so Android builds need the thread-safe binding.
+[target.'cfg(target_os = "android")'.dependencies]
+godot = { version = "0.4.5", features = ["experimental-threads"] }
+

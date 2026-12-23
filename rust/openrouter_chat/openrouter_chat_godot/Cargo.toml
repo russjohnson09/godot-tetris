@@ -10,9 +10,19 @@ workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
-godot = "0.2"
+godot = "0.4.5"
 openrouter_chat_core = { path = "../core" }
 # Keep in sync with core/Cargo.toml: rustls (not default native-tls/OpenSSL)
 # so this crate can cross-compile for Android. See ../core/Cargo.toml.
 reqwest = { version = "0.12", default-features = false, features = ["blocking", "json", "charset", "rustls-tls-webpki-roots"] }
 serde = { version = "1", features = ["derive"] }
+
+# On Android, Godot invokes the GDExtension per-level `initialize`
+# callbacks (Servers/Scene) and the MainLoop startup callback on a
+# different thread than `__gdext_load_library`. godot 0.4.5's
+# single-threaded binding panics on that ("attempted to access binding
+# from different thread than main thread"), aborting class
+# registration, so Android builds need the thread-safe binding.
+[target.'cfg(target_os = "android")'.dependencies]
+godot = { version = "0.4.5", features = ["experimental-threads"] }
+

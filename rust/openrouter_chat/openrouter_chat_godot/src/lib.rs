@@ -83,7 +83,7 @@ impl INode for OpenRouterChatCore {
                     self.last_error = "".into();
                 }
                 Ok(Err(e)) => {
-                    self.last_error = e.into();
+                    self.last_error = GString::from(&e);
                     self.pending = None;
                 }
                 Err(mpsc::TryRecvError::Empty) => {}
@@ -134,7 +134,7 @@ impl OpenRouterChatCore {
         let normalized = match secret_store::normalize_provider(&provider_name) {
             Ok(name) => name,
             Err(e) => {
-                self.last_error = e.into();
+                self.last_error = GString::from(&e);
                 return false;
             }
         };
@@ -143,7 +143,7 @@ impl OpenRouterChatCore {
             Some(Some(key)) => key.clone(),
             _ => {
                 self.last_error =
-                    format!("No API key entered to save for {provider_name}.").into();
+                    GString::from(&format!("No API key entered to save for {provider_name}."));
                 return false;
             }
         };
@@ -157,19 +157,17 @@ impl OpenRouterChatCore {
             }
             Err(secure_error) => match save_config_key(&normalized, &key) {
                 Ok(()) => {
-                    self.last_error = format!(
+                    self.last_error = GString::from(&format!(
                         "Secure storage unavailable; saved to Godot user data instead. \
                          This fallback is not encrypted. Secure-store error: {secure_error}"
-                    )
-                    .into();
+                    ));
                     true
                 }
                 Err(config_error) => {
-                    self.last_error = format!(
+                    self.last_error = GString::from(&format!(
                         "Could not save API key securely: {secure_error}. \
                          Could not save to Godot user data: {config_error}"
-                    )
-                    .into();
+                    ));
                     false
                 }
             },
@@ -227,20 +225,19 @@ impl OpenRouterChatCore {
             }
             (Err(secure_error), Ok(())) => {
                 self.last_error =
-                    format!("Could not delete from secure storage: {secure_error}").into();
+                    GString::from(&format!("Could not delete from secure storage: {secure_error}"));
                 false
             }
             (Ok(()), Err(config_error)) => {
                 self.last_error =
-                    format!("Could not delete from Godot user data: {config_error}").into();
+                    GString::from(&format!("Could not delete from Godot user data: {config_error}"));
                 false
             }
             (Err(secure_error), Err(config_error)) => {
-                self.last_error = format!(
+                self.last_error = GString::from(&format!(
                     "Could not delete from secure storage: {secure_error}. \
                      Could not delete from Godot user data: {config_error}"
-                )
-                .into();
+                ));
                 false
             }
         }
@@ -311,7 +308,7 @@ impl OpenRouterChatCore {
     fn get_message_role(&self, index: i32) -> GString {
         self.messages
             .get(index as usize)
-            .map(|msg| msg.role.clone().into())
+            .map(|msg| GString::from(&msg.role))
             .unwrap_or_else(|| "".into())
     }
 
@@ -319,7 +316,7 @@ impl OpenRouterChatCore {
     fn get_message_content(&self, index: i32) -> GString {
         self.messages
             .get(index as usize)
-            .map(|msg| msg.content.clone().into())
+            .map(|msg| GString::from(&msg.content))
             .unwrap_or_else(|| "".into())
     }
 }
