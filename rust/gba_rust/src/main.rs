@@ -120,7 +120,13 @@ extern "C" fn on_vblank(_bits: IrqBits) {
         PADDLE_H,
         opponent_colour,
     );
-    draw_rect(BALL_X.read(), BALL_Y.read(), BALL_SIZE, BALL_SIZE, ball_colour);
+    draw_rect(
+        BALL_X.read(),
+        BALL_Y.read(),
+        BALL_SIZE,
+        BALL_SIZE,
+        ball_colour,
+    );
 
     // Score pips either side of the centre line.
     draw_score(SCORE1.read(), WIDTH / 2 - 6, true, player_colour);
@@ -164,7 +170,11 @@ impl Game {
         self.ball_y = HEIGHT / 2 - BALL_SIZE / 2;
         self.vx = 2 * dir;
         // Alternate the serve angle so rallies don't repeat identically.
-        self.vy = if (self.score1 + self.score2) % 2 == 0 { 1 } else { -1 };
+        self.vy = if (self.score1 + self.score2) % 2 == 0 {
+            1
+        } else {
+            -1
+        };
         self.hits = 0;
     }
 

@@ -9,9 +9,9 @@
 //! email/password account via `start_link_account()`; the original uid
 //! stays valid so all notes keep their owner.
 
-use note_taker::{FirebaseConfig, FirestoreClient, Note};
 use chrono::{DateTime, Utc};
 use eframe::egui;
+use note_taker::{FirebaseConfig, FirestoreClient, Note};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::time::Duration;
 
@@ -113,7 +113,10 @@ impl NoteGuiApp {
         match &self.session {
             Some(active) => {
                 let who = active.email.as_deref().unwrap_or("anonymous user");
-                format!("Signed in as {who} — viewing note #{}", self.selected_note_id)
+                format!(
+                    "Signed in as {who} — viewing note #{}",
+                    self.selected_note_id
+                )
             }
             None => "Not signed in — sign in below to take notes.".to_string(),
         }
@@ -178,7 +181,9 @@ impl NoteGuiApp {
             let result = (|| -> Result<ActiveSession, String> {
                 let mut client =
                     FirestoreClient::new(config.clone()).map_err(|error| error.to_string())?;
-                let session = client.sign_in_anonymously().map_err(|error| error.to_string())?;
+                let session = client
+                    .sign_in_anonymously()
+                    .map_err(|error| error.to_string())?;
                 Ok(ActiveSession {
                     id_token: session.id_token,
                     refresh_token: session.refresh_token,
@@ -207,7 +212,9 @@ impl NoteGuiApp {
             let result = (|| -> Result<ActiveSession, String> {
                 let mut client =
                     FirestoreClient::new(config.clone()).map_err(|error| error.to_string())?;
-                let session = client.sign_in_with_email(&email, &password).map_err(|error| error.to_string())?;
+                let session = client
+                    .sign_in_with_email(&email, &password)
+                    .map_err(|error| error.to_string())?;
                 Ok(ActiveSession {
                     id_token: session.id_token,
                     refresh_token: session.refresh_token,
@@ -236,7 +243,9 @@ impl NoteGuiApp {
             let result = (|| -> Result<ActiveSession, String> {
                 let mut client =
                     FirestoreClient::new(config.clone()).map_err(|error| error.to_string())?;
-                let session = client.sign_up_with_email(&email, &password).map_err(|error| error.to_string())?;
+                let session = client
+                    .sign_up_with_email(&email, &password)
+                    .map_err(|error| error.to_string())?;
                 Ok(ActiveSession {
                     id_token: session.id_token,
                     refresh_token: session.refresh_token,
@@ -264,7 +273,11 @@ impl NoteGuiApp {
         let config = self.config.clone();
         let email = self.email.clone();
         let password = self.password.clone();
-        let id_token = self.session.as_ref().map(|a| a.id_token.clone()).unwrap_or_default();
+        let id_token = self
+            .session
+            .as_ref()
+            .map(|a| a.id_token.clone())
+            .unwrap_or_default();
         let (tx, rx) = channel();
         self.auth_rx = Some(rx);
         let log_message = format!("linking account to {email}…");
@@ -296,7 +309,10 @@ impl NoteGuiApp {
     }
 
     fn refresh_now(&mut self) {
-        let refresh_token = self.session.as_ref().and_then(|active| active.refresh_token.clone());
+        let refresh_token = self
+            .session
+            .as_ref()
+            .and_then(|active| active.refresh_token.clone());
         match refresh_token {
             Some(token) => {
                 self.start_refresh(token);
@@ -313,7 +329,9 @@ impl NoteGuiApp {
             let result = (|| -> Result<ActiveSession, String> {
                 let mut client =
                     FirestoreClient::new(config.clone()).map_err(|error| error.to_string())?;
-                let session = client.refresh_session(&refresh_token).map_err(|error| error.to_string())?;
+                let session = client
+                    .refresh_session(&refresh_token)
+                    .map_err(|error| error.to_string())?;
                 Ok(ActiveSession {
                     id_token: session.id_token,
                     refresh_token: session.refresh_token,
@@ -343,7 +361,9 @@ impl NoteGuiApp {
                     .map_err(|error| error.to_string())?
                     .with_id_token(active.id_token.clone())
                     .with_user_id(user_id.clone());
-                client.list_notes(200, Some(&user_id)).map_err(|error| error.to_string())
+                client
+                    .list_notes(200, Some(&user_id))
+                    .map_err(|error| error.to_string())
             })();
             let _ = tx.send(result);
         });
@@ -368,7 +388,9 @@ impl NoteGuiApp {
                     .map_err(|error| error.to_string())?
                     .with_id_token(id_token)
                     .with_user_id(user_id.clone());
-                client.create_note(&note_id, &content).map_err(|error| error.to_string())
+                client
+                    .create_note(&note_id, &content)
+                    .map_err(|error| error.to_string())
             })();
             let _ = tx.send(result);
         });
@@ -376,7 +398,9 @@ impl NoteGuiApp {
     }
 
     fn poll_auth(&mut self) {
-        let Some(rx) = self.auth_rx.take() else { return };
+        let Some(rx) = self.auth_rx.take() else {
+            return;
+        };
         match rx.try_recv() {
             Ok(Ok(session)) => {
                 if let Some(ref token) = session.refresh_token {
@@ -387,26 +411,37 @@ impl NoteGuiApp {
             }
             Ok(Err(error)) => self.log(format!("sign-in failed: {error}")),
             Err(TryRecvError::Empty) => self.auth_rx = Some(rx),
-            Err(TryRecvError::Disconnected) => self.log("sign-in ended without a result".to_string()),
+            Err(TryRecvError::Disconnected) => {
+                self.log("sign-in ended without a result".to_string())
+            }
         }
     }
 
     fn poll_notes(&mut self) {
-        let Some(rx) = self.notes_rx.take() else { return };
+        let Some(rx) = self.notes_rx.take() else {
+            return;
+        };
         match rx.try_recv() {
             Ok(Ok(notes)) => {
                 let count = notes.len();
                 self.notes = notes;
-                self.log(format!("{count} note{} loaded", if count == 1 { "" } else { "s" }));
+                self.log(format!(
+                    "{count} note{} loaded",
+                    if count == 1 { "" } else { "s" }
+                ));
             }
             Ok(Err(error)) => self.log(format!("could not load notes: {error}")),
             Err(TryRecvError::Empty) => self.notes_rx = Some(rx),
-            Err(TryRecvError::Disconnected) => self.log("note load ended without a result".to_string()),
+            Err(TryRecvError::Disconnected) => {
+                self.log("note load ended without a result".to_string())
+            }
         }
     }
 
     fn poll_create(&mut self) {
-        let Some(rx) = self.create_rx.take() else { return };
+        let Some(rx) = self.create_rx.take() else {
+            return;
+        };
         match rx.try_recv() {
             Ok(Ok(note)) => {
                 self.notes.insert(0, note.clone());
@@ -416,7 +451,9 @@ impl NoteGuiApp {
             }
             Ok(Err(error)) => self.log(format!("could not create note: {error}")),
             Err(TryRecvError::Empty) => self.create_rx = Some(rx),
-            Err(TryRecvError::Disconnected) => self.log("create note ended without a result".to_string()),
+            Err(TryRecvError::Disconnected) => {
+                self.log("create note ended without a result".to_string())
+            }
         }
     }
 
@@ -449,11 +486,18 @@ impl NoteGuiApp {
         if self.is_signed_in() {
             if let Some(active) = self.session.clone() {
                 ui.horizontal(|ui| {
-                    ui.label(format!("Signed in as {} (uid {})", active.email.as_deref().unwrap_or("anonymous user"), active.user_id));
+                    ui.label(format!(
+                        "Signed in as {} (uid {})",
+                        active.email.as_deref().unwrap_or("anonymous user"),
+                        active.user_id
+                    ));
                     if ui.button("Sign out").clicked() {
                         self.sign_out();
                     }
-                    if ui.add_enabled(self.can_refresh_now(), egui::Button::new("⟳ Refresh token")).clicked() {
+                    if ui
+                        .add_enabled(self.can_refresh_now(), egui::Button::new("⟳ Refresh token"))
+                        .clicked()
+                    {
                         self.refresh_now();
                     }
                 });
@@ -465,14 +509,26 @@ impl NoteGuiApp {
                     ui.label("Upgrade this anonymous account — link it to an email/password account. Your notes stay with the same uid.");
                     ui.horizontal(|ui| {
                         ui.label("Email:");
-                        ui.add(egui::TextEdit::singleline(&mut self.email).desired_width(220.0).hint_text("you@example.com"));
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.email)
+                                .desired_width(220.0)
+                                .hint_text("you@example.com"),
+                        );
                         ui.label("Password:");
-                        ui.add(egui::TextEdit::singleline(&mut self.password).desired_width(180.0).hint_text("password").password(true));
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.password)
+                                .desired_width(180.0)
+                                .hint_text("password")
+                                .password(true),
+                        );
                     });
                     let enabled = self.can_sign_in()
                         && !self.email.trim().is_empty()
                         && !self.password.trim().is_empty();
-                    if ui.add_enabled(enabled, egui::Button::new("🔗 Link account")).clicked() {
+                    if ui
+                        .add_enabled(enabled, egui::Button::new("🔗 Link account"))
+                        .clicked()
+                    {
                         self.start_link_account();
                     }
                 }
@@ -480,19 +536,42 @@ impl NoteGuiApp {
         } else {
             ui.horizontal(|ui| {
                 ui.label("Email:");
-                ui.add(egui::TextEdit::singleline(&mut self.email).desired_width(220.0).hint_text("you@example.com"));
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.email)
+                        .desired_width(220.0)
+                        .hint_text("you@example.com"),
+                );
                 ui.label("Password:");
-                ui.add(egui::TextEdit::singleline(&mut self.password).desired_width(180.0).hint_text("password").password(true));
+                ui.add(
+                    egui::TextEdit::singleline(&mut self.password)
+                        .desired_width(180.0)
+                        .hint_text("password")
+                        .password(true),
+                );
             });
             ui.horizontal(|ui| {
-                let enabled = self.can_sign_in() && !self.email.trim().is_empty() && !self.password.trim().is_empty();
-                if ui.add_enabled(enabled, egui::Button::new("🔑 Sign in")).clicked() {
+                let enabled = self.can_sign_in()
+                    && !self.email.trim().is_empty()
+                    && !self.password.trim().is_empty();
+                if ui
+                    .add_enabled(enabled, egui::Button::new("🔑 Sign in"))
+                    .clicked()
+                {
                     self.start_sign_in_email();
                 }
-                if ui.add_enabled(enabled, egui::Button::new("✨ Sign up")).clicked() {
+                if ui
+                    .add_enabled(enabled, egui::Button::new("✨ Sign up"))
+                    .clicked()
+                {
                     self.start_sign_up();
                 }
-                if ui.add_enabled(self.can_sign_in(), egui::Button::new("👤 Sign in anonymously")).clicked() {
+                if ui
+                    .add_enabled(
+                        self.can_sign_in(),
+                        egui::Button::new("👤 Sign in anonymously"),
+                    )
+                    .clicked()
+                {
                     self.start_sign_in_anonymously();
                 }
             });
@@ -518,7 +597,10 @@ impl NoteGuiApp {
                 let notes_snapshot: Vec<Note> = self.notes.clone();
                 for note in notes_snapshot {
                     let selected = note.id == self.selected_note_id;
-                    if ui.selectable_label(selected, format!("#{}", note.id)).clicked() {
+                    if ui
+                        .selectable_label(selected, format!("#{}", note.id))
+                        .clicked()
+                    {
                         self.selected_note_id = note.id.clone();
                         self.new_note_content.clone_from(&note.content);
                     }
@@ -573,8 +655,8 @@ fn run_gui() -> eframe::Result {
     // The GUI reads FIREBASE_REFRESH_TOKEN from the environment; if set,
     // it exchanges the refresh token for a fresh ID token and adopts that
     // session so the user stays signed in across restarts.
-    let refresh_token = load_refresh_token_from_file()
-        .or_else(|| std::env::var("FIREBASE_REFRESH_TOKEN").ok());
+    let refresh_token =
+        load_refresh_token_from_file().or_else(|| std::env::var("FIREBASE_REFRESH_TOKEN").ok());
     let config = FirebaseConfig::from_env();
     let mut app = NoteGuiApp::empty();
     if let Some(token) = &refresh_token {
@@ -586,7 +668,9 @@ fn run_gui() -> eframe::Result {
                 app.adopt_session(session);
                 app.log("session restored from stored refresh token".to_string());
             }
-            Err(error) => app.log(format!("could not restore session from refresh token: {error}")),
+            Err(error) => app.log(format!(
+                "could not restore session from refresh token: {error}"
+            )),
         }
     }
     let options = eframe::NativeOptions {
@@ -595,7 +679,11 @@ fn run_gui() -> eframe::Result {
             .with_title("Note Taker"),
         ..Default::default()
     };
-    eframe::run_native("Note Taker", options, Box::new(|_creation_context| Ok(Box::new(app))))
+    eframe::run_native(
+        "Note Taker",
+        options,
+        Box::new(|_creation_context| Ok(Box::new(app))),
+    )
 }
 
 /// Exchanges `refresh_token` for a fresh [`ActiveSession`] using the
@@ -607,14 +695,15 @@ fn restore_session_from_env(
 ) -> Result<ActiveSession, String> {
     let mut client = note_taker::FirestoreClient::new(config.clone())
         .map_err(|error| format!("building client: {error}"))?;
-    let session = client.refresh_session(refresh_token).map_err(|error| format!("refreshing session: {error}"))?;
+    let session = client
+        .refresh_session(refresh_token)
+        .map_err(|error| format!("refreshing session: {error}"))?;
     Ok(ActiveSession {
         id_token: session.id_token,
         refresh_token: session.refresh_token,
         user_id: session.local_id,
         email: session.email,
-        expires_at: chrono::Utc::now()
-            + chrono::TimeDelta::seconds(session.expires_in_secs as i64),
+        expires_at: chrono::Utc::now() + chrono::TimeDelta::seconds(session.expires_in_secs as i64),
     })
 }
 
@@ -625,7 +714,15 @@ fn run_check() -> i32 {
         eprintln!("error: {error}");
         return 1;
     }
-    let key_tail: String = config.api_key.chars().rev().take(4).collect::<String>().chars().rev().collect();
+    let key_tail: String = config
+        .api_key
+        .chars()
+        .rev()
+        .take(4)
+        .collect::<String>()
+        .chars()
+        .rev()
+        .collect();
     println!("note_taker_gui --check");
     println!("projectId: {}", config.project_id);
     println!("databaseId: {}", config.database_id);
@@ -669,7 +766,9 @@ mod tests {
     use chrono::TimeZone;
 
     fn at(hour: u32, min: u32, sec: u32) -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 12, 14, hour, min, sec).single().expect("valid fixed test time")
+        Utc.with_ymd_and_hms(2026, 12, 14, hour, min, sec)
+            .single()
+            .expect("valid fixed test time")
     }
 
     #[test]
@@ -710,7 +809,10 @@ mod tests {
             app.log(format!("line {index}"));
         }
         assert_eq!(app.log.len(), MAX_LOG_LINES);
-        assert_eq!(app.log[MAX_LOG_LINES - 1], format!("line {}", MAX_LOG_LINES + 2));
+        assert_eq!(
+            app.log[MAX_LOG_LINES - 1],
+            format!("line {}", MAX_LOG_LINES + 2)
+        );
     }
 
     #[test]

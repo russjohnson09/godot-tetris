@@ -319,7 +319,11 @@ mod tests {
         // near zero everywhere means the engine produced silence (e.g.
         // missing dictionary data), which is exactly what these tests
         // must catch.
-        let peak = samples.iter().map(|s| i32::from(*s).abs()).max().unwrap_or(0);
+        let peak = samples
+            .iter()
+            .map(|s| i32::from(*s).abs())
+            .max()
+            .unwrap_or(0);
         assert!(peak > 100, "expected non-silent audio, peak was {peak}");
     }
 
@@ -368,7 +372,10 @@ mod tests {
         let wav = synthesize_wav("Hello world").expect("synthesis should succeed");
         let source = Decoder::new(Cursor::new(wav)).expect("rodio should decode our WAV");
         let duration = source.total_duration().expect("known duration");
-        assert!(duration.as_secs_f64() > 0.1, "expected audible-length audio");
+        assert!(
+            duration.as_secs_f64() > 0.1,
+            "expected audible-length audio"
+        );
     }
 
     #[test]

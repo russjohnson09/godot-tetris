@@ -65,17 +65,21 @@ fn main() -> Result<()> {
             match (note_title, note_content) {
                 (Some(title), Some(content)) => {
                     let config = note_taker::FirebaseConfig::from_env();
-                    let mut client = note_taker::FirestoreClient::new(config)
-                        .context("creating client")?;
+                    let mut client =
+                        note_taker::FirestoreClient::new(config).context("creating client")?;
 
                     if let Some(token) = id_token {
                         client = client.with_id_token(token.clone());
                     }
                     // Sign in anonymously (creates fresh uid) unless we already have one.
                     if client.user_id().is_empty() {
-                        client.sign_in_anonymously().context("signing in anonymously")?;
+                        client
+                            .sign_in_anonymously()
+                            .context("signing in anonymously")?;
                     }
-                    client.create_note(&title, &content).context("creating note")?;
+                    client
+                        .create_note(&title, &content)
+                        .context("creating note")?;
                     Ok(())
                 }
                 _ => {
@@ -93,12 +97,16 @@ fn main() -> Result<()> {
             match (note_title, note_content) {
                 (Some(title), Some(content)) => {
                     let config = note_taker::FirebaseConfig::from_env();
-                    let mut client = note_taker::FirestoreClient::new(config)
-                        .context("creating client")?;
+                    let mut client =
+                        note_taker::FirestoreClient::new(config).context("creating client")?;
                     // Sign in anonymously, then create the note with the
                     // session's user_id (so the rules match).
-                    client.sign_in_anonymously().context("signing in anonymously")?;
-                    client.create_note(&title, &content).context("creating note")?;
+                    client
+                        .sign_in_anonymously()
+                        .context("signing in anonymously")?;
+                    client
+                        .create_note(&title, &content)
+                        .context("creating note")?;
                     Ok(())
                 }
                 _ => {
@@ -124,7 +132,10 @@ fn main() -> Result<()> {
             Ok(())
         }
         _ => {
-            eprintln!("Unknown command: {}", args.get(1).map(|s| s.as_str()).unwrap_or(""));
+            eprintln!(
+                "Unknown command: {}",
+                args.get(1).map(|s| s.as_str()).unwrap_or("")
+            );
             eprintln!("Run 'note_taker --help' for usage information.");
             process::exit(1);
         }

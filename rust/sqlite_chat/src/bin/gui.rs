@@ -296,9 +296,7 @@ mod tests {
         store
             .send_message("general", "Alice", "hello general")
             .unwrap();
-        store
-            .send_message("random", "Bob", "hello random")
-            .unwrap();
+        store.send_message("random", "Bob", "hello random").unwrap();
 
         app.selected_room = "random".to_string();
         app.refresh();

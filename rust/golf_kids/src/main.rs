@@ -15,8 +15,8 @@
 //! Commands: `1`-`4` play a pile, `d` draw, `u` undo, `n` new game,
 //! `h` hear the instructions, `q` quit.
 
-use golf_kids_app::instructions;
 use golf_core::{GolfConfig, GolfGame};
+use golf_kids_app::instructions;
 use std::io::{BufRead, Write};
 use std::process::ExitCode;
 use tts_wrapper::Speaker;
@@ -161,7 +161,11 @@ fn print_board(game: &GolfGame) {
         None => println!("Middle card: none (press D to draw)"),
     }
     for (i, pile) in game.tableau.iter().enumerate() {
-        let marker = if game.can_move_to_waste(i) { " *can move*" } else { "" };
+        let marker = if game.can_move_to_waste(i) {
+            " *can move*"
+        } else {
+            ""
+        };
         match pile.last() {
             Some(top) => println!(
                 "Pile {} ({} cards): {} on top{}",

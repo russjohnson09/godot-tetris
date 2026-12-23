@@ -29,12 +29,20 @@ pub fn format_pretty(input: &str) -> Result<String, String> {
         .spawn()
         .map_err(|e| format!("failed to run jq: {}", e))?;
     if let Some(ref mut stdin) = child.stdin {
-        stdin.write_all(input.as_bytes()).map_err(|e| format!("failed to write to jq stdin: {}", e))?;
+        stdin
+            .write_all(input.as_bytes())
+            .map_err(|e| format!("failed to write to jq stdin: {}", e))?;
     }
-    let output = child.wait_with_output().map_err(|e| format!("failed to wait for jq: {}", e))?;
+    let output = child
+        .wait_with_output()
+        .map_err(|e| format!("failed to wait for jq: {}", e))?;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-        return Err(format!("jq failed with status {}: {}", output.status, stderr.trim()));
+        return Err(format!(
+            "jq failed with status {}: {}",
+            output.status,
+            stderr.trim()
+        ));
     }
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
@@ -56,7 +64,10 @@ mod tests {
             result.contains(r#""foo": "bar""#),
             "object key/value not found in output"
         );
-        assert!(result.contains("[") && result.contains("]"), "array brackets missing");
+        assert!(
+            result.contains("[") && result.contains("]"),
+            "array brackets missing"
+        );
     }
 
     #[test]
@@ -65,13 +76,19 @@ mod tests {
         let result = format_json(doc).expect("formatting array");
         assert!(result.contains("1,"), "number comma not present");
         // jq outputs each number on its own line with indentation before closing bracket.
-        assert!(result.contains("3\n]"), "array closing bracket newline missing");
+        assert!(
+            result.contains("3\n]"),
+            "array closing bracket newline missing"
+        );
     }
 
     #[test]
     fn empty_object() {
         let doc = "{}";
         let result = format_json(doc).expect("formatting empty object");
-        assert!(result.contains("{") && result.contains("}"), "empty object missing braces");
+        assert!(
+            result.contains("{") && result.contains("}"),
+            "empty object missing braces"
+        );
     }
 }

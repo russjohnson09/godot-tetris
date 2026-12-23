@@ -77,7 +77,11 @@ mod tests {
     fn supported_extensions() {
         for ext in ["png", "JPG", "Mp4", "zip", "svg", "txt"] {
             let name = format!("file.{}", ext);
-            assert!(is_supported_extension(&name), "{} should be supported", name);
+            assert!(
+                is_supported_extension(&name),
+                "{} should be supported",
+                name
+            );
         }
     }
 
@@ -92,7 +96,11 @@ mod tests {
     #[test]
     fn unsupported_extensions() {
         for name in ["file", "file.tar", "file.pdf"] {
-            assert!(!is_supported_extension(name), "{} should be unsupported", name);
+            assert!(
+                !is_supported_extension(name),
+                "{} should be unsupported",
+                name
+            );
         }
     }
 

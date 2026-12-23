@@ -57,7 +57,10 @@ pub fn card_pos(pile: usize, depth: usize) -> (f32, f32) {
 /// Top-left corner of pile `pile`'s top card, or of its (empty) slot
 /// when the pile has no cards left.
 pub fn top_card_pos(game: &GolfGame, pile: usize) -> (f32, f32) {
-    let depth = game.tableau.get(pile).map_or(0, |cards| cards.len().saturating_sub(1));
+    let depth = game
+        .tableau
+        .get(pile)
+        .map_or(0, |cards| cards.len().saturating_sub(1));
     card_pos(pile, depth)
 }
 
@@ -137,10 +140,7 @@ mod tests {
 
     #[test]
     fn buried_card_strip_also_hits_its_pile() {
-        let game = game_with_pile(
-            0,
-            &[Card::new(Suit::Hearts, 3), Card::new(Suit::Clubs, 9)],
-        );
+        let game = game_with_pile(0, &[Card::new(Suit::Hearts, 3), Card::new(Suit::Clubs, 9)]);
         let (x, y) = card_pos(0, 0);
         // The visible strip of the bottom card pokes out above the
         // top card's top edge.

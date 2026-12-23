@@ -98,9 +98,9 @@ fn parse_args() -> Result<Args, CliExit> {
         // Options taking a value consume the next argument.
         let value = |i: &mut usize| -> Result<String, CliExit> {
             *i += 1;
-            argv.get(*i).cloned().ok_or_else(|| {
-                CliExit::Error(format!("option {arg} needs a value"))
-            })
+            argv.get(*i)
+                .cloned()
+                .ok_or_else(|| CliExit::Error(format!("option {arg} needs a value")))
         };
         match arg {
             "--help" | "-h" => return Err(CliExit::Help),
@@ -116,8 +116,8 @@ fn parse_args() -> Result<Args, CliExit> {
         }
         i += 1;
     }
-    let voicebank = voicebank
-        .ok_or_else(|| CliExit::Error("--voicebank <DIR> is required".to_string()))?;
+    let voicebank =
+        voicebank.ok_or_else(|| CliExit::Error("--voicebank <DIR> is required".to_string()))?;
     Ok(Args {
         voicebank,
         straycat,
@@ -141,7 +141,11 @@ fn run(args: &Args) -> Result<(), String> {
         Some(exe) => StraycatResampler::new(exe.clone()),
         None => StraycatResampler::find().map_err(|e| e.to_string())?,
     };
-    println!("rendering with {} + voicebank {}", resampler.exe().display(), bank.dir().display());
+    println!(
+        "rendering with {} + voicebank {}",
+        resampler.exe().display(),
+        bank.dir().display()
+    );
     let notes = match &args.song {
         Some(path) => {
             let text = std::fs::read_to_string(path)
@@ -158,10 +162,17 @@ fn run(args: &Args) -> Result<(), String> {
         flags: args.flags.clone(),
     };
     let rendered = render_song(&notes, &bank, &resampler, &opts).map_err(|e| e.to_string())?;
-    let out_path = args.out.clone().unwrap_or_else(|| default_out_path(args.song.as_deref()));
+    let out_path = args
+        .out
+        .clone()
+        .unwrap_or_else(|| default_out_path(args.song.as_deref()));
     write_wav(&out_path, &rendered).map_err(|e| e.to_string())?;
     let seconds = rendered.samples.len() as f64 / rendered.sample_rate as f64;
-    println!("wrote {} ({seconds:.1} s, {} Hz)", out_path.display(), rendered.sample_rate);
+    println!(
+        "wrote {} ({seconds:.1} s, {} Hz)",
+        out_path.display(),
+        rendered.sample_rate
+    );
     if args.play {
         play_wav(&out_path, Duration::from_secs_f64(seconds))?;
     }
@@ -177,7 +188,8 @@ fn default_out_path(song: Option<&Path>) -> PathBuf {
 
 fn play_wav(path: &Path, duration: Duration) -> Result<(), String> {
     use rodio::{Decoder, DeviceSinkBuilder};
-    let bytes = std::fs::read(path).map_err(|e| format!("could not read {}: {e}", path.display()))?;
+    let bytes =
+        std::fs::read(path).map_err(|e| format!("could not read {}: {e}", path.display()))?;
     let sink = DeviceSinkBuilder::open_default_sink()
         .map_err(|e| format!("no audio output device available: {e}"))?;
     let source = Decoder::new(Cursor::new(bytes))

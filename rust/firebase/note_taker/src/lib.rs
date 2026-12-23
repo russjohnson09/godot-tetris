@@ -1,19 +1,19 @@
 //! Note-taking client backed by Cloud Firestore, using Firebase Auth for user identification.
-//! 
+//!
 //! Notes are stored in a collection called `notes` where each note document contains:
 //! - `id`: Auto-generated Firestore document ID (string)
 //! - `user_id`: Firebase Auth user ID (string) - used to enforce ownership
 //! - `content`: Note content (string)
 //! - `created_at`: Timestamp (string in RFC 3339 format)
 //! - `updated_at`: Optional timestamp for updates (string in RFC 3339 format)
-//! 
+//!
 //! Users can only see their own notes (enforced by security rules).
-//! 
+//!
 //! Authentication support:
 //! - Anonymous sign-in (default on first startup)
 //! - Email/password sign-in (linkable from anonymous)
 //! - ID token used for authentication (via Authorization: Bearer <token> header)
-//! 
+//!
 //! The client uses Firestore's REST API with a blocking reqwest client.
 //! Security rules should require `request.auth.uid == user_id` for read/write operations.
 
@@ -479,35 +479,25 @@ impl FirestoreClient {
 
     /// Build URL for notes collection root
     fn notes_collection_url(&self) -> String {
-        format!(
-            "{}/{}",
-            self.config.documents_base_url(),
-            "notes",
-        )
+        format!("{}/{}", self.config.documents_base_url(), "notes",)
     }
 
     /// Build URL for the notes collection root (collection + optional query)
     fn notes_collection_url_with_query(&self, query: &str) -> String {
-        format!(
-            "{}/{}?{}",
-            self.config.documents_base_url(),
-            "notes",
-            query,
-        )
+        format!("{}/{}?{}", self.config.documents_base_url(), "notes", query,)
     }
 
     /// Create a new note document
     pub fn create_note(&mut self, note_id: &str, content: &str) -> Result<Note> {
         let note_id = sanitize_note_id(note_id)?;
-        let user_id = self
-            .user_id
-            .clone();
+        let user_id = self.user_id.clone();
 
         if user_id.is_empty() {
             bail!("User not signed in");
         }
 
-        let url = self.notes_collection_url_with_query(&format!("documentId={}", encode_segment(&note_id)));
+        let url = self
+            .notes_collection_url_with_query(&format!("documentId={}", encode_segment(&note_id)));
         let body = json!({
             "fields": build_note_fields(
                 content,
@@ -539,7 +529,7 @@ impl FirestoreClient {
             .authed(self.http.get(&url))
             .send()
             .context("getting note document")?;
-            
+
         if response.status() == reqwest::StatusCode::NOT_FOUND {
             return Ok(None);
         }
@@ -557,23 +547,23 @@ impl FirestoreClient {
         let limit = limit.max(1);
         let url = format!("{}:runQuery", self.notes_collection_url());
         let body = build_list_notes_query_body(limit);
-        
+
         let response = self
             .authed(self.http.post(&url).json(&body))
             .send()
             .context("running notes query")?;
-            
+
         let value = read_json_response(response, "list notes").context("parsing notes query")?;
         let entries = value
             .as_array()
             .context("runQuery response is not an array")?;
-        
+
         let mut notes: Vec<Note> = entries
             .iter()
             .filter_map(|entry| entry.get("document"))
             .map(parse_note_document)
             .collect();
-        
+
         // Sort newest first (like chat_firebase)
         notes.reverse();
         // Filter by user: default to the signed-in user when no
@@ -608,7 +598,7 @@ impl FirestoreClient {
             .authed(self.http.patch(&url).json(&body))
             .send()
             .context("updating note document")?;
-            
+
         let document = read_json_response(response, "update note")?;
         Ok(parse_note_document(&document))
     }
@@ -695,11 +685,22 @@ mod tests {
 
     #[test]
     fn build_note_fields_round_trip() {
-        let fields = build_note_fields("Hello world", "uid123", "2026-12-14T00:00:00Z", Some("2026-12-14T00:01:00Z"));
+        let fields = build_note_fields(
+            "Hello world",
+            "uid123",
+            "2026-12-14T00:00:00Z",
+            Some("2026-12-14T00:01:00Z"),
+        );
         assert_eq!(fields["content"], json!({ "stringValue": "Hello world" }));
         assert_eq!(fields["userId"], json!({ "stringValue": "uid123" }));
-        assert_eq!(fields["createdAt"], json!({ "timestampValue": "2026-12-14T00:00:00Z" }));
-        assert_eq!(fields["updatedAt"], json!({ "timestampValue": "2026-12-14T00:01:00Z" }));
+        assert_eq!(
+            fields["createdAt"],
+            json!({ "timestampValue": "2026-12-14T00:00:00Z" })
+        );
+        assert_eq!(
+            fields["updatedAt"],
+            json!({ "timestampValue": "2026-12-14T00:01:00Z" })
+        );
     }
 
     #[test]

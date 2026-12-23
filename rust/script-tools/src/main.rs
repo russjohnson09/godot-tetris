@@ -16,9 +16,9 @@
 //! The bash wrappers invoke `cargo run -- <subcommand>` (or the
 //! built binary) so all bulk logic lives here, in Rust, with unit tests.
 
+use std::io::{self, Read, Write};
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
-use std::io::{self, Read, Write};
 
 use script_tools::file;
 use script_tools::git_helpers;
@@ -296,12 +296,20 @@ fn cmd_pretty_json() -> Result<(), String> {
         .spawn()
         .map_err(|e| format!("failed to spawn jq: {}", e))?;
     if let Some(ref mut stdin) = child.stdin {
-        stdin.write_all(buf.as_bytes()).map_err(|e| format!("failed to write to jq stdin: {}", e))?;
+        stdin
+            .write_all(buf.as_bytes())
+            .map_err(|e| format!("failed to write to jq stdin: {}", e))?;
     }
-    let output_result = child.wait_with_output().map_err(|e| format!("failed to wait jq: {}", e))?;
+    let output_result = child
+        .wait_with_output()
+        .map_err(|e| format!("failed to wait jq: {}", e))?;
     if !output_result.status.success() {
         let stderr = String::from_utf8_lossy(&output_result.stderr).into_owned();
-        return Err(format!("jq failed with status {}: {}", output_result.status, stderr.trim()));
+        return Err(format!(
+            "jq failed with status {}: {}",
+            output_result.status,
+            stderr.trim()
+        ));
     }
     // Print the formatted JSON to stdout
     std::io::stdout()
