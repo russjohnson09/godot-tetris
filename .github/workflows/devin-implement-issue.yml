@@ -1,7 +1,7 @@
 name: devin-implement-issue
 
 on:
-  # Callable so devin-implement-issue-hourly.yml can hand it a claimed
+  # Callable so devin-implement-issue-schedule.yml can hand it a claimed
   # issue; still dispatchable on its own for ad-hoc runs.
   workflow_call:
     inputs:
