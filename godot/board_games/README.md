@@ -376,7 +376,7 @@ Updating an existing install requires a higher version code: Android
 refuses to install an APK whose `version/code` (in
 `export_presets.cfg`) is not greater than the version already on the
 device — you'll see "Something went wrong. App not installed"
-otherwise. Bump `version/code` (currently 2) and rebuild for each new
+otherwise. Bump `version/code` (currently 3) and rebuild for each new
 update you ship.
 
 Useful build args (see the header of `Dockerfile` for the full list):
