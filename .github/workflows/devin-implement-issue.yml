@@ -21,10 +21,6 @@ env:
   DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
   ISSUE_NUMBER: ${{ inputs.issue_number }}
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   implement:
     timeout-minutes: 360
