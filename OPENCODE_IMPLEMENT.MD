@@ -162,3 +162,30 @@ installed"), but accepts it when no prior version exists (fresh install).
 
 - Commit da47dc7: "Fix board_games Android APK update: bump version/code from 2 to 3 and set version/name to 1.0.0"
 - Pushed to branch `feat/androidbuildfix`.
+
+---
+
+## Summary: Display error when anonymous sign-in fails
+
+### Problem
+
+When a user taps "Sign in temp" (anonymous sign-in) in the game-select menu, the error from a failed sign-in attempt was only visible in the Godot editor console via `godot_print!`, not in the UI. On Android especially, users could try to sign in and see no feedback when it failed, making debugging very difficult.
+
+### Root Cause
+
+The Rust `FirebaseAuth::sign_in_anonymously()` function sets the status line via `self.set_status(Some("Sign-in failed: {error}"))` and emits the `auth_changed` signal. However, the GDScript `_on_auth_changed` handlers in both `game_select.gd` and `game_select_android.gd` only checked `auth.get_signed_in_email()`, `auth.is_signing_in()`, and `auth.has_session()` — they never inspected `auth.get_status()`, so the error message was silently dropped from the UI.
+
+### Fix Applied
+
+Modified `_on_auth_changed` in both files to also retrieve and display `auth.get_status()` when no email session and no active session exist:
+
+**Files changed:**
+- `godot/board_games/game_select.gd` — added `status := String(auth.get_status())` retrieval and display in the final `else` branch
+- `godot/board_games/game_select_android.gd` — same fix applied
+
+When anonymous sign-in fails, the signed-in label now shows the full error message (e.g. `"Sign-in failed: The request is missing required parameters."`), and the sign-in buttons remain visible so the user can retry.
+
+### Verification
+
+- The existing test `test_firebase_auth_wiring.gd` continues to pass (confirms `get_status` method exists)
+- Manual testing: after the fix, a failed anonymous sign-in displays the error text in the UI instead of silently hiding it
