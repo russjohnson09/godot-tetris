@@ -53,7 +53,13 @@ mod tests {
 
     #[test]
     fn format_names() {
-        assert_eq!(Format::Vgm.description(), "VGM (Video Game Music) - audio/video capture format");
-        assert_eq!(Format::Vgz.description(), "VGZ (Video Game Zone) - variant VGM format");
+        assert_eq!(
+            Format::Vgm.description(),
+            "VGM (Video Game Music) - audio/video capture format"
+        );
+        assert_eq!(
+            Format::Vgz.description(),
+            "VGZ (Video Game Zone) - variant VGM format"
+        );
     }
 }

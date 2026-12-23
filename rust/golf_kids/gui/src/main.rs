@@ -188,7 +188,13 @@ impl GolfKidsApp {
     /// Draws the current game onto `canvas` (the window, or an
     /// off-screen canvas when capturing a screenshot).
     fn draw_frame(&self, ctx: &mut Context, canvas: &mut graphics::Canvas) -> GameResult {
-        render::draw_game(ctx, canvas, &self.game, &self.view(), &self.current_instruction)
+        render::draw_game(
+            ctx,
+            canvas,
+            &self.game,
+            &self.view(),
+            &self.current_instruction,
+        )
     }
 
     /// Renders one frame into an off-screen RGBA image and stashes

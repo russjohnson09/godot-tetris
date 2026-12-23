@@ -113,12 +113,7 @@ impl ChatStore {
     /// Send `message` as `sender` to `room` (creating the room if
     /// needed). Username and room are trusted as typed: this local
     /// demo intentionally has no security around identity.
-    pub fn send_message(
-        &self,
-        room: &str,
-        sender: &str,
-        message: &str,
-    ) -> Result<ChatMessage> {
+    pub fn send_message(&self, room: &str, sender: &str, message: &str) -> Result<ChatMessage> {
         let room = self.create_room(room)?;
         let sender = clean_required(sender, "username")?;
         let message = clean_required(message, "message")?;

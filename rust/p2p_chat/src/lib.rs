@@ -263,7 +263,9 @@ mod tests {
     #[test]
     fn lines_round_trip_between_peers() {
         let (mut accepted, mut dialer) = loopback_pair();
-        dialer.send_line("hello there").expect("send should succeed");
+        dialer
+            .send_line("hello there")
+            .expect("send should succeed");
         assert_eq!(
             accepted.recv_line().expect("recv should succeed"),
             Some("hello there".to_string())
@@ -296,8 +298,14 @@ mod tests {
             peer_recv.recv_line().expect("recv")
         });
         send.send_line("reply").expect("send");
-        assert_eq!(recv.recv_line().expect("recv"), Some("from thread".to_string()));
-        assert_eq!(handle.join().expect("thread should finish"), Some("reply".to_string()));
+        assert_eq!(
+            recv.recv_line().expect("recv"),
+            Some("from thread".to_string())
+        );
+        assert_eq!(
+            handle.join().expect("thread should finish"),
+            Some("reply".to_string())
+        );
     }
 
     #[test]

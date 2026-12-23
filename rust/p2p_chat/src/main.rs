@@ -90,7 +90,10 @@ fn cmd_listen(args: &Args) -> Result<(), Box<dyn std::error::Error>> {
     println!("listening on {addr}");
     let _daemon = advertise_if_wanted(args, &bind_ip, addr.port());
     if let Some(ip) = primary_local_ipv4() {
-        println!("on the same Wi-Fi, dial {ip}:{} (or use `discover`)", addr.port());
+        println!(
+            "on the same Wi-Fi, dial {ip}:{} (or use `discover`)",
+            addr.port()
+        );
     }
     println!(
         "across the internet, share <your public IPv4 or IPv6>:{} with your peer",
@@ -168,11 +171,7 @@ fn chat(link: PeerLink) {
 /// (kept alive by the caller) or `None` when not advertising.
 /// Announcement failures are reported but not fatal: direct dialing
 /// by address still works.
-fn advertise_if_wanted(
-    args: &Args,
-    bind_ip: &str,
-    port: u16,
-) -> Option<mdns_sd::ServiceDaemon> {
+fn advertise_if_wanted(args: &Args, bind_ip: &str, port: u16) -> Option<mdns_sd::ServiceDaemon> {
     if args.no_mdns {
         return None;
     }
@@ -181,10 +180,7 @@ fn advertise_if_wanted(
         eprintln!("note: not announcing on the LAN because --bind {bind_ip} is not this host's LAN address");
         return None;
     }
-    let name = args
-        .name
-        .clone()
-        .unwrap_or_else(|| format!("peer-{port}"));
+    let name = args.name.clone().unwrap_or_else(|| format!("peer-{port}"));
     match advertise(&name, ip, port) {
         Ok(daemon) => {
             println!("announced as '{name}' on the LAN via mDNS");
@@ -248,5 +244,7 @@ fn parse_args(rest: &[String]) -> Result<Args, String> {
 
 fn take_value(rest: &[String], i: &mut usize, flag: &str) -> Result<String, String> {
     *i += 1;
-    rest.get(*i).cloned().ok_or_else(|| format!("{flag} needs a value"))
+    rest.get(*i)
+        .cloned()
+        .ok_or_else(|| format!("{flag} needs a value"))
 }

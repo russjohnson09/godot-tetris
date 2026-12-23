@@ -12,7 +12,7 @@
 use ggez::glam::Vec2;
 use ggez::graphics::{Canvas, Color, DrawMode, DrawParam, Drawable, Mesh, Rect, Text};
 use ggez::{Context, GameResult};
-use golf_core::{Card, GolfGame, NUM_PILES, Suit};
+use golf_core::{Card, GolfGame, Suit, NUM_PILES};
 use resvg::{tiny_skia, usvg};
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -140,18 +140,18 @@ fn draw_instruction(ctx: &mut Context, canvas: &mut Canvas, instruction: &str) {
 fn wrap_text(ctx: &mut Context, text: &str, scale: f32, max_width: f32) -> Vec<String> {
     let mut lines = Vec::new();
     let mut current_line = String::new();
-    
+
     for word in text.split_whitespace() {
         let test_line = if current_line.is_empty() {
             word.to_string()
         } else {
             format!("{} {}", current_line, word)
         };
-        
+
         let mut label = Text::new(test_line.clone());
         label.set_scale(scale);
         let dims = label.dimensions(ctx);
-        
+
         if dims.w > max_width && !current_line.is_empty() {
             lines.push(current_line);
             current_line = word.to_string();
@@ -159,11 +159,11 @@ fn wrap_text(ctx: &mut Context, text: &str, scale: f32, max_width: f32) -> Vec<S
             current_line = test_line;
         }
     }
-    
+
     if !current_line.is_empty() {
         lines.push(current_line);
     }
-    
+
     lines
 }
 
@@ -271,19 +271,19 @@ fn draw_tableau(
             text_color(),
         );
         if game.tableau[pile].is_empty() {
-            draw_empty_slot(
-                ctx,
-                canvas,
-                card_rect(layout::pile_pos(pile)),
-                "—",
-                false,
-            )?;
+            draw_empty_slot(ctx, canvas, card_rect(layout::pile_pos(pile)), "—", false)?;
             continue;
         }
         for (depth, card) in game.tableau[pile].iter().enumerate() {
             let is_top = depth + 1 == game.tableau[pile].len();
             let state = pile_card_state(game, view, pile, is_top);
-            draw_card_face(ctx, canvas, card_rect(layout::card_pos(pile, depth)), *card, state)?;
+            draw_card_face(
+                ctx,
+                canvas,
+                card_rect(layout::card_pos(pile, depth)),
+                *card,
+                state,
+            )?;
         }
         // Re-stroke the top card so its outline is not covered by the
         // cards drawn underneath it.
@@ -419,22 +419,19 @@ fn draw_card_face(
     let svg_loaded = if let Ok(img) = get_or_load_card_image(ctx, card) {
         canvas.draw(
             &img,
-            DrawParam::default().dest(Vec2::new(rect.x, rect.y)).scale(Vec2::new(
-                rect.w / img.width() as f32,
-                rect.h / img.height() as f32,
-            )),
+            DrawParam::default()
+                .dest(Vec2::new(rect.x, rect.y))
+                .scale(Vec2::new(
+                    rect.w / img.width() as f32,
+                    rect.h / img.height() as f32,
+                )),
         );
         true
     } else {
         false
     };
     if !svg_loaded {
-        fill_rect(
-            ctx,
-            canvas,
-            rect,
-            Color::from_rgb(246, 244, 238),
-        )?;
+        fill_rect(ctx, canvas, rect, Color::from_rgb(246, 244, 238))?;
         draw_card_labels(ctx, canvas, rect, card);
     }
     if let Some((width, color)) = state_border(state) {

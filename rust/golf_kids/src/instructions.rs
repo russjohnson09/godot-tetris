@@ -98,7 +98,10 @@ pub fn move_instructions(pile: usize, card: Card, waste: Card) -> String {
 /// when another pile can be played.
 pub fn invalid_move_instructions(game: &GolfGame, pile: usize) -> String {
     let (Some(card), Some(waste)) = (game.tableau_top(pile), game.waste_top()) else {
-        return format!("Pile {} is empty. Pick a pile with a card on top.", pile + 1);
+        return format!(
+            "Pile {} is empty. Pick a pile with a card on top.",
+            pile + 1
+        );
     };
     let mut text = format!(
         "Pile {} shows the {}. The middle card is the {}. A card can \

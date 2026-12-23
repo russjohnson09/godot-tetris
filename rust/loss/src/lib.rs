@@ -17,12 +17,7 @@ pub fn loss_ascii() -> String {
 
 /// Returns individual panels of Loss.
 pub fn loss_panels() -> [&'static str; 4] {
-    [
-        " |\n |",
-        " | |\n | |",
-        " | |\n | _",
-        " | _\n | _",
-    ]
+    [" |\n |", " | |\n | |", " | |\n | _", " | _\n | _"]
 }
 
 #[cfg(test)]

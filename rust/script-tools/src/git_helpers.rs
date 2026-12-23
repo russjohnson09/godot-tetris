@@ -75,7 +75,13 @@ pub fn setup_git_config() -> Result<(), String> {
 /// Add the current directory as a safe directory (CI root-owned checkouts).
 pub fn mark_safe_directory() -> Result<(), String> {
     let cwd = std::env::current_dir().map_err(|e| format!("cannot get cwd: {}", e))?;
-    git(&["config", "--global", "--add", "safe.directory", &cwd.to_string_lossy()])?;
+    git(&[
+        "config",
+        "--global",
+        "--add",
+        "safe.directory",
+        &cwd.to_string_lossy(),
+    ])?;
     Ok(())
 }
 
@@ -97,9 +103,6 @@ mod tests {
     fn current_branch_env_override() {
         // GITHUB_REF_NAME is respected ahead of `git branch`.
         // Pure helper, so no shared env mutation between parallel tests.
-        assert_eq!(
-            branch_from_env(Some("test-branch-xyz")),
-            "test-branch-xyz"
-        );
+        assert_eq!(branch_from_env(Some("test-branch-xyz")), "test-branch-xyz");
     }
 }

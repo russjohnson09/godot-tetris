@@ -73,7 +73,7 @@ pub mod format;
 pub mod sound;
 
 pub use chip::Chip;
-pub use format::{Format, format_count, KNOWN_FORMATS};
+pub use format::{format_count, Format, KNOWN_FORMATS};
 pub use sound::SoundSystem;
 
 #[cfg(test)]

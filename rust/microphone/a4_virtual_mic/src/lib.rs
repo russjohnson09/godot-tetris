@@ -1086,7 +1086,16 @@ impl A4PaplayPlayer {
                 VirtualMicError::Io(e)
             }
         })?;
-        let mut stdin = child.stdin.take().expect("paplay stdin was piped");
+        let mut stdin = match child.stdin.take() {
+            Some(stdin) => stdin,
+            None => {
+                let _ = child.kill();
+                return Err(VirtualMicError::Io(io::Error::new(
+                    io::ErrorKind::BrokenPipe,
+                    "paplay stdin was not piped",
+                )));
+            }
+        };
         let stop_requested = Arc::new(AtomicBool::new(false));
         let thread_stop = Arc::clone(&stop_requested);
         let thread = std::thread::spawn(move || {

@@ -598,7 +598,6 @@ mod tests {
             reasoning: 50_000,
             cache_read: 2_000_000,
             cache_write: 400_000,
-            ..Default::default()
         }
     }
 
