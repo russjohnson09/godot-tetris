@@ -3,7 +3,9 @@
 #
 # How it works:
 #   1. Starts one Xvfb virtual display (no GPU, host display, or
-#      window manager needed; Mesa llvmpipe does the rendering).
+#      window manager needed; Mesa's lavapipe software Vulkan driver
+#      -- the mesa-vulkan-drivers package -- provides the adapter wgpu
+#      renders through; its GL backend cannot present under Xvfb).
 #   2. For each game: builds the binary, launches it on the display,
 #      finds its window with `xdotool search --pid`, reads the window
 #      geometry with `xdotool getwindowgeometry`, then records just
