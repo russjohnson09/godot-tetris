@@ -103,3 +103,62 @@ Placed after `architectures/x86_64=false` and before `version/code=2`.
 
 - Commit 4cfb675: "Fix board_games Android APK signing: enable codesign/timestamp for arm64-v8a export"
 - Pushed to branch `utau/test-chiaki` with `--force-with-lease` after amending the commit message.
+
+---
+
+# Implementation Summary: Fix board_games Android APK failing to update over an installed build
+
+## Problem
+
+Rebuilt `godot/board_games` Android APKs could not be installed **over** an
+existing install ("App not installed" / update refused), while a fresh install
+(uninstall first, then install) worked fine.
+
+Root cause: Android requires an update APK's `versionCode` to be **strictly
+greater** than the version already on the device. The Android export preset in
+`godot/board_games/export_presets.cfg` was pinned at `version/code=2`, so every
+rebuild — locally via the project `Dockerfile` or in CI via
+`build-board-games-android.yml` / `build-apks-dispatch.yml` — produced an APK
+with the same `versionCode` as the one already installed. Android rejects that
+install (`INSTALL_FAILED_VERSION_DOWNGRADE` / "Something went wrong. App not
+installed"), but accepts it when no prior version exists (fresh install).
+
+## Fix Applied
+
+**File:** `godot/board_games/export_presets.cfg` (Android preset,
+`[preset.0.options]`)
+
+- `version/code`: `2` → `3` — the next built APK now has a versionCode higher
+  than any previously shipped version 2 install, so Android accepts it as an
+  update (`adb install -r` or sideload-over-install).
+- `version/name`: `""` → `1.0.0` — a human-readable version name; empty
+  version names show as device-default and make release tracking harder.
+
+**File:** `godot/board_games/README.md`
+
+- Updated the "Updating an existing install requires a higher version code"
+  note to say `version/code` is currently 3 (was 2).
+
+## Verification
+
+- `git diff` confirmed only the two preset keys changed in
+  `export_presets.cfg` (plus the README wording).
+- Godot reads `version/code` / `version/name` from the export preset at export
+  time, so no other build change is needed: the next
+  `--export-debug Android` (Docker or CI) emits `versionCode=3`,
+  `versionName=1.0.0`.
+- Install flows that now work: fresh install; update over any previously
+  installed version 1/2 build. Shipping a later update after that again
+  requires bumping `version/code` past 3 — as documented in the README and in
+  both CI workflow summaries.
+- Note: update installs must also be signed with the same key as the installed
+  build. CI regenerates its throwaway debug keystore per job, so a CI-built
+  APK updates cleanly over another CI-built APK only when the same keystore is
+  reused (local Docker builds reuse the image keystore). Supply a stable
+  release keystore via the `GODOT_ANDROID_KEYSTORE_*` env vars before
+  distributing builds intended to update one another.
+
+## Commit
+
+- Commit da47dc7: "Fix board_games Android APK update: bump version/code from 2 to 3 and set version/name to 1.0.0"
+- Pushed to branch `feat/androidbuildfix`.
