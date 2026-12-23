@@ -26,6 +26,8 @@ collision_mask = 0
 
 [node name="Entities" type="Node2D" parent="."]
 
+[node name="Platforms" type="Node2D" parent="."]
+
 [node name="Bullets" type="Node2D" parent="."]
 
 [node name="Player" parent="." instance=ExtResource("3_player")]

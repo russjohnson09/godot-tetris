@@ -4,7 +4,8 @@ extends Node2D
 ## GDExtension node (`$LevelCore`), then builds:
 ##   - a TileMapLayer of terrain tiles (auto-tiled grass/dirt/stone)
 ##   - a StaticBody2D with one rectangle per solid run per row
-##   - enemy instances, the goal trigger, and the parallax backdrop
+##   - enemy instances, moving platforms, the goal trigger, and
+##     the parallax backdrop
 ##
 ## Cell encoding (platformer_core::tiles::Cell):
 ##   0 empty, 1 terrain, 2 stone
@@ -24,11 +25,13 @@ const TILE_GRASS_B = 3
 const TILE_STONE = 4
 
 const ENEMY_SCENE = preload("res://scripts/enemy.tscn")
+const PLATFORM_SCENE = preload("res://scripts/moving_platform.tscn")
 
 @onready var level_core = $LevelCore
 @onready var tile_map: TileMapLayer = $Tiles
 @onready var world_body: StaticBody2D = $World
 @onready var entities: Node2D = $Entities
+@onready var platforms: Node2D = $Platforms
 @onready var player = $Player
 @onready var hud = $HUD/Draw
 @onready var goal_area: Area2D = $Goal
@@ -51,6 +54,7 @@ func _ready() -> void:
 	_paint_tiles()
 	_build_collision()
 	_spawn_enemies()
+	_spawn_platforms()
 	_place_player_and_goal()
 	_setup_camera_and_background()
 	goal_area.body_entered.connect(_on_goal_body_entered)
@@ -151,6 +155,19 @@ func _spawn_enemies() -> void:
 		enemy.setup(int(enemy_data["kind"]))
 		enemy.position = _tile_center(int(enemy_data["col"]), int(enemy_data["row"]))
 		enemy.kill_y = level_height_px + 96.0
+
+
+func _spawn_platforms() -> void:
+	var spawns: Array = level_data["platforms"]
+	for platform_data in spawns:
+		var platform = PLATFORM_SCENE.instantiate()
+		platforms.add_child(platform)
+		# setup() positions the platform and anchors its travel
+		# range, so it must run after add_child.
+		platform.setup(
+			int(platform_data["kind"]),
+			_tile_center(int(platform_data["col"]), int(platform_data["row"]))
+		)
 
 
 func _place_player_and_goal() -> void:

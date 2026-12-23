@@ -46,6 +46,8 @@ impl PlatformerLevel {
     ///                               `Cell::to_byte()` values
     ///   player_spawn, goal        - Vector2i tile coordinates
     ///   enemies                   - Array of {kind, col, row}
+    ///   platforms                 - Array of {kind, col, row};
+    ///                               kind 1 horizontal, 2 vertical
     /// Returns an empty dictionary for an out-of-range index.
     #[func]
     fn load_level(index: i64) -> VarDictionary {
@@ -85,6 +87,16 @@ fn level_to_dictionary(level: &Level) -> VarDictionary {
         enemies.push(&enemy);
     }
     dict.set("enemies", &enemies);
+
+    let mut platforms = VarArray::new();
+    for spawn in &level.platforms {
+        let mut platform = VarDictionary::new();
+        platform.set("kind", spawn.kind as i64);
+        platform.set("col", spawn.col as i64);
+        platform.set("row", spawn.row as i64);
+        platforms.push(&platform);
+    }
+    dict.set("platforms", &platforms);
 
     dict
 }

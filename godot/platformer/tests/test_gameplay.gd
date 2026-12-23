@@ -31,6 +31,8 @@ func _run() -> void:
 	await _check_dash(player)
 	await _check_shoot(player, main)
 	await _check_enemy_patrol(main)
+	await _check_platform_moves(main)
+	await _check_platform_carries_player(player, main)
 	await _check_goal(player, main)
 
 	_finish()
@@ -122,6 +124,44 @@ func _check_enemy_patrol(main: Node) -> void:
 		await physics_frame
 	_expect(absf(enemy.position.x - start_x) > 1.0,
 		"enemy patrols (%.1fpx)" % absf(enemy.position.x - start_x))
+
+
+func _check_platform_moves(main: Node) -> void:
+	var platforms = main.get_node("Platforms")
+	if platforms.get_child_count() == 0:
+		_expect(false, "moving platforms exist")
+		return
+	var platform = platforms.get_child(0)
+	var start: Vector2 = platform.position
+	for i in range(30):
+		await physics_frame
+	var moved: float = platform.position.distance_to(start)
+	_expect(moved > 1.0, "platform travels (%.1fpx)" % moved)
+
+
+func _check_platform_carries_player(player: Node, main: Node) -> void:
+	# Drop the player onto a horizontal platform; riding it should
+	# move the player sideways even with no input.
+	var platform: Node = null
+	for candidate in main.get_node("Platforms").get_children():
+		if candidate.axis.x != 0.0:
+			platform = candidate
+			break
+	if platform == null:
+		_expect(false, "a horizontal platform exists to ride")
+		return
+	player.global_position = platform.global_position + Vector2(0.0, -20.0)
+	player.velocity = Vector2.ZERO
+	for i in range(30):
+		await physics_frame
+	if not player.is_on_floor():
+		_expect(false, "player landed on the platform")
+		return
+	var start_x: float = player.global_position.x
+	for i in range(90):
+		await physics_frame
+	var carried: float = absf(player.global_position.x - start_x)
+	_expect(carried > 4.0, "platform carries the player (%.1fpx)" % carried)
 
 
 func _check_goal(player: Node, main: Node) -> void:

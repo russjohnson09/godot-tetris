@@ -6,5 +6,5 @@
 pub mod level;
 pub mod tiles;
 
-pub use level::{EnemySpawn, Level};
+pub use level::{EnemySpawn, Level, PlatformSpawn};
 pub use tiles::{Cell, TILE_SIZE};

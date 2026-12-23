@@ -51,6 +51,7 @@ jobs:
             rust/openrouter_chat
             rust/othello
             rust/p2p_chat
+            rust/platformer
             rust/script-tools
             rust/secure_password_store
             rust/soundboard

@@ -27,6 +27,7 @@ itemized in `godot/platformer/assets/ASSETS_USED.md`.
 |---|---|---|
 | `player/*.png` (10 files) | `scripts/player.gd` | idle, jump, 4-frame run cycle, shoot, 4 charge-shot frames |
 | `enemy/enemy1.png`, `enemy2.png` | `scripts/enemy.gd` | two walker variants (kind 1 / kind 2) |
+| `enemy/enemy3.png`, `enemy4.png` | `scripts/enemy.gd` | **not from the pack** — generated, see below (kind 3 flyer / kind 4 hopper) |
 | `explosion/explosion1-3.png` | `scripts/explosion.gd` | 3-frame death animation |
 | `shot.png` | `scripts/bullet.gd` | player bullet sprite |
 | `bg.png` | `scripts/bg.gd` | purple city backdrop, tiled horizontally as a parallax layer |
@@ -52,6 +53,15 @@ stone platform) in the pack's palette. Re-run it with:
 cargo run --manifest-path rust/platformer/Cargo.toml \
     -p platformer_core --bin gen_assets
 ```
+
+## Why `enemy3.png` / `enemy4.png` are generated
+
+The pack ships only the two walker bots (`enemy1`, `enemy2`). The
+newer enemy kinds — kind 3 (flyer drone) and kind 4 (hopper) — are
+painted pixel-by-pixel by the same `gen_assets` bin in the pack's
+bot palette (navy outline, blue body, yellow visor, orange
+thruster), so they read as members of the same faction. Re-run the
+command above to regenerate all three generated files.
 
 ## Not adopted
 
