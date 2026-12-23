@@ -110,30 +110,41 @@ fn created_java_vm() -> Result<JavaVM, String> {
     // symbol". The NDK only ships libnativehelper stubs for API 31+,
     // above cargo-ndk's default platform, so linking `-lnativehelper`
     // is not an option either. Resolve it at runtime instead: libdl is
-    // already a DT_NEEDED of this library, and libnativehelper stays
-    // loaded for the process lifetime so the pointer remains valid
-    // after dlclose drops only our handle.
+    // already a DT_NEEDED of this library.
+    //
+    // The dlopen handle must stay open for the process lifetime: the
+    // runtime loads libnativehelper in a different linker namespace, so
+    // this dlopen creates a separate instance whose only reference is
+    // our handle — dlclose would unmap it and the fn pointer would jump
+    // into freed memory (observed as SIGSEGV in created_java_vm). The
+    // leaked handle is intentional; RTLD_NODELETE additionally blocks
+    // any unload.
     type GetCreatedJavaVMs =
         unsafe extern "system" fn(*mut *mut c_void, jsize, *mut jsize) -> jint;
 
     unsafe extern "C" {
         fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_void;
         fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
-        fn dlclose(handle: *mut c_void) -> c_int;
     }
 
-    // RTLD_NOW (LP64 Android); bionic ignores lazy binding anyway.
+    // RTLD_NOW | RTLD_NODELETE (LP64 Android); bionic ignores lazy
+    // binding anyway.
     const RTLD_NOW: c_int = 0x2;
+    const RTLD_NODELETE: c_int = 0x1000;
 
     // SAFETY: the pointers are valid NUL-terminated C strings for the
-    // duration of each call, and the returned fn pointer is only invoked
-    // while libnativehelper.so is loaded (it is, permanently).
-    let lib = unsafe { dlopen(b"libnativehelper.so\0".as_ptr().cast(), RTLD_NOW) };
+    // duration of each call, and the returned fn pointer stays valid
+    // because the library is never unloaded (see above).
+    let lib = unsafe {
+        dlopen(
+            b"libnativehelper.so\0".as_ptr().cast(),
+            RTLD_NOW | RTLD_NODELETE,
+        )
+    };
     if lib.is_null() {
         return Err("dlopen(libnativehelper.so) failed".to_string());
     }
     let sym = unsafe { dlsym(lib, b"JNI_GetCreatedJavaVMs\0".as_ptr().cast()) };
-    unsafe { dlclose(lib) };
     if sym.is_null() {
         return Err("JNI_GetCreatedJavaVMs not found in libnativehelper.so".to_string());
     }
