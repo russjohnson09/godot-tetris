@@ -1,8 +1,8 @@
 name: devin-implement-issue (hourly)
 
 # Hourly scheduler for devin-implement-issue.yml: claim the oldest
-# unassigned open issue, then hand it to the reusable workflow for
-# implementation. Kept as a tiny companion per docs/GITHUB_ACTIONS.MD --
+# unclaimed open issue (devin-claimed label), then hand it to the
+# reusable workflow for implementation. Kept as a tiny companion per docs/GITHUB_ACTIONS.MD --
 # triggers that don't fit one `on:` block get their own file.
 # Scheduled workflows only ever run from the default branch.
 
@@ -24,31 +24,45 @@ jobs:
       contents: read
       issues: write
     # Serializes just the claim step across runs: two overlapping hourly
-    # runs cannot both pick the same issue before it gets assigned.
+    # runs cannot both pick the same issue before it gets labeled.
     concurrency:
       group: devin-pick-issue
       cancel-in-progress: false
     outputs:
       issue_number: ${{ steps.pick.outputs.issue_number }}
     steps:
-      # NOTE: stays on WORKFLOW_TOKEN (a user token). GitHub App bot
-      # accounts cannot be issue assignees, and this job's claim mechanism
-      # is `--add-assignee`, which requires a user identity.
-      - name: Find an unassigned issue and claim it
+      # Acts as the devin-bot GitHub App, matching the identity
+      # devin-implement-issue.yml uses for PRs, comments, and commits.
+      - name: Mint devin-bot app token
+        id: devin-bot-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.DEVIN_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEVIN_APP_PRIVATE_KEY }}
+          permission-issues: write
+
+      - name: Authenticate gh as devin-bot
+        run: echo "GH_TOKEN=${{ steps.devin-bot-token.outputs.token }}" >> "$GITHUB_ENV"
+
+      # GitHub App bot accounts cannot be issue assignees, so "claimed"
+      # is a label plus a comment instead of --add-assignee.
+      - name: Find an unclaimed issue and claim it
         id: pick
         run: |
           set -euo pipefail
+          gh label create devin-claimed --color 7057ff \
+            --description "Claimed by the devin-implement-issue workflow" 2>/dev/null || true
           issue_number=$(gh issue list --state open --limit 100 \
-            --json number,createdAt,assignees \
-            --jq '[.[] | select(.assignees | length == 0)] | sort_by(.createdAt) | .[0].number // empty')
+            --json number,createdAt,assignees,labels \
+            --jq '[.[] | select(.assignees | length == 0) | select(([.labels[].name] | index("devin-claimed") | not))] | sort_by(.createdAt) | .[0].number // empty')
           if [[ -z "$issue_number" ]]; then
             echo "No unassigned open issues; nothing to do."
             exit 0
           fi
-          # gh api user fails for app installation tokens; @me still works.
-          bot_login=$(gh api user --jq '.login' || true)
-          gh issue edit "$issue_number" --add-assignee "${bot_login:-@me}"
-          echo "Assigned issue #$issue_number to ${bot_login:-@me}"
+          gh issue edit "$issue_number" --add-label devin-claimed
+          gh issue comment "$issue_number" \
+            --body "Claimed by devin-implement-issue (run: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+          echo "Claimed issue #$issue_number"
           echo "issue_number=$issue_number" >> "$GITHUB_OUTPUT"
 
   implement:

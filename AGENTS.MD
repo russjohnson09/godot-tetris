@@ -197,15 +197,16 @@ additional marker.
 
 The unattended background task (`devin-implement-issue.yml`, called by
 `devin-implement-issue-hourly.yml`) uses a different identity: the
-**devin-bot GitHub App**. It mints an installation token via
+**russjohnson-devin-bot GitHub App**. It mints an installation token via
 `actions/create-github-app-token` (secrets `DEVIN_APP_CLIENT_ID` +
 `DEVIN_APP_PRIVATE_KEY`) and that token drives checkout/push, `gh pr
 create`, issue comments, and commits — so PRs, comments, and commits
-all appear as `devin-bot[bot]`. Commit author email is built at runtime
-as `<bot-user-id>+devin-bot[bot]@users.noreply.github.com` (the id comes
-from `gh api /users/devin-bot[bot]`, *not* the app id). The hourly
-pick-issue job stays on `WORKFLOW_TOKEN` because GitHub App bots cannot
-be issue assignees.
+all appear as `russjohnson-devin-bot[bot]`. Commit author email is built at runtime
+as `<bot-user-id>+russjohnson-devin-bot[bot]@users.noreply.github.com`
+(the id comes from `gh api /users/<slug>[bot]`, *not* the app id).
+GitHub App bots cannot be issue assignees, so the hourly pick-issue job
+claims work with a `devin-claimed` label + bot comment instead of
+`--add-assignee`.
 
 ## OpenCode / OpenRouter integration (best practices)
 
