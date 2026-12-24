@@ -1,0 +1,23 @@
+name: Setup Devin CLI
+
+description: >-
+  Install Node.js and the devin CLI, then write credentials.toml from
+  the DEVIN_API_KEY env var (the CLI ignores the env var directly and
+  reads credentials.toml instead).
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22.19"
+
+    - name: Install Devin CLI
+      shell: bash
+      run: |
+        npm install -g devin
+        devin --version
+        # devin CLI ignores DEVIN_API_KEY env; it reads credentials.toml instead
+        mkdir -p "$HOME/.local/share/devin"
+        printf 'windsurf_api_key = "%s"\n' "$DEVIN_API_KEY" > "$HOME/.local/share/devin/credentials.toml"
+        # --respect-workspace-trust false: -p fails in untrusted dirs (fresh CI runner)

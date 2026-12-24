@@ -21,6 +21,8 @@ everything else is CC0 with no tip mechanism found (verified
 | Freesound authors (AndrewAlexander, timothyd4y, kyles, Iamgiorgio) | `rust/racing/app/assets/sounds/*` engine/rev/skid/horn loops | Freesound profiles have no donation mechanism; CC0 anyway. |
 | Wikimedia Commons contributors | Klondike card SVGs (`rust/klondike`), `chess_set.jpg` icon | No central donation channel. |
 | FreeGameUI / Yu-Rin-Chi Game Studio | `crown_icon.svg` king overlay (checkers) | Free CC0 asset library; no tip page found. |
+| Sirrob01 (OpenClipart) | `assets/github-app-avatar-russjohnson-devin-bot.png` — russjohnson-devin-bot GitHub App avatar — `docs/assets/used/OPENCLIPART_CARTOON_ROBOT.MD` | OpenClipart profile lists no donation channel; asset is CC0. |
+| BA / Benjamin Adams (OpenClipart) | `assets/github-app-avatar-russjohnson-devin-bot-reviewer.png` — russjohnson-devin-bot-reviewer GitHub App avatar — `docs/assets/used/OPENCLIPART_ANGRY_ROBOT.MD` | OpenClipart profile lists no donation channel; asset is CC0. |
 
 ## Adding new assets
 

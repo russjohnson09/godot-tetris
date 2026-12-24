@@ -210,7 +210,8 @@ Keep the `Co-Authored-By: Devin` trailer in the commit message as an
 additional marker.
 
 The unattended background task (`devin-implement-issue.yml`, called by
-`devin-implement-issue-schedule.yml`) uses a different identity: the
+`devin-implement-issue-on-open.yml` when an issue is opened, or by
+`devin-issue-comment.yml` for `/devin` comment commands) uses a different identity: the
 **russjohnson-devin-bot GitHub App**. It mints an installation token via
 `actions/create-github-app-token` (secrets `DEVIN_APP_CLIENT_ID` +
 `DEVIN_APP_PRIVATE_KEY`) and that token drives checkout/push, `gh pr
@@ -218,9 +219,16 @@ create`, issue comments, and commits — so PRs, comments, and commits
 all appear as `russjohnson-devin-bot[bot]`. Commit author email is built at runtime
 as `<bot-user-id>+russjohnson-devin-bot[bot]@users.noreply.github.com`
 (the id comes from `gh api /users/<slug>[bot]`, *not* the app id).
-GitHub App bots cannot be issue assignees, so the scheduled pick-issue job
+GitHub App bots cannot be issue assignees, so the on-open pick-issue job
 claims work with a `devin-claimed` label + bot comment instead of
 `--add-assignee`.
+
+Issue comments are driven by explicit commands (`devin-issue-comment.yml`):
+`/devin ask <question>` gets a reply-only run (devin drafts `ANSWER.md`,
+the workflow posts it as a comment), and `/devin ...` (or
+`/devin implement ...`) triggers an implementation run that reads the
+comment thread and pushes to the issue's existing `devin/issue-N-*`
+branch/PR. PR conversations are ignored.
 
 PR review is a separate app so author and approver identities stay
 distinct (GitHub rejects self-approvals): `devin-review-pr.yml` runs a

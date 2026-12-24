@@ -33,8 +33,12 @@ pi.jsonl
 coverage/
 devin-session.atif.json
 devin-session.*.json
-# devin-implement-issue.yml run outputs (uploaded as workflow artifacts)
+# devin-implement-issue.yml / devin-issue-comment.yml run outputs
+# (uploaded as workflow artifacts)
 DEVIN_SUMMARY.md
+ANSWER.md
+devin-*.atif.json
+devin-*.log
 
 # note_taker_gui persisted refresh token (untracked by design)
 session/
