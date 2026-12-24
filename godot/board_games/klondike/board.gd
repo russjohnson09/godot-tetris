@@ -29,7 +29,10 @@ const CARD_ASPECT := 1.4 ## card height / width
 const DOUBLE_CLICK_MS := 800.0 ## custom double-click window; the engine's own flag is ~500 ms
 const DRAG_THRESHOLD := 10.0 ## px of mouse travel before a press becomes a drag
 const DRAG_STACK := 0.35 ## ghost fan offset between dragged cards, as a fraction of card height
-const PILE_GAP := 12.0
+## Column gap as a fraction of card width: the spec's 30px gap per
+## 90px card (docs/game_docs/gdd/klondike/BOARD_SETUP.MD). With pitch
+## = card_w + gap = 4/3 card_w, seven columns span 9 card widths.
+const COLUMN_GAP_RATIO := 1.0 / 3.0
 const MARGIN := 16.0
 
 const CARD_SCENE := preload("res://klondike/card.tscn")
@@ -70,7 +73,7 @@ var _autoplaying := false
 var _in_autoplay_step := false
 
 ## Exported so card size can be tuned without touching layout code.
-@export_range(44.0, 160.0, 1.0) var max_card_width := 72.0 :
+@export_range(44.0, 160.0, 1.0) var max_card_width := 160.0 :
 	set(value):
 		max_card_width = value
 		if is_node_ready():
@@ -268,11 +271,11 @@ func _build_preview_data() -> void:
 func _compute_layout() -> void:
 	var host: Control = board_area if board_area != null else self
 	var w := host.size.x
-	# Piles must fit the board width; card_w is whatever the window
-	# allows (capped by Max Card Width). The card scene's minimum is
-	# honored only while it still fits — on phone-sized windows the
-	# fit width wins so the seven piles never overlap.
-	var fit_w := (w - MARGIN * 2.0 - PILE_GAP * 6.0) / 7.0
+	# Seven columns span 9 card widths (7 cards + 6 gaps of card_w/3).
+	# The card scene's minimum is honored only while it still fits —
+	# on phone-sized windows the fit width wins so the piles never
+	# overlap.
+	var fit_w := (w - MARGIN * 2.0) / 9.0
 	var honor_card_min := _card_min.x > 0.0 and _card_min.x <= fit_w
 	card_w = minf(max_card_width, fit_w)
 	if honor_card_min:
@@ -281,12 +284,16 @@ func _compute_layout() -> void:
 	card_h = card_w * card_aspect
 	if honor_card_min:
 		card_h = maxf(card_h, _card_min.y)
+	var column_pitch := card_w + card_w * COLUMN_GAP_RATIO
 	if foundations != null:
 		foundations.set_card_size(Vector2(card_w, card_h))
+		foundations.set_column_pitch(column_pitch)
 	if tableau != null:
 		tableau.set_card_size(Vector2(card_w, card_h))
+		tableau.set_column_pitch(column_pitch)
 	if stock_waste != null:
 		stock_waste.set_card_size(Vector2(card_w, card_h))
+		stock_waste.set_column_pitch(column_pitch)
 
 
 ## Push the current stock/waste state into the static StockWaste

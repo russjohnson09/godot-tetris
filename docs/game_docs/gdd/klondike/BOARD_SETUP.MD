@@ -9,17 +9,22 @@ drawio (desktop app or app.diagrams.net).
 
 ## Layout guidelines
 
-- Cards are 90×126 px (5:7, matching the card art's aspect ratio).
-- Tableau columns use a 120 px pitch — 30 px gaps between 90 px cards.
-  This is deliberately narrower than an even spread of the board.
+- Cards scale to fill the board width; card height is always 1.4×
+  card width (the card art's aspect ratio). The mockup uses 90×126 px
+  as a reference size, not a fixed requirement.
+- Tableau columns are evenly spaced: the gap between columns is one
+  third of the card width, so seven columns plus six gaps span the
+  board (column pitch = 4/3 card width). This is deliberately narrower
+  than an even spread of card widths alone.
 - Every top-row pile shares the tableau column pitch: the stock sits
   over column 1, the waste over column 2, and the four foundations over
   columns 4–7. Column 3 is intentionally left clear so the waste and
   foundation groups don't crowd together.
 - The rightmost foundation's right edge is flush with the rightmost
   tableau column's right edge.
-- Cards in a tableau column overlap 34 px vertically; only each
-  column's top card is face-up.
+- Cards in a tableau column overlap vertically — consecutive card tops
+  are about a quarter of the card height apart (closer for tall
+  piles); only each column's top card is face-up.
 
 ## Setup rules
 
