@@ -43,7 +43,10 @@ const STUN_SERVER = "stun:stun.l.google.com:19302";
 const POLL_INTERVAL_MS = 1000;
 const HANDSHAKE_TIMEOUT_MS = 30 * 60 * 1000; // checkers_network::DEFAULT_TIMEOUT_SECS
 const CHANNEL_OPEN_TIMEOUT_MS = 30 * 1000;
-const ICE_GATHER_TIMEOUT_MS = 60 * 1000;
+// The Rust side bounds ICE gathering by the handshake timeout
+// (checkers_network passes `timeout` into gather_local_description),
+// so a slow gather waits rather than failing fast.
+const ICE_GATHER_TIMEOUT_MS = HANDSHAKE_TIMEOUT_MS;
 const LIST_QUERY_LIMIT = 100;
 const AUTH_STORAGE_KEY = "checkers_html_firebase_auth";
 

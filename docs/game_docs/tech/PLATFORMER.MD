@@ -54,7 +54,7 @@ fast in Rust, not at runtime in the scene tree.
 
 ## Testing
 
-- `cargo test --manifest-path rust/Cargo.toml -p platformer_core`
+- `cargo test --manifest-path rust/platformer/Cargo.toml -p platformer_core`
   for the rules crate.
 - Dependency-free headless GDScript tests in `tests/`
   (`test_platformer.gd`, `test_gameplay.gd`), run with

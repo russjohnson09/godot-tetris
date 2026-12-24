@@ -4,10 +4,10 @@ version = "0.1.0"
 edition = "2024"
 description = "Godot 4 GDExtension logic node (KlondikeCore) driving klondike_core for godot/board_games (all presentation lives in that project's Godot scenes)."
 
-# Standalone workspace, like rust/checkers/checkers_godot: rust/Cargo.toml
-# (the shared ggez workspace) lists this directory in its `exclude` so the
-# `godot` cdylib does not enter the ggez apps' builds. This crate still
-# path-depends on the shared-workspace klondike_core crate.
+# Standalone workspace, like rust/checkers/checkers_godot: rust/klondike/Cargo.toml
+# (the klondike workspace) lists this directory in its `exclude` so the
+# `godot` cdylib does not enter the ggez crates' builds. This crate still
+# path-depends on the klondike_core crate.
 [workspace]
 members = ["."]
 resolver = "2"

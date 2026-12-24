@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = [
+    "app",
+    "core",
+    "network",
+    "web",
+]
+
+# checkers_godot is a standalone workspace (its own [workspace] table)
+# so the cdylib and its Android cross-build do not drag the `godot`
+# crate into the ggez crates' build; it path-depends on core/network.
+exclude = ["checkers_godot"]
+
+[workspace.dependencies]
+ggez = "0.10.0"
+anyhow = "1"
+async-trait = "0.1"
+clap = { version = "4", features = ["derive"] }
+egui = "0.38.1"
+serde_json = "1.0"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
+webrtc = "0.21"
+# Standalone workspaces outside this tree; paths are relative to this
+# file (rust/checkers/), so they point up one level.
+chat_firebase = { path = "../chat_firebase" }
+webrtc_firebase = { path = "../webrtc_firebase" }
+p2p_transport = { path = "../p2p_transport" }
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkers</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Checkers</h1>
+  <p class="subtitle">English draughts — local &amp; online play</p>
+
+  <section id="menu">
+    <div class="field">
+      <label for="lightSide">Light (bottom)</label>
+      <select id="lightSide">
+        <option value="human" selected>Human</option>
+        <option value="ai">Computer</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="darkSide">Dark (top)</label>
+      <select id="darkSide">
+        <option value="human">Human</option>
+        <option value="ai" selected>Computer</option>
+      </select>
+    </div>
+    <button id="startBtn" class="primary">Start game</button>
+    <p id="loadError" class="error" hidden></p>
+
+    <div class="online">
+      <h2>Online play</h2>
+      <p class="online-note">Play a friend running the Godot app or another browser tab. Hosting waits up to 30 minutes for an opponent.</p>
+      <div class="field">
+        <label for="playerName">Your name</label>
+        <input id="playerName" type="text" maxlength="24" placeholder="Light / Dark" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="gameName">Game name (host)</label>
+        <input id="gameName" type="text" maxlength="40" placeholder="random" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="sessionCode">Session code</label>
+        <input id="sessionCode" type="text" maxlength="40" placeholder="checkers_ABC123" autocomplete="off">
+      </div>
+      <div class="online-buttons">
+        <button id="hostBtn">Host game</button>
+        <button id="joinBtn" disabled>Join game</button>
+        <button id="refreshBtn">Refresh list</button>
+      </div>
+      <ul id="gamesList" class="games"></ul>
+      <p id="onlineStatus" class="online-status" hidden></p>
+    </div>
+
+    <ul class="rules">
+      <li>Dark moves first; men step one square diagonally forward, kings step any direction.</li>
+      <li>Jumps are mandatory. Multi-jumps must be finished with the same piece.</li>
+      <li>Reach the far rank to be crowned — crowning ends the turn.</li>
+      <li>Win by capturing every enemy piece or leaving the opponent with no move.</li>
+    </ul>
+  </section>
+
+  <section id="game" hidden>
+    <canvas id="board"></canvas>
+    <p id="status" class="status"></p>
+    <div class="controls">
+      <button id="newBtn">New game</button>
+      <button id="undoBtn">Undo</button>
+      <button id="rematchBtn" hidden>Rematch</button>
+      <button id="declineBtn" hidden>Decline</button>
+      <button id="menuBtn">Menu</button>
+    </div>
+    <p class="hint">Click a piece, then a highlighted square. [Space] new game · [U] undo · [Esc] menu</p>
+  </section>
+</main>
+
+<script src="checkers.wasm.js"></script>
+<script src="net.js"></script>
+<script src="checkers.js"></script>
+</body>
+</html>

@@ -115,7 +115,7 @@ See `build-scripts/README.MD` for full breakdown of installed components.
 ## Key Files
 
 - `rust/rust-toolchain.toml` — toolchain config (stable + clippy + rustfmt)
-- `rust/Cargo.toml` — shared workspace manifest
+- `rust/<project>/Cargo.toml` — per-project workspace manifests (no shared root)
 - `build-scripts/Dockerfile` — full build environment
 - `scripts/check.sh` — CI gate mirror
 - `AGENTS.MD` — monorepo-wide guidance

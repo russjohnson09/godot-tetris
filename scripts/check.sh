@@ -19,11 +19,11 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUST_DIR="$ROOT_DIR/rust"
 
-# Default workspaces: main shared workspace + per-game workspaces split
-# out of it + standalone workspaces
+# Default workspaces: per-game workspaces + standalone workspaces
+# (there is no shared rust/Cargo.toml anymore)
 default_workspaces=(
-  "$RUST_DIR"                    # Shared workspace (rust/Cargo.toml: checkers, golf_kids)
   "$RUST_DIR/canasta"            # Canasta workspace
+  "$RUST_DIR/checkers"           # Checkers workspace
   "$RUST_DIR/chess"              # Chess workspace
   "$RUST_DIR/chinese_checkers"   # Chinese Checkers workspace
   "$RUST_DIR/golf"               # Golf workspace
@@ -39,6 +39,7 @@ default_workspaces=(
   "$RUST_DIR/wine_glasses"       # Wine Glasses workspace
   "$RUST_DIR/spider_solitaire"   # Spider Solitaire workspace
   "$RUST_DIR/tripeaks"           # TriPeaks workspace
+  "$RUST_DIR/golf_kids"          # Golf Kids workspace
   "$RUST_DIR/tetris"             # Tetris workspace
   "$RUST_DIR/microphone"         # Microphone workspace
   "$RUST_DIR/othello"            # Othello workspace

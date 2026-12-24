@@ -54,7 +54,7 @@ After a run move, any column whose top 13 cards form a complete suit sequence (s
 - `spider_solitaire_core` holds all rules: `SpiderGame`, `SpiderMove::{DealStock, MoveRun}`, `SuitGrouping`, `SpiderConfig`, undo (`SpiderGame::undo`).
 - The app (`spider_solitaire_app`) only translates input into core API calls (click stock zone = deal, click column = select run, click destination column = move).
 - Keys: `space` or `d` deals from stock, `u` undoes last move, `r` starts new game, `q` or `Esc` quits.
-- To refresh SVG cards, run `cargo run --manifest-path rust/Cargo.toml -p klondike_update_cards`.
+- To refresh SVG cards, run `cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_update_cards`.
 
 ## Sources
 

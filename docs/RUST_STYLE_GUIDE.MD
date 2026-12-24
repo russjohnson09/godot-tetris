@@ -24,12 +24,12 @@ cargo test --workspace       # testing
 ```
 
 Run `cargo test`/`cargo check` from the repository root using `--manifest-path`.
-Each game is its own workspace rooted at `rust/<game>/Cargo.toml`
-(`rust/Cargo.toml` now only covers `checkers/*` and `golf_kids`):
+Every project is its own workspace rooted at `rust/<project>/Cargo.toml`
+(the old shared `rust/Cargo.toml` has been removed):
 
 ```bash
-cargo check --manifest-path rust/<game>/Cargo.toml -p <crate>
-cargo test  --manifest-path rust/<game>/Cargo.toml -p <crate>
+cargo check --manifest-path rust/<project>/Cargo.toml -p <crate>
+cargo test  --manifest-path rust/<project>/Cargo.toml -p <crate>
 ```
 
 Some crates pin their own toolchain (e.g. `gba_rust` uses nightly + `rust-src`). Keep those overrides minimal and intentional.
@@ -46,9 +46,8 @@ Run `cargo fmt --all -- --check` on every change; CI fails on unformatted code.
 
 Every workspace enables clippy with warnings promoted to errors. Each
 workspace root declares the lint set once in its `[workspace.lints]`
-table — `rust/Cargo.toml` for the remaining shared members, and each
-`rust/<game>/Cargo.toml` for the per-game workspaces; member crates opt
-in with `[lints] workspace = true`:
+table — each `rust/<project>/Cargo.toml` declares its own copy; member
+crates opt in with `[lints] workspace = true`:
 
 ```toml
 # <workspace-root>/Cargo.toml — shared by that workspace's members
@@ -62,10 +61,10 @@ expect_used = "warn"
 panic = "warn"
 ```
 
-Standalone workspaces outside `rust/Cargo.toml` (tetris, othello,
-microphone, openrouter_chat, soundboard) declare the same
-`[workspace.lints]` block in their own root `Cargo.toml`. The klondike
-crates go further with `deny` in per-crate `[lints.clippy]` tables.
+Every workspace under `rust/` (there is no shared root manifest
+anymore) declares the same `[workspace.lints]` block in its own root
+`Cargo.toml`. The klondike crates go further with `deny` in per-crate
+`[lints.clippy]` tables.
 
 `clippy.toml` files carve out exceptions for **tests only**:
 
@@ -137,9 +136,9 @@ Members are declared in a root `Cargo.toml` per project; excluded crates (extens
 Run commands from the **repository root**:
 
 ```bash
-cargo run  --manifest-path rust/<game>/Cargo.toml -p <crate>
-cargo test --manifest-path rust/<game>/Cargo.toml -p <crate>
-cargo check --manifest-path rust/<game>/Cargo.toml --tests
+cargo run  --manifest-path rust/<project>/Cargo.toml -p <crate>
+cargo test --manifest-path rust/<project>/Cargo.toml -p <crate>
+cargo check --manifest-path rust/<project>/Cargo.toml --tests
 ```
 
 ## 7. Verification before committing

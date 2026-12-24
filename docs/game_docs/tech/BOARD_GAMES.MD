@@ -58,8 +58,9 @@ WAV over OGG here (mixer-thread CPU, not start latency) see
 
 ## Testing
 
-- `cargo test --manifest-path rust/Cargo.toml -p <crate>` for each Rust
-  crate (rules + network).
+- `cargo test --manifest-path rust/<game>/Cargo.toml -p <crate>` for
+  each Rust crate (rules + network), e.g. `rust/checkers/Cargo.toml`,
+  `rust/klondike/Cargo.toml`, `rust/chess/Cargo.toml`.
 - Dependency-free headless GDScript tests in `tests/`, run with
   `godot --headless --path godot/board_games -s res://tests/test_*.gd`.
 

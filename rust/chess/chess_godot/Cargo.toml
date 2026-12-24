@@ -5,10 +5,10 @@ edition = "2024"
 description = "Godot 4 GDExtension logic node (ChessCore) driving chess_core for godot/board_games' Chess game (all presentation lives in that project's Godot scenes). Local play only: human vs human or human vs the chess_core AI."
 
 # Standalone workspace, like rust/checkers/checkers_godot and
-# rust/klondike/klondike_godot: rust/Cargo.toml (the shared ggez
+# rust/klondike/klondike_godot: rust/chess/Cargo.toml (the chess
 # workspace) lists this directory in its `exclude` so the `godot`
-# cdylib does not enter the ggez apps' builds. This crate still
-# path-depends on the shared-workspace chess_core crate.
+# cdylib does not enter the ggez crates' builds. This crate still
+# path-depends on the chess_core crate.
 [workspace]
 members = ["."]
 resolver = "2"

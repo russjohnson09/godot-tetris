@@ -12,6 +12,28 @@ path = "src/main.rs"
 name = "golf_kids_gui"
 path = "gui/src/main.rs"
 
+# Shared workspace: this package (the golf_kids TUI + ggez GUI bins).
+# It was the last member of the old shared rust/ workspace; it now
+# stands alone and path-depends on ../golf/core and ../tts_wrapper,
+# which live in their own workspaces.
+[workspace]
+members = ["."]
+default-members = ["."]
+resolver = "2"
+
+[workspace.dependencies]
+ggez = "0.10.0"
+resvg = "0.51.0"
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+
 [dependencies]
 # Game rules/state, shared with the ggez Golf game. The kid-friendly
 # variant is selected with GolfConfig::kid_friendly() (no face cards).

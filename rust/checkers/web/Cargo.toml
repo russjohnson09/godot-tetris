@@ -13,7 +13,7 @@ crate-type = ["cdylib", "rlib"]
 [dependencies]
 checkers_core = { path = "../core" }
 
-# Mirrors the shared workspace's clippy set (rust/Cargo.toml
+# Mirrors the workspace's clippy set (rust/checkers/Cargo.toml
 # [workspace.lints]) minus `unsafe_code`: every exported symbol needs
 # `#[unsafe(no_mangle)]` to reach the wasm export table, which trips
 # that lint by design. Everything else stays active.

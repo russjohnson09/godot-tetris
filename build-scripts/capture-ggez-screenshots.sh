@@ -83,27 +83,26 @@ capture_one() {
 }
 
 capture_one rust/tetris     tetris       rust/tetris/screenshots/tetris.png 3.2
-# The ggez 0.10 games are members of the shared rust/ workspace
-# (rust/Cargo.toml), so they build from rust/ and their binaries land
-# in the shared rust/target/debug/ directory.
-capture_one rust          klondike     rust/klondike/screenshots/klondike.png
-capture_one rust          mancala      rust/mancala/screenshots/mancala.png
-capture_one rust          checkers     rust/checkers/screenshots/checkers.png
-capture_one rust          pyramid      rust/pyramid/screenshots/pyramid.png
-capture_one rust          golf         rust/golf/screenshots/golf.png
-capture_one rust          tripeaks     rust/tripeaks/screenshots/tripeaks.png
-capture_one rust          scrabble     rust/scrabble/screenshots/scrabble.png
-capture_one rust          chess        rust/chess/screenshots/chess.png
-capture_one rust          chinese_checkers rust/chinese_checkers/screenshots/chinese_checkers.png
-capture_one rust          canasta       rust/canasta/screenshots/canasta.png
-capture_one rust          marbles      rust/marbles/screenshots/marbles.png
-capture_one rust          math_quiz    rust/math_quiz/screenshots/math_quiz.png
-capture_one rust          peggle       rust/peggle/screenshots/peggle.png
-capture_one rust          spider_solitaire rust/spider_solitaire/screenshots/spider_solitaire.png
-capture_one rust          tower_of_hanoi rust/tower_of_hanoi/screenshots/tower_of_hanoi.png
-capture_one rust          wine_glasses rust/wine_glasses/screenshots/wine_glasses.png
-# golf_kids is a member of the shared rust/ workspace; the ggez app is the
-# golf_kids_gui bin (the golf_kids bin is the terminal UI).
+# Every ggez game is its own workspace rooted at rust/<game>/, so each
+# builds from its game dir and its binary lands in rust/<game>/target/debug/.
+capture_one rust/klondike   klondike     rust/klondike/screenshots/klondike.png
+capture_one rust/mancala    mancala      rust/mancala/screenshots/mancala.png
+capture_one rust/checkers   checkers     rust/checkers/screenshots/checkers.png
+capture_one rust/pyramid    pyramid      rust/pyramid/screenshots/pyramid.png
+capture_one rust/golf       golf         rust/golf/screenshots/golf.png
+capture_one rust/tripeaks   tripeaks     rust/tripeaks/screenshots/tripeaks.png
+capture_one rust/scrabble   scrabble     rust/scrabble/screenshots/scrabble.png
+capture_one rust/chess      chess        rust/chess/screenshots/chess.png
+capture_one rust/chinese_checkers chinese_checkers rust/chinese_checkers/screenshots/chinese_checkers.png
+capture_one rust/canasta    canasta      rust/canasta/screenshots/canasta.png
+capture_one rust/marbles    marbles      rust/marbles/screenshots/marbles.png
+capture_one rust/math_quiz  math_quiz    rust/math_quiz/screenshots/math_quiz.png
+capture_one rust/peggle     peggle       rust/peggle/screenshots/peggle.png
+capture_one rust/spider_solitaire spider_solitaire rust/spider_solitaire/screenshots/spider_solitaire.png
+capture_one rust/tower_of_hanoi tower_of_hanoi rust/tower_of_hanoi/screenshots/tower_of_hanoi.png
+capture_one rust/wine_glasses wine_glasses rust/wine_glasses/screenshots/wine_glasses.png
+# golf_kids is its own workspace; the ggez app is the golf_kids_gui bin
+# (the golf_kids bin is the terminal UI).
 capture_one rust/golf_kids golf_kids_gui rust/golf_kids/screenshots/golf_kids.png
 
 # Othello's sprites/sounds are Git LFS files (*.png/*.wav): a clone

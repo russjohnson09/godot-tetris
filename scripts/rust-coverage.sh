@@ -34,8 +34,8 @@ OUT_ROOT="${COVERAGE_OUT:-$ROOT_DIR/coverage}"
 
 # Same default workspaces as scripts/check.sh.
 default_workspaces=(
-  "$RUST_DIR"                    # Shared workspace (rust/Cargo.toml: checkers, golf_kids)
   "$RUST_DIR/canasta"
+  "$RUST_DIR/checkers"
   "$RUST_DIR/chess"
   "$RUST_DIR/chinese_checkers"
   "$RUST_DIR/golf"
@@ -51,6 +51,7 @@ default_workspaces=(
   "$RUST_DIR/wine_glasses"
   "$RUST_DIR/spider_solitaire"
   "$RUST_DIR/tripeaks"
+  "$RUST_DIR/golf_kids"
   "$RUST_DIR/tetris"             # Tetris workspace
   "$RUST_DIR/microphone"         # Microphone workspace
   "$RUST_DIR/othello"            # Othello workspace

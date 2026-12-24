@@ -5,10 +5,10 @@ edition = "2024"
 description = "Godot 4 GDExtension Firebase Auth node (FirebaseAuth): email/password sign-in/sign-up, anonymous sign-in, refresh-token session persistence in the OS secure store, and background ID-token renewal — shared by every Godot project that needs a Firebase session (extracted from checkers_godot)."
 
 # Standalone workspace, like rust/checkers/checkers_godot and
-# rust/chat_firebase: rust/Cargo.toml (the shared ggez workspace)
-# lists this directory in its `exclude` so the `godot` cdylib does
-# not enter the ggez apps' builds. This crate still path-depends on
-# the shared chat_firebase / secure_password_store_core crates.
+# rust/chat_firebase: it is excluded from every neighboring game
+# workspace so the `godot` cdylib does not enter the ggez crates'
+# builds. This crate still path-depends on the chat_firebase /
+# secure_password_store_core crates.
 [workspace]
 members = ["."]
 resolver = "2"

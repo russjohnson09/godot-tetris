@@ -14,7 +14,7 @@ members = [
 ]
 
 # Lints shared by member crates that opt in with `[lints] workspace = true`
-# (the microphone GUIs). Mirrors the ggez workspace at rust/Cargo.toml.
+# (the microphone GUIs). Mirrors the per-game workspaces' [workspace.lints].
 
 [workspace.lints.rust]
 unsafe_code = "warn"

@@ -1,0 +1,36 @@
+[package]
+name = "p2p_transport"
+version = "0.1.0"
+edition = "2024"
+description = "Game-agnostic WebRTC peer-to-peer transport (Firestore signalling via webrtc_firebase, Firebase Auth via chat_firebase): host/join a named session, then exchange plain strings over the data channel. Extracted from checkers_network per docs/technical/online_play/P2P_ONLINE_PLAY.MD; per-game crates own their session prefix, channel label, wire codec and role assignment."
+
+# Standalone workspace, like rust/webrtc_firebase and
+# rust/chat_firebase: the native-only webrtc/tokio stack keeps this
+# out of every ggez/GDExtension workspace's dependency closure, and
+# game workspaces (checkers, chess, ...) path-depend on it the same
+# way they already path-depend on chat_firebase/webrtc_firebase.
+# Not compiled for wasm32 — wasm front-ends use per-game stubs.
+[workspace]
+members = ["."]
+resolver = "2"
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+
+[dependencies]
+anyhow = "1"
+async-trait = "0.1"
+chat_firebase = { path = "../chat_firebase" }
+serde_json = "1.0"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "sync", "time"] }
+webrtc = "0.21"
+webrtc_firebase = { path = "../webrtc_firebase" }
+
+[lints]
+workspace = true

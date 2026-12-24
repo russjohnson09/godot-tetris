@@ -1,0 +1,71 @@
+# Minimal, pinned headless-Chrome image for rendering HTML files to PNG
+# screenshots. Used by build-scripts/render-html-screenshot.sh to produce
+# byte-identical PNGs on any machine (e.g. docs/game_docs/gdd/klondike/
+# board_setup.png).
+#
+# Reproducibility notes:
+#   * Chrome for Testing is pinned by exact version (ARG CHROME_VERSION);
+#     bump it deliberately, never track "latest".
+#   * Fonts come from the ubuntu:24.04 package set (fonts-dejavu-core for
+#     suit glyphs, fonts-liberation for generic Latin fallback) plus any
+#     fonts the HTML itself loads via @font-face from the mounted repo.
+#   * Rendering flags in render-html are fixed (--force-device-scale-
+#     factor=1, --disable-lcd-text, --hide-scrollbars) so output does not
+#     depend on the host's DPI or scrollbar settings.
+#
+# Build (from repo root):
+#   docker build -f build-scripts/Dockerfile.html-screenshot \
+#     -t godot-tetris/html-screenshot:latest .
+#
+# The image copies nothing from the build context; the repo is mounted
+# at run time so relative paths inside the HTML (fonts, images) resolve.
+
+# Base image is digest-pinned so apt package versions (fonts especially)
+# cannot drift between rebuilds — required for byte-identical PNGs.
+# To bump: `docker buildx imagetools inspect ubuntu:24.04`, update the
+# digest, rebuild, re-render board_setup.png, and commit the new PNG.
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
+
+ARG CHROME_VERSION=159.0.8154.112
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        unzip \
+        fonts-dejavu-core \
+        fonts-liberation \
+        libnss3 \
+        libnspr4 \
+        libatk1.0-0t64 \
+        libatk-bridge2.0-0t64 \
+        libatspi2.0-0t64 \
+        libcups2t64 \
+        libdrm2 \
+        libxkbcommon0 \
+        libxcomposite1 \
+        libxdamage1 \
+        libxfixes3 \
+        libxrandr2 \
+        libgbm1 \
+        libasound2t64 \
+        libpango-1.0-0 \
+        libcairo2 \
+        libx11-6 \
+        libxcb1 \
+        libxext6 \
+        libxi6 \
+        libxtst6 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN curl -fsSL \
+        "https://storage.googleapis.com/chrome-for-testing-public/${CHROME_VERSION}/linux64/chrome-linux64.zip" \
+        -o /tmp/chrome-linux64.zip \
+    && unzip -q /tmp/chrome-linux64.zip -d /opt \
+    && mv /opt/chrome-linux64 /opt/chrome \
+    && rm /tmp/chrome-linux64.zip \
+    && /opt/chrome/chrome --version
+
+COPY build-scripts/render-html.sh /usr/local/bin/render-html
+RUN chmod +x /usr/local/bin/render-html
+
+ENTRYPOINT ["render-html"]

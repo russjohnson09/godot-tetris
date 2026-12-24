@@ -2,9 +2,10 @@
 # Build all Rust projects under the rust/ directory.
 #
 # This script:
-#   1. Builds all workspace members via `cargo build --workspace`.
-#   2. Builds each standalone workspace (GDExtensions and other excluded projects)
-#      that are listed in rust/Cargo.toml's `exclude` array.
+#   1. Builds every workspace under rust/ (there is no shared
+#      rust/Cargo.toml anymore — each project is its own workspace).
+#   2. The per-workspace builds below cover GDExtensions and other
+#      standalone projects listed in STANDALONE_DIRS.
 #   3. With --android, cross-compiles the GDExtension crates that declare
 #      android.*.arm64 entries in their godot/**/*.gdextension files via
 #      `cargo ndk -t arm64-v8a build`, producing the
@@ -39,16 +40,16 @@ for arg in "$@"; do
     esac
 done
 
-echo "=== Building Rust workspace members (profile: $PROFILE) ==="
-cargo build --workspace --profile "$PROFILE"
+# There is no shared rust/Cargo.toml workspace anymore — every game
+# and tool is its own workspace, all built individually below.
 
-# Standalone workspaces excluded from the main rust workspace
-# (listed in rust/Cargo.toml's `exclude` array). Each has its own Cargo.toml
-# and must be built individually. Paths are relative to this rust/ directory.
-# The per-game workspaces split out of the shared ggez workspace are
+# Standalone workspaces. Each has its own Cargo.toml and must be built
+# individually. Paths are relative to this rust/ directory. The
+# per-game workspaces split out of the old shared ggez workspace are
 # listed first.
 STANDALONE_DIRS=(
     "canasta"
+    "checkers"
     "chess"
     "chinese_checkers"
     "golf"
