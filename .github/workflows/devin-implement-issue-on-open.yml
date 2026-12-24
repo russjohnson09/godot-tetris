@@ -70,7 +70,7 @@ jobs:
           # Re-check live state: the opened event can be stale by the
           # time this job runs, and dispatch can target any issue.
           eligible=$(gh issue view "$issue_number" \
-            --json state,assignees,labels \
+            --json number,state,assignees,labels \
             --jq 'select(.state == "OPEN")
                   | select(.assignees | length == 0)
                   | select(([.labels[].name] | index("devin-claimed") | not))
