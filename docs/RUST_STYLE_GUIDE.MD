@@ -23,11 +23,13 @@ cargo clippy --all-targets -- -D warnings   # linting
 cargo test --workspace       # testing
 ```
 
-Run `cargo test`/`cargo check` from the repository root using `--manifest-path`:
+Run `cargo test`/`cargo check` from the repository root using `--manifest-path`.
+Each game is its own workspace rooted at `rust/<game>/Cargo.toml`
+(`rust/Cargo.toml` now only covers `checkers/*` and `golf_kids`):
 
 ```bash
-cargo check --manifest-path rust/Cargo.toml -p <crate>
-cargo test --manifest-path rust/Cargo.toml -p <crate>
+cargo check --manifest-path rust/<game>/Cargo.toml -p <crate>
+cargo test  --manifest-path rust/<game>/Cargo.toml -p <crate>
 ```
 
 Some crates pin their own toolchain (e.g. `gba_rust` uses nightly + `rust-src`). Keep those overrides minimal and intentional.
@@ -42,12 +44,14 @@ Run `cargo fmt --all -- --check` on every change; CI fails on unformatted code.
 
 ## 3. Linting (`clippy`)
 
-Every workspace enables clippy with warnings promoted to errors. The
-shared ggez workspace declares the lint set once in `rust/Cargo.toml`;
-each member crate opts in with `[lints] workspace = true`:
+Every workspace enables clippy with warnings promoted to errors. Each
+workspace root declares the lint set once in its `[workspace.lints]`
+table — `rust/Cargo.toml` for the remaining shared members, and each
+`rust/<game>/Cargo.toml` for the per-game workspaces; member crates opt
+in with `[lints] workspace = true`:
 
 ```toml
-# rust/Cargo.toml — shared by all ggez-workspace members
+# <workspace-root>/Cargo.toml — shared by that workspace's members
 [workspace.lints.rust]
 unsafe_code = "warn"
 
@@ -133,9 +137,9 @@ Members are declared in a root `Cargo.toml` per project; excluded crates (extens
 Run commands from the **repository root**:
 
 ```bash
-cargo run --manifest-path rust/Cargo.toml -p <crate>
-cargo test --manifest-path rust/Cargo.toml -p <crate>
-cargo check --manifest-path rust/Cargo.toml --tests
+cargo run  --manifest-path rust/<game>/Cargo.toml -p <crate>
+cargo test --manifest-path rust/<game>/Cargo.toml -p <crate>
+cargo check --manifest-path rust/<game>/Cargo.toml --tests
 ```
 
 ## 7. Verification before committing

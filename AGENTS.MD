@@ -11,10 +11,13 @@ for tasks across the codebase.
 - **`scripts/`** – shell helpers for OpenCode automation: `opencode-review.sh`, `check.sh`, `pull-github-job-logs.sh`, and Slack senders (`send-slack-message`, `send-slack-file`). Source `opencode-common.sh` to get shared bulk logic.
 - **`build-scripts/`** – Dockerfiles and build tooling for Rust workspaces and Godot projects (screenshots, video capture, Android APK).
 - **`godot/`** – Godot 4 projects (e.g., `tetris/`, `othello/`, `board_games/`). Each is a Godot editor folder containing `.gd` files and optionally a GDExtension built from a matching Rust crate.
-- **`rust/`** – Rust workspace crates. Typical layout per project:
+- **`rust/`** – Rust workspace crates. Most games are now their own
+  workspace rooted at `rust/<game_name>/Cargo.toml` (split out of the
+  shared ggez workspace, which now only holds `checkers/*` and
+  `golf_kids`). Typical layout per project:
   ```
   rust/<game_name>/
-    Cargo.toml
+    Cargo.toml          # [workspace] root for core/ + app/
     src/
     app/          # optional ggez GUI / binary entry point
     core/         # game logic / state (rules, events)
@@ -31,9 +34,14 @@ Every game follows a `core` + front‑end split:
   - a **Godot 4 GDExtension** (`_godot/`), e.g., `tetris_godot`, `othello_godot`;
   - a **terminal/TUI** UI (e.g., `microphone`, `tts_wrapper`).
 
-Run tests/cargo checks from the **repository root**:
+Run tests/cargo checks from the **repository root**, using the
+workspace root manifest for the crate's game (e.g. `rust/tetris/Cargo.toml`,
+`rust/klondike/Cargo.toml`); `rust/Cargo.toml` only covers `checkers/*`
+and `golf_kids` now:
 ```bash
-cargo test --manifest-path rust/Cargo.toml -p <crate>
+cargo test --manifest-path rust/<game>/Cargo.toml --workspace
+# or for a single crate:
+cargo test --manifest-path rust/<game>/Cargo.toml -p <crate>
 ```
 
 ## Common workflow steps
@@ -60,7 +68,7 @@ See `docs/REDUCE_DUPLICATE_DEPS.MD` for why the workspaces are split
 and whether the duplicated `target/` directories can be reduced.
 
 ### Clippy lints
-- The shared ggez workspace (`rust/Cargo.toml`) declares `[workspace.lints]` (`unsafe_code`, `clippy::all`, `unwrap_used`, `expect_used`, `panic`); member crates opt in via `[lints] workspace = true`.
+- Each workspace root declares `[workspace.lints]` (`unsafe_code`, `clippy::all`, `unwrap_used`, `expect_used`, `panic`); member crates opt in via `[lints] workspace = true`. The per-game workspaces under `rust/<game>/` carry the same block as `rust/Cargo.toml`.
 - `rust/clippy.toml` allows unwrap/expect/panic inside `#[test]`/`#[cfg(test)]` code only — non-`#[test]` helpers in `tests/` files are still linted.
 - klondike crates override to `deny` per crate. See `docs/technical/CLIPPY_TOML.MD` and `docs/RUST_STYLE_GUIDE.MD` §3.
 
