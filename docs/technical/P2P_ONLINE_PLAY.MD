@@ -1,0 +1,204 @@
+# P2P online play — connection-first session architecture
+
+Design note for how online play should work across the board games
+(checkers today, chess next, 3+-player games eventually). This
+describes the target shape; the current implementation is the
+per-game version of it (`rust/checkers/network` +
+`rust/webrtc_firebase`).
+
+## Core ideas
+
+### 1. Connect first, pick a game second
+
+Two players establish a persistent peer-to-peer connection that is
+**independent of which game they are about to play**. The handshake
+(WebRTC offer/answer via the `webrtc_sessions` Firestore
+collection) produces a long-lived data channel; everything after
+that — including *which game is being played* — happens as messages
+inside the channel.
+
+Today `checkers_network` conflates the two: a `checkers_…` session
+means "a checkers game" and the first move is implicitly the game.
+Under this model the session is just a pipe between two named
+players; the game is a conversation that happens over it.
+
+### 2. Every message carries its game
+
+All traffic on the channel uses a common envelope: an **event
+name** and a **game id** (plus payload). The event name says what
+happened (`game.offer`, `game.accept`, `move`, `state.snapshot`,
+`chat`, …); the game id says which game instance it belongs to.
+Receivers dispatch on the pair, so one connection can host a lobby
+conversation, several sequential games, or — eventually — several
+games at once.
+
+This replaces today's bare `move <ff> <fr> <tf> <tr>` strings and
+the `__connected__`/`__disconnected__`/`__error__` sentinels, which
+become envelope events like everything else.
+
+### 3. One dedicated host owns persistence
+
+Of the two peers, **one is the host** and is solely responsible for
+saving game state to Firestore so a game can be resumed after a
+refresh/reconnect. The non-host player persists nothing: it
+receives all game state from the host (over the P2P channel, and
+from Firestore only when (re)joining) and sends only its own
+inputs back to the host.
+
+Roles are asymmetric in *responsibility* but symmetric in
+*transport*: both directions of the data channel carry messages;
+the difference is who is allowed to write authoritative state.
+
+### 4. Game state lives in Firestore, moves live on the wire
+
+The split of concerns:
+
+- **Firestore** = rendezvous (existing SDP handshake) **plus**
+  durable state: game-state snapshots written by the host, read by
+  a (re)joining player to resume.
+- **WebRTC data channel** = all live traffic: moves, events,
+  chat — never touches Firestore once open.
+
+## Message envelope (sketch)
+
+The channel stays a string/byte pipe; the envelope is a small
+structured payload per message (JSON is the obvious encoding —
+the SDP documents already travel as JSON strings):
+
+```json
+{
+  "v": 1,
+  "event": "move",
+  "game": "chess:abc123",
+  "from": "alice",
+  "data": { "from": [4, 6], "to": [4, 4], "promo": null }
+}
+```
+
+- `event` — namespaced verb (`lobby.*`, `game.*`, `chat`, …).
+- `game` — identifies the game instance; empty/`lobby` for
+  connection-level chatter. New games mint a fresh id so stale
+  messages from an ended game are ignored.
+- `from` — display name, for UI attribution.
+- `data` — per-event payload owned by the game's codec.
+
+Well-known events every front-end understands: `hello` (peer
+name/versions on connect), `bye`, `error`, `ping`/`pong`.
+Game-specific events (`move`, `resign`, `rematch`, …) are defined
+per game and namespaced under the game id.
+
+## Firestore data model (sketch)
+
+Existing: `webrtc_sessions/{sessionId}` holds the offer/answer
+handshake plus lobby metadata (`gameName`, `expiresAt`).
+
+Add, per session, a state area written **only by the host**:
+
+```text
+webrtc_sessions/{sessionId}/state/{gameId}
+    { snapshot: <game-defined JSON>, revision: <int>,
+      updatedAt, updatedBy: <host name> }
+```
+
+- The host writes a snapshot on every accepted move (or at a
+  coarser cadence for high-frequency games); `revision` orders
+  them and lets a rejoining peer detect gaps.
+- A joining/resuming peer reads the newest snapshot for the game
+  id it wants, then catches up on live events over the channel.
+- Security rules should restrict writes on `state/**` to the
+  session's host (identified by `callerName`/auth uid) — today the
+  collection is effectively public under test-mode rules; see
+  `rust/webrtc_firebase/README.MD` for the rules this needs.
+- Snapshots must be self-contained enough to rebuild a frontend
+  from scratch (FEN + move history for chess, board + turn for
+  checkers, seed + piles for solitaire-style games).
+
+## Roles and flows
+
+**Establish:** host publishes offer → joiner answers → data
+channel opens → both exchange `hello` (names, capabilities).
+Connection-level events (lobby chat, game offers) flow with no
+game id or a lobby id.
+
+**Start a game:** either side sends `game.offer {game: "chess",
+rules: …}`; the other accepts/declines. The accept mints the
+`game` id. Host/joiner designation for *that game* is settled in
+the offer (e.g. the offerer hosts, or roles are negotiated) — the
+connection-level "host" concept from today becomes per-game.
+
+**Play:** moves are `move` events under the game id. The game
+host validates, applies, and rebroadcasts the canonical event;
+peers render it. (For 1v1 games either peer could validate, but
+keeping one authority per game is what makes 3+ players and
+resume tractable.)
+
+**Resume:** a player refreshes mid-game. On reconnect it re-runs
+the handshake (or rejoins the still-live channel), reads the
+host's latest `state/{gameId}` snapshot from Firestore, then asks
+the host for any events after `revision` it missed. The host can
+also push a fresh snapshot on peer (re)join.
+
+**End:** `game.over` carries the result; the game id is retired.
+The *connection* stays up — rematch is just a new `game.offer`
+over the same channel (today's `rematch_*` messages become this).
+
+## Why this shape
+
+- **One connection, many games** — no new handshake per game;
+  sequential games, lobbies, and (later) concurrent games all
+  multiplex on one channel via game ids.
+- **Host-authoritative persistence** — only one writer means no
+  merge conflicts, simple rules, and the joiner stays a thin
+  client: all truth flows host → peer over P2P, Firestore only
+  matters at join/resume time.
+- **3+ players** — a star topology falls out naturally: every
+  player holds a P2P channel to the host (or a mesh later), all
+  events are addressed by game id + sender, and the host remains
+  the single authority/persister. Game ids also let a lobby run
+  several tables at once.
+
+## Current state → target
+
+| Piece | Today | Target |
+|---|---|---|
+| Signalling | `webrtc_firebase::SignalingClient`, `webrtc_sessions` docs | unchanged |
+| Transport | `checkers_network` — strings over mpsc, `checkers_` prefix, `checkers` channel label | shared transport crate; prefix/label become session params |
+| Wire format | bare `move …`, `rematch_*`, `__sentinel__` strings | JSON envelope `{v, event, game, from, data}` |
+| Game coupling | session prefix *is* the game; `local_color` is `checkers_core::Color` | session is game-agnostic; per-game codec + role negotiation inside channel |
+| Persistence | none (Firestore sees handshake only) | host-written `state/{gameId}` snapshots for resume |
+| Auth | optional ID token via `chat_firebase`/`FirebaseAuth` node | unchanged; rules tighten per above |
+
+## Migration path
+
+1. Extract the transport half of `checkers_network` (spawn/run/
+   offer/answer/pump, ~half the crate) into a shared crate —
+   parameterized by session prefix and channel label, returning
+   raw envelope strings. `checkers_network` keeps the checkers
+   codec (`move`/`rematch`) and lobby filtering on top.
+2. Introduce the envelope + `hello`/`bye`/`error` events inside
+   `checkers_network` first (single consumer, real traffic to
+   validate against).
+3. Add host-written `state/{gameId}` snapshots + resume read for
+   checkers; then port chess (`chess_godot` has no network half
+   yet — it gets one on this transport from the start).
+4. Generalize lobby metadata (`gameName` exists; add capabilities
+   like player count / ruleset) once two games share sessions.
+
+## Open questions
+
+- **Envelope encoding** — JSON per message (simple, debuggable,
+  slightly more bytes) vs. a compact tagged format. JSON first;
+  the channel is local-network fast and messages are tiny.
+- **Snapshot cadence** — every move vs. periodic vs. on-demand
+  (join/resume only). Every-move is simplest and checkers/chess
+  volumes are trivial; revisit for high-frequency games.
+- **Reconnection** — does a dropped channel auto-re-handshake
+  with the same peer, or is resume always a fresh session +
+  Firestore read? Fresh-session-plus-snapshot is simpler and
+  probably sufficient.
+- **Authority edge cases** — host disconnects mid-game: promote
+  the joiner (needs state handoff), or end the game? Start with
+  "game pauses until host returns / resigns".
+- **TURN** — unchanged limitation from `webrtc_firebase`: STUN
+  only; symmetric-NAT pairs need a TURN server before this works
+  for arbitrary internet peers.
