@@ -28,7 +28,8 @@ extends Node2D
 ## on core == null).
 ##
 ## The scene is self-contained like klondike's board.tscn: it
-## carries its own ChessCore child. Run standalone
+## carries its own ChessCore and SoundPlayer children (bind_core
+## wires both). Run standalone
 ## (board_view.tscn opened directly) it binds that core and
 ## defaults to a human-White vs AI-Black game; when instanced
 ## inside chess/board.tscn the coordinator binds the same core
@@ -96,6 +97,7 @@ const PIECE_TEXTURES := {
 }
 
 var core: Node = null
+@onready var sound_player: Node = $SoundPlayer
 var hover_display: Vector2i = Vector2i(-1, -1)
 var _piece_nodes := {}
 
@@ -113,21 +115,36 @@ func _ready() -> void:
 ## scene is not inside chess/board.tscn), bind it and start the
 ## default game — human White vs AI Black at Casual (level 2,
 ## matching the start menu's default selection).
+##
+## `own_core` is typed `ChessCore` (extensions are assumed built
+## — see AGENTS.md), so `start_game` gets real argument checking.
+## The start_game signature (rust/chess/chess_godot/src/lib.rs);
+## mode/human_side are string-backed enums — pass the variant
+## names, anything else is a call error:
+##   start_game(mode, human_side, difficulty)
+##   mode         "Ai" = human vs the chess_core AI,
+##                "Human" = two local players
+##   human_side   "White"/"Black" — the human's colour in AI
+##                mode (board flips so the human is at the
+##                bottom); ignored in two-player mode
+##   difficulty   AI level 1-5 (Novice..Master), clamped
 func _auto_start_if_standalone() -> void:
 	if Engine.is_editor_hint() or core != null:
 		return
-	var own_core: Node = get_node_or_null("ChessCore")
+	var own_core: ChessCore = get_node_or_null("ChessCore") as ChessCore
 	if own_core == null:
 		return
 	bind_core(own_core)
 	if String(own_core.get_app_state()) == "menu":
-		own_core.start_game("ai", "white", 2)
+		own_core.start_game("Ai", "White", 2)
 
 
 func bind_core(new_core: Node) -> void:
 	core = new_core
 	core.board_changed.connect(refresh)
 	core.state_changed.connect(_on_state_changed)
+	if sound_player != null:
+		sound_player.bind_core(new_core)
 	refresh()
 
 

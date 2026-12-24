@@ -51,7 +51,7 @@ func _run() -> void:
 	_check(not core.is_board_flipped(), "board not flipped in menu")
 
 	# Two-player game: e2-e4 then b7-b5.
-	core.start_game("human", "white", 2)
+	core.start_game("Human", "White", 2)
 	await process_frame
 	_check(String(core.get_app_state()) == "playing", "start_game enters playing")
 	_check(String(core.get_status_text()).contains("White to move"), "status shows side to move")
@@ -99,7 +99,7 @@ func _run() -> void:
 	_check(String(core.get_app_state()) == "menu", "return_to_menu works")
 
 	# AI mode as White: e2-e4, then the AI (Novice) must reply.
-	core.start_game("ai", "white", 1)
+	core.start_game("Ai", "White", 1)
 	await process_frame
 	_check(String(core.get_app_state()) == "playing", "AI game enters playing")
 	_check(not core.is_board_flipped(), "white-side AI game not flipped")
@@ -118,7 +118,7 @@ func _run() -> void:
 
 	# Board flips when the human plays Black.
 	core.return_to_menu()
-	core.start_game("ai", "black", 1)
+	core.start_game("Ai", "Black", 1)
 	await process_frame
 	_check(core.is_board_flipped(), "black-side AI game flips board")
 	_check(String(core.get_current_color()) == "white", "AI (white) opens when human is black")

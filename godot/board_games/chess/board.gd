@@ -6,8 +6,10 @@ extends Control
 ## board/pieces/highlights and owns board clicks, the Rust
 ## ChessCore node (rust/chess/chess_godot) is a headless logic node
 ## that owns rules, selection legality, the AI and the game state,
-## and the GameOver / PromotionPopup panels plus the
-## SoundPlayer are plain Control/Node children. This script only
+## and the GameOver / PromotionPopup panels are plain
+## Control children (the SoundPlayer lives inside
+## chess/board_view.tscn and binds itself in bind_core). This
+## script only
 ## wires them together: it shows/hides panels with the core's app
 ## state, relays menu choices to start_game(), routes promotion
 ## popup clicks to choose_promotion(), and handles back
@@ -42,7 +44,6 @@ extends Control
 @onready var bishop_button: Button = $PromotionPopup/Center/Panel/VBox/PieceRow/BishopButton
 @onready var knight_button: Button = $PromotionPopup/Center/Panel/VBox/PieceRow/KnightButton
 @onready var cancel_promotion_button: Button = $PromotionPopup/Center/Panel/VBox/CancelButton
-@onready var sound_player: Node = $SoundPlayer
 
 ## Minimum gap between two handled back presses, in msec (guards
 ## platforms that deliver one press as both a key event and a
@@ -58,7 +59,6 @@ func _ready() -> void:
 		return
 	_populate_menu_options()
 	board_view.bind_core(core)
-	sound_player.bind_core(core)
 	ai_button.pressed.connect(_on_ai_pressed)
 	human_button.pressed.connect(_on_human_pressed)
 	back_button.pressed.connect(_on_back_pressed)
@@ -94,12 +94,14 @@ func _populate_menu_options() -> void:
 
 
 func _on_ai_pressed() -> void:
-	var side := "white" if side_option.selected == 0 else "black"
-	core.start_game("ai", side, difficulty_option.selected + 1)
+	# GameMode/HumanSide are string-backed enums on ChessCore —
+	# pass the variant names ("Ai"/"Human", "White"/"Black").
+	var side := "White" if side_option.selected == 0 else "Black"
+	core.start_game("Ai", side, difficulty_option.selected + 1)
 
 
 func _on_human_pressed() -> void:
-	core.start_game("human", "white", difficulty_option.selected + 1)
+	core.start_game("Human", "White", difficulty_option.selected + 1)
 
 
 func _on_back_pressed() -> void:

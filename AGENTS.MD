@@ -115,6 +115,14 @@ cargo build --manifest-path rust/<game>/<name>_godot/Cargo.toml
 Match the debug profile the `.gdextension` `*.debug.*` entry points
 at. Do this every time, not just when asked.
 
+**Assume extensions are already built.** When testing or editing
+`godot/board_games` (and the other `godot/` projects), treat every
+GDExtension DLL as present — the `target/debug` cdylibs are built
+beforehand. You may reference extension classes directly in GDScript
+type annotations (e.g. `var core: ChessCore`) and call their `#[func]`s
+with normal static typing; don't add fallback paths for a missing
+extension.
+
 ## Testing Godot projects
 
 House style is dependency-free headless checks: a script that

@@ -20,9 +20,10 @@
 //! (`is_board_flipped`).
 //!
 //! Local play only — there is no network half (unlike
-//! `checkers_godot`): `start_game("ai", side, difficulty)` plays
-//! the human against the `chess_core` AI, `start_game("human",
-//! ...)` is two people sharing the keyboard.
+//! `checkers_godot`): `start_game(GameMode::Ai, side, difficulty)`
+//! plays the human against the `chess_core` AI,
+//! `start_game(GameMode::Human, ...)` is two people sharing the
+//! keyboard.
 
 // The `#[godot_api]` macro generates registration closures returning
 // `Result<_, godot::meta::error::CallError>`; that error type is large
@@ -69,19 +70,43 @@ impl AppState {
     }
 }
 
+/// Game mode for `start_game`, exchanged with GDScript as the
+/// variant-name string ("Ai" / "Human") — see the `via = GString`
+/// derive, which also gives GDScript real validation (an
+/// unrecognized string is a call error, not a silent fallback).
+#[derive(GodotConvert, Var, Clone, Copy, PartialEq, Eq, Debug)]
+#[godot(via = GString)]
+pub enum GameMode {
+    /// Human vs the `chess_core` AI.
+    Ai,
+    /// Two local players sharing the keyboard.
+    Human,
+}
+
+/// The human's colour in an AI game, exchanged with GDScript as
+/// "White" / "Black"; ignored in two-player mode (the board still
+/// flips so the human is at the bottom — see `is_board_flipped`).
+#[derive(GodotConvert, Var, Clone, Copy, PartialEq, Eq, Debug)]
+#[godot(via = GString)]
+pub enum HumanSide {
+    White,
+    Black,
+}
+
+impl HumanSide {
+    fn color(self) -> Color {
+        match self {
+            HumanSide::White => Color::White,
+            HumanSide::Black => Color::Black,
+        }
+    }
+}
+
 /// Lowercase colour name exchanged with GDScript ("white"/"black").
 fn color_name(color: Color) -> &'static str {
     match color {
         Color::White => "white",
         Color::Black => "black",
-    }
-}
-
-fn color_from_name(name: &str) -> Option<Color> {
-    match name {
-        "white" => Some(Color::White),
-        "black" => Some(Color::Black),
-        _ => None,
     }
 }
 
@@ -554,23 +579,23 @@ impl ChessCore {
     #[signal]
     fn message_changed(text: GString);
 
-    /// Start a game. `mode` is "ai" (human vs the chess_core AI)
-    /// or "human" (two local players). `human_side` is "white" or
-    /// "black" and picks the human's colour in AI mode (the board
-    /// flips so the human is always at the bottom); ignored in
-    /// two-player mode. `difficulty` is the AI level 1-5
-    /// (Novice..Master), clamped into range.
+    /// Start a game. `mode` is [`GameMode::Ai`] (human vs the
+    /// chess_core AI) or [`GameMode::Human`] (two local players).
+    /// `human_side` is [`HumanSide::White`] or [`HumanSide::Black`]
+    /// and picks the human's colour in AI mode (the board flips so
+    /// the human is always at the bottom); ignored in two-player
+    /// mode. `difficulty` is the AI level 1-5 (Novice..Master),
+    /// clamped into range.
     #[func]
-    fn start_game(&mut self, mode: GString, human_side: GString, difficulty: i32) {
-        let mode = mode.to_string();
-        let side = color_from_name(&human_side.to_string()).unwrap_or(Color::White);
+    fn start_game(&mut self, mode: GameMode, human_side: HumanSide, difficulty: i32) {
+        let side = human_side.color();
         self.human_color = side;
-        match mode.as_str() {
-            "ai" => {
+        match mode {
+            GameMode::Ai => {
                 self.white_ai = side == Color::Black;
                 self.black_ai = side == Color::White;
             }
-            _ => {
+            GameMode::Human => {
                 self.white_ai = false;
                 self.black_ai = false;
             }

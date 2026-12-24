@@ -49,7 +49,7 @@ func _run() -> void:
 	var view: Node2D = main.get_node("BoardView")
 	view.position = Vector2(100, 100)
 
-	core.start_game("human", "white", 2)
+	core.start_game("Human", "White", 2)
 	await process_frame
 	await process_frame
 

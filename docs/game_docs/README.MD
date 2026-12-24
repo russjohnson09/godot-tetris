@@ -25,12 +25,34 @@ Keep both documents current when game behavior or architecture changes
 ## Visual mockups (drawio)
 
 Early design mockups — board layouts, screen flows, UI sketches — are
-drawn in **drawio** (`.drawio` files, edited in the drawio desktop app
-or app.diagrams.net) rather than described in prose or generated as
-images. Mockups are vector and self-contained, so they stay editable
-and need no render pipeline.
+drawn in **drawio** (`.drawio` files) rather than described in prose or
+generated as images. Mockups are vector and self-contained, so they
+stay editable and need no render pipeline.
 
-Mockup files currently live alongside the GDD they belong to
-(e.g. `gdd/klondike/board_setup.drawio`), but they change more often
-than the design text and will probably move to a dedicated `mockups/`
-folder at some point — check for one before adding new files.
+### Using drawio here
+
+- **Editing**: open `.drawio` files in VS Code with the *Draw.io
+  Integration* extension, in the drawio desktop app
+  (<https://github.com/jgraph/drawio-desktop/releases>), or by dragging
+  the file onto <https://app.diagrams.net>. All three read the same
+  plain-XML format.
+- **Keep files lightweight**: use shapes and text placeholders for cards
+  and assets. Embedding images (e.g. the card SVGs under
+  `godot/board_games/assets/cards/`) as data URIs balloons the file —
+  `board_setup.drawio` was ~8 KB with rectangles vs ~1 MB with SVGs.
+- **Layers**: use drawio layers to separate concerns (e.g. board vs.
+  annotations); each layer can be shown/hidden/locked independently in
+  the layers panel. drawio has no pinned-comment feature — keep design
+  rationale as prose in the GDD instead.
+- **Raster previews**: if a PNG is ever needed (e.g. for inline display
+  somewhere that can't render `.drawio`), export from the VS Code
+  extension or `drawio --export --format png file.drawio`.
+
+### Where mockups live
+
+Mockup files currently live in `mockups/` for games that don't have
+their own GDD directory (e.g. `mockups/spider.drawio`,
+`mockups/chess.drawio`, `mockups/checkers.drawio` for the board_games
+titles), or alongside the GDD they belong to when one exists
+(`gdd/klondike/board_setup.drawio`). New mockups for a game with a GDD
+dir go in that game's folder; otherwise use `mockups/`.
