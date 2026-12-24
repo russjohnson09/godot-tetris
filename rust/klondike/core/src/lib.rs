@@ -21,6 +21,11 @@
 //! The [`ai`] module adds a simple greedy [`Autoplay`] player that can
 //! drive any game to completion (or a dead end) using only this API.
 //!
+//! The [`solver`] module adds an exact solver (via the `lonelybot`
+//! engine) that returns a complete winning line for deals it can
+//! represent — much stronger than the greedy player, but slower and
+//! limited to standard full-deck positions.
+//!
 //! The [`fun_facts`] module holds short, seeded solitaire fun facts
 //! ([`FUN_FACTS`] / [`random_fun_fact`]) for front-ends to show at
 //! startup.
@@ -36,9 +41,13 @@ pub mod fun_facts;
 pub mod game;
 pub mod seeds;
 pub mod shuffle;
+pub mod solver;
 
 pub use ai::{Autoplay, AutoplayMove, AutoplayReport, apply_move, autoplay, is_winnable};
 pub use seeds::{SeedRating, rate_seed};
+pub use solver::{
+    DEFAULT_SOLVE_BUDGET, SolveLine, SolveStatus, solve_line, solve_line_with_budget,
+};
 
 pub use card::{Card, Suit};
 pub use fun_facts::{FUN_FACTS, random_fun_fact};

@@ -12,8 +12,11 @@
 //! * `setup-git-config` — git setup helper
 //! * `opencode-stats` — print opencode stats
 //! * `pretty-json [FILE...]` — format JSON files (or stdin) with indentation
-//! * `ogg-to-wav [--output OUT.wav] FILE.ogg...` — decode Ogg Vorbis to
-//!   16-bit PCM WAV for Godot sound effects
+//! * `ogg-to-wav [--output OUT.wav] [--trim-silence] FILE.ogg...` —
+//!   decode Ogg Vorbis to 16-bit PCM WAV for Godot sound effects;
+//!   `--trim-silence` (with optional `--trim-threshold-db`,
+//!   `--trim-preroll-ms`, `--trim-tail-ms`) removes leading and
+//!   trailing silence so one-shot SFX start on the transient
 //!
 //! The bash wrappers invoke `cargo run -- <subcommand>` (or the
 //! built binary) so all bulk logic lives here, in Rust, with unit tests.
@@ -46,7 +49,7 @@ fn usage() -> ! {
            setup-git-config\n\
            opencode-stats\n\
            pretty-json [FILE...]\n\
-           ogg-to-wav [--output OUT.wav] FILE.ogg..."
+           ogg-to-wav [--output OUT.wav] [--trim-silence] FILE.ogg..."
     );
     std::process::exit(2);
 }
@@ -326,6 +329,8 @@ fn cmd_pretty_json() -> Result<(), String> {
 fn cmd_ogg_to_wav(args: &[String]) -> Result<(), String> {
     let mut output: Option<PathBuf> = None;
     let mut inputs: Vec<PathBuf> = Vec::new();
+    let mut trim = audio::TrimConfig::default();
+    let mut trim_enabled = false;
 
     let mut i = 0;
     while i < args.len() {
@@ -342,6 +347,23 @@ fn cmd_ogg_to_wav(args: &[String]) -> Result<(), String> {
             output = args.get(i).map(PathBuf::from);
         } else if let Some(v) = a.strip_prefix("--output=") {
             output = Some(PathBuf::from(v));
+        } else if a == "--trim-silence" {
+            trim_enabled = true;
+        } else if let Some(v) = a.strip_prefix("--trim-threshold-db=") {
+            trim.threshold_db = v
+                .parse()
+                .map_err(|_| format!("invalid --trim-threshold-db value: {}", v))?;
+            trim_enabled = true;
+        } else if let Some(v) = a.strip_prefix("--trim-preroll-ms=") {
+            trim.preroll_ms = v
+                .parse()
+                .map_err(|_| format!("invalid --trim-preroll-ms value: {}", v))?;
+            trim_enabled = true;
+        } else if let Some(v) = a.strip_prefix("--trim-tail-ms=") {
+            trim.tail_ms = v
+                .parse()
+                .map_err(|_| format!("invalid --trim-tail-ms value: {}", v))?;
+            trim_enabled = true;
         } else if a.starts_with('-') {
             exit_usage(&format!("Unknown option: {}", a));
         } else {
@@ -351,7 +373,9 @@ fn cmd_ogg_to_wav(args: &[String]) -> Result<(), String> {
     }
 
     if inputs.is_empty() {
-        exit_usage("Usage: ogg-to-wav [--output OUT.wav] FILE.ogg...");
+        exit_usage(
+            "Usage: ogg-to-wav [--output OUT.wav] [--trim-silence] [--trim-threshold-db DB] [--trim-preroll-ms MS] [--trim-tail-ms MS] FILE.ogg...",
+        );
     }
     if output.is_some() && inputs.len() > 1 {
         exit_usage("--output can only be used with a single input");
@@ -359,7 +383,11 @@ fn cmd_ogg_to_wav(args: &[String]) -> Result<(), String> {
 
     for input in &inputs {
         let out = output.clone().unwrap_or_else(|| audio::wav_path_for(input));
-        audio::convert_ogg_to_wav(input, &out)?;
+        if trim_enabled {
+            audio::convert_ogg_to_wav_trimmed(input, &out, &trim)?;
+        } else {
+            audio::convert_ogg_to_wav(input, &out)?;
+        }
         println!("{} -> {}", input.display(), out.display());
     }
     Ok(())
@@ -379,7 +407,7 @@ fn main() -> ExitCode {
         println!("  setup-git-config");
         println!("  opencode-stats");
         println!("  pretty-json");
-        println!("  ogg-to-wav [--output OUT.wav] FILE.ogg...");
+        println!("  ogg-to-wav [--output OUT.wav] [--trim-silence] FILE.ogg...");
         return ExitCode::from(2);
     }
     let cmd = args[1].as_str();

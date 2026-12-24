@@ -23,11 +23,13 @@ cargo clippy --all-targets -- -D warnings   # linting
 cargo test --workspace       # testing
 ```
 
-Run `cargo test`/`cargo check` from the repository root using `--manifest-path`:
+Run `cargo test`/`cargo check` from the repository root using `--manifest-path`.
+Every project is its own workspace rooted at `rust/<project>/Cargo.toml`
+(the old shared `rust/Cargo.toml` has been removed):
 
 ```bash
-cargo check --manifest-path rust/Cargo.toml -p <crate>
-cargo test --manifest-path rust/Cargo.toml -p <crate>
+cargo check --manifest-path rust/<project>/Cargo.toml -p <crate>
+cargo test  --manifest-path rust/<project>/Cargo.toml -p <crate>
 ```
 
 Some crates pin their own toolchain (e.g. `gba_rust` uses nightly + `rust-src`). Keep those overrides minimal and intentional.
@@ -42,12 +44,13 @@ Run `cargo fmt --all -- --check` on every change; CI fails on unformatted code.
 
 ## 3. Linting (`clippy`)
 
-Every workspace enables clippy with warnings promoted to errors. The
-shared ggez workspace declares the lint set once in `rust/Cargo.toml`;
-each member crate opts in with `[lints] workspace = true`:
+Every workspace enables clippy with warnings promoted to errors. Each
+workspace root declares the lint set once in its `[workspace.lints]`
+table — each `rust/<project>/Cargo.toml` declares its own copy; member
+crates opt in with `[lints] workspace = true`:
 
 ```toml
-# rust/Cargo.toml — shared by all ggez-workspace members
+# <workspace-root>/Cargo.toml — shared by that workspace's members
 [workspace.lints.rust]
 unsafe_code = "warn"
 
@@ -58,10 +61,10 @@ expect_used = "warn"
 panic = "warn"
 ```
 
-Standalone workspaces outside `rust/Cargo.toml` (tetris, othello,
-microphone, openrouter_chat, soundboard) declare the same
-`[workspace.lints]` block in their own root `Cargo.toml`. The klondike
-crates go further with `deny` in per-crate `[lints.clippy]` tables.
+Every workspace under `rust/` (there is no shared root manifest
+anymore) declares the same `[workspace.lints]` block in its own root
+`Cargo.toml`. The klondike crates go further with `deny` in per-crate
+`[lints.clippy]` tables.
 
 `clippy.toml` files carve out exceptions for **tests only**:
 
@@ -97,7 +100,38 @@ Rules:
 | **Doc comments** | Every `pub` item gets `///` docs. Crate roots get `//!` module docs describing purpose and public API surface. |
 | **Tests** | Unit tests live next to code (`#[cfg(test)] mod tests`). Integration tests go in `tests/`. Name tests descriptively (`test_<behavior>_<expected>`). Add a `// BUG NOTE:` comment above a test that encodes a known discrepancy. |
 | **`unsafe`** | Avoid. If required (godot-rust boilerplate, FFI), isolate it in a small module with a safety comment and a `#[allow(unsafe_code)]` at the module level only. |
-| **Dependencies** | Do not add new `Cargo.toml` dependencies without an explicit request. Prefer reusing existing workspace deps; see `docs/REDUCE_DUPLICATE_DEPS.MD`. |
+| **Dependencies** | Do not add new `Cargo.toml` dependencies without an explicit request. Prefer reusing existing workspace deps; see `docs/REDUCE_DUPLICATE_DEPS.MD`. Licenses must be permissive — see below. |
+
+### Dependency licenses
+
+This repo's games ship as binaries (ggez apps, Godot GDExtensions), so
+dependency licenses are a shipping concern, not just a code concern.
+
+- **Permissive licenses only:** MIT, Apache-2.0, BSD-2/3-Clause,
+  ISC, Zlib, Unicode-3.0, CC0-1.0. All are fine for commercial use.
+- **Avoid for shipped code:** GPL/AGPL/LGPL (copyleft — GPL would force
+  the whole binary open; AGPL reaches over a network), SSPL, BUSL,
+  Commons Clause, "free for non-commercial use", or anything without
+  an explicit license file (unlicensed = all rights reserved).
+- **Dual-licensed crates** (e.g. `Apache-2.0 OR MIT`) are fine —
+  pick the more convenient arm, and keep the license text in the
+  crate's source for attribution.
+- **Check the whole tree, not just the direct dep.** `cargo tree`
+  shows the resolved graph; `cargo-deny` (`cargo deny check licenses`)
+  or `cargo about` can audit it. A permissive direct dep can pull in
+  a copyleft transitive dep.
+- **Vendored / git deps** need the same check — look at the license
+  in the source, not the crates.io metadata (which is sometimes wrong
+  or missing for git deps).
+- **Assets are separate** — this section covers Rust crates only;
+  images/audio/fonts follow the provenance rules in `AGENTS.MD` and
+  `docs/FREE_SOUNDS_AND_IMAGES.MD`.
+- **When in doubt, don't add it.** Ask the maintainer or implement the
+  small piece in `core/` instead.
+
+Verified permissive examples (Dec 2026): `lonelybot` (MIT),
+`sigoden/klondike` (MIT), `dealbreaker` (Apache-2.0 OR MIT),
+`ShootMe/Klondike-Solver` / `MinimalKlondike` (MIT).
 
 ### Readability
 
@@ -133,9 +167,9 @@ Members are declared in a root `Cargo.toml` per project; excluded crates (extens
 Run commands from the **repository root**:
 
 ```bash
-cargo run --manifest-path rust/Cargo.toml -p <crate>
-cargo test --manifest-path rust/Cargo.toml -p <crate>
-cargo check --manifest-path rust/Cargo.toml --tests
+cargo run  --manifest-path rust/<project>/Cargo.toml -p <crate>
+cargo test --manifest-path rust/<project>/Cargo.toml -p <crate>
+cargo check --manifest-path rust/<project>/Cargo.toml --tests
 ```
 
 ## 7. Verification before committing

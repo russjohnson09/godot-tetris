@@ -9,7 +9,7 @@
 <body>
 <main>
   <h1>Checkers</h1>
-  <p class="subtitle">English draughts — local play</p>
+  <p class="subtitle">English draughts — local &amp; online play</p>
 
   <section id="menu">
     <div class="field">
@@ -28,6 +28,31 @@
     </div>
     <button id="startBtn" class="primary">Start game</button>
     <p id="loadError" class="error" hidden></p>
+
+    <div class="online">
+      <h2>Online play</h2>
+      <p class="online-note">Play a friend running the Godot app or another browser tab. Hosting waits up to 30 minutes for an opponent.</p>
+      <div class="field">
+        <label for="playerName">Your name</label>
+        <input id="playerName" type="text" maxlength="24" placeholder="Light / Dark" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="gameName">Game name (host)</label>
+        <input id="gameName" type="text" maxlength="40" placeholder="random" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="sessionCode">Session code</label>
+        <input id="sessionCode" type="text" maxlength="40" placeholder="checkers_ABC123" autocomplete="off">
+      </div>
+      <div class="online-buttons">
+        <button id="hostBtn">Host game</button>
+        <button id="joinBtn" disabled>Join game</button>
+        <button id="refreshBtn">Refresh list</button>
+      </div>
+      <ul id="gamesList" class="games"></ul>
+      <p id="onlineStatus" class="online-status" hidden></p>
+    </div>
+
     <ul class="rules">
       <li>Dark moves first; men step one square diagonally forward, kings step any direction.</li>
       <li>Jumps are mandatory. Multi-jumps must be finished with the same piece.</li>
@@ -42,6 +67,8 @@
     <div class="controls">
       <button id="newBtn">New game</button>
       <button id="undoBtn">Undo</button>
+      <button id="rematchBtn" hidden>Rematch</button>
+      <button id="declineBtn" hidden>Decline</button>
       <button id="menuBtn">Menu</button>
     </div>
     <p class="hint">Click a piece, then a highlighted square. [Space] new game · [U] undo · [Esc] menu</p>
@@ -49,6 +76,7 @@
 </main>
 
 <script src="checkers.wasm.js"></script>
+<script src="net.js"></script>
 <script src="checkers.js"></script>
 </body>
 </html>

@@ -117,6 +117,19 @@ fn ai_draws_through_the_stock_until_a_card_is_playable() {
 }
 
 #[test]
+fn ai_never_relocates_a_whole_pile_into_an_empty_column() {
+    // Manual play allows moving a lone King between empty columns, but
+    // it changes nothing — the AI must not spend moves on it.
+    let mut game = KlondikeGame::empty(GameConfig::default());
+    game.tableau[0] = vec![card(Suit::Spades, 13)];
+    let report = autoplay(&mut game, 100);
+    assert_eq!(report.moves, 0);
+    assert!(!report.won);
+    assert!(!report.hit_step_limit);
+    assert!(game.is_lost());
+}
+
+#[test]
 fn ai_stops_immediately_on_a_dead_position() {
     let config = GameConfig {
         pass_limit: Some(0),

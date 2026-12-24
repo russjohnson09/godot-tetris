@@ -15,17 +15,27 @@ extends Control
 signal card_input(event: InputEvent, pile: int, index: int)
 signal slot_input(event: InputEvent, pile: int)
 
-## Must match the board's pile metrics (board.gd MARGIN/ROW_GAP).
+## Left margin matches the board's (board.gd MARGIN); column pitch
+## arrives via set_column_pitch() so all rows share it.
 const EDGE_MARGIN := 16.0
-const COL_GAP := 12.0
 const TOP_GAP := 10.0
 const ROW_GAP := 26.0
-const ROW_STEP_MAX := 34.0
+## Spec row step as a fraction of card height: 34px tops on the
+## spec's 126px card, scaled with the card so the overlap ratio
+## holds at any board size.
+const ROW_STEP_RATIO := 34.0 / 126.0
 const MIN_STEP := 8.0
 const BOTTOM_MARGIN := 8.0
 
 ## Preview defaults until the board calls set_card_size().
-var _card_size := Vector2(72.0, 100.8)
+var _card_size := Vector2(90.0, 126.0)
+## Column pitch pushed by the board (card width + gap); falls back
+## to the spec ratio at the default card size until then.
+var _pitch := 120.0
+## Row step most recently pushed to the piles by set_state(); the
+## board's drag ghost fan reads it so a grabbed run keeps the same
+## on-screen spacing it had in the pile.
+var current_row_step := _card_size.y * ROW_STEP_RATIO
 
 
 func _ready() -> void:
@@ -44,6 +54,13 @@ func set_card_size(card: Vector2) -> void:
 	_layout_columns()
 
 
+## Distance between column origins, pushed by the board so the
+## tableau, stock/waste and foundations share one pitch.
+func set_column_pitch(pitch: float) -> void:
+	_pitch = pitch
+	_layout_columns()
+
+
 ## Push a full tableau state: `piles[i]` is the array of card-info
 ## dictionaries for column i (bottom card first).
 func set_state(piles: Array) -> void:
@@ -53,6 +70,7 @@ func set_state(piles: Array) -> void:
 	for infos in piles:
 		max_count = maxi(max_count, infos.size())
 	var step := _row_step(max_count)
+	current_row_step = step
 	for i in mini(7, get_child_count()):
 		get_child(i).set_row_step(step)
 	_layout_columns()
@@ -67,14 +85,15 @@ func reset_highlights() -> void:
 		pile.reset_highlights()
 
 
-## Shared vertical step for all piles: capped at ROW_STEP_MAX like
-## the old per-pile layout, shrunk only when the tallest pile would
+## Shared vertical step for all piles: capped at the spec's row-step
+## ratio of card height, shrunk only when the tallest pile would
 ## overflow the column area.
 func _row_step(max_count: int) -> float:
+	var step_max := _card_size.y * ROW_STEP_RATIO
 	var avail := _column_height() - _card_size.y - BOTTOM_MARGIN
 	if max_count <= 1 or avail <= 0.0:
-		return ROW_STEP_MAX
-	return clampf(minf(ROW_STEP_MAX, avail / float(max_count - 1)), MIN_STEP, ROW_STEP_MAX)
+		return step_max
+	return clampf(minf(step_max, avail / float(max_count - 1)), MIN_STEP, step_max)
 
 
 ## Height available to a pile column: this rect minus the top card
@@ -87,7 +106,7 @@ func _layout_columns() -> void:
 	var top := TOP_GAP + _card_size.y + ROW_GAP
 	for i in mini(7, get_child_count()):
 		var pile = get_child(i)
-		pile.position = Vector2(EDGE_MARGIN + i * (_card_size.x + COL_GAP), top)
+		pile.position = Vector2(EDGE_MARGIN + i * _pitch, top)
 		pile.size = Vector2(_card_size.x, maxf(0.0, size.y - top))
 		pile.set_card_size(_card_size)
 

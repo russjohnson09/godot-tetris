@@ -74,11 +74,16 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "From seed"
 
-[node name="DragToggle" type="CheckButton" parent="VBox/TopBar" unique_id=555001122]
+[node name="SettingsButton" type="Button" parent="VBox/TopBar"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
-text = "Drag"
-button_pressed = false
+text = "Settings"
+
+[node name="TopMenuButton" type="Button" parent="VBox/TopBar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Menu"
+tooltip_text = "Return to the game-select page (Esc)"
 
 [node name="Spacer" type="Control" parent="VBox/TopBar" unique_id=1719058951]
 layout_mode = 2
@@ -239,6 +244,53 @@ text = "Deal"
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Cancel"
+
+[node name="SettingsPanel" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="Center" type="CenterContainer" parent="SettingsPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="SettingsPanel/Center"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="TitleLabel" type="Label" parent="SettingsPanel/Center/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 36
+text = "Settings"
+horizontal_alignment = 1
+
+[node name="DragToggle" type="CheckButton" parent="SettingsPanel/Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Drag cards to move"
+button_pressed = true
+
+[node name="AutoRevealToggle" type="CheckButton" parent="SettingsPanel/Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Auto-reveal cards"
+button_pressed = true
+
+[node name="CloseButton" type="Button" parent="SettingsPanel/Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Close"
 
 [node name="AutoplayTimer" type="Timer" parent="." unique_id=1431973280]
 wait_time = 0.4

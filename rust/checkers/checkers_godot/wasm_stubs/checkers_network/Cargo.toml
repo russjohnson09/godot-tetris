@@ -7,3 +7,4 @@ description = "Web (wasm32) stub of checkers_network: identical API surface, onl
 [dependencies]
 anyhow = "1"
 checkers_core = { path = "../../../core" }
+serde_json = "1.0"

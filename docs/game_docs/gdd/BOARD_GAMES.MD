@@ -46,6 +46,8 @@ English draughts — the classic checkers ruleset. Play locally against a
 computer opponent, or online against a friend in real time. Includes
 sign-in so online play is quick to start.
 
+- **Mockup:** [`../mockups/checkers.drawio`](../mockups/checkers.drawio)
+
 - **Modes:** Local Human vs. AI, online Human vs. Human.
 - **Online:** host a game and share it, or join a friend's game from a
   list of open games.
@@ -58,10 +60,14 @@ The classic Klondike ruleset: stock and waste, seven tableau columns,
 foundations from Ace up. Draw-1 or Draw-3, undo, auto-to-foundations,
 and instant win/lose detection.
 
+- **Mockup:** [`klondike/board_setup.drawio`](klondike/board_setup.drawio) — see also [`klondike/BOARD_SETUP.MD`](klondike/BOARD_SETUP.MD)
+
 ### Spider Solitaire
 
 Two-deck Spider Solitaire: ten tableau columns built down King→Ace in
 same-suit runs, automatic run removal, stock deals, and undo.
+
+- **Mockup:** [`../mockups/spider.drawio`](../mockups/spider.drawio)
 
 ## Gameplay Loop
 

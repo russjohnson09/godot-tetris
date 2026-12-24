@@ -42,11 +42,17 @@ Wikipedia API while implementing; the rules notes are in
 
 ```
 rust/checkers/
-├── Cargo.toml          workspace (core + app)
+├── Cargo.toml          workspace (core + network + app + web)
 ├── core/               checkers_core — pure game logic, no dependencies
 │   ├── src/game.rs       CheckersGame, Color, Piece, Square/Hop, MoveError/StepOutcome/Turn, mandatory-capture + maximal-turn enumeration, stepwise hops, undo
 │   ├── src/ai.rs         best_turn — greedy one-ply AI (see below)
 │   └── tests/game_tests.rs   23 integration tests over hand-built positions
+├── network/            checkers_network — checkers layer over rust/p2p_transport: the
+│                         `checkers_` session prefix / `checkers` channel label, the
+│                         `move` envelope event (from/to square pairs in `data`),
+│                         host=Light/joiner=Dark. The game-agnostic WebRTC/Firebase
+│                         transport and the JSON envelope live in rust/p2p_transport
+│                         (see docs/technical/online_play/).
 ├── web/                checkers_web — dependency-free extern "C" FFI wrapper over the core, built as a
 │                         wasm32 cdylib for the static HTML front-end in html/ (local play only)
 └── app/                checkers_app — ggez 0.10 front-end (binary: checkers)
@@ -54,7 +60,7 @@ rust/checkers/
     ├── src/egui_backend.rs  minimal egui backend for ggez 0.10 (painter ported from vendored ggegui, event-driven input)
     ├── src/online_popup.rs egui "Online play" popup window (name/session fields, discoverable open-games list newest first, sign-in/sign-up form, Host/Join buttons)
     ├── src/layout.rs     board geometry and hit testing
-    ├── src/network.rs    WebRTC P2P host/join (Firestore signalling via rust/webrtc_firebase)
+    ├── src/network.rs    re-export shim over checkers_network (keeps old crate::network paths)
     ├── src/sound.rs      synthesized step/capture knocks (in-memory WAV via ggez audio)
     └── src/render.rs     board squares, men/kings, selection/destination highlights, menu and summary screens
 ```
@@ -75,7 +81,7 @@ the board is rotated 180° so **Dark is at the bottom** from your
 side of the table — squares, pieces, highlights and clicks all
 rotate together (`square_center_oriented` /
 `hit_test_oriented` are exact inverses), while the core rules and
-the `move <ff> <fr> <tf> <tr>` wire format stay in logical
+the `move` envelope event stay in logical
 coordinates, so both peers still replay identical games. The
 game-over board keeps your orientation too.
 
@@ -138,8 +144,11 @@ so multi-jumps are easy to follow.
 
 Two processes can play one game over a direct WebRTC data channel,
 signalled through the same Firestore project as `rust/webrtc_firebase`
-and `rust/chat_firebase` (see `app/src/network.rs`, adapted from the
-`webrtc_firebase` CLI flow).
+and `rust/chat_firebase`. The transport itself is the shared
+`rust/p2p_transport` crate (extracted from this crate's former
+`network` module per `docs/technical/online_play/P2P_ONLINE_PLAY.MD`);
+`checkers_network` adds only the checkers profile, wire codec and
+colour assignment on top.
 
 **From the app (no flags):** `cargo run --manifest-path
 rust/Cargo.toml -p checkers_app` opens the main menu. Pressing
@@ -281,11 +290,14 @@ launch.
   own 120 s default — this 30-minute default is checkers'.)
 - Firestore holds only the SDP offer/answer handshake (non-trickle,
   polled, exactly like `webrtc_firebase`). **Once connected, every
-  hop travels over the peer-to-peer data channel** as
-  `move <ff> <fr> <tf> <tr>` — one message per hop, so multi-jumps
+  hop travels over the peer-to-peer data channel** as a `move`
+  envelope event (`{v, event, game, from, data}` with `from`/`to`
+  square pairs in `data`) — one message per hop, so multi-jumps
   replay hop-by-hop through `CheckersGame::make_step` on the far
   side, under the same mandatory-capture rules. An illegal/out-of-sync
-  hop is rejected by the core and reported, not applied.
+  hop is rejected by the core and reported, not applied. Inbound
+  parsing still accepts the legacy `move <ff> <fr> <tf> <tr>` text
+  so an older peer keeps working.
 - The handshake runs on a background thread; the window opens
   immediately showing the session and "waiting for opponent…", then
   "connected to \<name\>". Clicks are accepted only on your colour's

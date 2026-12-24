@@ -12,3 +12,6 @@ https://app.devin.ai/settings/my-analytics also has a free tier which I started 
 There are free tiers for google gemini and groq but those are pretty limited and I haven't been able to get much out of them. Local models are more likely to get some use out of me, but for now they are still a little too much to setup and have working consistently. That may change in the future.
 
 
+
+For model capability notes (e.g. SWE-2 is text-only — no image input),
+see `models/SWE_2.MD`.

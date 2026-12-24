@@ -11,10 +11,13 @@ for tasks across the codebase.
 - **`scripts/`** – shell helpers for OpenCode automation: `opencode-review.sh`, `check.sh`, `pull-github-job-logs.sh`, and Slack senders (`send-slack-message`, `send-slack-file`). Source `opencode-common.sh` to get shared bulk logic.
 - **`build-scripts/`** – Dockerfiles and build tooling for Rust workspaces and Godot projects (screenshots, video capture, Android APK).
 - **`godot/`** – Godot 4 projects (e.g., `tetris/`, `othello/`, `board_games/`). Each is a Godot editor folder containing `.gd` files and optionally a GDExtension built from a matching Rust crate.
-- **`rust/`** – Rust workspace crates. Typical layout per project:
+- **`rust/`** – Rust workspace crates. Every project is its own
+  workspace rooted at `rust/<game_name>/Cargo.toml` (the old shared
+  `rust/Cargo.toml` ggez workspace has been fully split). Typical
+  layout per project:
   ```
   rust/<game_name>/
-    Cargo.toml
+    Cargo.toml          # [workspace] root for core/ + app/
     src/
     app/          # optional ggez GUI / binary entry point
     core/         # game logic / state (rules, events)
@@ -31,10 +34,28 @@ Every game follows a `core` + front‑end split:
   - a **Godot 4 GDExtension** (`_godot/`), e.g., `tetris_godot`, `othello_godot`;
   - a **terminal/TUI** UI (e.g., `microphone`, `tts_wrapper`).
 
-Run tests/cargo checks from the **repository root**:
+Run tests/cargo checks from the **repository root**, using the
+workspace root manifest for the crate's project (e.g.
+`rust/tetris/Cargo.toml`, `rust/klondike/Cargo.toml`):
 ```bash
-cargo test --manifest-path rust/Cargo.toml -p <crate>
+cargo test --manifest-path rust/<project>/Cargo.toml --workspace
+# or for a single crate:
+cargo test --manifest-path rust/<project>/Cargo.toml -p <crate>
 ```
+
+## Quality attributes for new code
+
+When designing, reviewing, or adding features, name the quality
+attributes that matter (maintainability, testability, determinism,
+debuggability, etc.) and write checkable acceptance criteria for them.
+Put rules/logic in the display-independent `core/` crates, keep logic
+deterministic (seeded RNG, no wall-clock/global state), and attach a
+test or explicit manual check to each criterion. See
+`docs/technical/quality/QUALITY_ATTRIBUTES.MD` for guidance based on the
+arc42 quality model (quality characteristics, requirements format, and
+solution approaches), and
+`docs/technical/quality/AI_GENERATED_CODE.MD` for how these qualities
+apply to AI-generated code.
 
 ## Common workflow steps
 1. Locate the relevant crate: `rust/<name>/Cargo.toml`.
@@ -47,8 +68,8 @@ cargo test --manifest-path rust/Cargo.toml -p <crate>
 
 ### Rust `target/` disk usage
 
-`rust/` holds ~30 independent Cargo workspaces (see the `exclude` array
-in `rust/Cargo.toml`), each with its own `target/` — together they can
+`rust/` holds ~40 independent Cargo workspaces (every project has its
+own workspace root), each with its own `target/` — together they can
 exceed 100 GB. When disk gets tight, reclaim it with:
 
 ```bash
@@ -60,7 +81,7 @@ See `docs/REDUCE_DUPLICATE_DEPS.MD` for why the workspaces are split
 and whether the duplicated `target/` directories can be reduced.
 
 ### Clippy lints
-- The shared ggez workspace (`rust/Cargo.toml`) declares `[workspace.lints]` (`unsafe_code`, `clippy::all`, `unwrap_used`, `expect_used`, `panic`); member crates opt in via `[lints] workspace = true`.
+- Each workspace root declares `[workspace.lints]` (`unsafe_code`, `clippy::all`, `unwrap_used`, `expect_used`, `panic`); member crates opt in via `[lints] workspace = true`.
 - `rust/clippy.toml` allows unwrap/expect/panic inside `#[test]`/`#[cfg(test)]` code only — non-`#[test]` helpers in `tests/` files are still linted.
 - klondike crates override to `deny` per crate. See `docs/technical/CLIPPY_TOML.MD` and `docs/RUST_STYLE_GUIDE.MD` §3.
 
@@ -91,6 +112,39 @@ shell, docs-adjacent tooling).
   beats fast.
 - **Docs track the code.** When you change behavior, update the relevant
   doc comments/docs in the same edit — stale docs are worse than none.
+
+## Rebuilding Godot extensions
+
+`.gdextension` files load the cdylib straight out of each crate's
+`target/` dir (e.g. `rust/checkers/checkers_godot/target/debug/checkers_godot.dll`),
+so `cargo check`/`clippy`/`test` do **not** update what the editor
+runs. After any change that can affect a GDExtension — the `_godot`
+crate itself *or* a dependency it links (e.g. `checkers_network`,
+`p2p_transport`, `checkers_core`) — finish by rebuilding:
+
+```bash
+cargo build --manifest-path rust/<game>/<name>_godot/Cargo.toml
+```
+
+Match the debug profile the `.gdextension` `*.debug.*` entry points
+at. Do this every time, not just when asked.
+
+**Enable `register-docs` in every GDExtension crate.** The `godot`
+dependency in each `*_godot` crate's `Cargo.toml` must include
+`features = ["register-docs"]` (alongside `experimental-threads`
+where the Android target dep needs it) so `///` doc comments on
+`#[func]`s and `#[class]`es are embedded in the DLL and show up in
+the Godot editor's API docs and script tooltips. New extensions
+must do this from the start; `chess_godot`, `crt_warp_shader`, and
+`tv_static_shader` already do.
+
+**Assume extensions are already built.** When testing or editing
+`godot/board_games` (and the other `godot/` projects), treat every
+GDExtension DLL as present — the `target/debug` cdylibs are built
+beforehand. You may reference extension classes directly in GDScript
+type annotations (e.g. `var core: ChessCore`) and call their `#[func]`s
+with normal static typing; don't add fallback paths for a missing
+extension.
 
 ## Testing Godot projects
 
@@ -133,6 +187,29 @@ Conventions for new tests:
   (one card face) and checkers' `scenes/piece.tscn` are the pattern to
   follow; plain `new()` is only acceptable for trivial one-off helpers
   like invisible click-catcher rects.
+- **Custom-drawn boards/canvases must be `@tool`.** Any `.gd` that
+  renders via `_draw()` (boards, card tables, piece layers) gets
+  `@tool` on line 1 so the scene previews in the editor instead of
+  showing an empty rect. The script must then handle "no bound core"
+  (`Engine.is_editor_hint()` / `core == null`): draw a static preview
+  position from hardcoded data — never call into a GDExtension node
+  that isn't there — and keep all input inert in the editor. See
+  `godot/board_games/klondike/` (whole project) and
+  `godot/board_games/chess/board_view.gd` for the pattern.
+- **Rust enums exposed to GDScript use `via = i64` + `#[constant]`s,
+  not `via = GString`.** godot-rust cannot register real Godot enum
+  types (upstream issue godot-rust/gdext#890), so a `#[func]` taking
+  an enum should derive `GodotConvert, Var` with
+  `#[godot(via = i64)]`, and the class should expose each variant as
+  a `#[constant]` defined from the discriminant
+  (`const GAME_MODE_AI: i64 = GameMode::Ai as i64;`) inside its
+  `#[godot_api] impl` block. GDScript then calls
+  `core.start_game(ChessCore.GAME_MODE_AI, ChessCore.HUMAN_SIDE_WHITE, 2)`
+  — the values are defined once in Rust, and invalid discriminants
+  are call errors. See `rust/chess/chess_godot/src/lib.rs`
+  (`GameMode`/`HumanSide`) for the pattern. Do **not** pass raw
+  strings or magic ints at call sites, and do **not** mirror the
+  values as GDScript-side constants.
 
 ## Asset provenance docs (required)
 

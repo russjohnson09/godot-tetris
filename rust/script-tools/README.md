@@ -43,7 +43,7 @@ cargo test --manifest-path rust/script-tools/Cargo.toml
 | `run-opencode-safely CONFIG PROMPT ACTION` | `run_opencode_safely` in `opencode-common.sh` |
 | `setup-git-config` | `setup_git_config` in `opencode-common.sh` |
 | `opencode-stats` | `opencode_stats` in `opencode-common.sh` |
-| `ogg-to-wav [--output OUT.wav] FILE.ogg...` | `scripts/ogg-to-wav` — decodes each Ogg Vorbis file to a 16-bit PCM WAV next to it (`FILE.wav`), or to `--output` when one file is given; replaces `ffmpeg -i in.ogg -acodec pcm_s16le out.wav` for Godot SFX assets (see `docs/technical/GODOT_AUDIO_OGG_VS_WAV.MD`) |
+| `ogg-to-wav [--output OUT.wav] [--trim-silence] FILE.ogg...` | `scripts/ogg-to-wav` — decodes each Ogg Vorbis file to a 16-bit PCM WAV next to it (`FILE.wav`), or to `--output` when one file is given; replaces `ffmpeg -i in.ogg -acodec pcm_s16le out.wav` for Godot SFX assets (see `docs/technical/GODOT_AUDIO_OGG_VS_WAV.MD`). `--trim-silence` removes leading/trailing silence (defaults: -35 dBFS threshold, 20 ms pre-roll, 100 ms tail; override with `--trim-threshold-db`, `--trim-preroll-ms`, `--trim-tail-ms`) so one-shot SFX start on the transient — used for `godot/board_games` card-place sounds |
 
 ## Environment variables
 

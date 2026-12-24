@@ -99,7 +99,7 @@ jobs:
 
       - name: Cargo build
         run: |
-          cargo build --manifest-path ./rust/Cargo.toml 
+          ./rust/build-all.sh
 
       - name: Start slack thread
         run: |

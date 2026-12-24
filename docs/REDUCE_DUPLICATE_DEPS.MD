@@ -12,18 +12,25 @@ are a disk-space problem, not a correctness problem.
 
 ## Why there are so many workspaces
 
-`rust/Cargo.toml` is the shared **ggez workspace** (board-game `core`/`app`
-crates). Its `exclude` array lists ~30 directories that are **standalone
-workspaces** — each has its own `[workspace]` table, `Cargo.lock`, and
-`target/`.
+There is **no shared `rust/Cargo.toml` anymore** — it was fully split
+in Dec 2026. Every project under `rust/` is its own workspace with its
+own `[workspace]` table, `Cargo.lock`, and `target/` (~40 workspaces
+total). The ggez game crates that used to share one workspace
+(`canasta`, `chess`, `checkers`, `chinese_checkers`, `golf`,
+`klondike`, `mancala`, `math_quiz`, `marbles`, `peggle`, `pyramid`,
+`racing`, `scrabble`, `spider_solitaire`, `tower_of_hanoi`,
+`tripeaks`, `wine_glasses`, `golf_kids`) each got a root
+`Cargo.toml` at `rust/<game>/` carrying the same `[workspace.lints]`
+block and only the `[workspace.dependencies]` their members use.
 
-The split is deliberate: the Godot GDExtension crates (`*_godot`,
-`firebase/auth_godot`, `platformer`, `othello`, `tetris`, …) build a
-`cdylib` against the `godot` crate. Keeping them out of the ggez
-workspace prevents the `godot` crate (and its Android cross-build
-requirements) from being pulled into every ggez app's dependency graph.
-See the comments in `rust/Cargo.toml`'s `exclude` array and
-`rust/build-all.sh`'s `STANDALONE_DIRS` list.
+The Godot GDExtension crates (`*_godot`, `firebase/auth_godot`,
+`platformer`, `othello`, `tetris`, …) remain separate workspaces that
+path-depend on the game `core` crates — path deps do not require the
+dependency to share a workspace, so the split did not touch them (see
+the per-game `exclude` lists, e.g. `rust/chess/Cargo.toml` excludes
+`chess_godot`). Keeping the cdylibs out of the ggez crates' workspaces
+still prevents the `godot` crate (and its Android cross-build
+requirements) from entering their dependency graphs.
 
 ## Cleaning up build artifacts
 

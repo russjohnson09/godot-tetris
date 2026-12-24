@@ -18,9 +18,10 @@ Card-placement sounds played when a card lands on a pile
 - **License:** CC0 1.0 Universal Public Domain — free for
   commercial and personal use, no attribution required.
 - **Format:** originally OGG Vorbis, sub-second foley hits;
-  transcoded to 16-bit PCM WAV (stereo, 44.1 kHz) with
-  `ffmpeg -i card-place-N.ogg -acodec pcm_s16le` so playback
-  costs no real-time Vorbis decode. See
+  transcoded to 16-bit PCM WAV (stereo, 44.1 kHz) and trimmed
+  of leading/trailing silence via
+  `./scripts/ogg-to-wav --trim-silence card-place-N.ogg` so drops
+  sound immediately. See
   `docs/assets/used/KENNEY_CASINO_AUDIO.MD` for full provenance
   and `docs/technical/GODOT_AUDIO_OGG_VS_WAV.MD` for what the
   format choice does and does not change.
@@ -41,3 +42,12 @@ knock for a capture, a brighter one for a crowning.
   (ggez app parity).
 - **Format:** 16-bit PCM WAV, mono, 44.1 kHz
   (step 0.09 s, capture 0.16 s, crown 0.18 s).
+
+## Reuse by the Chess game
+
+`chess/sound_player.tscn` plays the same three checkers knock
+WAVs in reaction to the ChessCore `move_applied` signal: a quiet
+knock for a quiet move, a lower knock for a capture, and the
+brighter knock for a promotion or a move that gives check. No new
+audio files were added for chess — the samples are generic
+move-feedback knocks.

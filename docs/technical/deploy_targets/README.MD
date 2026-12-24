@@ -1,0 +1,15 @@
+# Deploy targets
+
+Notes on which platforms `godot/board_games` (and its sibling Godot
+projects / Rust crates) can plausibly target, what each target
+requires, and what is likely to work well.
+
+| Target | Doc | Status |
+|---|---|---|
+| Raspberry Pi 3 Model B (arm64/arm32 Linux) | [RASPBERRY_PI_3.MD](RASPBERRY_PI_3.MD) | Feasible — `gl_compatibility` export, tight RAM |
+| Android | `godot/board_games/export_presets.cfg` (preset 0) | In-tree; `tools/build_gdextensions.sh --android` |
+| Windows / Linux x86_64 / Web | `export_presets.cfg` (presets 1–3) | In-tree export presets |
+
+Add one file per target as they are investigated; keep each doc
+focused on: hardware facts, export/build steps, constraints, and a
+"what to verify" checklist.

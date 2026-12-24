@@ -194,7 +194,7 @@ godot --headless --path godot/board_games -s res://spider/tests/test_spider.gd
 Core tests:
 
 ```bash
-cargo test --manifest-path rust/Cargo.toml -p spider_solitaire_core
+cargo test --manifest-path rust/spider_solitaire/Cargo.toml -p spider_solitaire_core
 ```
 
 When changing the `SpiderCore` contract, update `test_spider.gd` in the

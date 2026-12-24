@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://bu3q4yr5k0ddg" path="res://klondike/card.gd" id="2_card"]
 
 [node name="Card" type="TextureRect" unique_id=1098810017]
-custom_minimum_size = Vector2(115, 159.72223)
+custom_minimum_size = Vector2(90, 126)
 texture = ExtResource("1_preview")
 layout_mode = 1
 anchors_preset = 15

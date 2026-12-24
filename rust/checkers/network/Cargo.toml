@@ -2,16 +2,16 @@
 name = "checkers_network"
 version = "0.1.0"
 edition = "2024"
-description = "WebRTC peer-to-peer play for checkers (Firestore signalling via webrtc_firebase, Firebase Auth via chat_firebase), shared by the ggez app and the Godot extension."
+description = "WebRTC peer-to-peer play for checkers: the checkers-specific layer (session prefix, channel label, move wire format, host=Light/joiner=Dark) over the shared p2p_transport crate, shared by the ggez app and the Godot extension."
 
 [dependencies]
 anyhow.workspace = true
-async-trait.workspace = true
 checkers_core = { path = "../core" }
-chat_firebase.workspace = true
+p2p_transport.workspace = true
 serde_json.workspace = true
-tokio.workspace = true
-webrtc.workspace = true
+# Only for the `webrtc_firebase::Session` type in
+# `hosted_games_from_sessions`' signature — the transport does the
+# actual signalling.
 webrtc_firebase.workspace = true
 
 [lints]

@@ -76,9 +76,12 @@ composite of these two 512px tiles, downscaled to 2048px.
 | `godot/checkers/assets/textures/checker_board_littlechess.png` | `little chess.zip` → `png/tile_{light,dark}.png` (composited 8x8, resized) | CC0 |
 | `godot/checkers/assets/textures/tile_light.png` | same (`png/tile_light.png`) | CC0 |
 | `godot/checkers/assets/textures/tile_dark.png` | same (`png/tile_dark.png`) | CC0 |
+| `godot/board_games/assets/textures/chess/{white,black}_{king,queen,rook,bishop,knight,pawn}.png` | same (`png/<color>_<piece>.png`, 512px, unmodified) — adopted for the board_games Chess game | CC0 |
 
-The pack's 12 chess piece PNGs/SVGs/spritesheet remain staged in
-`local/little_chess/` for a future chess project.
+The pack's SVG sources and spritesheet remain staged in
+`local/little_chess/`; `board.png` (the pack's own board render)
+was not adopted — the Chess game reuses the `checker_board_littlechess.png`
+8x8 composite as its board texture.
 
 ### King crown
 
@@ -129,6 +132,14 @@ Serif letter outlines derived from IBM Plex Serif — see
 | `docs/github/assets/letters/letter_R.svg` | IBM Plex Serif Regular glyph outline, extracted via fontTools | SIL OFL 1.1 |
 | `docs/github/assets/letters/letter_B.png` | Raster render of `letter_B.svg` | SIL OFL 1.1 |
 | `docs/github/assets/letters/letter_R.png` | Raster render of `letter_R.svg` | SIL OFL 1.1 |
+
+## Board Game UI Examples
+
+Reference screenshots of existing board-game software live in
+`docs/game_docs/existing_examples/` (visual inspiration for drawio
+mockups only — not shipped in games). Provenance:
+`docs/assets/used/BOARD_GAME_UI_EXAMPLES.MD`; per-file sources:
+`docs/game_docs/existing_examples/SOURCES.MD`.
 
 ## Public Domain Resources
 

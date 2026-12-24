@@ -1,0 +1,17 @@
+[workspace]
+resolver = "2"
+members = ["app", "core"]
+
+[workspace.dependencies]
+ggez = "0.10.0"
+resvg = "0.51.0"
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+

@@ -17,7 +17,7 @@ This document records the plan for running code coverage, linting, and best-prac
 
 | Crate | `cargo fmt` | clippy `all` | clippy `unwrap_used` | clippy `expect_used` | clippy `panic` | `unsafe_code` | Notes |
 |---|---|---|---|---|---|---|---|
-| **ggez workspace members** (`canasta`, `checkers`, `chess`, `chinese_checkers`, `golf`, `mancala`, `math_quiz`, `marbles`, `peggle`, `pyramid`, `racing`, `scrabble`, `spider_solitaire`, `tower_of_hanoi`, `tripeaks`, `wine_glasses`, `klondike/*`) | ✅ passing | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ✅ warn | Lints declared once in `rust/Cargo.toml` `[workspace.lints]`; members opt in via `[lints] workspace = true`. `rust/clippy.toml` allows unwrap/expect/panic in `#[test]`/`#[cfg(test)]` code only. `klondike/*` overrides to `deny` per crate. |
+| **ggez workspace members** (`canasta`, `checkers`, `chess`, `chinese_checkers`, `golf`, `mancala`, `math_quiz`, `marbles`, `peggle`, `pyramid`, `racing`, `scrabble`, `spider_solitaire`, `tower_of_hanoi`, `tripeaks`, `wine_glasses`, `klondike/*`) | ✅ passing | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ✅ warn | Lints declared in each workspace root's `[workspace.lints]` (previously `rust/Cargo.toml`, now each `rust/<game>/Cargo.toml`); members opt in via `[lints] workspace = true`. `rust/clippy.toml` allows unwrap/expect/panic in `#[test]`/`#[cfg(test)]` code only. `klondike/*` overrides to `deny` per crate. |
 | `tetris_core` | ✅ passing | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ✅ warn | **Tier A** crate; see `rust/tetris/clippy.toml` and `rust/tetris/AUDIT.md` |
 | `app` (ggez front ends) | ✅ passing | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ⚠️ required for GDExtension | Some warnings silenced in test-only `clippy.toml` |
 | `*_godot` (GDExtensions) | ⚠️ passing (phase-dependent) | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ✅ warn | `unsafe_code` required by godot-rust; keep at module level only |
@@ -42,7 +42,7 @@ Run per-workspace:
 cargo clippy --all-targets -- -D warnings
 ```
 
-- `all = "warn"` is the minimum for all workspace members; the shared ggez workspace gets it via `rust/Cargo.toml` `[workspace.lints]` (see `docs/technical/CLIPPY_TOML.MD`).
+- `all = "warn"` is the minimum for all workspace members; each workspace root gets it via its own `[workspace.lints]` (see `docs/technical/CLIPPY_TOML.MD`).
 - **Tier A** crates (core game logic like `tetris_core`) should also enable `pedantic` warnings.
 - Known warnings that are tolerated with per-workspace `clippy.toml` exceptions (tests only):
   - `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests`

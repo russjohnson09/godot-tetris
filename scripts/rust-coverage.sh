@@ -34,13 +34,29 @@ OUT_ROOT="${COVERAGE_OUT:-$ROOT_DIR/coverage}"
 
 # Same default workspaces as scripts/check.sh.
 default_workspaces=(
-  "$RUST_DIR"                    # Shared ggez workspace (rust/Cargo.toml)
+  "$RUST_DIR/canasta"
+  "$RUST_DIR/checkers"
+  "$RUST_DIR/chess"
+  "$RUST_DIR/chinese_checkers"
+  "$RUST_DIR/golf"
+  "$RUST_DIR/klondike"
+  "$RUST_DIR/mancala"
+  "$RUST_DIR/math_quiz"
+  "$RUST_DIR/marbles"
+  "$RUST_DIR/racing"
+  "$RUST_DIR/peggle"
+  "$RUST_DIR/pyramid"
+  "$RUST_DIR/scrabble"
+  "$RUST_DIR/tower_of_hanoi"
+  "$RUST_DIR/wine_glasses"
+  "$RUST_DIR/spider_solitaire"
+  "$RUST_DIR/tripeaks"
+  "$RUST_DIR/golf_kids"
   "$RUST_DIR/tetris"             # Tetris workspace
   "$RUST_DIR/microphone"         # Microphone workspace
   "$RUST_DIR/othello"            # Othello workspace
   "$RUST_DIR/soundboard"         # Soundboard workspace
   "$RUST_DIR/openrouter_chat"    # OpenRouter chat workspace
-  "$RUST_DIR/klondike"           # Klondike (member of the rust/ workspace; skipped below)
 )
 
 if [[ $# -gt 0 ]]; then
