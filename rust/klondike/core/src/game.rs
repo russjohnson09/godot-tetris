@@ -271,8 +271,11 @@ impl KlondikeGame {
     }
 
     /// Moves the cards of `source` onto tableau pile `dest` if legal.
-    /// Moving an entire tableau pile into an empty pile is rejected as
-    /// a meaningless no-op. Returns whether the move happened.
+    /// Relocating a whole tableau pile into an empty pile is legal
+    /// (standard Klondike allows any King-headed run onto an empty
+    /// column) even though it leaves the position unchanged; move
+    /// search and autoplay skip it as non-productive. Returns whether
+    /// the move happened.
     pub fn move_to_tableau(&mut self, source: Source, dest: TableauIndex) -> bool {
         if dest >= NUM_TABLEAU_PILES {
             return false;
@@ -281,9 +284,6 @@ impl KlondikeGame {
             return false;
         };
         if !can_place_on_tableau(cards[0], &self.tableau[dest]) {
-            return false;
-        }
-        if is_whole_pile_to_empty(source, dest, &self.tableau[dest]) {
             return false;
         }
         self.push_history();
@@ -435,8 +435,15 @@ impl KlondikeGame {
         self.tableau
             .iter()
             .enumerate()
-            .filter(|&(dst, _)| dst != src)
-            .any(|(_, dest)| can_place_on_tableau(run[0], dest) && !(start == 0 && dest.is_empty()))
+            // Whole-pile relocation into an empty pile is a legal move
+            // (move_to_tableau allows it) but changes nothing, so it
+            // must not count as a remaining action — otherwise a lone
+            // King could shuffle between empty columns forever and the
+            // game would never be lost.
+            .filter(|&(dst, dest)| {
+                dst != src && !(start == 0 && dest.is_empty())
+            })
+            .any(|(_, dest)| can_place_on_tableau(run[0], dest))
     }
 
     /// The cards `source` would move, if they are movable at all:
@@ -530,12 +537,6 @@ impl KlondikeGame {
             moves_made: self.moves_made,
         });
     }
-}
-
-/// True for moving a whole tableau pile into an empty pile (a no-op
-/// relocation that is rejected so it cannot loop forever).
-fn is_whole_pile_to_empty(source: Source, _dest: TableauIndex, dest_pile: &[Card]) -> bool {
-    matches!(source, Source::Tableau { start: 0, .. }) && dest_pile.is_empty()
 }
 
 /// Deals `deck`: pile `i` receives `i + 1` cards with only the top

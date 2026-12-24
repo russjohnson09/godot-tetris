@@ -464,6 +464,9 @@ func _begin_drag() -> void:
 	var kind := str(_press.get("kind", ""))
 	var pile := int(_press.get("pile", -1))
 	var index := int(_press.get("index", -1))
+	# _press is cleared by the pick's board_changed -> refresh below,
+	# so capture the press position now for the grab offset.
+	var press_pos: Vector2 = _press.get("pos", Vector2.ZERO)
 	# pick() toggles the same source off, so clear any stale
 	# selection first (e.g. left behind by a failed double-click).
 	if core.has_selection():
@@ -480,6 +483,11 @@ func _begin_drag() -> void:
 	var sel_kind := str(sel.get("kind", ""))
 	var infos: Array = []
 	var hidden: Array = []
+	var grab_node = null
+	# The fan keeps the spacing the run had in its pile (the tableau
+	# row step shrinks for tall piles); a lone waste card has no
+	# spacing to preserve.
+	var fan_step := card_h * DRAG_STACK
 	if sel_kind == "waste":
 		var waste_len: int = core.waste_len()
 		if waste_len > 0:
@@ -487,14 +495,19 @@ func _begin_drag() -> void:
 		var node = _pick_nodes.get("waste_top")
 		if node != null:
 			hidden.append(node)
+		grab_node = node
 	elif sel_kind == "tableau" \
 			and int(sel.get("pile", -1)) == pile \
 			and int(sel.get("start", -1)) == index:
+		var nodes: Array = _pick_nodes.get("tableau_%d" % pile, [])
 		for i in range(index, _tableau_len(pile)):
 			infos.append(_tableau_card(pile, i))
-		var nodes: Array = _pick_nodes.get("tableau_%d" % pile, [])
 		for i in range(index, nodes.size()):
 			hidden.append(nodes[i])
+		if index >= 0 and index < nodes.size():
+			grab_node = nodes[index]
+		if tableau != null:
+			fan_step = tableau.current_row_step
 	if infos.is_empty():
 		# No ghost cards were collected — disarm the press so the
 		# next mouse-motion doesn't retry _begin_drag forever.
@@ -505,7 +518,15 @@ func _begin_drag() -> void:
 	_drag_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var host: Control = board_area if board_area != null else self
 	host.add_child(_drag_layer)
-	_drag = {"active": true, "cards": [], "hidden": hidden}
+	# Where inside the pressed card the cursor grabbed it, so the fan
+	# tracks the mouse without recentering the card under it.
+	var grab_offset := Vector2(card_w * 0.5, card_h * 0.5)
+	if grab_node != null:
+		grab_offset = press_pos - grab_node.global_position
+	_drag = {
+		"active": true, "cards": [], "hidden": hidden,
+		"grab_offset": grab_offset, "step": fan_step,
+	}
 	for info in infos:
 		var card := CARD_SCENE.instantiate()
 		card.custom_minimum_size = Vector2.ZERO
@@ -529,9 +550,10 @@ func _drag_follow(pos: Vector2) -> void:
 	if not _drag.get("active", false) or _drag_layer == null:
 		return
 	var origin := _drag_layer.global_position
-	var step := card_h * DRAG_STACK
+	var grab: Vector2 = _drag.get("grab_offset", Vector2(card_w * 0.5, card_h * 0.5))
+	var step: float = _drag.get("step", card_h * DRAG_STACK)
 	for i in _drag.cards.size():
-		_drag.cards[i].position = pos - origin - Vector2(card_w * 0.5, card_h * 0.5) + Vector2(0, i * step)
+		_drag.cards[i].position = pos - grab - origin + Vector2(0, i * step)
 
 
 ## Release handler: drop the dragged run on whatever pile is under

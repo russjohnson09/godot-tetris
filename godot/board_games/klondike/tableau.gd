@@ -26,6 +26,10 @@ const BOTTOM_MARGIN := 8.0
 
 ## Preview defaults until the board calls set_card_size().
 var _card_size := Vector2(72.0, 100.8)
+## Row step most recently pushed to the piles by set_state(); the
+## board's drag ghost fan reads it so a grabbed run keeps the same
+## on-screen spacing it had in the pile.
+var current_row_step := ROW_STEP_MAX
 
 
 func _ready() -> void:
@@ -53,6 +57,7 @@ func set_state(piles: Array) -> void:
 	for infos in piles:
 		max_count = maxi(max_count, infos.size())
 	var step := _row_step(max_count)
+	current_row_step = step
 	for i in mini(7, get_child_count()):
 		get_child(i).set_row_step(step)
 	_layout_columns()

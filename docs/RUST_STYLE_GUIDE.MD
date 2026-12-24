@@ -100,7 +100,38 @@ Rules:
 | **Doc comments** | Every `pub` item gets `///` docs. Crate roots get `//!` module docs describing purpose and public API surface. |
 | **Tests** | Unit tests live next to code (`#[cfg(test)] mod tests`). Integration tests go in `tests/`. Name tests descriptively (`test_<behavior>_<expected>`). Add a `// BUG NOTE:` comment above a test that encodes a known discrepancy. |
 | **`unsafe`** | Avoid. If required (godot-rust boilerplate, FFI), isolate it in a small module with a safety comment and a `#[allow(unsafe_code)]` at the module level only. |
-| **Dependencies** | Do not add new `Cargo.toml` dependencies without an explicit request. Prefer reusing existing workspace deps; see `docs/REDUCE_DUPLICATE_DEPS.MD`. |
+| **Dependencies** | Do not add new `Cargo.toml` dependencies without an explicit request. Prefer reusing existing workspace deps; see `docs/REDUCE_DUPLICATE_DEPS.MD`. Licenses must be permissive — see below. |
+
+### Dependency licenses
+
+This repo's games ship as binaries (ggez apps, Godot GDExtensions), so
+dependency licenses are a shipping concern, not just a code concern.
+
+- **Permissive licenses only:** MIT, Apache-2.0, BSD-2/3-Clause,
+  ISC, Zlib, Unicode-3.0, CC0-1.0. All are fine for commercial use.
+- **Avoid for shipped code:** GPL/AGPL/LGPL (copyleft — GPL would force
+  the whole binary open; AGPL reaches over a network), SSPL, BUSL,
+  Commons Clause, "free for non-commercial use", or anything without
+  an explicit license file (unlicensed = all rights reserved).
+- **Dual-licensed crates** (e.g. `Apache-2.0 OR MIT`) are fine —
+  pick the more convenient arm, and keep the license text in the
+  crate's source for attribution.
+- **Check the whole tree, not just the direct dep.** `cargo tree`
+  shows the resolved graph; `cargo-deny` (`cargo deny check licenses`)
+  or `cargo about` can audit it. A permissive direct dep can pull in
+  a copyleft transitive dep.
+- **Vendored / git deps** need the same check — look at the license
+  in the source, not the crates.io metadata (which is sometimes wrong
+  or missing for git deps).
+- **Assets are separate** — this section covers Rust crates only;
+  images/audio/fonts follow the provenance rules in `AGENTS.MD` and
+  `docs/FREE_SOUNDS_AND_IMAGES.MD`.
+- **When in doubt, don't add it.** Ask the maintainer or implement the
+  small piece in `core/` instead.
+
+Verified permissive examples (Dec 2026): `lonelybot` (MIT),
+`sigoden/klondike` (MIT), `dealbreaker` (Apache-2.0 OR MIT),
+`ShootMe/Klondike-Solver` / `MinimalKlondike` (MIT).
 
 ### Readability
 
