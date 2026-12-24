@@ -21,3 +21,16 @@ Each pair is named after the project directory under `godot/`
 
 Keep both documents current when game behavior or architecture changes
 — stale docs are worse than none.
+
+## Visual mockups (drawio)
+
+Early design mockups — board layouts, screen flows, UI sketches — are
+drawn in **drawio** (`.drawio` files, edited in the drawio desktop app
+or app.diagrams.net) rather than described in prose or generated as
+images. Mockups are vector and self-contained, so they stay editable
+and need no render pipeline.
+
+Mockup files currently live alongside the GDD they belong to
+(e.g. `gdd/klondike/board_setup.drawio`), but they change more often
+than the design text and will probably move to a dedicated `mockups/`
+folder at some point — check for one before adding new files.

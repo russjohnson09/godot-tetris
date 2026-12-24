@@ -10,6 +10,7 @@ var core: Node = null
 @onready var new_game_button: Button = $VBox/TopBar/NewGameButton
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
 @onready var seed_button: Button = $VBox/TopBar/SeedButton
+@onready var top_menu_button: Button = $VBox/TopBar/TopMenuButton
 @onready var seed_panel: Control = $SeedPanel
 @onready var seed_input: LineEdit = $SeedPanel/Center/VBox/SeedInput
 @onready var moves_label: Label = $VBox/TopBar/MovesLabel
@@ -43,6 +44,7 @@ func connect_ui() -> void:
 	new_game_button.pressed.connect(_on_new_game)
 	undo_button.pressed.connect(_on_undo)
 	seed_button.pressed.connect(_on_seed_button)
+	top_menu_button.pressed.connect(_on_menu)
 	again_button.pressed.connect(_on_new_game)
 	menu_button.pressed.connect(_on_menu)
 	if seed_input != null:
@@ -196,10 +198,13 @@ func _input(event: InputEvent) -> void:
 	if Engine.is_editor_hint() or core == null:
 		return
 	if event.is_action_pressed("ui_cancel"):
+		# Mark handled before any branch: change_scene_to_file
+		# removes this node from the tree, after which
+		# get_viewport() returns null.
+		get_viewport().set_input_as_handled()
 		if seed_panel != null and seed_panel.visible:
 			seed_panel.visible = false
 		elif game_over_panel != null and game_over_panel.visible:
 			game_over_panel.visible = false
 		else:
 			get_tree().change_scene_to_file("res://game_select.tscn")
-		get_viewport().set_input_as_handled()

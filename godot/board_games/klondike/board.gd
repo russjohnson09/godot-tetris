@@ -44,6 +44,7 @@ var core: Node = null
 @onready var autoplay_button: Button = $VBox/TopBar/AutoplayButton
 @onready var seed_button: Button = $VBox/TopBar/SeedButton
 @onready var drag_toggle: CheckButton = $VBox/TopBar/DragToggle
+@onready var top_menu_button: Button = $VBox/TopBar/TopMenuButton
 @onready var autoplay_timer: Timer = $AutoplayTimer
 @onready var moves_label: Label = $VBox/TopBar/MovesLabel
 @onready var stock_label: Label = $VBox/TopBar/StockLabel
@@ -696,6 +697,7 @@ func _setup_ui() -> void:
 	autoplay_button.pressed.connect(_on_autoplay_toggle)
 	seed_button.pressed.connect(_on_seed_button)
 	drag_toggle.toggled.connect(_on_drag_toggled)
+	top_menu_button.pressed.connect(_on_menu)
 	deal_button.pressed.connect(_on_deal_seed)
 	cancel_button.pressed.connect(_on_cancel_seed)
 	autoplay_timer.timeout.connect(_on_autoplay_timeout)
@@ -833,6 +835,10 @@ func _input(event: InputEvent) -> void:
 	if Engine.is_editor_hint() or core == null:
 		return
 	if event.is_action_pressed("ui_cancel"):
+		# Mark handled before any branch: change_scene_to_file
+		# removes this node from the tree, after which
+		# get_viewport() returns null.
+		get_viewport().set_input_as_handled()
 		if _drag.get("active", false):
 			_cancel_drag()
 		elif seed_panel != null and seed_panel.visible:
@@ -841,7 +847,6 @@ func _input(event: InputEvent) -> void:
 			game_over_panel.visible = false
 		else:
 			get_tree().change_scene_to_file("res://game_select.tscn")
-		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseMotion:
 		var pos := get_global_mouse_position()
 		if _drag.get("active", false):

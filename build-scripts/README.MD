@@ -444,44 +444,6 @@ Caveats:
 | --- | --- | --- |
 | `RUST_TOOLCHAIN` | `stable` | rustup toolchain channel (matches `rust/rust-toolchain.toml`) |
 
-## `Dockerfile.html-screenshot` — pinned headless Chrome for HTML→PNG renders
-
-`Dockerfile.html-screenshot` is a minimal image (digest-pinned
-`ubuntu:24.04` + Chrome for Testing pinned by `CHROME_VERSION` +
-the `fonts-dejavu-core`/`fonts-liberation` font packages) that renders
-an HTML file to a PNG screenshot. It exists so committed diagram images
-like `docs/game_docs/gdd/klondike/board_setup.png` come out
-byte-identical on any machine — the same Chrome build, the same font
-packages, and fixed rendering flags (`--force-device-scale-factor=1`,
-`--disable-lcd-text`, `--hide-scrollbars`) regardless of host.
-
-```bash
-docker build -f build-scripts/Dockerfile.html-screenshot \
-  -t godot-tetris/html-screenshot:latest .
-
-./build-scripts/render-html-screenshot.sh \
-  docs/game_docs/gdd/klondike/board_setup.html \
-  docs/game_docs/gdd/klondike/board_setup.png \
-  1040,620
-```
-
-`render-html-screenshot.sh` mounts the repo at `/src` (so relative
-`@font-face`/image URLs inside the HTML resolve) and works on Git Bash,
-Linux, and macOS. Rendering locally with a desktop Chrome "works" but
-produces a different PNG — the Docker render is canonical.
-
-Reproducibility caveats:
-
-- Bump `CHROME_VERSION` or the pinned base digest only deliberately;
-  after either change, re-render affected PNGs and commit them.
-- HTML that needs fonts must load them via `@font-face` from files in
-  the repo (as `board_setup.html` does with Lato) or rely on the image's
-  fixed package set — never on host-installed fonts.
-
-| Build arg | Default | Meaning |
-| --- | --- | --- |
-| `CHROME_VERSION` | `159.0.8154.112` | Chrome for Testing version (see `last-known-good-versions.json` under `googlechromelabs.github.io/chrome-for-testing`) |
-
 ## `rust/example_godot_extension/Dockerfile.android` — example: build just the Android `.so` for a Rust GDExtension
 
 For a minimal example that cross-compiles **only the shared library** of a

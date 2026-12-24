@@ -80,6 +80,12 @@ theme_override_font_sizes/font_size = 20
 text = "Drag"
 button_pressed = false
 
+[node name="TopMenuButton" type="Button" parent="VBox/TopBar"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Menu"
+tooltip_text = "Return to the game-select page (Esc)"
+
 [node name="Spacer" type="Control" parent="VBox/TopBar" unique_id=1719058951]
 layout_mode = 2
 size_flags_horizontal = 3
