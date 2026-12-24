@@ -76,9 +76,12 @@ composite of these two 512px tiles, downscaled to 2048px.
 | `godot/checkers/assets/textures/checker_board_littlechess.png` | `little chess.zip` → `png/tile_{light,dark}.png` (composited 8x8, resized) | CC0 |
 | `godot/checkers/assets/textures/tile_light.png` | same (`png/tile_light.png`) | CC0 |
 | `godot/checkers/assets/textures/tile_dark.png` | same (`png/tile_dark.png`) | CC0 |
+| `godot/board_games/assets/textures/chess/{white,black}_{king,queen,rook,bishop,knight,pawn}.png` | same (`png/<color>_<piece>.png`, 512px, unmodified) — adopted for the board_games Chess game | CC0 |
 
-The pack's 12 chess piece PNGs/SVGs/spritesheet remain staged in
-`local/little_chess/` for a future chess project.
+The pack's SVG sources and spritesheet remain staged in
+`local/little_chess/`; `board.png` (the pack's own board render)
+was not adopted — the Chess game reuses the `checker_board_littlechess.png`
+8x8 composite as its board texture.
 
 ### King crown
 

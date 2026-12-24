@@ -53,6 +53,11 @@ exclude = [
     # checkers_core / checkers_network from here.
     "checkers/checkers_godot",
     # Standalone workspace like checkers/checkers_godot: the Godot
+    # GDExtension for godot/board_games' Chess game, kept out of
+    # this ggez workspace so the cdylib does not drag the `godot`
+    # crate into every ggez app's build.
+    "chess/chess_godot",
+    # Standalone workspace like checkers/checkers_godot: the Godot
     # GDExtension for godot/board_games' Klondike game, kept out of
     # this ggez workspace so the cdylib does not drag the `godot`
     # crate into every ggez app's build.

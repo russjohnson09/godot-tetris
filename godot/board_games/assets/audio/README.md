@@ -41,3 +41,12 @@ knock for a capture, a brighter one for a crowning.
   (ggez app parity).
 - **Format:** 16-bit PCM WAV, mono, 44.1 kHz
   (step 0.09 s, capture 0.16 s, crown 0.18 s).
+
+## Reuse by the Chess game
+
+`chess/sound_player.tscn` plays the same three checkers knock
+WAVs in reaction to the ChessCore `move_applied` signal: a quiet
+knock for a quiet move, a lower knock for a capture, and the
+brighter knock for a promotion or a move that gives check. No new
+audio files were added for chess — the samples are generic
+move-feedback knocks.

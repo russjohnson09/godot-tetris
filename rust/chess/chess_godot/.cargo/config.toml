@@ -1,0 +1,6 @@
+# wasm32 layout fix: without +atomics, i64/u64 align to 4 on
+# wasm32-unknown-unknown, which breaks godot-ffi's OpaqueVariant
+# size/alignment (it expects 8). Required for any godot-rust wasm
+# build; harmless elsewhere since it only applies to this target.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+atomics"]

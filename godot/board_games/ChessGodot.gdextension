@@ -1,0 +1,18 @@
+[configuration]
+
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.6
+reloadable = true
+
+[libraries]
+
+windows.debug.x86_64 = "res://../../rust/chess/chess_godot/target/debug/chess_godot.dll"
+windows.release.x86_64 = "res://../../rust/chess/chess_godot/target/release/chess_godot.dll"
+
+linux.debug.x86_64 = "res://../../rust/chess/chess_godot/target/debug/libchess_godot.so"
+linux.release.x86_64 = "res://../../rust/chess/chess_godot/target/release/libchess_godot.so"
+
+; Android library produced by godot/board_games/Dockerfile (cargo-ndk output
+; lands at exactly these paths).
+android.debug.arm64 = "res://../../rust/chess/chess_godot/target/aarch64-linux-android/debug/libchess_godot.so"
+android.release.arm64 = "res://../../rust/chess/chess_godot/target/aarch64-linux-android/release/libchess_godot.so"

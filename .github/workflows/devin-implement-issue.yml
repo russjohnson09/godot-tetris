@@ -79,6 +79,9 @@ jobs:
           permission-contents: write
           permission-issues: write
           permission-pull-requests: write
+          # Devin may legitimately need to update workflows (e.g. adding a
+          # crate to a build matrix); without this the push is rejected.
+          permission-workflows: write
           # Read-only scopes for the post-PR check-wait loop: gh pr checks
           # needs checks, gh run list/view needs actions.
           permission-checks: read
@@ -118,6 +121,7 @@ jobs:
             rust
             rust/chat_firebase
             rust/checkers/checkers_godot
+            rust/chess/chess_godot
             rust/crt_warp_shader
             rust/example_godot_extension
             rust/firebase/auth_godot
