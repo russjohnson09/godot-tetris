@@ -30,6 +30,17 @@ The workflow this implies: name the qualities that matter → write
 requirements with measurable acceptance criteria → pick approaches that
 support them → verify with evidence.
 
+```mermaid
+flowchart LR
+    Q["Name quality<br/>characteristics<br/>(maintainability,<br/>determinism, ...)" ] --> R["Write quality<br/>requirements<br/>context → trigger →<br/>acceptance criteria"]
+    R --> A["Choose solution<br/>approaches<br/>(tactics/patterns)"]
+    A --> V["Verify with<br/>evidence<br/>(tests, analysis,<br/>inspection)"]
+    V -.->|gaps found| Q
+```
+
+The loop matters: verification evidence that reveals a gap sends you
+back to re-name or re-specify qualities, not just patch code.
+
 ## Quality characteristics relevant to this repo
 
 The full catalog has ~190 entries; these are the ones that matter most
@@ -117,6 +128,40 @@ codebase's architecture — and worth applying deliberately:
 | **Consumer-Driven Contracts** | Where a front-end depends on a Rust core's `#[func]` API, treat the expected inputs/outputs as a contract the core tests enforce. |
 | **Defer Binding** | Configuration/parameters bound late (config files, scene exports) rather than hardcoded. |
 | **Self-Contained Systems** | Each game workspace owns its logic and tests; no cross-game coupling. |
+
+## Where qualities live in this architecture
+
+The `core/` + front-end split is itself a quality decision — it
+concentrates the qualities that matter most (determinism,
+testability, modifiability) in one place:
+
+```mermaid
+flowchart TB
+    subgraph fe["Front-ends (adapters)"]
+        G["Godot project<br/>.gd scenes/scripts"]
+        Z["ggez app<br/>(app/ crate)"]
+        T["TUI / other"]
+    end
+
+    subgraph ext["GDExtension crate<br/>(_godot)"]
+        E["#[func] API surface<br/>signals, input routing"]
+    end
+
+    subgraph core["Display-independent core<br/>(core/ crates)"]
+        C["Rules, state, events<br/>deterministic, seeded RNG"]
+    end
+
+    G --> E --> C
+    Z --> C
+    T --> C
+
+    C -.->|"cargo test / clippy<br/>fast, headless"| V1["Verification<br/>at the core"]
+    G -.->|"godot --headless -s<br/>tests/test_*.gd"| V2["Verification<br/>at the front-end"]
+```
+
+Putting logic in `core/` buys analysability and testability nearly for
+free: the highest-value verification (Rust unit tests, clippy) runs
+without a renderer, and front-end scripts only need to check wiring.
 
 ## Checklist for new features
 

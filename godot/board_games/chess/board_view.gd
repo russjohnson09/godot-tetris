@@ -14,7 +14,10 @@ extends Node2D
 ## the human plays Black — and forwarded to the Rust core's
 ## click_square(). Rules, selection legality, promotion choices
 ## and AI-paced moves stay in Rust; the core's board_changed
-## signal makes this scene redraw. A little logic is deliberately
+## signal makes this scene redraw. The instanced
+## chess/promotion_popup.tscn child covers the core's
+## promotion_pending signal so pawn promotion works when this
+## scene runs standalone too. A little logic is deliberately
 ## duplicated here (hover ownership, flipping) so the scene stays
 ## self-contained and restylable.
 ##
@@ -98,12 +101,23 @@ const PIECE_TEXTURES := {
 
 var core: Node = null
 @onready var sound_player: Node = $SoundPlayer
+@onready var promotion_popup: CanvasLayer = $PromotionPopup
+@onready var queen_button: Button = $PromotionPopup/Center/Panel/VBox/PieceRow/QueenButton
+@onready var rook_button: Button = $PromotionPopup/Center/Panel/VBox/PieceRow/RookButton
+@onready var bishop_button: Button = $PromotionPopup/Center/Panel/VBox/PieceRow/BishopButton
+@onready var knight_button: Button = $PromotionPopup/Center/Panel/VBox/PieceRow/KnightButton
+@onready var cancel_promotion_button: Button = $PromotionPopup/Center/Panel/VBox/CancelButton
 var hover_display: Vector2i = Vector2i(-1, -1)
 var _piece_nodes := {}
 
 
 func _ready() -> void:
 	_sync_pieces()
+	queen_button.pressed.connect(_on_promotion_chosen.bind("queen"))
+	rook_button.pressed.connect(_on_promotion_chosen.bind("rook"))
+	bishop_button.pressed.connect(_on_promotion_chosen.bind("bishop"))
+	knight_button.pressed.connect(_on_promotion_chosen.bind("knight"))
+	cancel_promotion_button.pressed.connect(_on_promotion_cancelled)
 	if not Engine.is_editor_hint():
 		# Deferred so a parent scene's _ready (which runs after
 		# this one) gets to bind_core() first.
@@ -137,20 +151,42 @@ func _auto_start_if_standalone() -> void:
 		return
 	bind_core(own_core)
 	if String(own_core.get_app_state()) == "menu":
-		own_core.start_game(ChessCore.GAME_MODE_AI, ChessCore.HUMAN_SIDE_WHITE, 2)
+		#own_core.start_game(ChessCore.GAME_MODE_AI, ChessCore.HUMAN_SIDE_WHITE, 2)
+		#own_core.start_game(ChessCore.GAME_MODE_AI, ChessCore.HUMAN_SIDE_WHITE, 1)
+		own_core.start_game(ChessCore.GAME_MODE_HUMAN, ChessCore.HUMAN_SIDE_WHITE, 1)
 
 
 func bind_core(new_core: Node) -> void:
 	core = new_core
 	core.board_changed.connect(refresh)
 	core.state_changed.connect(_on_state_changed)
+	core.promotion_pending.connect(_on_promotion_pending)
 	if sound_player != null:
 		sound_player.bind_core(new_core)
 	refresh()
 
 
 func _on_state_changed(_state: String) -> void:
+	promotion_popup.visible = false
 	refresh()
+
+
+func _on_promotion_pending() -> void:
+	promotion_popup.visible = true
+
+
+func _on_promotion_chosen(kind: String) -> void:
+	if core == null:
+		return
+	core.choose_promotion(kind)
+	promotion_popup.visible = false
+
+
+func _on_promotion_cancelled() -> void:
+	if core == null:
+		return
+	core.cancel_promotion()
+	promotion_popup.visible = false
 
 
 func refresh() -> void:
@@ -353,7 +389,14 @@ func _handle_mouse_button(button: InputEventMouseButton) -> void:
 func _handle_key(key_event: InputEventKey) -> void:
 	if not key_event.pressed or key_event.echo:
 		return
-	if String(core.get_app_state()) != "playing" or bool(core.is_promotion_pending()):
+	if String(core.get_app_state()) != "playing":
+		return
+	if bool(core.is_promotion_pending()):
+		# Only Esc/Q is live while the promotion popup is up —
+		# it cancels the pending move like the popup's Cancel.
+		if key_event.keycode == KEY_ESCAPE or key_event.keycode == KEY_Q:
+			_on_promotion_cancelled()
+			get_viewport().set_input_as_handled()
 		return
 	match key_event.keycode:
 		KEY_ESCAPE, KEY_Q:

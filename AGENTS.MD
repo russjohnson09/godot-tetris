@@ -196,6 +196,20 @@ Conventions for new tests:
   that isn't there — and keep all input inert in the editor. See
   `godot/board_games/klondike/` (whole project) and
   `godot/board_games/chess/board_view.gd` for the pattern.
+- **Rust enums exposed to GDScript use `via = i64` + `#[constant]`s,
+  not `via = GString`.** godot-rust cannot register real Godot enum
+  types (upstream issue godot-rust/gdext#890), so a `#[func]` taking
+  an enum should derive `GodotConvert, Var` with
+  `#[godot(via = i64)]`, and the class should expose each variant as
+  a `#[constant]` defined from the discriminant
+  (`const GAME_MODE_AI: i64 = GameMode::Ai as i64;`) inside its
+  `#[godot_api] impl` block. GDScript then calls
+  `core.start_game(ChessCore.GAME_MODE_AI, ChessCore.HUMAN_SIDE_WHITE, 2)`
+  — the values are defined once in Rust, and invalid discriminants
+  are call errors. See `rust/chess/chess_godot/src/lib.rs`
+  (`GameMode`/`HumanSide`) for the pattern. Do **not** pass raw
+  strings or magic ints at call sites, and do **not** mirror the
+  values as GDScript-side constants.
 
 ## Asset provenance docs (required)
 

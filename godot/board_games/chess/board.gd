@@ -3,19 +3,19 @@ extends Control
 ## (res://chess/board.tscn, launched from game_select.tscn).
 ##
 ## Presentation lives in this scene's children: BoardView draws the
-## board/pieces/highlights and owns board clicks, the Rust
-## ChessCore node (rust/chess/chess_godot) is a headless logic node
-## that owns rules, selection legality, the AI and the game state,
-## and the GameOver / PromotionPopup panels are plain
-## Control children (the SoundPlayer lives inside
+## board/pieces/highlights, owns board clicks and the promotion
+## popup (chess/promotion_popup.tscn inside board_view.tscn), the
+## Rust ChessCore node (rust/chess/chess_godot) is a headless logic
+## node that owns rules, selection legality, the AI and the game
+## state, and the GameOver panel is a plain
+## Control child (the SoundPlayer lives inside
 ## chess/board_view.tscn and binds itself in bind_core). This
 ## script only
 ## wires them together: it shows/hides panels with the core's app
-## state, relays menu choices to start_game(), routes promotion
-## popup clicks to choose_promotion(), and handles back
-## navigation (Esc/Q: close the promotion popup, leave to the
-## menu from playing/game-over, back to game-select from the
-## menu). The start menu itself is the instanced
+## state, relays menu choices to start_game(), and handles back
+## navigation (Esc/Q: leave to the menu from playing/game-over,
+## back to game-select from the menu). The start menu itself is
+## the instanced
 ## chess/start_menu.tscn scene; it is saved hidden so the board
 ## stays visible in the editor — _on_state_changed owns its
 ## runtime visibility.
@@ -38,12 +38,6 @@ extends Control
 @onready var result_label: Label = $GameOver/Center/Panel/VBox/ResultLabel
 @onready var new_game_button: Button = $GameOver/Center/Panel/VBox/NewGameButton
 @onready var game_over_menu_button: Button = $GameOver/Center/Panel/VBox/MenuButton
-@onready var promotion_popup: CanvasLayer = $PromotionPopup
-@onready var queen_button: Button = $PromotionPopup/Center/Panel/VBox/PieceRow/QueenButton
-@onready var rook_button: Button = $PromotionPopup/Center/Panel/VBox/PieceRow/RookButton
-@onready var bishop_button: Button = $PromotionPopup/Center/Panel/VBox/PieceRow/BishopButton
-@onready var knight_button: Button = $PromotionPopup/Center/Panel/VBox/PieceRow/KnightButton
-@onready var cancel_promotion_button: Button = $PromotionPopup/Center/Panel/VBox/CancelButton
 
 ## Minimum gap between two handled back presses, in msec (guards
 ## platforms that deliver one press as both a key event and a
@@ -67,13 +61,7 @@ func _ready() -> void:
 	menu_button.pressed.connect(_on_menu_pressed)
 	new_game_button.pressed.connect(_on_new_game_pressed)
 	game_over_menu_button.pressed.connect(_on_game_over_menu_pressed)
-	queen_button.pressed.connect(_on_promotion_chosen.bind("queen"))
-	rook_button.pressed.connect(_on_promotion_chosen.bind("rook"))
-	bishop_button.pressed.connect(_on_promotion_chosen.bind("bishop"))
-	knight_button.pressed.connect(_on_promotion_chosen.bind("knight"))
-	cancel_promotion_button.pressed.connect(_on_promotion_cancelled)
 	core.state_changed.connect(_on_state_changed)
-	core.promotion_pending.connect(_on_promotion_pending)
 	core.message_changed.connect(_on_message_changed)
 	core.board_changed.connect(_refresh_status)
 	_on_state_changed(String(core.get_app_state()))
@@ -126,20 +114,6 @@ func _on_game_over_menu_pressed() -> void:
 	core.return_to_menu()
 
 
-func _on_promotion_chosen(kind: String) -> void:
-	core.choose_promotion(kind)
-	promotion_popup.visible = false
-
-
-func _on_promotion_cancelled() -> void:
-	core.cancel_promotion()
-	promotion_popup.visible = false
-
-
-func _on_promotion_pending() -> void:
-	promotion_popup.visible = true
-
-
 func _on_message_changed(text: String) -> void:
 	message_label.text = text
 	message_label.visible = not text.is_empty()
@@ -158,7 +132,6 @@ func _on_state_changed(state: String) -> void:
 	game_over.visible = state == "game_over"
 	if state == "game_over":
 		result_label.text = String(core.get_result_text())
-		promotion_popup.visible = false
 	elif state == "playing":
 		board_view.refresh()
 	_refresh_status()
@@ -175,13 +148,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if key_event.keycode != KEY_ESCAPE and key_event.keycode != KEY_Q:
 		return
 	var state := String(core.get_app_state())
-	# "playing" is left to board_view's own Esc/U handling; every
-	# branch we act on claims the event so no other
+	# "playing" (including the promotion popup's Esc-to-cancel)
+	# is left to board_view's own key handling; every branch we
+	# act on claims the event so no other
 	# _unhandled_input listener takes a second step back.
-	if promotion_popup.visible:
-		_on_promotion_cancelled()
-		get_viewport().set_input_as_handled()
-	elif state == "game_over":
+	if state == "game_over":
 		core.return_to_menu()
 		get_viewport().set_input_as_handled()
 	elif state == "menu" and _back_press_ready():

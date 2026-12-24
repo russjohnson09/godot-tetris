@@ -64,8 +64,25 @@ profiles:
 
 ## Practical implications for this repo
 
-When reviewing or accepting AI-generated code here, apply the same
-checklist as for human code — arguably more strictly:
+Reviewing AI-generated code is a pipeline, not a single test pass —
+functional tests are necessary but demonstrably insufficient:
+
+```mermaid
+flowchart LR
+    GEN["AI-generated<br/>code + tests"] --> FT{"Functional<br/>tests pass?"}
+    FT -->|no| REJ["Reject / fix"]
+    FT -->|yes| SA["Static analysis<br/>clippy -D warnings,<br/>build clean"]
+    SA -->|issues| REJ
+    SA -->|clean| ST["Structural review<br/>logic in core/?<br/>deterministic?<br/>boundaries respected?"]
+    ST -->|rotten| REJ
+    ST -->|ok| TREV["Review generated tests<br/>against stated<br/>requirements"]
+    TREV --> ACC["Accept + rebuild<br/>_godot cdylib,<br/>run headless tests"]
+```
+
+The NITR result — 13% of agent outputs pass all functional tests yet
+fail the structural oracle — is why the pipeline can't stop at the
+first green test run. Apply the same checklist as for human code —
+arguably more strictly:
 
 1. **Verify against stated criteria, not the model's tests.** If the
    agent wrote both code and tests, check the tests encode the *intended*

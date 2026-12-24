@@ -8,7 +8,8 @@ Sources: <https://cognition.com/blog/swe-2> and
 
 - Released 2026-09-10. Post-trained (RL) from Moonshot's Kimi K3
   (~2.8T parameters) specifically for agentic software engineering —
-  not a general-purpose model.
+  not a general-purpose model. (See `../REINFORCEMENT_LEARNING.MD` for
+  what RL post-training means.)
 - Available in Devin Desktop and Devin CLI; rolling out on Devin Web
   and Fusion. **No independent API and no open weights** — it only
   exists inside Devin products.

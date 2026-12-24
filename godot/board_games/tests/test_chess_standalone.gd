@@ -16,8 +16,7 @@ func _check(cond: bool, label: String) -> void:
 
 
 func _run() -> void:
-	# Standalone board_view.tscn: should auto-start human
-	# White vs AI Black.
+	# Standalone board_view.tscn: should auto-start a game.
 	var packed := load("res://chess/board_view.tscn") as PackedScene
 	_check(packed != null, "board_view.tscn loads")
 	var view: Node2D = packed.instantiate()
@@ -33,7 +32,7 @@ func _run() -> void:
 	_check(String(core.get_app_state()) == "playing", "auto-started into playing (got %s)" % core.get_app_state())
 	_check(String(core.get_current_color()) == "white", "white to move")
 	_check(not core.is_white_ai(), "white is human")
-	_check(core.is_black_ai(), "black is AI")
+	_check(not core.is_black_ai(), "black is human (two-player default)")
 	_check(not core.is_board_flipped(), "board not flipped for white-side human")
 
 	var sprites := 0
@@ -42,16 +41,11 @@ func _run() -> void:
 			sprites += 1
 	_check(sprites == 32, "32 piece nodes standalone (got %d)" % sprites)
 
-	# Play e2-e4 and wait for the AI reply.
+	# Play e2-e4; with two local players it is black's turn next.
 	core.click_square(4, 6)
 	core.click_square(4, 4)
-	var replied := false
-	for i in range(600):
-		await process_frame
-		if String(core.get_current_color()) == "white":
-			replied = true
-			break
-	_check(replied, "AI replied to e4")
+	await process_frame
+	_check(String(core.get_current_color()) == "black", "black to move after e4")
 
 	if failures == 0:
 		print("ok - all standalone checks passed")
