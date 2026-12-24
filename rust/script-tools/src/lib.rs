@@ -6,6 +6,7 @@
 //! responses with tiny string helpers instead of pulling in a JSON
 //! dependency.  Pure functions are unit tested in each module.
 
+pub mod audio;
 pub mod file;
 pub mod git_helpers;
 pub mod hypothetical;

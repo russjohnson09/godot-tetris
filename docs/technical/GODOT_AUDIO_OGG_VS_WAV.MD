@@ -134,6 +134,10 @@ Checking the pre-#78 code (PR diff) against the two hypotheses:
   not trigger delay. For the four sub-second card drops, WAV
   costs ~10× the bytes but removes all decode work — a fine
   trade, and the reason the PR #78 transcode is worth keeping.
+  Transcode OGG sources with `./scripts/ogg-to-wav FILE.ogg`
+  (Rust `script-tools` subcommand, `rust/script-tools/src/audio.rs`)
+  — it needs no ffmpeg install and emits the spec's granule
+  length exactly.
 - **On Android, treat residual delay as an output-latency
   problem**, not a format problem: `audio/driver/output_latency`
   and `audio/driver/mix_rate` are the levers (smaller buffer →

@@ -27,7 +27,8 @@ mix chunk just like WAV (research:
 | `card-place-4.ogg` | `card-place-4.wav` | same |
 
 Processing: transcode only (`ffmpeg -i card-place-N.ogg
--acodec pcm_s16le card-place-N.wav`); no edits to the audio
+-acodec pcm_s16le card-place-N.wav`, or the in-repo equivalent
+`./scripts/ogg-to-wav card-place-N.ogg`); no edits to the audio
 itself. The OGG originals are not committed — the WAVs are the
 files the game preloads.
 
