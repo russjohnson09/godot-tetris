@@ -41,8 +41,8 @@ pub use p2p_transport::{
     DEFAULT_TIMEOUT_SECS, Envelope, GAME_NAME_ADJECTIVES, GAME_NAME_NOUNS, HostedGame,
     REMATCH_ACCEPT_MESSAGE, REMATCH_DECLINE_MESSAGE, REMATCH_REQUEST_MESSAGE, RematchMessage,
     format_rematch, generate_game_name, game_name_from_seed, parse_rematch,
-    refresh_token_error_is_terminal, refresh_with_token_blocking, sign_in_anonymously_blocking,
-    sign_in_with_email_blocking, sign_up_with_email_blocking,
+    refresh_token_error_is_terminal, refresh_with_token_blocking, set_wire_logger,
+    sign_in_anonymously_blocking, sign_in_with_email_blocking, sign_up_with_email_blocking,
 };
 
 /// The live network connection handed to the front-end: the shared

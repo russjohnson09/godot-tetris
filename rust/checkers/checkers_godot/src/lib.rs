@@ -244,6 +244,13 @@ pub struct CheckersCore {
 #[godot_api]
 impl INode for CheckersCore {
     fn init(base: Base<Node>) -> Self {
+        // Route the transport's wire-message debug logs
+        // (`[p2p] -> peer: …`) into Godot's Output panel instead of
+        // stderr. Idempotent — `init` runs per node instance.
+        static WIRE_LOG_ONCE: std::sync::Once = std::sync::Once::new();
+        WIRE_LOG_ONCE.call_once(|| {
+            checkers_network::set_wire_logger(|line| godot_print!("{line}"));
+        });
         Self {
             base,
             game: CheckersGame::new(),

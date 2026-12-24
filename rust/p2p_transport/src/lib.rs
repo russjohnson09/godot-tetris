@@ -41,7 +41,7 @@
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
 use webrtc::data_channel::{DataChannel, DataChannelEvent};
@@ -275,6 +275,42 @@ impl Envelope {
     pub fn decode(text: &str) -> Option<Self> {
         let envelope: Self = serde_json::from_str(text.trim()).ok()?;
         (envelope.v == ENVELOPE_VERSION).then_some(envelope)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Wire-message debug logging
+// ---------------------------------------------------------------------------
+//
+// Every string crossing the data channel is reported through a
+// front-end-installed sink so each host can route it to its own
+// console (Godot → `godot_print!`, CLI → stderr). The default sink
+// is stderr, so nothing is silent even without `set_wire_logger`.
+
+type WireLog = dyn Fn(&str) + Send + Sync;
+
+static WIRE_LOG: RwLock<Option<Box<WireLog>>> = RwLock::new(None);
+
+/// Install the sink for wire-message debug logs (`[p2p] -> peer: …`
+/// / `[p2p] <- peer: …` for every message crossing the channel,
+/// including the transport's own `hello`/`bye`). Front-ends call
+/// this once at startup; the default is stderr.
+pub fn set_wire_logger(log: impl Fn(&str) + Send + Sync + 'static) {
+    if let Ok(mut slot) = WIRE_LOG.write() {
+        *slot = Some(Box::new(log));
+    }
+}
+
+/// Report one wire message; falls back to stderr when no sink is
+/// installed (or the lock is poisoned).
+fn wire_log(direction: char, remote_name: &str, text: &str) {
+    let line = format!("[p2p] {direction} {remote_name}: {text}");
+    match WIRE_LOG.read() {
+        Ok(guard) => match guard.as_ref() {
+            Some(f) => f(&line),
+            None => eprintln!("{line}"),
+        },
+        Err(_) => eprintln!("{line}"),
     }
 }
 
@@ -724,8 +760,10 @@ async fn run(
         "",
         peer_name,
         json!({"name": peer_name, "client": "p2p_transport"}),
-    );
-    let _ = dc.send_text(&hello.encode()).await;
+    )
+    .encode();
+    wire_log('>', &remote_name, &hello);
+    let _ = dc.send_text(&hello).await;
     let _ = in_tx.send(format!("__connected__:{remote_name}"));
 
     // Pump: outgoing std messages -> data channel; incoming
@@ -745,6 +783,7 @@ async fn run(
             outgoing = fwd_rx.recv() => {
                 match outgoing {
                     Some(text) => {
+                        wire_log('>', &remote_name, &text);
                         if let Err(e) = dc.send_text(&text).await {
                             let _ = in_tx.send(format!("__error__:send failed: {e}"));
                             break;
@@ -756,6 +795,7 @@ async fn run(
             incoming = parts.msg_rx.recv() => {
                 match incoming {
                     Some(text) => {
+                        wire_log('<', &remote_name, &text);
                         if in_tx.send(text).is_err() { break; }
                     }
                     None => {
@@ -769,8 +809,9 @@ async fn run(
     // Best-effort polite hang-up so the peer can tell a clean exit
     // from a dropped connection; the channel close below is the
     // authoritative signal either way.
-    let bye = Envelope::new(EVENT_BYE, "", peer_name, json!({}));
-    let _ = dc.send_text(&bye.encode()).await;
+    let bye = Envelope::new(EVENT_BYE, "", peer_name, json!({})).encode();
+    wire_log('>', &remote_name, &bye);
+    let _ = dc.send_text(&bye).await;
     Ok(())
 }
 

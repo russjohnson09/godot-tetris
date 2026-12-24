@@ -258,3 +258,8 @@ pub fn join(
 pub fn fetch_hosted_games(_id_token: Option<String>) -> Result<Vec<HostedGame>> {
     bail!("{UNAVAILABLE}")
 }
+
+/// Same signature as `p2p_transport::set_wire_logger` (re-exported
+/// by `checkers_network`). No-op here: there is no transport on wasm
+/// to log from.
+pub fn set_wire_logger(_log: impl Fn(&str) + Send + Sync + 'static) {}

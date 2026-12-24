@@ -22,6 +22,10 @@ of which game will be played over it.
 - Sentinels every front-end understands: `__connected__:<peer>`,
   `__disconnected__`, `__error__:<message>` (local channel events,
   never sent on the wire).
+- Wire-message debug logging: every string crossing the channel is
+  reported as `[p2p] -> peer: …` / `[p2p] <- peer: …` through a
+  front-end-installed sink (`set_wire_logger`; Godot routes it to
+  `godot_print!`, default is stderr).
 - The **message envelope** (`Envelope`, `ENVELOPE_VERSION`) — the
   shared `{v, event, game, from, data}` JSON wire format from
   `P2P_ONLINE_PLAY.MD`, plus the well-known connection-level events
