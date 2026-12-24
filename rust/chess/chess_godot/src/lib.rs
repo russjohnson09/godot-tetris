@@ -70,12 +70,13 @@ impl AppState {
     }
 }
 
-/// Game mode for `start_game`, exchanged with GDScript as the
-/// variant-name string ("Ai" / "Human") — see the `via = GString`
-/// derive, which also gives GDScript real validation (an
-/// unrecognized string is a call error, not a silent fallback).
+/// Game mode for `start_game`, exchanged with GDScript as an
+/// integer discriminant — GDScript passes the `ChessCore.GAME_MODE_*`
+/// constants (see the `#[constant]`s on [`ChessCore`]), and the
+/// `via = i64` derive gives real validation (an out-of-range value
+/// is a call error, not a silent fallback).
 #[derive(GodotConvert, Var, Clone, Copy, PartialEq, Eq, Debug)]
-#[godot(via = GString)]
+#[godot(via = i64)]
 pub enum GameMode {
     /// Human vs the `chess_core` AI.
     Ai,
@@ -83,11 +84,12 @@ pub enum GameMode {
     Human,
 }
 
-/// The human's colour in an AI game, exchanged with GDScript as
-/// "White" / "Black"; ignored in two-player mode (the board still
-/// flips so the human is at the bottom — see `is_board_flipped`).
+/// The human's colour in an AI game, exchanged with GDScript as an
+/// integer discriminant via the `ChessCore.HUMAN_SIDE_*` constants;
+/// ignored in two-player mode (the board still flips so the human
+/// is at the bottom — see `is_board_flipped`).
 #[derive(GodotConvert, Var, Clone, Copy, PartialEq, Eq, Debug)]
-#[godot(via = GString)]
+#[godot(via = i64)]
 pub enum HumanSide {
     White,
     Black,
@@ -538,6 +540,26 @@ impl ChessCore {
 
 #[godot_api]
 impl ChessCore {
+    /// `GameMode::Ai` as a Godot class constant — pass to
+    /// `start_game` for human vs AI.
+    #[constant]
+    const GAME_MODE_AI: i64 = GameMode::Ai as i64;
+
+    /// `GameMode::Human` as a Godot class constant — pass to
+    /// `start_game` for two local players.
+    #[constant]
+    const GAME_MODE_HUMAN: i64 = GameMode::Human as i64;
+
+    /// `HumanSide::White` as a Godot class constant — pass to
+    /// `start_game` so the human plays White.
+    #[constant]
+    const HUMAN_SIDE_WHITE: i64 = HumanSide::White as i64;
+
+    /// `HumanSide::Black` as a Godot class constant — pass to
+    /// `start_game` so the human plays Black.
+    #[constant]
+    const HUMAN_SIDE_BLACK: i64 = HumanSide::Black as i64;
+
     /// GDScript signal: app state changed ("menu" / "playing" /
     /// "game_over"); emitted on start, menu return, undo out of
     /// game-over, and when a move ends the game.
@@ -579,13 +601,14 @@ impl ChessCore {
     #[signal]
     fn message_changed(text: GString);
 
-    /// Start a game. `mode` is [`GameMode::Ai`] (human vs the
-    /// chess_core AI) or [`GameMode::Human`] (two local players).
-    /// `human_side` is [`HumanSide::White`] or [`HumanSide::Black`]
-    /// and picks the human's colour in AI mode (the board flips so
-    /// the human is always at the bottom); ignored in two-player
-    /// mode. `difficulty` is the AI level 1-5 (Novice..Master),
-    /// clamped into range.
+    /// Start a game. `mode` is `GAME_MODE_AI` (human vs the
+    /// chess_core AI) or `GAME_MODE_HUMAN` (two local players) —
+    /// the [`GameMode`] discriminants exposed as class constants.
+    /// `human_side` is `HUMAN_SIDE_WHITE` or `HUMAN_SIDE_BLACK` —
+    /// the [`HumanSide`] discriminants — and picks the human's
+    /// colour in AI mode (the board flips so the human is always
+    /// at the bottom); ignored in two-player mode. `difficulty`
+    /// is the AI level 1-5 (Novice..Master), clamped into range.
     #[func]
     fn start_game(&mut self, mode: GameMode, human_side: HumanSide, difficulty: i32) {
         let side = human_side.color();

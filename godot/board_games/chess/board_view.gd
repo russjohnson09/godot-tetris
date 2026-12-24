@@ -119,14 +119,15 @@ func _ready() -> void:
 ## `own_core` is typed `ChessCore` (extensions are assumed built
 ## — see AGENTS.md), so `start_game` gets real argument checking.
 ## The start_game signature (rust/chess/chess_godot/src/lib.rs);
-## mode/human_side are string-backed enums — pass the variant
-## names, anything else is a call error:
+## mode/human_side are the Rust GameMode/HumanSide enums exchanged
+## as int discriminants — pass the ChessCore.GAME_MODE_*/
+## HUMAN_SIDE_* class constants, anything else is a call error:
 ##   start_game(mode, human_side, difficulty)
-##   mode         "Ai" = human vs the chess_core AI,
-##                "Human" = two local players
-##   human_side   "White"/"Black" — the human's colour in AI
-##                mode (board flips so the human is at the
-##                bottom); ignored in two-player mode
+##   mode         GAME_MODE_AI = human vs the chess_core AI,
+##                GAME_MODE_HUMAN = two local players
+##   human_side   HUMAN_SIDE_WHITE/HUMAN_SIDE_BLACK — the human's
+##                colour in AI mode (board flips so the human is
+##                at the bottom); ignored in two-player mode
 ##   difficulty   AI level 1-5 (Novice..Master), clamped
 func _auto_start_if_standalone() -> void:
 	if Engine.is_editor_hint() or core != null:
@@ -136,7 +137,7 @@ func _auto_start_if_standalone() -> void:
 		return
 	bind_core(own_core)
 	if String(own_core.get_app_state()) == "menu":
-		own_core.start_game("Ai", "White", 2)
+		own_core.start_game(ChessCore.GAME_MODE_AI, ChessCore.HUMAN_SIDE_WHITE, 2)
 
 
 func bind_core(new_core: Node) -> void:

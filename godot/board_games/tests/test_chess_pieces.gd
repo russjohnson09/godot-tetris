@@ -33,7 +33,7 @@ func _run() -> void:
 			sprites += 1
 	_check(sprites == 32, "32 piece nodes after bind (got %d)" % sprites)
 
-	core.start_game("Human", "White", 2)
+	core.start_game(ChessCore.GAME_MODE_HUMAN, ChessCore.HUMAN_SIDE_WHITE, 2)
 	await process_frame
 	await process_frame
 

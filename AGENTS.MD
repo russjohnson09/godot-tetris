@@ -51,9 +51,11 @@ debuggability, etc.) and write checkable acceptance criteria for them.
 Put rules/logic in the display-independent `core/` crates, keep logic
 deterministic (seeded RNG, no wall-clock/global state), and attach a
 test or explicit manual check to each criterion. See
-`docs/technical/QUALITY_ATTRIBUTES.MD` for guidance based on the arc42
-quality model (quality characteristics, requirements format, and
-solution approaches).
+`docs/technical/quality/QUALITY_ATTRIBUTES.MD` for guidance based on the
+arc42 quality model (quality characteristics, requirements format, and
+solution approaches), and
+`docs/technical/quality/AI_GENERATED_CODE.MD` for how these qualities
+apply to AI-generated code.
 
 ## Common workflow steps
 1. Locate the relevant crate: `rust/<name>/Cargo.toml`.

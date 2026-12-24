@@ -94,14 +94,12 @@ func _populate_menu_options() -> void:
 
 
 func _on_ai_pressed() -> void:
-	# GameMode/HumanSide are string-backed enums on ChessCore —
-	# pass the variant names ("Ai"/"Human", "White"/"Black").
-	var side := "White" if side_option.selected == 0 else "Black"
-	core.start_game("Ai", side, difficulty_option.selected + 1)
+	var side: int = ChessCore.HUMAN_SIDE_WHITE if side_option.selected == 0 else ChessCore.HUMAN_SIDE_BLACK
+	core.start_game(ChessCore.GAME_MODE_AI, side, difficulty_option.selected + 1)
 
 
 func _on_human_pressed() -> void:
-	core.start_game("Human", "White", difficulty_option.selected + 1)
+	core.start_game(ChessCore.GAME_MODE_HUMAN, ChessCore.HUMAN_SIDE_WHITE, difficulty_option.selected + 1)
 
 
 func _on_back_pressed() -> void:
