@@ -217,6 +217,7 @@ work_items=("$RUST_DIR/Cargo.toml|rust workspace (rust/Cargo.toml)")
 standalone_manifests=(
   "$RUST_DIR/chat_firebase/Cargo.toml"
   "$RUST_DIR/checkers/checkers_godot/Cargo.toml"
+  "$RUST_DIR/chess/chess_godot/Cargo.toml"
   "$RUST_DIR/crt_warp_shader/Cargo.toml"
   "$RUST_DIR/egui_apps/Cargo.toml"
   "$RUST_DIR/example_godot_extension/Cargo.toml"
