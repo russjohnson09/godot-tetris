@@ -97,6 +97,13 @@ If adopted, do it as a dedicated change: add the config, update all
 `.gdextension` files, audit `build-all.sh` and workflows, and document
 the new `cargo clean` semantics.
 
+The Rust CI jobs use `sccache` with the GitHub Actions cache backend
+(`SCCACHE_GHA_ENABLED=true` + `RUSTC_WRAPPER=sccache`), so `cargo` still
+runs every build while unchanged dependency compilations are reused
+across the standalone workspaces and between runs. The `Rust tests and
+clippy` job also sets `cache-targets: false` on `rust-cache` for the
+same reason: caching ~30 `target/` directories was the fragile part.
+
 ### 3. Consolidate the standalone workspaces into fewer workspaces
 
 Rejected. Merging e.g. all `*_godot` crates into one workspace would
@@ -107,10 +114,10 @@ split exists to prevent (see above).
 ### 4. Compiler caches (sccache, shared CARGO_HOME registry)
 
 `CARGO_HOME` (the registry cache in `~/.cargo`) is already shared across
-workspaces — only `target/` is duplicated. Tools like `sccache` can
-share *compiled artifact* caches across workspaces and machines, which
-reduces rebuild time but does not shrink `target/` itself. Worth
-considering for CI speed, not for this disk problem.
+workspaces — only `target/` is duplicated. `sccache` shares *compiled
+artifact* caches across workspaces and machines; the Rust CI jobs now
+use it (see above), which reduces rebuild time but does not shrink
+`target/` itself.
 
 ## Recommendation
 

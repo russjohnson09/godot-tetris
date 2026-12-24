@@ -44,6 +44,9 @@ jobs:
     if: needs.changes.outputs.docs_only != 'true'
     timeout-minutes: 120
     runs-on: ubuntu-latest
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: "sccache"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -51,6 +54,10 @@ jobs:
           lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: false
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
 
       - uses: ./.github/actions/setup-native-deps
 
@@ -88,6 +95,10 @@ jobs:
             rust/tv_static_shader
             rust/voicebank_creator
             rust/webrtc_firebase
+          # sccache reuses dependency compilations across all of these
+          # workspaces; caching every target/ dir was the fragile part.
+          cache-targets: false
+          cache-bin: false
 
       - name: Run Rust tests and clippy
         run: ./scripts/run-rust-tests-and-lint.sh
@@ -98,6 +109,9 @@ jobs:
     if: needs.changes.outputs.docs_only != 'true'
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: "sccache"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -105,6 +119,10 @@ jobs:
           lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: false
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
 
       - uses: ./.github/actions/setup-native-deps
 

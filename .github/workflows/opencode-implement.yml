@@ -46,6 +46,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # required for push to work.
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: "sccache"
     steps:
       - name: Check openrouter use
         run: |
@@ -91,6 +94,8 @@ jobs:
           printf 'windsurf_api_key = "%s"\n' "$DEVIN_API_KEY" > "$HOME/.local/share/devin/credentials.toml"
           # --respect-workspace-trust false: -p fails in untrusted dirs (fresh CI runner)
 
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
 
       - name: Cargo build
         run: |

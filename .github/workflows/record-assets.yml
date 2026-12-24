@@ -40,6 +40,8 @@ env:
   # not lint gating -- warnings must not block builds. scripts/check.sh
   # and the test workflows still gate on `clippy -D warnings`.
   CARGO_BUILD_WARNINGS: "warn"
+  SCCACHE_GHA_ENABLED: "true"
+  RUSTC_WRAPPER: "sccache"
 
 jobs:
   rust-assets:
@@ -52,6 +54,10 @@ jobs:
           lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: false
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
 
       - uses: ./.github/actions/setup-native-deps
 
@@ -107,6 +113,10 @@ jobs:
           lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: false
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
 
       - uses: ./.github/actions/setup-native-deps
 

@@ -22,6 +22,19 @@ Shared setup lives in composite actions under `.github/actions/`:
   `actions/cache` keyed on version/templates/OS, so repeat runs skip
   the ~1GB release download.
 
+## Rust caching
+
+Rust jobs that compile Cargo code use `sccache` with the GitHub Actions
+cache backend (`SCCACHE_GHA_ENABLED=true` + `RUSTC_WRAPPER=sccache`), so
+`cargo` still runs every build while unchanged `rustc` compilations are
+reused across the many standalone workspaces and between runs. Jobs that
+also have an explicit `Swatinem/rust-cache` step use it for Cargo
+registry/git state (and small per-project `target/` dirs where needed).
+`setup-rust-toolchain` is always called with `cache: false` where an
+explicit `rust-cache` step exists, because the action enables the same
+cache by default and the two copies race/conflict during post-job
+cleanup.
+
 ## Sequencing multi-leg pipelines
 
 Use a thin orchestrator + reusable workflows, not one long file and not
