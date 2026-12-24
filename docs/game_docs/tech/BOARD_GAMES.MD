@@ -48,6 +48,14 @@ signalling (hosted-games list, host/join). `CheckersCore` paces AI moves
 and surfaces everything to GDScript via signals, keeping network I/O off
 the main thread.
 
+## Audio
+
+All SFX are pre-generated WAVs under `assets/audio/`, preloaded
+by the `sound_player` scenes so a play call is only `play()` —
+nothing is loaded or synthesized on the trigger path. For why
+WAV over OGG here (mixer-thread CPU, not start latency) see
+`docs/technical/GODOT_AUDIO_OGG_VS_WAV.MD`.
+
 ## Testing
 
 - `cargo test --manifest-path rust/Cargo.toml -p <crate>` for each Rust

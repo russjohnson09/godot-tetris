@@ -2,7 +2,11 @@
 
 Card-drop sound effects used by `godot/board_games` (Klondike
 and Spider), adopted 2025-12-19; transcoded OGG → WAV on
-2026-12-24 so card drops play without Vorbis decode latency.
+2026-12-24 so card drops need no real-time Vorbis decode on
+the mixer thread. Note this is a per-mix CPU saving, not a
+fixed start delay — preloaded OGG already starts on the next
+mix chunk just like WAV (research:
+`docs/technical/GODOT_AUDIO_OGG_VS_WAV.MD`).
 
 | Field | Value |
 |---|---|

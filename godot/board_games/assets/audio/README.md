@@ -20,8 +20,10 @@ Card-placement sounds played when a card lands on a pile
 - **Format:** originally OGG Vorbis, sub-second foley hits;
   transcoded to 16-bit PCM WAV (stereo, 44.1 kHz) with
   `ffmpeg -i card-place-N.ogg -acodec pcm_s16le` so playback
-  starts without Vorbis decode latency. See
-  `docs/assets/used/KENNEY_CASINO_AUDIO.MD` for full provenance.
+  costs no real-time Vorbis decode. See
+  `docs/assets/used/KENNEY_CASINO_AUDIO.MD` for full provenance
+  and `docs/technical/GODOT_AUDIO_OGG_VS_WAV.MD` for what the
+  format choice does and does not change.
 - **Retrieved:** 2025-12-19; transcoded 2026-12-24.
 
 ## checkers-step.wav, checkers-capture.wav, checkers-crown.wav
