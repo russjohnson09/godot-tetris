@@ -45,7 +45,25 @@ cargo build --workspace --profile "$PROFILE"
 # Standalone workspaces excluded from the main rust workspace
 # (listed in rust/Cargo.toml's `exclude` array). Each has its own Cargo.toml
 # and must be built individually. Paths are relative to this rust/ directory.
+# The per-game workspaces split out of the shared ggez workspace are
+# listed first.
 STANDALONE_DIRS=(
+    "canasta"
+    "chess"
+    "chinese_checkers"
+    "golf"
+    "klondike"
+    "mancala"
+    "math_quiz"
+    "marbles"
+    "racing"
+    "peggle"
+    "pyramid"
+    "scrabble"
+    "tower_of_hanoi"
+    "wine_glasses"
+    "spider_solitaire"
+    "tripeaks"
     "checkers/checkers_godot"
     "klondike/klondike_godot"
     "spider_godot"

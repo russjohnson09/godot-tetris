@@ -1,48 +1,35 @@
 [workspace]
 resolver = "2"
 members = [
-    "canasta/app",
-    "canasta/core",
     "checkers/core",
     "checkers/network",
     "checkers/app",
     "checkers/web",
-    "chess/core",
-    "chess/app",
-    "chinese_checkers/core",
-    "chinese_checkers/app",
-    "golf/core",
-    "golf/app",
     "golf_kids",
-    "klondike/core",
-    "klondike/app",
-    "klondike/update_cards",
-    "mancala/core",
-    "mancala/app",
-    "math_quiz/core",
-    "math_quiz/app",
-    "marbles/core",
-    "marbles/app",
-    "racing/core",
-    "racing/app",
-    "peggle/core",
-    "peggle/app",
-    "pyramid/core",
-    "pyramid/app",
-    "scrabble/core",
-    "scrabble/app",
-    "tower_of_hanoi/core",
-    "tower_of_hanoi/app",
-    "wine_glasses/core",
-    "wine_glasses/app",
-    "spider_solitaire/core",
-    "spider_solitaire/app",
-    "tripeaks/core",
-    "tripeaks/app",
 ]
 
 # Everything else under rust/ is not a member of this workspace.
 exclude = [
+    # Per-game workspaces split out of this shared ggez workspace
+    # (each has its own [workspace] table, Cargo.lock, and target/).
+    # Their crates are still path-dependency targets for the Godot
+    # GDExtension workspaces (checkers_godot, chess_godot, ...).
+    "canasta",
+    "chess",
+    "chinese_checkers",
+    "golf",
+    "klondike",
+    "mancala",
+    "math_quiz",
+    "marbles",
+    "racing",
+    "peggle",
+    "pyramid",
+    "scrabble",
+    "tower_of_hanoi",
+    "wine_glasses",
+    "spider_solitaire",
+    "tripeaks",
     "chat_firebase",
     # Standalone workspace (its own [workspace] table, like
     # chat_firebase/webrtc_firebase below): the Godot GDExtension for
@@ -52,16 +39,9 @@ exclude = [
     # example_godot_extension), while still path-depending on
     # checkers_core / checkers_network from here.
     "checkers/checkers_godot",
-    # Standalone workspace like checkers/checkers_godot: the Godot
-    # GDExtension for godot/board_games' Chess game, kept out of
-    # this ggez workspace so the cdylib does not drag the `godot`
-    # crate into every ggez app's build.
-    "chess/chess_godot",
-    # Standalone workspace like checkers/checkers_godot: the Godot
-    # GDExtension for godot/board_games' Klondike game, kept out of
-    # this ggez workspace so the cdylib does not drag the `godot`
-    # crate into every ggez app's build.
-    "klondike/klondike_godot",
+    # chess/chess_godot and klondike/klondike_godot are covered by the
+    # "chess" / "klondike" excludes above (and by those workspaces'
+    # own exclude lists).
     # Standalone workspace like checkers/checkers_godot: the Godot
     # GDExtension for godot/board_games' Spider Solitaire game,
     # kept out of this ggez workspace so the cdylib does not drag

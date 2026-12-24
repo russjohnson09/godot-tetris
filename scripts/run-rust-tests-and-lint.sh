@@ -213,8 +213,25 @@ work_items=("$RUST_DIR/Cargo.toml|rust workspace (rust/Cargo.toml)")
 
 # Standalone projects (kept in sync with the `exclude` list in
 # rust/Cargo.toml, plus egui_apps and sqlite_chat's former workspace,
-# which are covered via rust/egui_apps/Cargo.toml).
+# which are covered via rust/egui_apps/Cargo.toml). The per-game
+# workspaces split out of the shared ggez workspace are listed first.
 standalone_manifests=(
+  "$RUST_DIR/canasta/Cargo.toml"
+  "$RUST_DIR/chess/Cargo.toml"
+  "$RUST_DIR/chinese_checkers/Cargo.toml"
+  "$RUST_DIR/golf/Cargo.toml"
+  "$RUST_DIR/klondike/Cargo.toml"
+  "$RUST_DIR/mancala/Cargo.toml"
+  "$RUST_DIR/math_quiz/Cargo.toml"
+  "$RUST_DIR/marbles/Cargo.toml"
+  "$RUST_DIR/racing/Cargo.toml"
+  "$RUST_DIR/peggle/Cargo.toml"
+  "$RUST_DIR/pyramid/Cargo.toml"
+  "$RUST_DIR/scrabble/Cargo.toml"
+  "$RUST_DIR/tower_of_hanoi/Cargo.toml"
+  "$RUST_DIR/wine_glasses/Cargo.toml"
+  "$RUST_DIR/spider_solitaire/Cargo.toml"
+  "$RUST_DIR/tripeaks/Cargo.toml"
   "$RUST_DIR/chat_firebase/Cargo.toml"
   "$RUST_DIR/checkers/checkers_godot/Cargo.toml"
   "$RUST_DIR/chess/chess_godot/Cargo.toml"

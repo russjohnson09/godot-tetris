@@ -74,6 +74,8 @@ mod tests {
     fn array_of_numbers() {
         let doc = "[1,2,3]";
         let result = format_json(doc).expect("formatting array");
+        // Windows builds of jq emit CRLF; normalize before asserting.
+        let result = result.replace("\r\n", "\n");
         assert!(result.contains("1,"), "number comma not present");
         // jq outputs each number on its own line with indentation before closing bracket.
         assert!(

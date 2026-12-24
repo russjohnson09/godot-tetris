@@ -37,11 +37,26 @@ const statusEl = document.getElementById("status");
 const menuSection = document.getElementById("menu");
 const gameSection = document.getElementById("game");
 const loadError = document.getElementById("loadError");
+const newBtn = document.getElementById("newBtn");
+const undoBtn = document.getElementById("undoBtn");
+const menuBtn = document.getElementById("menuBtn");
+const rematchBtn = document.getElementById("rematchBtn");
+const declineBtn = document.getElementById("declineBtn");
 
 let wasm = null;
 let gameHandle = -1;
 // Each side is "human" or "ai".
 const players = { light: "human", dark: "ai" };
+
+// Online play (net.js): a CheckersNetSession while connected (or
+// handshaking), the colour this browser plays, and the rematch
+// handshake state — mirroring the Godot CheckersCore node's
+// net/peer_connected/rematch_status fields.
+let net = null;
+let netColor = ""; // "light" (host) or "dark" (joiner)
+let peerConnected = false;
+let netStatus = ""; // handshake progress / errors for the status line
+let rematchStatus = "none"; // "none" | "requested" | "incoming"
 
 let selected = null; // {file, rank} of the highlighted piece
 let hoverSquare = null; // {file, rank} under the cursor
@@ -120,7 +135,15 @@ function sideToMove() {
 }
 
 function humanToMove() {
-  return !isGameOver() && players[sideToMove()] === "human";
+  if (isGameOver() || gameHandle < 0) {
+    return false;
+  }
+  if (net) {
+    // Online: only the local colour may move, and only once the
+    // data channel is actually open.
+    return peerConnected && sideToMove() === netColor;
+  }
+  return players[sideToMove()] === "human";
 }
 
 /* Every legal single hop for the side to move (packed). The core
@@ -162,7 +185,7 @@ function recordPosition() {
   const key = positionKey();
   const count = (positionCounts.get(key) || 0) + 1;
   positionCounts.set(key, count);
-  if (count >= 3 && !isGameOver()) {
+  if (count >= 3 && !isGameOver() && !net) {
     drawn = true;
     message = "Draw — position repeated three times";
   }
@@ -319,11 +342,16 @@ function drawPiece(file, rank, code) {
 
 function updateStatus() {
   let text;
-  if (drawn) {
+  if (net && !peerConnected) {
+    // Still handshaking (or the handshake failed): the net status
+    // line carries the progress/error instead of a turn prompt.
+    text = netStatus || "Connecting…";
+  } else if (drawn) {
     text = "Draw — position repeated three times";
   } else if (wasm.checkers_is_game_over(gameHandle) === 1) {
     const winner = wasm.checkers_winner(gameHandle) === 1 ? "Dark" : "Light";
-    text = `${winner} wins!`;
+    const you = net && winner === netColor ? " (you)" : "";
+    text = `${winner} wins!${you}`;
   } else {
     const side = sideToMove() === "dark" ? "Dark" : "Light";
     const suffix = players[sideToMove()] === "ai" ? " (AI)" : "";
@@ -337,19 +365,55 @@ function updateStatus() {
   const dark = wasm.checkers_piece_count(gameHandle, 1);
   statusEl.textContent =
     `${text}    —    Light: ${light}  Dark: ${dark}  Moves: ${wasm.checkers_moves_made(gameHandle)}`;
+  syncNetControls();
+}
+
+// Online games replace the local-only controls: no New game / Undo
+// (mirroring the Godot front-end), and Rematch / Decline buttons
+// appear on the finished board while the peer is still connected.
+function syncNetControls() {
+  const online = net !== null;
+  newBtn.hidden = online;
+  undoBtn.hidden = online;
+  const finished =
+    online &&
+    wasm !== null &&
+    gameHandle >= 0 &&
+    wasm.checkers_is_game_over(gameHandle) === 1;
+  const showRematch = finished && peerConnected;
+  rematchBtn.hidden = !showRematch;
+  declineBtn.hidden = !(showRematch && rematchStatus === "incoming");
+  if (showRematch) {
+    if (rematchStatus === "incoming") {
+      rematchBtn.textContent = "Accept rematch";
+    } else if (rematchStatus === "requested") {
+      rematchBtn.textContent = "Waiting for opponent…";
+    } else {
+      rematchBtn.textContent = "Rematch";
+    }
+    rematchBtn.disabled = rematchStatus === "requested";
+  } else {
+    rematchBtn.disabled = false;
+  }
 }
 
 // ---------- moves ----------
 
 /* Play one hop and refresh every piece of UI state it can change:
- * selection, transient message, repetition tracking, AI scheduling. */
-function applyStep(from, to) {
+ * selection, transient message, repetition tracking, AI scheduling.
+ * `sendMove === false` marks a hop received from the peer — it is
+ * applied to the board but never echoed back over the wire. */
+function applyStep(from, to, sendMove) {
+  const mover = sideToMove();
   const result = wasm.checkers_make_step(gameHandle, from.file, from.rank, to.file, to.rank);
   if (result < 0) {
     message = errorMessage(result);
     selected = null;
     render();
     return false;
+  }
+  if (sendMove !== false && net && mover === netColor) {
+    net.send(formatMove(from, to));
   }
   const crowned = (result & 4) !== 0;
   const captured = (result & 8) !== 0;
@@ -433,27 +497,35 @@ function aiStep() {
 
 // ---------- screens and input ----------
 
-function startGame() {
-  if (!wasm) {
-    return;
-  }
+/* Reset the board to the standard start position and clear every
+ * piece of per-game UI state. Shared by local games, networked
+ * games and rematches (a rematch keeps the connection, so it goes
+ * through startNetGame's caller, not startGame). */
+function resetBoard() {
   clearTimeout(aiTimer);
   aiPlan = [];
   selected = null;
   drawn = false;
   positionCounts.clear();
   message = "";
-  players.light = document.getElementById("lightSide").value;
-  players.dark = document.getElementById("darkSide").value;
-  // Human at the bottom: flip only when the lone human side is Dark,
-  // mirroring the ggez app's local-game rule.
-  flipped = players.dark === "human" && players.light === "ai";
   if (gameHandle < 0) {
     gameHandle = wasm.checkers_new();
   } else {
     wasm.checkers_reset(gameHandle);
   }
   recordPosition();
+}
+
+function startGame() {
+  if (!wasm) {
+    return;
+  }
+  players.light = document.getElementById("lightSide").value;
+  players.dark = document.getElementById("darkSide").value;
+  // Human at the bottom: flip only when the lone human side is Dark,
+  // mirroring the ggez app's local-game rule.
+  flipped = players.dark === "human" && players.light === "ai";
+  resetBoard();
   menuSection.hidden = true;
   gameSection.hidden = false;
   render();
@@ -461,10 +533,12 @@ function startGame() {
 }
 
 function showMenu() {
+  closeNet();
   clearTimeout(aiTimer);
   aiPlan = [];
   gameSection.hidden = true;
   menuSection.hidden = false;
+  refreshHostedGames();
 }
 
 canvas.addEventListener("click", (evt) => {
@@ -489,12 +563,15 @@ canvas.addEventListener("mousemove", (evt) => {
 });
 
 document.getElementById("startBtn").addEventListener("click", startGame);
-document.getElementById("newBtn").addEventListener("click", startGame);
-document.getElementById("menuBtn").addEventListener("click", showMenu);
-document.getElementById("undoBtn").addEventListener("click", undoHop);
+newBtn.addEventListener("click", startGame);
+menuBtn.addEventListener("click", showMenu);
+undoBtn.addEventListener("click", undoHop);
+rematchBtn.addEventListener("click", requestRematch);
+declineBtn.addEventListener("click", declineRematch);
 
 function undoHop() {
-  if (!wasm || gameHandle < 0) {
+  if (!wasm || gameHandle < 0 || net) {
+    // Undo is local-only, matching the Godot front-end.
     return;
   }
   clearTimeout(aiTimer);
@@ -513,13 +590,341 @@ document.addEventListener("keydown", (evt) => {
   }
   if (evt.key === " ") {
     evt.preventDefault();
-    startGame();
+    if (!net) {
+      startGame();
+    }
   } else if (evt.key === "u" || evt.key === "U") {
     undoHop();
   } else if (evt.key === "Escape" || evt.key === "q" || evt.key === "Q") {
     showMenu();
   }
 });
+
+// ---------- online play (net.js) ----------
+
+/* Wire format helpers — the same strings checkers_network uses:
+ * `move <from-file> <from-rank> <to-file> <to-rank>` per hop and
+ * the rematch_request/accept/decline sentinels. */
+function formatMove(from, to) {
+  return `move ${from.file} ${from.rank} ${to.file} ${to.rank}`;
+}
+
+function parseMove(text) {
+  const parts = text.trim().split(/\s+/);
+  if (parts.length !== 5 || parts[0] !== "move") {
+    return null;
+  }
+  const n = parts.slice(1).map(Number);
+  if (n.some((v) => !Number.isInteger(v) || v < 0 || v > 15)) {
+    return null;
+  }
+  return { from: { file: n[0], rank: n[1] }, to: { file: n[2], rank: n[3] } };
+}
+
+function parseRematch(text) {
+  if (text === "rematch_request") {
+    return "request";
+  }
+  if (text === "rematch_accept") {
+    return "accept";
+  }
+  if (text === "rematch_decline") {
+    return "decline";
+  }
+  return null;
+}
+
+function handleNetText(text) {
+  if (!net) {
+    return;
+  }
+  const rematch = parseRematch(text);
+  if (rematch) {
+    handleRematch(rematch);
+    return;
+  }
+  const move = parseMove(text);
+  if (move) {
+    // A hop from the peer: apply it for the side to move, never
+    // echo it back. An illegal hop means the boards desynced —
+    // report it like the Godot front-end does.
+    if (!applyStep(move.from, move.to, false)) {
+      message = "Ignored an out-of-sync move from the opponent";
+      render();
+    }
+  }
+}
+
+/* One rematch-control message from the peer — the same state
+ * machine as CheckersCore::handle_rematch: offers only count on
+ * the finished board with the peer still connected. */
+function handleRematch(kind) {
+  if (!net || !peerConnected || !isGameOver()) {
+    return;
+  }
+  if (kind === "request") {
+    if (rematchStatus === "none") {
+      rematchStatus = "incoming";
+      message = "Opponent wants a rematch!";
+      render();
+    } else if (rematchStatus === "requested") {
+      // Offers crossed: mutual agreement.
+      startRematchGame();
+    }
+  } else if (kind === "accept") {
+    if (rematchStatus === "requested") {
+      startRematchGame();
+    }
+  } else if (kind === "decline") {
+    if (rematchStatus === "requested") {
+      rematchStatus = "none";
+      message = "Opponent declined the rematch";
+      render();
+    }
+  }
+}
+
+function requestRematch() {
+  if (!net || !peerConnected || !isGameOver() || rematchStatus === "requested") {
+    return;
+  }
+  if (rematchStatus === "incoming") {
+    // The peer already offered: our click accepts theirs.
+    net.send("rematch_accept");
+    startRematchGame();
+    return;
+  }
+  net.send("rematch_request");
+  rematchStatus = "requested";
+  render();
+}
+
+function declineRematch() {
+  if (!net || rematchStatus !== "incoming") {
+    return;
+  }
+  net.send("rematch_decline");
+  rematchStatus = "none";
+  render();
+}
+
+/* Both sides agreed: reset the board and play again on the same
+ * connection (session and colours are kept). Dark — the joiner —
+ * moves first in every round, exactly like the first game. */
+function startRematchGame() {
+  rematchStatus = "none";
+  resetBoard();
+  netStatus = "";
+  message = "Rematch — Dark to move";
+  render();
+}
+
+function closeNet() {
+  if (net) {
+    net.close();
+    net = null;
+  }
+  netColor = "";
+  peerConnected = false;
+  rematchStatus = "none";
+  netStatus = "";
+}
+
+/* Enter the game screen for an online match (`net` must already
+ * hold the session). `color` is "light" for the host, "dark" for
+ * the joiner; `label` is the session text shown while waiting. */
+function startNetGame(color, sessionLabel) {
+  players.light = "human";
+  players.dark = "human";
+  netColor = color;
+  flipped = color === "dark";
+  peerConnected = false;
+  rematchStatus = "none";
+  netStatus = `Session ${sessionLabel} — waiting for opponent… (you are ${color === "light" ? "Light" : "Dark"})`;
+  resetBoard();
+  menuSection.hidden = true;
+  gameSection.hidden = false;
+  render();
+}
+
+function connectOnline(kind, fields) {
+  if (!wasm) {
+    return;
+  }
+  closeNet();
+  const name = (fields.name || "").trim();
+  const session = new CheckersNetSession({
+    // Every callback is ignored once `net` points at a different
+    // session, so a torn-down handshake can't write into a newer
+    // game.
+    onStatus: (text) => {
+      if (net !== session) {
+        return;
+      }
+      netStatus = text;
+      render();
+    },
+    onConnected: (peer) => {
+      if (net !== session) {
+        return;
+      }
+      peerConnected = true;
+      rematchStatus = "none";
+      netStatus = "";
+      message = `Connected to ${peer}!`;
+      render();
+    },
+    onMessage: (text) => {
+      if (net === session) {
+        handleNetText(text);
+      }
+    },
+    onClosed: () => {
+      if (net !== session) {
+        return;
+      }
+      peerConnected = false;
+      rematchStatus = "none";
+      netStatus = "Opponent disconnected";
+      render();
+    },
+    onError: (text) => {
+      if (net !== session) {
+        return;
+      }
+      netStatus = `Connection error: ${text}`;
+      render();
+    },
+  });
+  net = session;
+  startNetGame(kind === "host" ? "light" : "dark", fields.session || "(hosting)");
+  const handshake =
+    kind === "host"
+      ? session.host(name, fields.gameName)
+      : session.join(name, fields.session);
+  handshake.catch((error) => {
+    const text = String(error && error.message ? error.message : error);
+    if (/cancelled/i.test(text)) {
+      return; // user left via Menu; closeNet already ran
+    }
+    netStatus = `Online play failed: ${text}`;
+    render();
+  });
+}
+
+// ---------- online menu ----------
+
+const playerNameInput = document.getElementById("playerName");
+const gameNameInput = document.getElementById("gameName");
+const sessionInput = document.getElementById("sessionCode");
+const hostBtn = document.getElementById("hostBtn");
+const joinBtn = document.getElementById("joinBtn");
+const refreshBtn = document.getElementById("refreshBtn");
+const onlineStatusEl = document.getElementById("onlineStatus");
+const gamesListEl = document.getElementById("gamesList");
+
+function setOnlineStatus(text) {
+  onlineStatusEl.textContent = text || "";
+  onlineStatusEl.hidden = !text;
+}
+
+function shortTimestamp(rfc3339) {
+  const trimmed = (rfc3339 || "").trim();
+  return trimmed ? trimmed.slice(0, 16).replace("T", " ") : "unknown time";
+}
+
+let hostedGames = [];
+let selectedGameSession = "";
+let gamesLoading = false;
+
+async function refreshHostedGames() {
+  if (gamesLoading) {
+    return;
+  }
+  gamesLoading = true;
+  setOnlineStatus("Loading open games…");
+  try {
+    hostedGames = await listHostedGames();
+    setOnlineStatus(
+      hostedGames.length === 0 ? "No open games right now." : "",
+    );
+  } catch (error) {
+    hostedGames = [];
+    setOnlineStatus(`Could not list games: ${error.message || error}`);
+  } finally {
+    gamesLoading = false;
+    renderGamesList();
+  }
+}
+
+function renderGamesList() {
+  gamesListEl.innerHTML = "";
+  selectedGameSession = "";
+  joinBtn.disabled = sessionInput.value.trim() === "";
+  for (const game of hostedGames) {
+    const host = (game.hostName || "").trim() || "unknown host";
+    const li = document.createElement("li");
+    li.textContent = `${game.displayName} · host ${host} · ${shortTimestamp(game.createdAt)}`;
+    li.dataset.session = game.session;
+    li.addEventListener("click", () => {
+      selectedGameSession = game.session;
+      sessionInput.value = game.session;
+      for (const item of gamesListEl.children) {
+        item.classList.toggle("selected", item === li);
+      }
+      joinBtn.disabled = false;
+    });
+    li.addEventListener("dblclick", () => {
+      selectedGameSession = game.session;
+      sessionInput.value = game.session;
+      startJoin();
+    });
+    gamesListEl.appendChild(li);
+  }
+}
+
+function onlineFields() {
+  return {
+    name: playerNameInput.value,
+    gameName: gameNameInput.value,
+    session: sessionInput.value.trim() || selectedGameSession,
+  };
+}
+
+function startHost() {
+  connectOnline("host", onlineFields());
+}
+
+function startJoin() {
+  const fields = onlineFields();
+  if (!fields.session) {
+    setOnlineStatus("Pick a game from the list or type the host's session code first.");
+    return;
+  }
+  connectOnline("join", fields);
+}
+
+hostBtn.addEventListener("click", startHost);
+joinBtn.addEventListener("click", startJoin);
+refreshBtn.addEventListener("click", refreshHostedGames);
+sessionInput.addEventListener("input", () => {
+  selectedGameSession = "";
+  joinBtn.disabled = sessionInput.value.trim() === "";
+  for (const item of gamesListEl.children) {
+    item.classList.remove("selected");
+  }
+});
+
+// Populate the lobby list once on load (also signs in anonymously
+// on first use — the same provider the Godot client offers), then
+// keep it fresh while the menu is up so a game hosted in another
+// tab appears without a manual refresh.
+refreshHostedGames();
+setInterval(() => {
+  if (!menuSection.hidden && !net) {
+    refreshHostedGames();
+  }
+}, 15000);
 
 loadCore().catch((err) => {
   loadError.textContent = `Could not load the game engine (checkers.wasm): ${err}`;

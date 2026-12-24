@@ -44,6 +44,7 @@ h1 {
 }
 
 select,
+input,
 button {
   font: inherit;
   border-radius: 6px;
@@ -53,8 +54,17 @@ button {
   padding: 6px 10px;
 }
 
+input {
+  width: 170px;
+}
+
 button {
   cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 button:hover {
@@ -122,4 +132,75 @@ button.primary:hover {
   margin-top: 14px;
   font-size: 0.8rem;
   opacity: 0.6;
+}
+
+/* Online play section */
+
+.online {
+  width: 340px;
+  margin: 26px auto 0;
+  padding-top: 14px;
+  border-top: 1px solid rgba(240, 220, 180, 0.25);
+}
+
+.online h2 {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgb(255, 220, 90);
+}
+
+.online-note {
+  margin: 0 auto 10px;
+  max-width: 320px;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  opacity: 0.7;
+}
+
+.online .field {
+  width: 300px;
+}
+
+.online-buttons {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.games {
+  list-style: none;
+  margin: 12px auto 0;
+  padding: 0;
+  max-width: 320px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.games li {
+  padding: 7px 10px;
+  margin-bottom: 4px;
+  border: 1px solid rgba(240, 220, 180, 0.25);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  text-align: left;
+}
+
+.games li:hover {
+  background: rgb(60, 60, 70);
+}
+
+.games li.selected {
+  border-color: rgb(255, 220, 90);
+  background: rgb(60, 60, 70);
+}
+
+.online-status {
+  margin: 10px auto 0;
+  max-width: 320px;
+  font-size: 0.85rem;
+  color: rgb(255, 200, 120);
 }
