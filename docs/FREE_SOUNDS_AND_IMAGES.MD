@@ -26,6 +26,22 @@ The engine loop plays continuously while racing, pitch-shifted via rodio's `Play
 - **Finish jingles** — synthesized by the `Melody` rodio `Source` in `app/src/audio.rs`: happy ascending arpeggio (C–E–G–C) on win, sad descending phrase (A–F–D–A) on loss.
 - **Rev / Skid**: C key and auto-triggers on hard braking ≥150 px/s.
 
+### Board Games (`godot/board_games/assets/audio/`)
+
+Card-drop foley from Kenney "Casino Audio" (CC0), transcoded
+OGG → WAV — see `docs/assets/used/KENNEY_CASINO_AUDIO.MD` for
+full provenance and `godot/board_games/assets/audio/README.md`
+for the per-project manifest.
+
+| Bundled file | Source | Author | License | Verified |
+|---|---|---|---|---|
+| `card-place-1.wav` … `card-place-4.wav` | [Kenney Casino Audio](https://kenney.nl/assets/casino-audio) (`Audio/card-place-*.ogg`, transcoded) | Kenney | CC0 1.0 | 2025-12-19 |
+
+The checkers knocks (`checkers-step.wav`,
+`checkers-capture.wav`, `checkers-crown.wav`) are generated
+in-repo by `godot/board_games/tools/generate_checkers_sounds.gd`
+— not an external asset.
+
 ## Card Assets (Klondike)
 
 All Klondike card SVGs are CC0 public domain:

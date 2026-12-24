@@ -7,10 +7,10 @@ extends Node
 ## don't sound identical.
 
 const PLACE_SOUNDS: Array[AudioStream] = [
-	preload("res://assets/audio/card-place-1.ogg"),
-	preload("res://assets/audio/card-place-2.ogg"),
-	preload("res://assets/audio/card-place-3.ogg"),
-	preload("res://assets/audio/card-place-4.ogg"),
+	preload("res://assets/audio/card-place-1.wav"),
+	preload("res://assets/audio/card-place-2.wav"),
+	preload("res://assets/audio/card-place-3.wav"),
+	preload("res://assets/audio/card-place-4.wav"),
 ]
 
 @onready var place_player: AudioStreamPlayer = $PlacePlayer

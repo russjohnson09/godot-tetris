@@ -22,6 +22,9 @@ out
 *.wav
 # CHiAKi sample render is intentionally committed (chiaki/README.MD)
 !chiaki/*.wav
+# board_games sound effects are intentionally committed
+# (godot/board_games/assets/audio/README.md)
+!godot/board_games/assets/audio/*.wav
 *.db
 *.log
 pi.jsonl

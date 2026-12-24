@@ -1,10 +1,9 @@
 extends SceneTree
 ## Headless tests for the board_games sound players: the Klondike
 ## and Spider play_place() variants pick a stream from the shared
-## CC0 card foley set, and the checkers sound player maps
-## step_applied signals to the right synthesized knock (step /
-## capture / crown), caches generated streams, and produces
-## deterministic PCM. Run:
+## CC0 card foley set, and the checkers sound player assigns its
+## pre-generated knock WAVs at _ready and maps step_applied
+## signals to the right player (step / capture / crown). Run:
 ##   godot --headless --audio-driver Dummy --path godot/board_games \
 ##     -s res://tests/test_sound_players.gd
 
@@ -56,6 +55,7 @@ func _test_place_player(path: String, label: String) -> void:
 	sp.play_place()
 	var stream = sp.place_player.stream
 	_check(stream != null, "%s play_place assigns a stream" % label)
+	_check(stream is AudioStreamWAV, "%s stream is a pre-generated WAV" % label)
 	_check(sp.place_player.playing, "%s play_place starts playback" % label)
 	# Repeat calls keep picking from the preloaded variant set.
 	var in_set := false
@@ -74,30 +74,25 @@ func _test_checkers_sound() -> void:
 	await process_frame
 	await process_frame
 
+	# Streams are the pre-generated WAVs assigned once at _ready.
+	_check(sp.step_player.stream == sp.step_stream, "step player has the step WAV")
+	_check(sp.capture_player.stream == sp.capture_stream, "capture player has the capture WAV")
+	_check(sp.crown_player.stream == sp.crown_stream, "crown player has the crown WAV")
+	_check(sp.step_player.stream is AudioStreamWAV, "step stream is a pre-generated WAV")
+	_check(sp.capture_player.stream is AudioStreamWAV, "capture stream is a pre-generated WAV")
+	_check(sp.crown_player.stream is AudioStreamWAV, "crown stream is a pre-generated WAV")
+	var step_wav := sp.step_player.stream as AudioStreamWAV
+	_check(step_wav != null and step_wav.data.size() > 0, "step WAV PCM is non-empty")
+
 	# Plain step -> step player; capture -> capture player;
 	# crown -> crown player.
 	sp._on_step_applied(0, 0, 1, 1, -1, -1, false, "light")
-	_check(sp.step_player.stream is AudioStreamWAV, "step event assigns a synthesized WAV")
 	_check(sp.step_player.playing, "step event starts playback")
-	_check(sp.capture_player.stream == null, "step event does not touch the capture player")
+	_check(not sp.capture_player.playing, "step event does not touch the capture player")
 
 	sp._on_step_applied(0, 0, 1, 1, 2, 2, false, "dark")
-	_check(sp.capture_player.stream is AudioStreamWAV, "capture event assigns a synthesized WAV")
 	_check(sp.capture_player.playing, "capture event starts playback")
 
 	sp._on_step_applied(0, 0, 1, 1, -1, -1, true, "light")
-	_check(sp.crown_player.stream is AudioStreamWAV, "crown event assigns a synthesized WAV")
 	_check(sp.crown_player.playing, "crown event starts playback")
-
-	# Generated streams are cached per key.
-	var a = sp._generated_stream("step", 720.0, 0.09, 0.55)
-	var b = sp._generated_stream("step", 720.0, 0.09, 0.55)
-	_check(a == b, "generated streams are cached")
-
-	# Synthesis is deterministic: same knobs -> identical PCM.
-	var k1: AudioStreamWAV = sp._make_knock(440.0, 0.05, 0.5)
-	var k2: AudioStreamWAV = sp._make_knock(440.0, 0.05, 0.5)
-	_check(k1.data.size() == int(44100.0 * 0.05) * 2, "knock PCM is 16-bit mono at sample_rate")
-	_check(k1.data == k2.data, "knock synthesis is deterministic")
-	_check(k1.data.size() > 0, "knock PCM is non-empty")
 	sp.queue_free()
