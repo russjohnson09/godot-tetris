@@ -85,6 +85,8 @@ jobs:
 
       - uses: actions/checkout@v6
         with:
+          # Read the integration branch so answers reflect current code.
+          ref: dev
           token: ${{ steps.devin-bot-token.outputs.token }}
 
       - uses: ./.github/actions/setup-devin-cli

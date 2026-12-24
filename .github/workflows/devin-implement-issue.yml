@@ -86,6 +86,9 @@ jobs:
 
       - uses: actions/checkout@v6
         with:
+          # New devin/issue-N-* branches are cut from dev (git flow);
+          # continuing an existing branch fetches it explicitly below.
+          ref: dev
           token: ${{ steps.devin-bot-token.outputs.token }}
           lfs: true
 
@@ -273,7 +276,7 @@ jobs:
             gh api "repos/${{ github.repository }}/issues/${ISSUE_NUMBER}" --jq '.body'
           } > /tmp/pr-body.md
           PR_URL=$(gh pr create \
-            --base main \
+            --base dev \
             --head "$BRANCH_NAME" \
             --title "fix: ${ISSUE_TITLE} (closes #${ISSUE_NUMBER})" \
             --body-file /tmp/pr-body.md)
