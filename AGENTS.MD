@@ -99,6 +99,22 @@ shell, docs-adjacent tooling).
 - **Docs track the code.** When you change behavior, update the relevant
   doc comments/docs in the same edit — stale docs are worse than none.
 
+## Rebuilding Godot extensions
+
+`.gdextension` files load the cdylib straight out of each crate's
+`target/` dir (e.g. `rust/checkers/checkers_godot/target/debug/checkers_godot.dll`),
+so `cargo check`/`clippy`/`test` do **not** update what the editor
+runs. After any change that can affect a GDExtension — the `_godot`
+crate itself *or* a dependency it links (e.g. `checkers_network`,
+`p2p_transport`, `checkers_core`) — finish by rebuilding:
+
+```bash
+cargo build --manifest-path rust/<game>/<name>_godot/Cargo.toml
+```
+
+Match the debug profile the `.gdextension` `*.debug.*` entry points
+at. Do this every time, not just when asked.
+
 ## Testing Godot projects
 
 House style is dependency-free headless checks: a script that
