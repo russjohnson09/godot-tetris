@@ -1,0 +1,175 @@
+name: devin-issue-comment
+
+# Responds to explicit /devin commands in issue comments:
+#   /devin ask <question>  -> reply-only run; devin answers and the
+#                             workflow posts the answer as a comment.
+#   /devin [implement] ... -> implementation run via
+#                             devin-implement-issue.yml; devin reads the
+#                             comment thread for context and pushes to
+#                             the issue's existing devin/issue-N-* branch.
+# PR conversations are ignored (issue_comment on a PR has
+# issue.pull_request set); pull_request_review_comment is a different
+# event if that is ever needed.
+#
+# Concurrency is per-issue so two comments cannot run devin against the
+# same branch at once.
+
+on:
+  issue_comment:
+    types: [created]
+
+concurrency:
+  group: devin-issue-comment-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  route:
+    # Issues only -- issue_comment also fires for PR conversations.
+    if: ${{ github.event.issue.pull_request == null }}
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      mode: ${{ steps.parse.outputs.mode }}
+      extra_instructions: ${{ steps.parse.outputs.extra_instructions }}
+    steps:
+      - name: Parse /devin command
+        id: parse
+        run: |
+          set -euo pipefail
+          body=$(jq -r '.comment.body' "$GITHUB_EVENT_PATH")
+          shopt -s nocasematch
+          if [[ "$body" =~ ^[[:space:]]*/devin[[:space:]]+ask([[:space:]]|$) ]]; then
+            mode="ask"
+          elif [[ "$body" =~ ^[[:space:]]*/devin([[:space:]]|$) ]]; then
+            mode="implement"
+          else
+            mode=""
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          if [[ "$mode" == "implement" ]]; then
+            {
+              echo "extra_instructions<<__DEVIN_EOF__"
+              printf 'A user commented on this issue requesting changes:\n\n%s\n\nImplement the request. The issue comments above contain the full thread for context.\n' "$body"
+              echo "__DEVIN_EOF__"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+  ask:
+    needs: route
+    if: ${{ needs.route.outputs.mode == 'ask' }}
+    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # Answers are posted as the devin-bot app, matching the identity
+      # used for claims, comments, and commits elsewhere.
+      - name: Mint devin-bot app token
+        id: devin-bot-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.DEVIN_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEVIN_APP_PRIVATE_KEY }}
+          permission-contents: read
+          permission-issues: write
+
+      - name: Authenticate gh/git as devin-bot
+        run: echo "GH_TOKEN=${{ steps.devin-bot-token.outputs.token }}" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v6
+        with:
+          # Read the integration branch so answers reflect current code.
+          ref: dev
+          token: ${{ steps.devin-bot-token.outputs.token }}
+
+      - uses: ./.github/actions/setup-devin-cli
+
+      - name: Fetch the comment to answer
+        run: |
+          gh api "repos/${{ github.repository }}/issues/comments/${{ github.event.comment.id }}" \
+            --jq '.body' > /tmp/comment.md
+          cat /tmp/comment.md
+
+      - name: Build prompt
+        run: |
+          gh api "repos/${{ github.repository }}/issues/${{ github.event.issue.number }}" \
+            --jq '"# Issue #\(.number): \(.title)\n\n\(.body)"' > /tmp/issue.md
+          gh issue view "${{ github.event.issue.number }}" --json comments \
+            --jq '.comments[-20:][] | "\n---\n**\(.author.login)** (\(.createdAt)):\n\(.body)"' > /tmp/comments.md
+          if [[ -s /tmp/comments.md ]]; then
+            printf '\n## Issue comments (most recent last)\n' >> /tmp/issue.md
+            cat /tmp/comments.md >> /tmp/issue.md
+          fi
+          cat >> /tmp/issue.md <<'EOF'
+
+          ## Comment to answer
+
+          EOF
+          cat /tmp/comment.md >> /tmp/issue.md
+          cat >> /tmp/issue.md <<'EOF'
+
+          ## Instructions for the agent
+
+          - Answer the comment above in the context of this issue and repository.
+          - Read AGENTS.MD and relevant code if you need repo context.
+          - Write ONLY your reply to ANSWER.md in the repo root: concise markdown, no preamble, no sign-off.
+          - Do NOT modify code, create branches, commit, push, or comment -- the workflow posts ANSWER.md for you.
+          EOF
+          wc -l /tmp/issue.md
+
+      - name: Run devin to draft the answer
+        run: |
+          set -o pipefail
+          stdbuf -oL -eL devin -p "$(cat /tmp/issue.md)" \
+            --export devin-ask.atif.json \
+            --respect-workspace-trust false \
+            --permission-mode dangerous \
+            --verbosity "1" \
+            2>&1 | while IFS= read -r line || [ -n "$line" ]; do
+            printf '%s %s\n' "$(date -u +%H:%M:%S)" "$line"
+          done | tee devin-ask.log
+
+      - name: Post answer as issue comment
+        if: success()
+        run: |
+          if [[ ! -s ANSWER.md ]]; then
+            echo "devin did not produce ANSWER.md; falling back to run log tail"
+            tail -n 60 devin-ask.log > ANSWER.md
+          fi
+          gh issue comment "${{ github.event.issue.number }}" \
+            --body-file ANSWER.md
+
+      - name: Upload devin conversation export
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devin-ask-issue-${{ github.event.issue.number }}-${{ github.run_id }}
+          path: |
+            devin-*.atif.json
+            devin-ask.log
+            ANSWER.md
+          if-no-files-found: ignore
+          retention-days: 7
+
+  implement:
+    needs: route
+    if: ${{ needs.route.outputs.mode == 'implement' }}
+    # A reusable-workflow call can only request permissions the calling
+    # job grants; devin-implement-issue.yml needs these to push branches
+    # and open PRs.
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/devin-implement-issue.yml
+    with:
+      issue_number: "${{ github.event.issue.number }}"
+      extra_instructions: ${{ needs.route.outputs.extra_instructions }}
+    secrets: inherit
