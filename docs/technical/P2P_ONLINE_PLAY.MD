@@ -184,6 +184,35 @@ over the same channel (today's `rematch_*` messages become this).
 4. Generalize lobby metadata (`gameName` exists; add capabilities
    like player count / ruleset) once two games share sessions.
 
+## Real-time / high-frequency games
+
+JSON envelopes are fine for board games (a move is tens of bytes,
+sent a few times a minute) and remain fine for platformers *if*
+the traffic is shaped correctly — the encoding is never the
+bottleneck; the delivery semantics are.
+
+- **Send deltas, not frames.** Position updates go out at ~15–30
+  Hz (not per render frame) and clients interpolate between them.
+  A position message is ~30–50 bytes of payload + ~100 bytes of
+  envelope; even 60 Hz for a lobby of players is only tens of
+  KB/s — well within a data channel's capacity.
+- **Use unreliable/unordered delivery for positions.** The
+  default data channel is reliable + ordered (TCP-like): one lost
+  packet head-of-line-blocks everything behind it, and you receive
+  stale positions you didn't want. Position/velocity events want
+  `ordered: false` with bounded retransmission (or none) —
+  "latest wins". webrtc-rs exposes this via the data channel's
+  reliability init (`ordered`, `max_retransmits`,
+  `max_packet_life_time`); the transport should support per-channel
+  or per-message-class reliability rather than one global mode.
+  Control-plane events (`game.offer`, `move` for board games,
+  `state.snapshot`) stay reliable + ordered.
+- **`data` is opaque.** When a game outgrows JSON payloads —
+  60 Hz many-entity state, big snapshots — it can declare a
+  compact or binary codec (MessagePack/bincode/tagged binary)
+  inside `data` without touching the envelope. Add an `encoding`
+  field only when the first game actually needs it.
+
 ## Open questions
 
 - **Envelope encoding** — JSON per message (simple, debuggable,
