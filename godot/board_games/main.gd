@@ -82,10 +82,13 @@ func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and _back_press_ready():
 		# Claim the press before the per-scene _unhandled_input
 		# Esc handlers (board, start menu, game over, popup) see
-		# it, so one back press takes exactly one step back.
+		# it, so one back press takes exactly one step back. This
+		# must happen before _handle_back(): a scene change there
+		# removes this node from the tree, after which
+		# get_viewport() returns null.
 		last_back_msec = Time.get_ticks_msec()
-		_handle_back()
 		get_viewport().set_input_as_handled()
+		_handle_back()
 
 
 func _notification(what: int) -> void:

@@ -19,15 +19,32 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUST_DIR="$ROOT_DIR/rust"
 
-# Default workspaces: main shared workspace + standalone workspaces
+# Default workspaces: per-game workspaces + standalone workspaces
+# (there is no shared rust/Cargo.toml anymore)
 default_workspaces=(
-  "$RUST_DIR"                    # Shared ggez workspace (rust/Cargo.toml)
+  "$RUST_DIR/canasta"            # Canasta workspace
+  "$RUST_DIR/checkers"           # Checkers workspace
+  "$RUST_DIR/chess"              # Chess workspace
+  "$RUST_DIR/chinese_checkers"   # Chinese Checkers workspace
+  "$RUST_DIR/golf"               # Golf workspace
+  "$RUST_DIR/klondike"           # Klondike workspace
+  "$RUST_DIR/mancala"            # Mancala workspace
+  "$RUST_DIR/math_quiz"          # Math Quiz workspace
+  "$RUST_DIR/marbles"            # Marbles workspace
+  "$RUST_DIR/racing"             # Racing workspace
+  "$RUST_DIR/peggle"             # Peggle workspace
+  "$RUST_DIR/pyramid"            # Pyramid workspace
+  "$RUST_DIR/scrabble"           # Scrabble workspace
+  "$RUST_DIR/tower_of_hanoi"     # Tower of Hanoi workspace
+  "$RUST_DIR/wine_glasses"       # Wine Glasses workspace
+  "$RUST_DIR/spider_solitaire"   # Spider Solitaire workspace
+  "$RUST_DIR/tripeaks"           # TriPeaks workspace
+  "$RUST_DIR/golf_kids"          # Golf Kids workspace
   "$RUST_DIR/tetris"             # Tetris workspace
   "$RUST_DIR/microphone"         # Microphone workspace
   "$RUST_DIR/othello"            # Othello workspace
   "$RUST_DIR/soundboard"         # Soundboard workspace
   "$RUST_DIR/openrouter_chat"    # OpenRouter chat workspace
-  "$RUST_DIR/klondike"           # Klondike (in main workspace, but check standalone)
 )
 
 # If arguments provided, use them; otherwise use defaults

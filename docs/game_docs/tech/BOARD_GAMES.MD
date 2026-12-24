@@ -43,10 +43,15 @@ Each game is a sibling scene; Checkers is a copy of `godot/checkers`.
 
 ## Online play (Checkers)
 
-`checkers_network` owns the WebRTC transport and Firebase/Firestore
-signalling (hosted-games list, host/join). `CheckersCore` paces AI moves
-and surfaces everything to GDScript via signals, keeping network I/O off
-the main thread.
+`p2p_transport` (`rust/p2p_transport`) owns the game-agnostic
+WebRTC transport — host/join handshake, message pump, session
+naming, hosted-games list, rematch protocol, Firebase Auth helpers —
+with Firestore purely as the signalling database (see
+`docs/technical/online_play/P2P_ONLINE_PLAY.MD`). `checkers_network`
+adds the checkers profile (`checkers_` prefix, `move` envelope
+events, host=Light/joiner=Dark). `CheckersCore` paces AI moves and surfaces
+everything to GDScript via signals, keeping network I/O off the main
+thread.
 
 ## Audio
 
@@ -58,8 +63,9 @@ WAV over OGG here (mixer-thread CPU, not start latency) see
 
 ## Testing
 
-- `cargo test --manifest-path rust/Cargo.toml -p <crate>` for each Rust
-  crate (rules + network).
+- `cargo test --manifest-path rust/<game>/Cargo.toml -p <crate>` for
+  each Rust crate (rules + network), e.g. `rust/checkers/Cargo.toml`,
+  `rust/klondike/Cargo.toml`, `rust/chess/Cargo.toml`.
 - Dependency-free headless GDScript tests in `tests/`, run with
   `godot --headless --path godot/board_games -s res://tests/test_*.gd`.
 

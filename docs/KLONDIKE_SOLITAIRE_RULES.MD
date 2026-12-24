@@ -79,7 +79,7 @@ Only the top card of each tableau column is face-up.
 To update the card SVGs (which live in `godot/board_games/assets/cards/`):
 
 ```bash
-cargo run --manifest-path rust/Cargo.toml -p klondike_update_cards
+cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_update_cards
 ```
 
 This binary parses `docs/ASSETS_USED.MD`, downloads one SVG every 5 seconds (honoring HTTP 429 Retry-After), and writes the files.

@@ -10,6 +10,7 @@ extends Control
 @onready var checkers_button: Button = $Center/VBox/CheckersButton
 @onready var klondike_button: Button = $Center/VBox/KlondikeButton
 @onready var spider_button: Button = $Center/VBox/SpiderButton
+@onready var chess_button: Button = $Center/VBox/ChessButton
 @onready var sign_in_temp_btn: Button = $Center/VBox/SignInTempBtn
 @onready var sign_in_email_btn: Button = $Center/VBox/SignInEmailBtn
 @onready var link_account_btn: Button = $Center/VBox/LinkAccountBtn
@@ -29,6 +30,7 @@ func _ready() -> void:
 	checkers_button.pressed.connect(_on_checkers_pressed)
 	klondike_button.pressed.connect(_on_klondike_pressed)
 	spider_button.pressed.connect(_on_spider_pressed)
+	chess_button.pressed.connect(_on_chess_pressed)
 	sign_in_temp_btn.pressed.connect(_on_sign_in_temp_pressed)
 	sign_in_email_btn.pressed.connect(_on_sign_in_email_pressed)
 	link_account_btn.pressed.connect(_on_link_account_pressed)
@@ -53,6 +55,10 @@ func _on_klondike_pressed() -> void:
 
 func _on_spider_pressed() -> void:
 	get_tree().change_scene_to_file("res://spider/board.tscn")
+
+
+func _on_chess_pressed() -> void:
+	get_tree().change_scene_to_file("res://chess/board.tscn")
 
 
 func _on_sign_in_temp_pressed() -> void:

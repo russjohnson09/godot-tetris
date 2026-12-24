@@ -17,7 +17,7 @@ const WASTE_FAN_OFFSET := 24.0 ## horizontal px between fanned cards
 var _infos: Array = []
 var _cards: Array = []
 ## Preview defaults until stock_waste.tscn pushes the real size.
-var _card_size := Vector2(72.0, 100.8)
+var _card_size := Vector2(90.0, 126.0)
 
 
 func _ready() -> void:

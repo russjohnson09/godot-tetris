@@ -63,6 +63,12 @@ theme_override_colors/font_color = Color(1, 0.784314, 0.156863, 1)
 theme_override_font_sizes/font_size = 30
 text = "Press ENTER to start a local game"
 
+[node name="BackButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Back to games"
+tooltip_text = "Return to the game-select page (Esc)"
+
 [node name="HintLabel" type="Label" parent="Center/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)

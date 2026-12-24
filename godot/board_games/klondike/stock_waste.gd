@@ -2,8 +2,8 @@
 extends Control
 ## The Klondike top row: the stock pile and the waste fan, side by
 ## side under the top bar. Owns their exact positions (16px left
-## margin, 10px top gap, 14px between stock and waste origin) and
-## forwards their raw input events to the board.
+## margin, 10px top gap, one column pitch between stock and waste)
+## and forwards their raw input events to the board.
 ##
 ## The board pushes state via set_stock_state() / set_waste_state()
 ## and card size via set_card_size(); clicks come back up as
@@ -13,13 +13,18 @@ extends Control
 signal stock_input(event: InputEvent)
 signal waste_input(event: InputEvent)
 
-## Must match the board's top-row metrics (board.gd MARGIN/top).
+## Left margin and top gap match the board's (board.gd MARGIN);
+## column pitch arrives via set_column_pitch() so the stock/waste
+## sit over tableau columns 1 and 2
+## (see docs/game_docs/gdd/klondike/BOARD_SETUP.MD).
 const EDGE_MARGIN := 16.0
 const TOP_GAP := 10.0
-const WASTE_GAP := 14.0
 
 ## Preview defaults until the board calls set_card_size().
-var _card_size := Vector2(72.0, 100.8)
+var _card_size := Vector2(90.0, 126.0)
+## Column pitch pushed by the board; 120px matches the spec ratio
+## at the default card size until then.
+var _pitch := 120.0
 
 
 func _ready() -> void:
@@ -31,6 +36,13 @@ func _ready() -> void:
 
 func set_card_size(card: Vector2) -> void:
 	_card_size = card
+	_layout()
+
+
+## Distance between column origins, pushed by the board so the
+## stock/waste share the tableau's pitch.
+func set_column_pitch(pitch: float) -> void:
+	_pitch = pitch
 	_layout()
 
 
@@ -61,7 +73,7 @@ func _layout() -> void:
 	stock.size = _card_size
 	# The waste origin is the top card's left edge; fanned cards
 	# extend left of it inside waste.tscn.
-	waste.position = Vector2(EDGE_MARGIN + _card_size.x + WASTE_GAP, TOP_GAP)
+	waste.position = Vector2(EDGE_MARGIN + _pitch, TOP_GAP)
 	waste.size = Vector2(_card_size.x, _card_size.y)
 	waste.set_card_size(_card_size)
 

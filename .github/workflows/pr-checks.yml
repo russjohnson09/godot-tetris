@@ -103,6 +103,7 @@ jobs:
             rust/firebase/auth_godot firebase_auth_godot
             rust/klondike/klondike_godot klondike_godot
             rust/spider_godot spider_godot
+            rust/chess/chess_godot chess_godot
 
       - uses: ./.github/actions/setup-godot
         with:

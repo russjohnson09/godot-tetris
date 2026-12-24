@@ -4,9 +4,8 @@ version = "0.1.0"
 edition = "2021"
 description = "WebRTC peer-to-peer data channel between two clients, using Cloud Firestore (same Firebase project/config as rust/chat_firebase) purely as the signalling database for the SDP/ICE handshake."
 
-# Standalone workspace, like rust/chat_firebase: this project is
-# listed in the `exclude` list of rust/Cargo.toml so the shared ggez
-# workspace does not claim it.
+# Standalone workspace, like rust/chat_firebase: it is excluded from
+# every neighboring workspace so no ggez build claims it.
 [workspace]
 members = ["."]
 resolver = "2"

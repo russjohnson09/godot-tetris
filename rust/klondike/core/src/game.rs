@@ -15,6 +15,8 @@ use crate::shuffle::{new_deck, shuffle_deck};
 pub const NUM_TABLEAU_PILES: usize = 7;
 pub const NUM_FOUNDATIONS: usize = 4;
 pub const CARDS_PER_FOUNDATION: usize = 13;
+/// Cards in the stock after a standard deal (52 − 28 tableau cards).
+pub(crate) const STOCK_DECK_CARDS: usize = 24;
 
 /// Index of a tableau pile, `0..NUM_TABLEAU_PILES`.
 pub type TableauIndex = usize;
@@ -86,6 +88,11 @@ pub struct KlondikeGame {
     /// [`new_game`](Self::new_game). `None` for positions built from
     /// an explicit deck or layout (tests, debug positions).
     pub seed: Option<u64>,
+    /// The stock's original draw order (first-drawn card first),
+    /// captured when the deal was made. The `solver` module needs it
+    /// to rebuild the deck template the `lonelybot` engine requires;
+    /// `None` for short decks and positions built without a deal.
+    pub(crate) stock_template: Option<Box<[Card]>>,
     history: Vec<Snapshot>,
 }
 
@@ -136,6 +143,17 @@ impl KlondikeGame {
     /// card is face-up, matching the standard Klondike deal.
     pub fn new_from_deck(config: GameConfig, deck: Vec<Card>) -> KlondikeGame {
         let (tableau, stock) = deal(deck);
+        // The stock vec's last card is drawn first, so the draw order
+        // the solver needs is the stock in reverse. Only a full 24-card
+        // stock yields a usable template.
+        let stock_template = (stock.len() == STOCK_DECK_CARDS).then(|| {
+            stock
+                .iter()
+                .rev()
+                .copied()
+                .collect::<Vec<Card>>()
+                .into_boxed_slice()
+        });
         KlondikeGame {
             config,
             stock,
@@ -145,6 +163,7 @@ impl KlondikeGame {
             passes_used: 0,
             moves_made: 0,
             seed: None,
+            stock_template,
             history: Vec::new(),
         }
     }
@@ -161,6 +180,7 @@ impl KlondikeGame {
             passes_used: 0,
             moves_made: 0,
             seed: None,
+            stock_template: None,
             history: Vec::new(),
         }
     }
@@ -271,8 +291,11 @@ impl KlondikeGame {
     }
 
     /// Moves the cards of `source` onto tableau pile `dest` if legal.
-    /// Moving an entire tableau pile into an empty pile is rejected as
-    /// a meaningless no-op. Returns whether the move happened.
+    /// Relocating a whole tableau pile into an empty pile is legal
+    /// (standard Klondike allows any King-headed run onto an empty
+    /// column) even though it leaves the position unchanged; move
+    /// search and autoplay skip it as non-productive. Returns whether
+    /// the move happened.
     pub fn move_to_tableau(&mut self, source: Source, dest: TableauIndex) -> bool {
         if dest >= NUM_TABLEAU_PILES {
             return false;
@@ -281,9 +304,6 @@ impl KlondikeGame {
             return false;
         };
         if !can_place_on_tableau(cards[0], &self.tableau[dest]) {
-            return false;
-        }
-        if is_whole_pile_to_empty(source, dest, &self.tableau[dest]) {
             return false;
         }
         self.push_history();
@@ -341,6 +361,7 @@ impl KlondikeGame {
             passes_used: self.passes_used,
             moves_made: self.moves_made,
             seed: self.seed,
+            stock_template: self.stock_template.clone(),
             history: Vec::new(),
         }
     }
@@ -435,8 +456,13 @@ impl KlondikeGame {
         self.tableau
             .iter()
             .enumerate()
-            .filter(|&(dst, _)| dst != src)
-            .any(|(_, dest)| can_place_on_tableau(run[0], dest) && !(start == 0 && dest.is_empty()))
+            // Whole-pile relocation into an empty pile is a legal move
+            // (move_to_tableau allows it) but changes nothing, so it
+            // must not count as a remaining action — otherwise a lone
+            // King could shuffle between empty columns forever and the
+            // game would never be lost.
+            .filter(|&(dst, dest)| dst != src && !(start == 0 && dest.is_empty()))
+            .any(|(_, dest)| can_place_on_tableau(run[0], dest))
     }
 
     /// The cards `source` would move, if they are movable at all:
@@ -530,12 +556,6 @@ impl KlondikeGame {
             moves_made: self.moves_made,
         });
     }
-}
-
-/// True for moving a whole tableau pile into an empty pile (a no-op
-/// relocation that is rejected so it cannot loop forever).
-fn is_whole_pile_to_empty(source: Source, _dest: TableauIndex, dest_pile: &[Card]) -> bool {
-    matches!(source, Source::Tableau { start: 0, .. }) && dest_pile.is_empty()
 }
 
 /// Deals `deck`: pile `i` receives `i + 1` cards with only the top

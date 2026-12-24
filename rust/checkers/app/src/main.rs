@@ -847,7 +847,7 @@ impl CheckersApp {
         if let Some(n) = &self.net
             && mover == n.local_color
         {
-            let _ = n.tx.send(network::format_move(from, to));
+            let _ = n.tx.send(network::format_move(from, to, &n.session, &n.local_name));
         }
     }
 

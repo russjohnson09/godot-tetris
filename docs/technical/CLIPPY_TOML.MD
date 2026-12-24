@@ -6,12 +6,15 @@ Clippy configuration files that relax the `unwrap_used` / `expect_used` /
 ## Locations
 -------
 
-- `rust/clippy.toml` — shared by every member of the ggez workspace
-  (`rust/Cargo.toml`). Clippy discovers it by walking up from each
-  member crate, so one file covers all `core`/`app` crates.
-- `rust/<project>/clippy.toml` — standalone workspaces outside the ggez
-  workspace (e.g. `rust/tetris/clippy.toml`, `rust/microphone/clippy.toml`)
-  keep their own file at the workspace root.
+- `rust/clippy.toml` — shared by every crate under `rust/` that does
+  not have a nearer `clippy.toml`. Clippy discovers it by walking up
+  from each crate, so one file covers all the per-game `core`/`app`
+  crates (each game is now its own workspace; there is no shared
+  `rust/Cargo.toml` anymore).
+- `rust/<project>/clippy.toml` — workspaces that keep their own file at
+  the workspace root (e.g. `rust/tetris/clippy.toml`,
+  `rust/microphone/clippy.toml`) override the shared one for their
+  crates.
 - `rust/klondike/clippy.toml` — stricter exception: sets all three flags
   to `false`, matching the klondike crates' per-crate
   `[lints.clippy] ... = "deny"` tables.
@@ -23,8 +26,8 @@ Clippy configuration files that relax the `unwrap_used` / `expect_used` /
 set itself is declared per workspace:
 
 ```toml
-# rust/Cargo.toml (shared ggez workspace) — members opt in with
-# `[lints] workspace = true` in their own Cargo.toml.
+# <workspace-root>/Cargo.toml (e.g. rust/chess/Cargo.toml) — members
+# opt in with `[lints] workspace = true` in their own Cargo.toml.
 [workspace.lints.rust]
 unsafe_code = "warn"
 

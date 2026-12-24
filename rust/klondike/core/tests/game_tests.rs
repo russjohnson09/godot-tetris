@@ -161,7 +161,7 @@ fn invalid_sequence_cannot_move_as_a_unit() {
 }
 
 #[test]
-fn king_run_moves_into_an_empty_pile_but_whole_pile_relocation_is_rejected() {
+fn king_run_moves_into_an_empty_pile_including_whole_pile_relocation() {
     let mut game = KlondikeGame::empty(GameConfig::default());
     game.tableau[0] = vec![
         card(Suit::Spades, 4),
@@ -170,8 +170,23 @@ fn king_run_moves_into_an_empty_pile_but_whole_pile_relocation_is_rejected() {
     ];
     assert!(game.move_to_tableau(Source::Tableau { pile: 0, start: 1 }, 1));
     assert_eq!(game.tableau[1].len(), 2);
-    // Moving the whole remaining pile (a King) to another empty pile is a no-op.
-    assert!(!game.move_to_tableau(Source::Tableau { pile: 1, start: 0 }, 2));
+    // Moving the whole remaining pile (a King) to another empty pile is
+    // legal per the rules even though the position is unchanged.
+    assert!(game.move_to_tableau(Source::Tableau { pile: 1, start: 0 }, 2));
+    assert_eq!(game.tableau[2].len(), 2);
+    assert!(game.tableau[1].is_empty());
+}
+
+#[test]
+fn whole_pile_relocation_does_not_count_as_a_remaining_action() {
+    // A lone King can shuffle between empty columns forever, but that
+    // must not keep the game alive: with nothing else to do the
+    // position is still lost.
+    let mut game = KlondikeGame::empty(GameConfig::default());
+    game.tableau[0] = vec![card(Suit::Spades, 13)];
+    assert!(game.move_to_tableau(Source::Tableau { pile: 0, start: 0 }, 1));
+    assert!(!game.has_legal_moves());
+    assert!(game.is_lost());
 }
 
 #[test]
@@ -366,9 +381,11 @@ fn debug_position_is_one_foundation_move_from_winning() {
     assert_eq!(game.moves_made, 0);
     assert_eq!(game.passes_used, 0);
     // No other action progresses the game: there is nothing to draw,
-    // and relocating the lone King to an empty pile is a no-op.
+    // and relocating the lone King to an empty pile is legal but
+    // position-neutral, so undo it before the winning move.
     assert!(!game.draw_from_stock());
-    assert!(!game.move_to_tableau(Source::Tableau { pile: 0, start: 0 }, 1));
+    assert!(game.move_to_tableau(Source::Tableau { pile: 0, start: 0 }, 1));
+    assert!(game.undo());
     // The single winning move: King of Spades up to its foundation.
     assert!(game.move_to_foundation(Source::Tableau { pile: 0, start: 0 }));
     assert_eq!(game.foundation_count(), 52);

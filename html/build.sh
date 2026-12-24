@@ -16,9 +16,9 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 HTML_DIR="$ROOT_DIR/html"
-OUT_WASM="$ROOT_DIR/rust/target/wasm32-unknown-unknown/release/checkers_web.wasm"
+OUT_WASM="$ROOT_DIR/rust/checkers/target/wasm32-unknown-unknown/release/checkers_web.wasm"
 
-# Size options live here (not in rust/Cargo.toml) so the shared
+# Size options live here (not in rust/checkers/Cargo.toml) so the
 # workspace's normal release profile is untouched.
 cargo --config 'profile.release.opt-level="z"' \
       --config 'profile.release.lto="fat"' \
@@ -26,7 +26,7 @@ cargo --config 'profile.release.opt-level="z"' \
       --config 'profile.release.strip="symbols"' \
       --config 'profile.release.panic="abort"' \
       build --release --target wasm32-unknown-unknown \
-      --manifest-path "$ROOT_DIR/rust/Cargo.toml" -p checkers_web
+      --manifest-path "$ROOT_DIR/rust/checkers/Cargo.toml" -p checkers_web
 
 cp "$OUT_WASM" "$HTML_DIR/checkers.wasm"
 {

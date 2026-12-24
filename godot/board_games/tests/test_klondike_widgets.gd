@@ -151,11 +151,12 @@ func _test_stock_waste() -> void:
 	await process_frame
 
 	row.set_card_size(Vector2(100.0, 140.0))
+	row.set_column_pitch(130.0)
 	var stock: Control = row.get_node("Stock")
 	var waste: Control = row.get_node("Waste")
 	_check(stock.position == Vector2(16.0, 10.0), "stock sits at the left margin")
 	_check(stock.size == Vector2(100.0, 140.0), "stock gets the card size")
-	_check(waste.position == Vector2(16.0 + 100.0 + 14.0, 10.0), "waste origin is stock width + gap")
+	_check(waste.position == Vector2(16.0 + 130.0, 10.0), "waste origin is one column pitch right of stock")
 	_check(waste.size == Vector2(100.0, 140.0), "waste gets the card size")
 
 	var stock_events := [0]

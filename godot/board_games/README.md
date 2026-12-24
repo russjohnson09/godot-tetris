@@ -3,8 +3,8 @@
 A Godot 4 project that hosts a collection of board games behind a
 game-select main page (`res://game_select.tscn`, launched first per
 `run/main_scene` in `project.godot`). Currently the games are
-Checkers, Klondike, and Spider Solitaire; more games get added as
-sibling scenes reachable from the selector.
+Checkers, Klondike, Spider Solitaire, and Chess; more games get
+added as sibling scenes reachable from the selector.
 
 The Checkers game itself is a copy of `godot/checkers`: it plays the
 same game as the ggez app in `rust/checkers/app`: English draughts (checkers) with local
@@ -29,6 +29,15 @@ undo, and win/lose detection, with card art loaded from the shared
 GDExtension (`SpiderCore` node); the whole game — rules, board,
 top bar, game-over overlay — is self-contained in
 `spider/board.tscn`.
+
+The Chess game (`chess/`) is an original Godot front-end over the
+shared `chess_core` rules crate: full standard rules (castling,
+en passant, promotion with a picker, check/checkmate/stalemate and
+the draw rules), local play against the `chess_core` AI at five
+difficulty levels or two players sharing the keyboard. Its logic
+lives in the `chess_godot` GDExtension (`ChessCore` node); the
+whole game — board, HUD, start menu, promotion popup — is
+self-contained in `chess/board.tscn`.
 
 All rules live in the shared `checkers_core` crate
 (`rust/checkers/core`) and all online play in the shared
@@ -179,12 +188,19 @@ it, exactly as in the ggez app.
 - `klondike/stock.tscn` / `stock.gd` — the stock pile: card back with count badge, hidden when undrawable; forwards raw input events
 - `klondike/waste.tscn` / `waste.gd` — the waste fan: last 3 waste cards offset leftward, only the top card clickable; forwards raw input events and exposes `top_card()` for highlighting
 - `KlondikeGodot.gdextension` — registers the `klondike_godot` extension; points at the built library under `rust/klondike/klondike_godot/target/...`
+- `SpiderGodot.gdextension` — registers the `spider_godot` extension; points at the built library under `rust/spider_godot/target/...`
+- `ChessGodot.gdextension` — registers the `chess_godot` extension; points at the built library under `rust/chess/chess_godot/target/...`
 - `assets/cards/` — the shared 52-face + 4-back card SVG set (`res://assets/cards/<name>.svg`), also read by the Rust ggez card games; refreshed by `rust/klondike/update_cards`
 - `assets/textures/card_table_felt.png` — Klondike board background; CC0 felt scan from LivePBR (see `assets/textures/README.md` for provenance/license)
 - `assets/audio/` — pre-generated sound WAVs: `card-place-*.wav` (CC0 Kenney Casino Audio, transcoded from OGG) for Klondike/Spider card drops, and `checkers-{step,capture,crown}.wav` knocks for checkers events (see `assets/audio/README.md` for provenance)
 - `tools/generate_checkers_sounds.gd` — regenerates the checkers knock WAVs under `assets/audio/` (run once, commit the WAVs; see "Headless checks" for the `godot -s` invocation pattern)
 - `tests/test_klondike.gd` — headless smoke test for the Klondike front-end (see "Headless checks" below).
 - `tests/test_spider.gd` — headless smoke test for the Spider Solitaire front-end (see "Headless checks" below).
+- `tests/test_chess.gd` — headless smoke test for the Chess front-end (see "Headless checks" below).
+- `chess/board.tscn` / `board.gd` — self-contained Chess game: owns its `ChessCore` node, the `BoardView`, start menu (side + AI difficulty pickers), top bar (status, Undo/Restart/Menu), game-over panel, promotion popup and sound player; Esc/Q backs out one screen at a time
+- `chess/board_view.gd` — the board scene: draws squares/highlights and one textured piece sprite per occupied square (Little Chess CC0 PNGs), owns click input and the playing-state U/Esc keys
+- `chess/sound_player.tscn` / `sound_player.gd` — move/capture/check sounds played in reaction to the core's `move_applied` signal (reuses the checkers knock WAVs)
+- `assets/textures/chess/` — the 12 chess piece PNGs (white/black K/Q/R/B/N/P) from the CC0 Little Chess pack; see `docs/assets/used/LITTLE_CHESS.MD`
 
 ## Building the Rust extensions (required first!)
 
@@ -214,6 +230,13 @@ cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml
 cargo build --manifest-path rust/spider_godot/Cargo.toml
 # debug library: rust/spider_godot/target/debug/libspider_godot.so
 # (spider_godot.dll on Windows)
+```
+
+### Chess (needed for the **Chess** button on the select page):
+```bash
+cargo build --manifest-path rust/chess/chess_godot/Cargo.toml
+# debug library: rust/chess/chess_godot/target/debug/libchess_godot.so
+# (chess_godot.dll on Windows)
 ```
 
 For a release build use `--release` instead; each `.gdextension`

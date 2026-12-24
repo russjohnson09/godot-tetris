@@ -3,11 +3,9 @@ set -euo pipefail
 
 # Run Rust tests and clippy lint for all projects under rust/.
 #
-# Covers:
-# - the shared ggez workspace at rust/Cargo.toml (members listed there)
-# - each standalone project excluded from that workspace (see the
-#   `exclude` list in rust/Cargo.toml) plus rust/sqlite_chat, which
-#   declares its own [workspace] table.
+# Covers every workspace root under rust/ — the per-game workspaces
+# (canasta, chess, checkers, ...), standalone projects, and
+# rust/egui_apps (which covers sqlite_chat's former workspace).
 #
 # Usage:
 #   ./scripts/run-rust-tests-and-lint.sh [--clean] [--install-sccache] [--update-locks] [--jobs N]
@@ -208,19 +206,42 @@ run_parallel() {
   fi
 }
 
-# Work list: "manifest|label" pairs, main shared workspace first.
-work_items=("$RUST_DIR/Cargo.toml|rust workspace (rust/Cargo.toml)")
+# Work list: "manifest|label" pairs. There is no longer a shared
+# rust/Cargo.toml workspace — every game/tool is its own workspace.
+work_items=()
 
-# Standalone projects (kept in sync with the `exclude` list in
-# rust/Cargo.toml, plus egui_apps and sqlite_chat's former workspace,
-# which are covered via rust/egui_apps/Cargo.toml).
+# Standalone projects (kept in sync with the workspace roots under
+# rust/, plus egui_apps and sqlite_chat's former workspace, which are
+# covered via rust/egui_apps/Cargo.toml). The per-game workspaces
+# split out of the old shared ggez workspace are listed first.
 standalone_manifests=(
+  "$RUST_DIR/canasta/Cargo.toml"
+  "$RUST_DIR/checkers/Cargo.toml"
+  "$RUST_DIR/chess/Cargo.toml"
+  "$RUST_DIR/chinese_checkers/Cargo.toml"
+  "$RUST_DIR/golf/Cargo.toml"
+  "$RUST_DIR/klondike/Cargo.toml"
+  "$RUST_DIR/klondike/klondike_godot/Cargo.toml"
+  "$RUST_DIR/mancala/Cargo.toml"
+  "$RUST_DIR/math_quiz/Cargo.toml"
+  "$RUST_DIR/marbles/Cargo.toml"
+  "$RUST_DIR/racing/Cargo.toml"
+  "$RUST_DIR/peggle/Cargo.toml"
+  "$RUST_DIR/pyramid/Cargo.toml"
+  "$RUST_DIR/scrabble/Cargo.toml"
+  "$RUST_DIR/tower_of_hanoi/Cargo.toml"
+  "$RUST_DIR/wine_glasses/Cargo.toml"
+  "$RUST_DIR/spider_solitaire/Cargo.toml"
+  "$RUST_DIR/tripeaks/Cargo.toml"
+  "$RUST_DIR/golf_kids/Cargo.toml"
   "$RUST_DIR/chat_firebase/Cargo.toml"
   "$RUST_DIR/checkers/checkers_godot/Cargo.toml"
+  "$RUST_DIR/chess/chess_godot/Cargo.toml"
   "$RUST_DIR/crt_warp_shader/Cargo.toml"
   "$RUST_DIR/egui_apps/Cargo.toml"
   "$RUST_DIR/example_godot_extension/Cargo.toml"
   "$RUST_DIR/firebase/auth_godot/Cargo.toml"
+  "$RUST_DIR/firebase/note_taker/Cargo.toml"
   "$RUST_DIR/gba_rust/Cargo.toml"
   "$RUST_DIR/loss/Cargo.toml"
   "$RUST_DIR/microphone/Cargo.toml"
@@ -229,15 +250,18 @@ standalone_manifests=(
   "$RUST_DIR/p2p_chat/Cargo.toml"
   "$RUST_DIR/platformer/Cargo.toml"
   "$RUST_DIR/script-tools/Cargo.toml"
+  "$RUST_DIR/sega_genesis_sound/Cargo.toml"
   "$RUST_DIR/secure_password_store/Cargo.toml"
   "$RUST_DIR/soundboard/Cargo.toml"
   "$RUST_DIR/speech_synthesis/Cargo.toml"
+  "$RUST_DIR/spider_godot/Cargo.toml"
   "$RUST_DIR/stylophone/Cargo.toml"
   "$RUST_DIR/tetris/Cargo.toml"
   "$RUST_DIR/tetromino_sheet/Cargo.toml"
   "$RUST_DIR/tts_wrapper/Cargo.toml"
   "$RUST_DIR/tv_static_shader/Cargo.toml"
   "$RUST_DIR/webrtc_firebase/Cargo.toml"
+  "$RUST_DIR/p2p_transport/Cargo.toml"
 )
 
 for manifest in "${standalone_manifests[@]}"; do

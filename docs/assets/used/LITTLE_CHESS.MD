@@ -32,13 +32,24 @@ instances the same checkers scenes).
 `checker_board_brown.png` (VerzatileDev) remains in the repo as an
 unused alternate board texture.
 
+## Chess pieces (adopted 2026-12-24)
+
+The 12 piece PNGs were adopted for the board_games Chess game
+(`godot/board_games/chess/`):
+
+| Repo file | Derived from | Notes |
+|---|---|---|
+| `godot/board_games/assets/textures/chess/{white,black}_{king,queen,rook,bishop,knight,pawn}.png` | `png/<color>_<piece>.png` | 12 files, 512x512 RGBA, unmodified copies |
+
+`chess/board_view.gd` draws them via `draw_texture_rect` at ~92%
+of the cell size; the board itself reuses the
+`checker_board_littlechess.png` 8x8 composite above.
+
 ## Not yet adopted
 
-The 12 chess pieces (white/black K/Q/R/B/N/P), `board.png`, the
-spritesheet, and SVG sources stay in `local/little_chess/` —
-reserved for a future chess front-end. See
-`docs/assets/researched/CHESS_ASSETS.MD` for the full candidate
-list this pack was chosen from.
+`board.png`, the spritesheet, and SVG sources stay in
+`local/little_chess/`. See `docs/assets/researched/CHESS_ASSETS.MD`
+for the full candidate list this pack was chosen from.
 
 ## License checklist
 

@@ -6,7 +6,8 @@ extends Control
 ## can be restyled in the scene. Buttons and keys do the same
 ## things in both cases: 1/2 toggle a side, O opens the online
 ## popup (via the core's open_online_popup signal), Enter starts
-## a local game, Esc/Q quits.
+## a local game, and the Back button / Esc returns to the
+## game-select page (main.gd's back navigation owns Esc).
 
 @export var signed_in_color: Color = Color(1.0, 0.784, 0.157)
 @export var signing_in_color: Color = Color(0.941, 0.863, 0.706)
@@ -22,6 +23,7 @@ var auth: Node = null
 @onready var online_button: Button = $Center/VBox/OnlineButton
 @onready var signed_in_label: Label = $Center/VBox/SignedInLabel
 @onready var start_button: Button = $Center/VBox/StartButton
+@onready var back_button: Button = $Center/VBox/BackButton
 
 
 func _ready() -> void:
@@ -29,6 +31,7 @@ func _ready() -> void:
 	dark_button.pressed.connect(_on_dark_pressed)
 	online_button.pressed.connect(_on_online_pressed)
 	start_button.pressed.connect(_on_start_pressed)
+	back_button.pressed.connect(_on_back_pressed)
 
 
 func bind_core(new_core: Node, auth_node: Node = null) -> void:
@@ -102,6 +105,10 @@ func _on_online_pressed() -> void:
 
 func _on_start_pressed() -> void:
 	core.start_local_game()
+
+
+func _on_back_pressed() -> void:
+	get_tree().change_scene_to_file("res://game_select.tscn")
 
 
 func _unhandled_input(event: InputEvent) -> void:

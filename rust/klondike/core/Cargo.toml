@@ -10,3 +10,10 @@ expect_used = "deny"
 panic = "deny"
 
 [dependencies]
+# Pinned git revision of the MIT-licensed Klondike solver engine
+# (https://github.com/vuonghy2442/lonelybot); it is not published on
+# crates.io. Used only by `src/solver.rs`.
+lonelybot = { git = "https://github.com/vuonghy2442/lonelybot", rev = "41023bcd7cd9ea90bfbe9540d0220289b564e3fb" }
+# Needed to name the ArrayVec pile types in lonelybot's
+# `StandardSolitaire::from_midgame` signature.
+arrayvec = "0.7"
