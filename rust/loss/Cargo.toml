@@ -1,5 +1,5 @@
 [workspace]
-members = [".", "gui"]
+members = ["."]
 resolver = "2"
 
 [package]
@@ -17,3 +17,5 @@ name = "loss"
 path = "src/main.rs"
 
 [dependencies]
+
+[lints]

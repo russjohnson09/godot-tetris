@@ -46,6 +46,41 @@ anything failed. See `build-scripts/README.MD` for details.
 Run it periodically (or when disk gets tight) — there is no automated
 cleanup; CI runners start from clean checkouts anyway.
 
+## Implemented: `rust/egui_apps` workspace (Dec 2026)
+
+The first consolidation predicted below has landed, scoped to the
+eframe/egui front ends only. `rust/egui_apps/Cargo.toml` is a virtual
+workspace whose members are the ~10 eframe/egui crates, most of which
+live *outside* its directory tree — cargo supports this via
+`workspace = "../egui_apps"` in each member's `[package]` table (the
+member points at the root; the root lists `members = ["../..."]`). No
+crates were moved and no path dependencies changed.
+
+Members: the `gui/` crates of `chat_firebase`, `note_taker`, `loss`,
+`microphone` (+ `a4_virtual_mic`), `p2p_chat`, `tts_wrapper`, plus the
+whole-package apps `sqlite_chat`, `straycat_wrapper`, and
+`voicebank_creator` (their own `[workspace]` tables were removed).
+
+Effects:
+
+- One shared `Cargo.lock` and `target/` for the whole eframe/wgpu/egui
+  tree instead of ~10 copies; `cargo test --workspace` there covers all
+  front ends (the test script lists `rust/egui_apps/Cargo.toml` once
+  instead of the three converted apps).
+- Parent workspaces keep their library members; their `Cargo.lock`s
+  dropped the eframe/wgpu entries on next resolve.
+- `cargo::missing_lints_inheritance` warnings are silenced with empty
+  `[lints]` tables on packages that intentionally do not inherit the
+  workspace lints (only the two microphone GUIs opt in via
+  `[lints] workspace = true`).
+
+The godot `*_godot` crates were deliberately left as separate
+workspaces for now: merging them would move their `target/` dir and
+break every `.gdextension` file's hard-coded `res://../../rust/<crate>/
+target/...` path (plus the CI `build-gdextensions` action and Android
+Docker paths). That migration is still available if wanted — see the
+options below.
+
 ## Can the redundant `target/` directories be reduced?
 
 The duplication is a direct consequence of the standalone-workspace

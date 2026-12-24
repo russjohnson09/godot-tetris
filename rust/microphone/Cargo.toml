@@ -1,16 +1,17 @@
 # Shared workspace: this package (the `microphone` library + demo binary),
-# the `microphone_ui` terminal crate under `ui/`, the `microphone_gui`
-# egui crate under `gui/`, and the `a4_virtual_mic` virtual-microphone
-# crate under `a4_virtual_mic/`, following the layout of rust/tetris and
-# rust/openrouter_chat. Use `--workspace`, `-p microphone_ui`,
-# `-p microphone_gui` or `-p a4_virtual_mic` to build/test the front ends;
-# plain cargo commands
-# here act on this (root) package, as before. The library is unchanged and
-# can still be depended on by path (`microphone = { path = ".." }` from
-# either front end). The front ends are independent: the terminal UI
-# under `ui/` does not depend on (and is not modified by) the GUI.
+# the `microphone_ui` terminal crate under `ui/`, and the
+# `a4_virtual_mic` virtual-microphone crate under `a4_virtual_mic/`.
+# The egui front ends (`microphone_gui`, `a4_virtual_mic_gui`) are
+# members of the shared `rust/egui_apps` workspace instead, so all
+# eframe/egui crates share one lockfile and target dir. Use
+# `--workspace`, `-p microphone_ui` or `-p a4_virtual_mic` to
+# build/test the front ends; plain cargo commands here act on this
+# (root) package, as before. The library is unchanged and can still be
+# depended on by path (`microphone = { path = ".." }` from either
+# front end). The front ends are independent: the terminal UI under
+# `ui/` does not depend on (and is not modified by) the GUI.
 [workspace]
-members = [".", "ui", "gui", "a4_virtual_mic", "a4_virtual_mic/gui"]
+members = [".", "ui", "a4_virtual_mic"]
 resolver = "2"
 
 [workspace.lints.rust]

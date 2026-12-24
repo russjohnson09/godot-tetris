@@ -71,6 +71,20 @@ To set it up manually instead of via the flag:
 export RUSTC_WRAPPER=sccache
 ```
 
+### Refreshing lockfiles
+
+`--update-locks` runs `cargo update` in every workspace before testing,
+rewriting each `Cargo.lock` to the newest semver-compatible versions.
+Useful for picking up shared dependency releases across the ~30
+workspaces at once (stale locks are why e.g. `egui`/`eframe` had drifted
+to `0.38.0` in some workspaces while others had `0.38.1`). It modifies
+lockfiles, so review the diff afterwards — and note it can pull in
+releases published very recently. It composes with the other flags:
+
+```bash
+./scripts/run-rust-tests-and-lint.sh --update-locks --clean
+```
+
 ### Cache size and location
 
 Default cap is **10 GiB** with LRU eviction — a ceiling, not a fixed

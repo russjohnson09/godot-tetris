@@ -13,12 +13,13 @@ name = "tts_wrapper"
 path = "src/main.rs"
 
 # Shared workspace: this package (the `tts_wrapper` library + demo
-# binary) and the `tts_wrapper_gui` egui crate under `gui/`, following
-# the layout of rust/microphone and rust/loss. `default-members` keeps
-# plain cargo commands acting on this (root) library package; build the
-# GUI with `-p tts_wrapper_gui`.
+# binary). The `tts_wrapper_gui` egui crate under `gui/` is a member
+# of the shared `rust/egui_apps` workspace instead, so all
+# eframe/egui front ends share one lockfile and target dir.
+# `default-members` keeps plain cargo commands acting on this (root)
+# library package.
 [workspace]
-members = [".", "gui"]
+members = ["."]
 default-members = ["."]
 resolver = "2"
 
@@ -28,3 +29,5 @@ resolver = "2"
 # Windows, AppKit/AVFoundation on macOS/iOS, Speech Dispatcher on Linux,
 # JNI on Android). This crate is only a thin, uniform wrapper over it.
 tts = "0.26"
+
+[lints]

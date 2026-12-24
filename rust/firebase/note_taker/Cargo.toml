@@ -5,7 +5,7 @@ edition = "2021"
 description = "A note-taking client backed by Cloud Firestore with Firebase Auth, supporting anonymous and email/password sign-in."
 
 [workspace]
-members = [".", "gui"]
+members = ["."]
 default-members = ["."]
 
 [dependencies]
@@ -18,3 +18,5 @@ serde_json = "1.0"
 [[bin]]
 name = "note_taker"
 path = "src/main.rs"
+
+[lints]

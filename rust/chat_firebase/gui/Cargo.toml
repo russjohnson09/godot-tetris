@@ -2,6 +2,7 @@
 name = "chat_firebase_gui"
 version = "0.1.0"
 edition = "2021"
+workspace = "../../egui_apps"
 description = "egui GUI for the chat_firebase library: sign in with Firebase Auth (email/password or anonymous), chat in Firestore rooms, see the ID-token expiration time/countdown on screen, and auto-refresh the token 15 minutes before it expires — built on eframe/egui plus the chat_firebase library"
 
 [dependencies]
@@ -16,3 +17,5 @@ eframe = "0.38"
 # Wall-clock formatting for the token-expiration display (the
 # chat_firebase library itself already depends on chrono 0.4).
 chrono = "0.4"
+
+[lints]
