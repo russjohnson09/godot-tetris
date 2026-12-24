@@ -42,11 +42,16 @@ Wikipedia API while implementing; the rules notes are in
 
 ```
 rust/checkers/
-├── Cargo.toml          workspace (core + app)
+├── Cargo.toml          workspace (core + network + app + web)
 ├── core/               checkers_core — pure game logic, no dependencies
 │   ├── src/game.rs       CheckersGame, Color, Piece, Square/Hop, MoveError/StepOutcome/Turn, mandatory-capture + maximal-turn enumeration, stepwise hops, undo
 │   ├── src/ai.rs         best_turn — greedy one-ply AI (see below)
 │   └── tests/game_tests.rs   23 integration tests over hand-built positions
+├── network/            checkers_network — checkers layer over rust/p2p_transport: the
+│                         `checkers_` session prefix / `checkers` channel label, the
+│                         `move ff fr tf tr` hop wire format, host=Light/joiner=Dark.
+│                         The game-agnostic WebRTC/Firebase transport lives in
+│                         rust/p2p_transport (see docs/technical/online_play/).
 ├── web/                checkers_web — dependency-free extern "C" FFI wrapper over the core, built as a
 │                         wasm32 cdylib for the static HTML front-end in html/ (local play only)
 └── app/                checkers_app — ggez 0.10 front-end (binary: checkers)
@@ -54,7 +59,7 @@ rust/checkers/
     ├── src/egui_backend.rs  minimal egui backend for ggez 0.10 (painter ported from vendored ggegui, event-driven input)
     ├── src/online_popup.rs egui "Online play" popup window (name/session fields, discoverable open-games list newest first, sign-in/sign-up form, Host/Join buttons)
     ├── src/layout.rs     board geometry and hit testing
-    ├── src/network.rs    WebRTC P2P host/join (Firestore signalling via rust/webrtc_firebase)
+    ├── src/network.rs    re-export shim over checkers_network (keeps old crate::network paths)
     ├── src/sound.rs      synthesized step/capture knocks (in-memory WAV via ggez audio)
     └── src/render.rs     board squares, men/kings, selection/destination highlights, menu and summary screens
 ```
@@ -138,8 +143,11 @@ so multi-jumps are easy to follow.
 
 Two processes can play one game over a direct WebRTC data channel,
 signalled through the same Firestore project as `rust/webrtc_firebase`
-and `rust/chat_firebase` (see `app/src/network.rs`, adapted from the
-`webrtc_firebase` CLI flow).
+and `rust/chat_firebase`. The transport itself is the shared
+`rust/p2p_transport` crate (extracted from this crate's former
+`network` module per `docs/technical/online_play/P2P_ONLINE_PLAY.MD`);
+`checkers_network` adds only the checkers profile, wire codec and
+colour assignment on top.
 
 **From the app (no flags):** `cargo run --manifest-path
 rust/Cargo.toml -p checkers_app` opens the main menu. Pressing

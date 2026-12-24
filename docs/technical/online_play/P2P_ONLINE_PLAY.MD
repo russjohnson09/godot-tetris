@@ -163,7 +163,7 @@ over the same channel (today's `rematch_*` messages become this).
 | Piece | Today | Target |
 |---|---|---|
 | Signalling | `webrtc_firebase::SignalingClient`, `webrtc_sessions` docs | unchanged |
-| Transport | `checkers_network` — strings over mpsc, `checkers_` prefix, `checkers` channel label | shared transport crate; prefix/label become session params |
+| Transport | `p2p_transport` (`rust/p2p_transport`) — strings over mpsc, `GameProfile` (session prefix + channel label) per game; `checkers_network` is now the thin checkers layer | shared transport crate — **done**; envelope next |
 | Wire format | bare `move …`, `rematch_*`, `__sentinel__` strings | JSON envelope `{v, event, game, from, data}` |
 | Game coupling | session prefix *is* the game; `local_color` is `checkers_core::Color` | session is game-agnostic; per-game codec + role negotiation inside channel |
 | Persistence | none (Firestore sees handshake only) | host-written `state/{gameId}` snapshots for resume |
@@ -171,11 +171,15 @@ over the same channel (today's `rematch_*` messages become this).
 
 ## Migration path
 
-1. Extract the transport half of `checkers_network` (spawn/run/
-   offer/answer/pump, ~half the crate) into a shared crate —
-   parameterized by session prefix and channel label, returning
-   raw envelope strings. `checkers_network` keeps the checkers
-   codec (`move`/`rematch`) and lobby filtering on top.
+1. ~~Extract the transport half of `checkers_network`~~ — **done**:
+   `rust/p2p_transport` owns the handshake/pump/naming/listing/
+   rematch/auth helpers behind a `GameProfile`
+   (session prefix + channel label); `checkers_network` keeps the
+   `checkers_`/`checkers` profile, the `move` hop codec, and the
+   host=Light/joiner=Dark assignment (rematch is connection-level,
+   so it lives in the transport).
+   `checkers_app`, `checkers_godot` and the wasm stub are
+   unchanged.
 2. Introduce the envelope + `hello`/`bye`/`error` events inside
    `checkers_network` first (single consumer, real traffic to
    validate against).

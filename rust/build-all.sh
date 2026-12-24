@@ -90,6 +90,7 @@ STANDALONE_DIRS=(
     "tv_static_shader"
     "voicebank_creator"
     "webrtc_firebase"
+    "p2p_transport"
     "sega_genesis_sound"
 )
 

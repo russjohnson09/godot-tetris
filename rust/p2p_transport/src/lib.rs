@@ -585,6 +585,7 @@ fn spawn(
 /// Background-thread entry: run the handshake for `mode`, then pump
 /// messages between the std channels and the data channel until
 /// either side hangs up.
+#[allow(clippy::too_many_arguments)]
 async fn run(
     mode: Mode,
     profile: &GameProfile,
@@ -1080,11 +1081,14 @@ mod tests {
             hosted_games_from_sessions(&sessions, "chess_", "2026-12-14T00:33:00.000000Z").is_empty(),
             "past the default 30-minute window nothing should stay listed"
         );
-        // A different profile sees a different (empty) slice.
-        assert!(
-            hosted_games_from_sessions(&sessions, "checkers_", "2026-12-14T00:13:00.000000Z")
-                .is_empty()
+        // A different profile sees only its own prefix's slice.
+        let other = hosted_games_from_sessions(
+            &sessions,
+            "checkers_",
+            "2026-12-14T00:13:00.000000Z",
         );
+        assert_eq!(other.len(), 1);
+        assert_eq!(other[0].session, "checkers_ABC123");
     }
 
     #[test]

@@ -261,6 +261,7 @@ standalone_manifests=(
   "$RUST_DIR/tts_wrapper/Cargo.toml"
   "$RUST_DIR/tv_static_shader/Cargo.toml"
   "$RUST_DIR/webrtc_firebase/Cargo.toml"
+  "$RUST_DIR/p2p_transport/Cargo.toml"
 )
 
 for manifest in "${standalone_manifests[@]}"; do
