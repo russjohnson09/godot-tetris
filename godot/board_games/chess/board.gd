@@ -6,14 +6,17 @@ extends Control
 ## board/pieces/highlights and owns board clicks, the Rust
 ## ChessCore node (rust/chess/chess_godot) is a headless logic node
 ## that owns rules, selection legality, the AI and the game state,
-## and the StartMenu / GameOver / PromotionPopup panels plus the
+## and the GameOver / PromotionPopup panels plus the
 ## SoundPlayer are plain Control/Node children. This script only
 ## wires them together: it shows/hides panels with the core's app
 ## state, relays menu choices to start_game(), routes promotion
 ## popup clicks to choose_promotion(), and handles back
 ## navigation (Esc/Q: close the promotion popup, leave to the
 ## menu from playing/game-over, back to game-select from the
-## menu).
+## menu). The start menu itself is the instanced
+## chess/start_menu.tscn scene; it is saved hidden so the board
+## stays visible in the editor — _on_state_changed owns its
+## runtime visibility.
 
 @onready var core: Node = $ChessCore
 @onready var board_view: Node2D = $BoardView

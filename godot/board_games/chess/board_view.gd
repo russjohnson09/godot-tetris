@@ -1,8 +1,10 @@
+@tool
 extends Node2D
-## The chess board as its own scene object (chess/board_view.gd,
-## instanced by chess/board.tscn): draws the 8x8 squares, the
-## last-move / destination / selection / hover highlights, and one
-## textured sprite per occupied square (the CC0 Little Chess piece
+## The chess board as its own scene (chess/board_view.tscn,
+## instanced by chess/board.tscn): draws the 8x8 squares and the
+## last-move / destination / selection / hover highlights, and
+## keeps one chess/piece.tscn sprite node per occupied square
+## (the CC0 Little Chess piece
 ## PNGs under res://assets/textures/chess/, see
 ## docs/assets/used/LITTLE_CHESS.MD). All colours and the cell size
 ## are @exports; the board's position is set by the parent scene.
@@ -18,10 +20,18 @@ extends Node2D
 ##
 ## Keyboard shortcuts of the playing state also live here:
 ## U = undo, Esc/Q = menu, matching the checkers board.
+##
+## The script is @tool: in the editor (no bound core) it draws
+## the squares plus a static start-position preview so the
+## layout and piece art can be reviewed without running the
+## game; all input is inert there (every handler returns early
+## on core == null).
 
 @export var cell_size: float = 80.0:
 	set(value):
 		cell_size = value
+		if is_node_ready():
+			_sync_pieces()
 		queue_redraw()
 ## Optional full-board texture. When set it replaces the flat
 ## light/dark square colours; all highlights still draw on top.
@@ -44,9 +54,22 @@ extends Node2D
 @export var destination_dot_radius: float = 8.0
 @export var selection_ring_width: float = 4.0
 ## Piece sprites are drawn at this fraction of the cell size.
-@export var piece_scale: float = 0.92
+@export var piece_scale: float = 0.92:
+	set(value):
+		piece_scale = value
+		if is_node_ready():
+			_sync_pieces()
 
 const BOARD_SIZE := 8
+
+## Piece kinds on the back rank, file order a..h — used only for
+## the editor preview position (see _preview_piece_name).
+const PREVIEW_BACK_RANK := ["rook", "knight", "bishop", "queen", "king", "bishop", "knight", "rook"]
+
+## One sprite node per piece, keyed by logical (file, rank)
+## square. Populated by _sync_pieces() — children of this node,
+## not saved in board.tscn.
+const PIECE_SCENE := preload("res://chess/piece.tscn")
 
 ## Piece textures keyed by the core's `get_piece_name` strings.
 const PIECE_TEXTURES := {
@@ -66,6 +89,11 @@ const PIECE_TEXTURES := {
 
 var core: Node = null
 var hover_display: Vector2i = Vector2i(-1, -1)
+var _piece_nodes := {}
+
+
+func _ready() -> void:
+	_sync_pieces()
 
 
 func bind_core(new_core: Node) -> void:
@@ -80,9 +108,7 @@ func _on_state_changed(_state: String) -> void:
 
 
 func refresh() -> void:
-	if core == null:
-		queue_redraw()
-		return
+	_sync_pieces()
 	queue_redraw()
 
 
@@ -119,12 +145,12 @@ func _draw() -> void:
 		return
 	# Last move first, so destination markers, the selection ring
 	# and hover (all transient, about-to-change states) draw on top
-	# of it; pieces draw last so they sit above every highlight.
+	# of it; piece nodes are children, so they always draw above
+	# every highlight.
 	_draw_last_move()
 	_draw_destinations()
 	_draw_selection()
 	_draw_hover()
-	_draw_pieces()
 
 
 func _draw_squares() -> void:
@@ -200,19 +226,52 @@ func _draw_hover() -> void:
 	draw_arc(center, radius, 0.0, TAU, 48, hover_color, 3.0)
 
 
-func _draw_pieces() -> void:
+## Piece name for the editor preview: the standard start
+## position (White on ranks 1-2 = logical ranks 7-6, Black on
+## ranks 7-8 = logical ranks 1-0). "" off the preview squares.
+func _preview_piece_name(file: int, rank: int) -> String:
+	if rank == 6 or rank == 1:
+		return ("white" if rank == 6 else "black") + "_pawn"
+	if rank == 7 or rank == 0:
+		var side := "white" if rank == 7 else "black"
+		return "%s_%s" % [side, PREVIEW_BACK_RANK[file]]
+	return ""
+
+
+## Piece name for square (file, rank): the core's piece when
+## bound, the static start position under @tool with no core,
+## "" otherwise.
+func _piece_name_at(file: int, rank: int) -> String:
+	if core != null:
+		return String(core.get_piece_name(file, rank))
+	if Engine.is_editor_hint():
+		return _preview_piece_name(file, rank)
+	return ""
+
+
+## Reconcile the piece sprite nodes with the current board:
+## spawn nodes for newly occupied squares, update texture and
+## position for survivors (flip/cell-size changes move them),
+## and free nodes whose square was vacated.
+func _sync_pieces() -> void:
+	var wanted := {}
 	for file in range(BOARD_SIZE):
 		for rank in range(BOARD_SIZE):
-			var name := String(core.get_piece_name(file, rank))
-			if name.is_empty():
-				continue
-			var texture: Texture2D = PIECE_TEXTURES.get(name)
-			if texture == null:
-				continue
-			var display := _display_from_logical(Vector2i(file, rank))
-			var size := cell_size * piece_scale
-			var top_left := _cell_center(display) - Vector2(size, size) / 2.0
-			draw_texture_rect(texture, Rect2(top_left, Vector2(size, size)), false)
+			var texture: Texture2D = PIECE_TEXTURES.get(_piece_name_at(file, rank))
+			if texture != null:
+				wanted[Vector2i(file, rank)] = texture
+	for square in _piece_nodes.keys():
+		if not wanted.has(square):
+			_piece_nodes[square].queue_free()
+			_piece_nodes.erase(square)
+	var size := cell_size * piece_scale
+	for square in wanted:
+		var piece = _piece_nodes.get(square)
+		if piece == null or not is_instance_valid(piece):
+			piece = PIECE_SCENE.instantiate()
+			add_child(piece)
+			_piece_nodes[square] = piece
+		piece.setup(square, wanted[square], _cell_center(_display_from_logical(square)), size)
 
 
 func _unhandled_input(event: InputEvent) -> void:

@@ -1,10 +1,10 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://chess/board.gd" id="1_board"]
-[ext_resource type="Script" path="res://chess/board_view.gd" id="2_view"]
+[ext_resource type="PackedScene" path="res://chess/board_view.tscn" id="2_view"]
 [ext_resource type="Texture2D" path="res://assets/textures/card_table_felt.png" id="3_felt"]
 [ext_resource type="PackedScene" path="res://chess/sound_player.tscn" id="4_sound"]
-[ext_resource type="FontFile" path="res://assets/fonts/IM_Fell_English.ttf" id="5_font"]
+[ext_resource type="PackedScene" path="res://chess/start_menu.tscn" id="5_menu"]
 
 [node name="Chess" type="Control"]
 layout_mode = 3
@@ -28,9 +28,8 @@ texture = ExtResource("3_felt")
 expand_mode = 1
 stretch_mode = 1
 
-[node name="BoardView" type="Node2D" parent="."]
+[node name="BoardView" parent="." instance=ExtResource("2_view")]
 position = Vector2(320, 96)
-script = ExtResource("2_view")
 
 [node name="ChessCore" type="ChessCore" parent="."]
 
@@ -84,93 +83,8 @@ theme_override_font_sizes/font_size = 26
 horizontal_alignment = 1
 clip_text = true
 
-[node name="StartMenu" type="Control" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Dim" type="ColorRect" parent="StartMenu"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0, 0, 0, 0.55)
-
-[node name="Center" type="CenterContainer" parent="StartMenu"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="VBox" type="VBoxContainer" parent="StartMenu/Center"]
-layout_mode = 2
-theme_override_constants/separation = 12
-
-[node name="TitleLabel" type="Label" parent="StartMenu/Center/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
-theme_override_fonts/font = ExtResource("5_font")
-theme_override_font_sizes/font_size = 72
-text = "CHESS"
-horizontal_alignment = 1
-
-[node name="SubtitleLabel" type="Label" parent="StartMenu/Center/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
-theme_override_font_sizes/font_size = 24
-text = "Standard chess — play the AI or a friend"
-horizontal_alignment = 1
-
-[node name="SideLabel" type="Label" parent="StartMenu/Center/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "Your side:"
-horizontal_alignment = 1
-
-[node name="SideOption" type="OptionButton" parent="StartMenu/Center/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-
-[node name="DifficultyLabel" type="Label" parent="StartMenu/Center/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "AI strength:"
-horizontal_alignment = 1
-
-[node name="DifficultyOption" type="OptionButton" parent="StartMenu/Center/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-
-[node name="AiButton" type="Button" parent="StartMenu/Center/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 30
-text = "Play vs AI"
-
-[node name="HumanButton" type="Button" parent="StartMenu/Center/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 26
-text = "Two players (same keyboard)"
-
-[node name="BackButton" type="Button" parent="StartMenu/Center/VBox"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "Back to games"
-tooltip_text = "Return to the game-select page (Esc)"
-
-[node name="HintLabel" type="Label" parent="StartMenu/Center/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
-theme_override_font_sizes/font_size = 18
-text = "Click a piece, then a highlighted square. U undoes, Esc leaves."
-horizontal_alignment = 1
-autowrap_mode = 2
+[node name="StartMenu" parent="." instance=ExtResource("5_menu")]
+visible = false
 
 [node name="GameOver" type="Control" parent="."]
 visible = false

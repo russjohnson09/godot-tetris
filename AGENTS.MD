@@ -156,6 +156,15 @@ Conventions for new tests:
   (one card face) and checkers' `scenes/piece.tscn` are the pattern to
   follow; plain `new()` is only acceptable for trivial one-off helpers
   like invisible click-catcher rects.
+- **Custom-drawn boards/canvases must be `@tool`.** Any `.gd` that
+  renders via `_draw()` (boards, card tables, piece layers) gets
+  `@tool` on line 1 so the scene previews in the editor instead of
+  showing an empty rect. The script must then handle "no bound core"
+  (`Engine.is_editor_hint()` / `core == null`): draw a static preview
+  position from hardcoded data — never call into a GDExtension node
+  that isn't there — and keep all input inert in the editor. See
+  `godot/board_games/klondike/` (whole project) and
+  `godot/board_games/chess/board_view.gd` for the pattern.
 
 ## Asset provenance docs (required)
 
