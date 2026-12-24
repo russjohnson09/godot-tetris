@@ -123,8 +123,9 @@ game id or a lobby id.
 **Start a game:** either side sends `game.offer {game: "chess",
 rules: …}`; the other accepts/declines. The accept mints the
 `game` id. Host/joiner designation for *that game* is settled in
-the offer (e.g. the offerer hosts, or roles are negotiated) — the
-connection-level "host" concept from today becomes per-game.
+the offer (e.g. the offerer hosts, or roles are negotiated) and
+is **fixed for the game's duration** — no mid-game handoff; if
+the host disconnects the game pauses (see Decisions).
 
 **Play:** moves are `move` events under the game id. The game
 host validates, applies, and rebroadcasts the canonical event;
@@ -132,8 +133,8 @@ peers render it. (For 1v1 games either peer could validate, but
 keeping one authority per game is what makes 3+ players and
 resume tractable.)
 
-**Resume:** a player refreshes mid-game. On reconnect it re-runs
-the handshake (or rejoins the still-live channel), reads the
+**Resume:** a player refreshes mid-game. Reconnection is always
+a **fresh session** — the player re-runs the handshake, reads the
 host's latest `state/{gameId}` snapshot from Firestore, then asks
 the host for any events after `revision` it missed. The host can
 also push a fresh snapshot on peer (re)join.
@@ -213,21 +214,43 @@ bottleneck; the delivery semantics are.
   inside `data` without touching the envelope. Add an `encoding`
   field only when the first game actually needs it.
 
+## Decisions
+
+These were open questions; they are now settled:
+
+- **Envelope encoding — JSON, period.** Every message is JSON
+  until a game demonstrably needs something else; `data` stays
+  opaque so a per-game codec can be added later without touching
+  the envelope. No `encoding` field for now.
+- **Snapshot cadence — every move.** These are board games whose
+  moves are measured in seconds; a snapshot per accepted move is
+  trivially cheap and makes resume a single-document read. The
+  real-time section above covers what changes if high-frequency
+  games ever arrive.
+- **Reconnection — fresh session.** A dropped connection is not
+  resumed in place; the player re-handshakes (new or reused
+  session per lobby rules) and catches up from the host's latest
+  `state/{gameId}` snapshot plus any events after its `revision`.
+- **Host role is fixed for the whole game.** The player who
+  hosted a given game stays its host — and therefore its sole
+  Firestore writer — until the game ends; there is no mid-game
+  promotion or handoff. If the host disconnects, **the game
+  pauses** until the host returns (or the game is abandoned);
+  the joiner neither takes over persistence nor declares a
+  winner unilaterally.
+
 ## Open questions
 
-- **Envelope encoding** — JSON per message (simple, debuggable,
-  slightly more bytes) vs. a compact tagged format. JSON first;
-  the channel is local-network fast and messages are tiny.
-- **Snapshot cadence** — every move vs. periodic vs. on-demand
-  (join/resume only). Every-move is simplest and checkers/chess
-  volumes are trivial; revisit for high-frequency games.
-- **Reconnection** — does a dropped channel auto-re-handshake
-  with the same peer, or is resume always a fresh session +
-  Firestore read? Fresh-session-plus-snapshot is simpler and
-  probably sufficient.
-- **Authority edge cases** — host disconnects mid-game: promote
-  the joiner (needs state handoff), or end the game? Start with
-  "game pauses until host returns / resigns".
-- **TURN** — unchanged limitation from `webrtc_firebase`: STUN
-  only; symmetric-NAT pairs need a TURN server before this works
-  for arbitrary internet peers.
+- **TURN** — still STUN-only today; symmetric-NAT pairs cannot
+  connect. Scope, options, and the plumbing needed are in
+  `TURN_AND_STUN.MD`.
+- **Lobby capabilities** — what `game.offer` negotiates beyond
+  game id (ruleset, player count, rematch policy) once a second
+  game shares sessions.
+- **3+ player topology** — star through the host is the assumed
+  default (host already owns authority + persistence); whether
+  peer-to-peer forwarding between non-hosts is ever worth it is
+  undecided.
+- **Session lifetime** — whether one P2P connection is expected
+  to host an entire play session (many sequential games) or
+  expire; affects how `expiresAt`/cleanup should work.
