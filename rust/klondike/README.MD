@@ -263,8 +263,12 @@ let report = autoplay(&mut game, 10_000); // { moves, won, hit_step_limit }
 
 `GameConfig` defaults to the modern casual standard from the rules
 doc: draw 1, unlimited passes (`pass_limit: None`), no foundation
-retreat. Set `draw_count: 3`, `pass_limit: Some(n)` (maximum redeals),
-or `allow_foundation_retreat: true` for stricter/relaxed variants.
+retreat, per-suit foundations. Set `draw_count: 3`,
+`pass_limit: Some(n)` (maximum redeals), `allow_foundation_retreat:
+true`, or `open_foundations: true` for stricter/relaxed variants.
+`open_foundations` lets any empty foundation pile take an ace of any
+suit — the pile then builds that suit only — and is what the Godot
+front-end (`klondike_godot`) plays.
 Deals are reproducible from a seed, and `KlondikeGame::new_from_deck`
 / `KlondikeGame::empty` allow constructing explicit positions (used
 by the tests).

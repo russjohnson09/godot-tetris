@@ -76,6 +76,13 @@ func set_state(piles: Array) -> void:
 	_layout_columns()
 
 
+## Card-back svg from the board's Settings "Card back" option;
+## forwarded to every pile so face-down cards re-render with it.
+func set_card_back(back: String) -> void:
+	for i in mini(7, get_child_count()):
+		get_child(i).set_card_back(back)
+
+
 func pile_cards(pile: int) -> Array:
 	return get_child(pile).get_card_nodes()
 

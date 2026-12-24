@@ -287,6 +287,15 @@ theme_override_font_sizes/font_size = 24
 text = "Auto-reveal cards"
 button_pressed = true
 
+[node name="CardBackLabel" type="Label" parent="SettingsPanel/Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Card back"
+
+[node name="CardBackOption" type="OptionButton" parent="SettingsPanel/Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+
 [node name="CloseButton" type="Button" parent="SettingsPanel/Center/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24

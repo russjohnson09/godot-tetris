@@ -214,11 +214,12 @@ fn build_standard(game: &KlondikeGame) -> Option<StandardSolitaire> {
     }
 
     // The engine stores foundations as per-suit heights in suit order
-    // Hearts, Diamonds, Clubs, Spades; ours are indexed Spades, Hearts,
-    // Diamonds, Clubs via `Suit::index`.
+    // Hearts, Diamonds, Clubs, Spades; ours are pile-indexed and a
+    // pile's suit is whatever its bottom card is (see
+    // `GameConfig::open_foundations`).
     let mut stack = [0u8; 4];
     for suit in Suit::ALL {
-        stack[lonelybot_suit(suit) as usize] = game.foundations[suit.index()].len() as u8;
+        stack[lonelybot_suit(suit) as usize] = game.foundation_height_for_suit(suit) as u8;
     }
 
     // Deck contents are waste (draw order) followed by stock (draw
@@ -340,8 +341,11 @@ fn translate_move(game: &KlondikeGame, mv: &StandardMove) -> Option<AutoplayMove
         }
         (Pos::Stack(suit), Pos::Pile(dest)) => {
             let suit = our_suit(suit)?;
+            // Engine stacks are per-suit; our piles are suit-locked by
+            // their bottom card, so resolve the pile holding `suit`.
+            let pile = game.foundation_pile_of_suit(suit)?;
             Some(AutoplayMove::ToTableau {
-                source: crate::game::Source::Foundation(suit.index()),
+                source: crate::game::Source::Foundation(pile),
                 dest: dest as usize,
             })
         }
