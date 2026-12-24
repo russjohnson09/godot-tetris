@@ -10,13 +10,66 @@ set -euo pipefail
 #   declares its own [workspace] table.
 #
 # Usage:
-#   ./scripts/run-rust-tests-and-lint.sh
+#   ./scripts/run-rust-tests-and-lint.sh [--clean] [--install-sccache]
+#
+#   --clean   Run `cargo clean` in each workspace before testing.
+#             Use this to force a full rebuild from scratch (e.g.
+#             after a toolchain or dependency change); without it,
+#             cargo reuses existing target/ artifacts.
+#
+#   --install-sccache
+#             Run `cargo install sccache --locked` first if sccache is
+#             not already on PATH (one-time; compiles from source, so
+#             it is slow). sccache is used as RUSTC_WRAPPER whenever
+#             it is available, which caches dependency builds across
+#             workspaces and across `cargo clean`.
 #
 # The script exits on the first failure (set -e). To keep going
 # after a failure, run with `bash -x` or relax `set -e` manually.
 
+CLEAN=0
+INSTALL_SCCACHE=0
+
+while [[ "$#" -gt 0 ]]; do
+  case "$1" in
+    --clean)
+      CLEAN=1
+      ;;
+    --install-sccache)
+      INSTALL_SCCACHE=1
+      ;;
+    --help | -h)
+      sed -n '4,28p' "$0"
+      exit 0
+      ;;
+    *)
+      echo "ERROR: unknown option '$1'" >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
+
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUST_DIR="$ROOT_DIR/rust"
+
+if [[ "$INSTALL_SCCACHE" -eq 1 ]] && ! command -v sccache >/dev/null 2>&1; then
+  echo "Installing sccache via cargo install (one-time; this compiles it from source)..."
+  cargo install sccache --locked
+fi
+
+# Use sccache as the rustc wrapper when it is on PATH and the caller
+# has not configured one already (CI sets RUSTC_WRAPPER itself). The
+# cache is shared across workspaces and survives `cargo clean`, so
+# dependency compilations are reused instead of rebuilt ~30 times.
+if [[ -z "${RUSTC_WRAPPER:-}" ]]; then
+  if command -v sccache >/dev/null 2>&1; then
+    export RUSTC_WRAPPER=sccache
+    echo "Using sccache as RUSTC_WRAPPER."
+  else
+    echo "note: sccache not found on PATH; pass --install-sccache to install it, or 'cargo install sccache' yourself, to cache dependency builds across workspaces and --clean runs." >&2
+  fi
+fi
 
 run_for_manifest() {
   local manifest="$1"
@@ -30,6 +83,10 @@ run_for_manifest() {
   # up from the CWD, not from `--manifest-path`).
   (
     cd "$dir"
+    if [[ "$CLEAN" -eq 1 ]]; then
+      echo "--- cargo clean ---"
+      cargo clean --workspace
+    fi
     if [[ "$manifest" == *"rust/gba_rust/Cargo.toml" ]]; then
       # Bare-metal `thumbv4t-none-eabi` target: there are no
       # host-runnable tests (the runner is the mGBA emulator), so lint

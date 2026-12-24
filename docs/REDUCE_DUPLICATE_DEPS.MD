@@ -117,7 +117,8 @@ split exists to prevent (see above).
 workspaces — only `target/` is duplicated. `sccache` shares *compiled
 artifact* caches across workspaces and machines; the Rust CI jobs now
 use it (see above), which reduces rebuild time but does not shrink
-`target/` itself.
+`target/` itself. See `docs/technical/RUST_TESTS_AND_SCCACHE.MD` for how
+the test script wires it up locally and in CI.
 
 ## Recommendation
 
