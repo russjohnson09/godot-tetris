@@ -28,6 +28,7 @@ extends Control
 @onready var difficulty_option: OptionButton = $StartMenu/Center/VBox/DifficultyOption
 @onready var ai_button: Button = $StartMenu/Center/VBox/AiButton
 @onready var human_button: Button = $StartMenu/Center/VBox/HumanButton
+@onready var back_button: Button = $StartMenu/Center/VBox/BackButton
 @onready var game_over: Control = $GameOver
 @onready var result_label: Label = $GameOver/Center/Panel/VBox/ResultLabel
 @onready var new_game_button: Button = $GameOver/Center/Panel/VBox/NewGameButton
@@ -57,6 +58,7 @@ func _ready() -> void:
 	sound_player.bind_core(core)
 	ai_button.pressed.connect(_on_ai_pressed)
 	human_button.pressed.connect(_on_human_pressed)
+	back_button.pressed.connect(_on_back_pressed)
 	undo_button.pressed.connect(_on_undo_pressed)
 	restart_button.pressed.connect(_on_restart_pressed)
 	menu_button.pressed.connect(_on_menu_pressed)
@@ -95,6 +97,10 @@ func _on_ai_pressed() -> void:
 
 func _on_human_pressed() -> void:
 	core.start_game("human", "white", difficulty_option.selected + 1)
+
+
+func _on_back_pressed() -> void:
+	get_tree().change_scene_to_file("res://game_select.tscn")
 
 
 func _on_undo_pressed() -> void:
@@ -177,8 +183,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif state == "menu" and _back_press_ready():
 		last_back_msec = Time.get_ticks_msec()
-		get_tree().change_scene_to_file("res://game_select.tscn")
+		# Mark handled before the scene change: change_scene_to_file
+		# removes this node from the tree, after which
+		# get_viewport() returns null.
 		get_viewport().set_input_as_handled()
+		get_tree().change_scene_to_file("res://game_select.tscn")
 
 
 func _back_press_ready() -> bool:
