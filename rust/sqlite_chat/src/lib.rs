@@ -225,6 +225,49 @@ mod tests {
     }
 
     #[test]
+    fn send_message_trims_fields_and_assigns_unique_ids() {
+        let store = ChatStore::in_memory().unwrap();
+        let first = store
+            .send_message("  general  ", "  Alice  ", "  hi  ")
+            .unwrap();
+        assert_eq!(first.room, "general");
+        assert_eq!(first.sender, "Alice");
+        assert_eq!(first.message, "hi");
+        assert!(!first.id.is_empty());
+        assert!(!first.created_at.is_empty());
+
+        let second = store.send_message("general", "Alice", "again").unwrap();
+        assert_ne!(first.id, second.id, "each message gets its own id");
+
+        let messages = store.list_messages(DEFAULT_ROOM, 10).unwrap();
+        assert_eq!(messages.len(), 2);
+        assert_eq!(messages[0].sender, "Alice", "stored fields are trimmed");
+        assert_eq!(messages[0].message, "hi");
+    }
+
+    #[test]
+    fn list_messages_creates_a_missing_room() {
+        let store = ChatStore::in_memory().unwrap();
+        let messages = store.list_messages("newroom", 10).unwrap();
+        assert!(messages.is_empty());
+        assert!(store
+            .list_rooms()
+            .unwrap()
+            .contains(&"newroom".to_string()));
+    }
+
+    #[test]
+    fn create_room_trims_and_is_idempotent() {
+        let store = ChatStore::in_memory().unwrap();
+        assert_eq!(store.create_room("  padded  ").unwrap(), "padded");
+        assert_eq!(store.create_room("padded").unwrap(), "padded");
+        assert_eq!(
+            store.list_rooms().unwrap(),
+            vec![DEFAULT_ROOM.to_string(), "padded".to_string()]
+        );
+    }
+
+    #[test]
     fn migrates_pre_room_messages_table_to_default_room() {
         let conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(
