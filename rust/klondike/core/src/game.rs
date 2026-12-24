@@ -46,11 +46,6 @@ pub struct GameConfig {
     pub pass_limit: Option<usize>,
     /// Whether foundation top cards may move back to the tableau.
     pub allow_foundation_retreat: bool,
-    /// Whether an empty foundation pile accepts an ace of any suit.
-    /// Once a pile takes its first card it is locked to that suit
-    /// and builds Ace→King of it only. When false, foundation pile
-    /// `i` is bound to suit `i` from the start (classic Klondike).
-    pub open_foundations: bool,
 }
 
 impl Default for GameConfig {
@@ -59,7 +54,6 @@ impl Default for GameConfig {
             draw_count: 1,
             pass_limit: None,
             allow_foundation_retreat: false,
-            open_foundations: false,
         }
     }
 }
@@ -225,22 +219,9 @@ impl KlondikeGame {
         *self = KlondikeGame::debug_one_move_from_win(self.config);
     }
 
-    /// The foundation pile holding `suit`'s cards — the pile whose
-    /// bottom card is that suit — or `None` while no pile has
-    /// started that suit. Under per-suit foundations a non-empty
-    /// pile `i` always holds suit `i`, so this returns `suit.index()`
-    /// once that pile has cards.
-    pub fn foundation_pile_of_suit(&self, suit: Suit) -> Option<FoundationIndex> {
-        self.foundations
-            .iter()
-            .position(|pile| pile.first().is_some_and(|card| card.suit == suit))
-    }
-
-    /// Cards on the foundation pile holding `suit` (0 while no pile
-    /// has started that suit).
-    pub fn foundation_height_for_suit(&self, suit: Suit) -> usize {
-        self.foundation_pile_of_suit(suit)
-            .map_or(0, |pile| self.foundations[pile].len())
+    /// Foundation pile for `suit`.
+    pub fn foundation_for(&self, suit: Suit) -> &Vec<Card> {
+        &self.foundations[suit.index()]
     }
 
     pub fn foundation_count(&self) -> usize {
@@ -332,10 +313,8 @@ impl KlondikeGame {
         true
     }
 
-    /// Moves the single top card of `source` to a foundation pile if
-    /// legal: its suit's pile, or — with `open_foundations` — the
-    /// lowest empty pile for an ace. Foundation sources are never
-    /// valid here.
+    /// Moves the single top card of `source` to its suit's foundation
+    /// pile if legal. Foundation sources are never valid here.
     pub fn move_to_foundation(&mut self, source: Source) -> bool {
         let Some(cards) = self.moving_cards(source) else {
             return false;
@@ -344,63 +323,15 @@ impl KlondikeGame {
             return false;
         }
         let card = cards[0];
-        let Some(dest) = self.foundation_dest_for(card) else {
-            return false;
-        };
-        self.commit_foundation_move(source, card, dest);
-        true
-    }
-
-    /// Moves the single top card of `source` to foundation pile
-    /// `dest` when that specific pile accepts it. Foundation sources
-    /// are never valid here.
-    pub fn move_to_foundation_on(&mut self, source: Source, dest: FoundationIndex) -> bool {
-        let Some(cards) = self.moving_cards(source) else {
-            return false;
-        };
-        if cards.len() != 1 || !self.can_place_on_foundation_pile(cards[0], dest) {
+        let pile = &self.foundations[card.suit.index()];
+        if !can_place_on_foundation(card, pile) {
             return false;
         }
-        self.commit_foundation_move(source, cards[0], dest);
-        true
-    }
-
-    /// The foundation pile `card` would move to, if any: with open
-    /// foundations the first pile that accepts it (its suit's pile,
-    /// or the lowest empty pile for an ace); with per-suit
-    /// foundations only the card's own suit pile can.
-    pub fn foundation_dest_for(&self, card: Card) -> Option<FoundationIndex> {
-        (0..NUM_FOUNDATIONS).find(|&pile| self.can_place_on_foundation_pile(card, pile))
-    }
-
-    /// Whether `card` may land on foundation pile `dest` specifically.
-    /// An empty pile takes any ace whose suit no other pile has
-    /// started (with `open_foundations`) or only the ace of suit
-    /// `dest` (without it); a started pile takes only its own suit
-    /// ascending, per [`can_place_on_foundation`].
-    fn can_place_on_foundation_pile(&self, card: Card, dest: FoundationIndex) -> bool {
-        if !self.config.open_foundations && dest != card.suit.index() {
-            return false;
-        }
-        let Some(pile) = self.foundations.get(dest) else {
-            return false;
-        };
-        if pile.is_empty() {
-            if self.config.open_foundations {
-                card.is_ace() && self.foundation_pile_of_suit(card.suit).is_none()
-            } else {
-                card.is_ace()
-            }
-        } else {
-            can_place_on_foundation(card, pile)
-        }
-    }
-
-    fn commit_foundation_move(&mut self, source: Source, card: Card, dest: FoundationIndex) {
         self.push_history();
         self.take_cards(source, 1);
-        self.foundations[dest].push(card);
+        self.foundations[card.suit.index()].push(card);
         self.moves_made += 1;
+        true
     }
 
     /// Repeatedly moves any waste/tableau top card that legally fits a
@@ -480,7 +411,7 @@ impl KlondikeGame {
         let Some(&card) = self.waste.last() else {
             return false;
         };
-        self.foundation_dest_for(card).is_some()
+        can_place_on_foundation(card, &self.foundations[card.suit.index()])
             || self
                 .tableau
                 .iter()
@@ -508,11 +439,11 @@ impl KlondikeGame {
     }
 
     fn tableau_pile_move_exists(&self, src: TableauIndex, pile: &[Card]) -> bool {
-        if let Some(&top) = pile.last()
-            && top.face_up
-            && self.foundation_dest_for(top).is_some()
-        {
-            return true;
+        if let Some(&top) = pile.last() {
+            let foundation = &self.foundations[top.suit.index()];
+            if top.face_up && can_place_on_foundation(top, foundation) {
+                return true;
+            }
         }
         (0..pile.len()).any(|start| self.sequence_move_exists(src, pile, start))
     }

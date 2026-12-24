@@ -318,58 +318,6 @@ fn auto_to_foundations_sends_every_fitting_top_card_up() {
 }
 
 #[test]
-fn open_foundations_let_any_empty_pile_take_any_ace() {
-    let config = GameConfig {
-        open_foundations: true,
-        ..GameConfig::default()
-    };
-    let mut game = KlondikeGame::empty(config);
-    game.waste = vec![card(Suit::Hearts, 1)];
-    // An ace can start any empty pile, not just its suit's slot.
-    assert!(game.move_to_foundation_on(Source::Waste, 2));
-    assert_eq!(game.foundations[2], vec![card(Suit::Hearts, 1)]);
-    // The pile is then locked to that suit.
-    game.waste = vec![card(Suit::Hearts, 2)];
-    assert!(game.move_to_foundation_on(Source::Waste, 2));
-    game.waste = vec![card(Suit::Diamonds, 2)];
-    assert!(!game.move_to_foundation_on(Source::Waste, 2));
-    assert!(!game.move_to_foundation_on(Source::Waste, 0), "2D is not an ace");
-}
-
-#[test]
-fn open_foundations_auto_pick_prefers_the_suit_pile_then_empty() {
-    let config = GameConfig {
-        open_foundations: true,
-        ..GameConfig::default()
-    };
-    let mut game = KlondikeGame::empty(config);
-    // Ace of clubs starts the lowest empty pile.
-    game.waste = vec![card(Suit::Clubs, 1)];
-    assert!(game.move_to_foundation(Source::Waste));
-    assert_eq!(game.foundation_pile_of_suit(Suit::Clubs), Some(0));
-    // A second ace goes to the next empty pile.
-    game.waste = vec![card(Suit::Hearts, 1)];
-    assert!(game.move_to_foundation(Source::Waste));
-    assert_eq!(game.foundation_pile_of_suit(Suit::Hearts), Some(1));
-    // A non-ace only fits its own suit's pile.
-    game.waste = vec![card(Suit::Hearts, 2)];
-    assert!(game.move_to_foundation(Source::Waste));
-    assert_eq!(game.foundation_height_for_suit(Suit::Hearts), 2);
-    assert_eq!(game.foundation_height_for_suit(Suit::Spades), 0);
-    game.waste = vec![card(Suit::Diamonds, 2)];
-    assert!(!game.move_to_foundation(Source::Waste));
-}
-
-#[test]
-fn per_suit_foundations_reject_other_piles() {
-    let mut game = KlondikeGame::empty(GameConfig::default());
-    game.waste = vec![card(Suit::Hearts, 1)];
-    assert!(!game.move_to_foundation_on(Source::Waste, 0));
-    assert!(game.move_to_foundation_on(Source::Waste, 1));
-    assert_eq!(game.foundation_pile_of_suit(Suit::Hearts), Some(1));
-}
-
-#[test]
 fn won_game_is_detected_and_completed_foundation_has_no_moves() {
     let mut game = KlondikeGame::empty(GameConfig::default());
     for suit in Suit::ALL {
@@ -469,7 +417,6 @@ fn setting_debug_position_preserves_config_and_resets_state() {
         draw_count: 3,
         pass_limit: Some(2),
         allow_foundation_retreat: true,
-        open_foundations: true,
     };
     let mut game = KlondikeGame::new_game(config, 42);
     assert!(game.draw_from_stock(), "game is under way before the reset");

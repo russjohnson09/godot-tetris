@@ -101,7 +101,10 @@ directory. Useful options (`--help` for the full list):
 Rate limiting is respected rather than fought: downloads are paced to
 one card every 5 seconds by default, and an HTTP 429 response waits
 out the server's `Retry-After` header (delta-seconds or HTTP-date;
-Wikimedia has asked for 600 s) before retrying the same card. Without
+Wikimedia has asked for 600 s) before retrying the same card. Wikimedia
+currently rate-limits aggressively — reportedly because AI-driven
+traffic has raised their server costs — so even modest bursts can earn
+a long cooldown; keep `--delay-secs` at 5 or higher for bulk fetches. Without
 a `Retry-After`, 429s back off exponentially from 30 s (capped at
 600 s; 5xx/network errors back off from the pacing delay, capped at
 60 s). If a card still returns 429 after its retries, the run aborts
@@ -263,12 +266,8 @@ let report = autoplay(&mut game, 10_000); // { moves, won, hit_step_limit }
 
 `GameConfig` defaults to the modern casual standard from the rules
 doc: draw 1, unlimited passes (`pass_limit: None`), no foundation
-retreat, per-suit foundations. Set `draw_count: 3`,
-`pass_limit: Some(n)` (maximum redeals), `allow_foundation_retreat:
-true`, or `open_foundations: true` for stricter/relaxed variants.
-`open_foundations` lets any empty foundation pile take an ace of any
-suit — the pile then builds that suit only — and is what the Godot
-front-end (`klondike_godot`) plays.
+retreat. Set `draw_count: 3`, `pass_limit: Some(n)` (maximum redeals),
+or `allow_foundation_retreat: true` for stricter/relaxed variants.
 Deals are reproducible from a seed, and `KlondikeGame::new_from_deck`
 / `KlondikeGame::empty` allow constructing explicit positions (used
 by the tests).

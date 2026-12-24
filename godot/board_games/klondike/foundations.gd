@@ -3,10 +3,10 @@ extends Control
 ## All four Klondike foundation piles in one row at the top of the
 ## board area, aligned to tableau columns 4–7 (column 3 stays clear
 ## per docs/game_docs/gdd/klondike/BOARD_SETUP.MD). Each child is a
-## foundation.tscn instance; the piles are suit-agnostic — an empty
-## pile accepts an ace of any suit, then builds that suit only.
-## This script lays them out, pushes card state down from the board,
-## and re-emits pile clicks with the pile index.
+## foundation.tscn instance. The piles are interchangeable display
+## slots — the board decides which suit each one shows. This script
+## lays them out, pushes card state down from the board, and
+## re-emits pile clicks with the slot index.
 ##
 ## The board owns the rules: it calls set_card_size() from its layout
 ## pass and show_card()/clear_card() whenever the deal changes.

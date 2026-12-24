@@ -6,9 +6,9 @@ extends Control
 ## anywhere on the pile — empty slot or top card — emit `clicked`;
 ## the board decides what a click means.
 ##
-## Piles are suit-agnostic: any empty pile accepts an ace of any
-## suit, and the first card placed locks the pile to that suit
-## (GameConfig.open_foundations in the Rust core).
+## The four piles are interchangeable display slots: the board
+## decides which suit (if any) each one shows, so an empty pile
+## simply renders the slot rectangle until `show_card` is called.
 ##
 ## @tool so the board's editor preview can show foundations without
 ## running the game; `clicked` is inert there (the board's handler

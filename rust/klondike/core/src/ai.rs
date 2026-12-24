@@ -31,7 +31,8 @@
 
 use crate::card::{Card, Suit};
 use crate::game::{
-    KlondikeGame, Source, TableauIndex, can_place_on_tableau, is_valid_sequence,
+    KlondikeGame, Source, TableauIndex, can_place_on_foundation, can_place_on_tableau,
+    is_valid_sequence,
 };
 use std::collections::HashSet;
 
@@ -42,7 +43,7 @@ pub enum AutoplayMove {
     /// Draw `draw_count` cards from the stock, or redeal the waste when
     /// the stock is empty.
     DrawStock,
-    /// Move the top card of `source` to a foundation pile.
+    /// Move the top card of `source` to its suit's foundation.
     ToFoundation(Source),
     /// Move the cards of `source` onto tableau pile `dest`.
     ToTableau { source: Source, dest: TableauIndex },
@@ -154,7 +155,7 @@ fn candidate_moves(game: &KlondikeGame) -> Vec<AutoplayMove> {
     for source in foundation_sources(game) {
         let card = top_card(game, source);
         if let Some(card) = card
-            && game.foundation_dest_for(card).is_some()
+            && can_place_on_foundation(card, game.foundation_for(card.suit))
         {
             let mv = AutoplayMove::ToFoundation(source);
             if foundation_move_is_safe(game, card) {
@@ -278,7 +279,7 @@ fn foundation_move_is_safe(game: &KlondikeGame, card: Card) -> bool {
     let opposite_min = Suit::ALL
         .iter()
         .filter(|suit| suit.is_red() != card.is_red())
-        .map(|suit| game.foundation_height_for_suit(*suit) as u8)
+        .map(|suit| game.foundations[suit.index()].len() as u8)
         .min()
         .unwrap_or(0);
     opposite_min >= needed

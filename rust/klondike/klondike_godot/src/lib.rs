@@ -35,16 +35,6 @@ use klondike_core::{
     Autoplay, Card, GameConfig, KlondikeGame, Source, apply_move, is_valid_sequence,
 };
 
-/// Rules variant this front-end plays: open foundations — any empty
-/// foundation pile accepts an ace of any suit and then builds that
-/// suit only (see `GameConfig::open_foundations`).
-fn game_config() -> GameConfig {
-    GameConfig {
-        open_foundations: true,
-        ..GameConfig::default()
-    }
-}
-
 struct KlondikeGodotExtension;
 
 #[gdextension]
@@ -91,7 +81,7 @@ impl INode for KlondikeCore {
     fn init(base: Base<Node>) -> Self {
         Self {
             base,
-            game: KlondikeGame::empty(game_config()),
+            game: KlondikeGame::empty(GameConfig::default()),
             selection: None,
             ended: false,
             autoplay: Autoplay::new(),
@@ -144,14 +134,14 @@ impl KlondikeCore {
             .is_some_and(|run| !run.is_empty() && is_valid_sequence(run))
     }
 
-    /// Whether foundation pile `pile`'s top card can currently be
-    /// picked up (requires foundation retreat in the game config).
-    fn foundation_pickable(&self, pile: usize) -> bool {
+    /// Whether foundation `suit`'s top card can currently be picked
+    /// up (requires foundation retreat in the game config).
+    fn foundation_pickable(&self, suit: usize) -> bool {
         self.game.config.allow_foundation_retreat
             && self
                 .game
                 .foundations
-                .get(pile)
+                .get(suit)
                 .is_some_and(|pile| !pile.is_empty())
     }
 
@@ -170,6 +160,26 @@ impl KlondikeCore {
             true
         } else {
             false
+        }
+    }
+
+    /// The first card the current selection would move (waste top,
+    /// bottom card of a picked tableau run, or foundation top).
+    fn selected_card(&self) -> Option<Card> {
+        match self.selection? {
+            Selection::Waste => self.game.waste.last().copied(),
+            Selection::Tableau { pile, start } => self
+                .game
+                .tableau
+                .get(pile)
+                .and_then(|cards| cards.get(start))
+                .copied(),
+            Selection::Foundation(pile) => self
+                .game
+                .foundations
+                .get(pile)
+                .and_then(|cards| cards.last())
+                .copied(),
         }
     }
 
@@ -215,7 +225,7 @@ impl KlondikeCore {
         } else {
             seed as u64
         };
-        self.game = KlondikeGame::new_game(game_config(), seed);
+        self.game = KlondikeGame::new_game(GameConfig::default(), seed);
         self.selection = None;
         self.ended = false;
         self.autoplay = Autoplay::new();
@@ -318,16 +328,16 @@ impl KlondikeCore {
         self.pick(Selection::Tableau { pile, start: index })
     }
 
-    /// Pick up the top card of foundation pile `pile` — only
-    /// possible when the game config allows foundation retreat
-    /// (off by default). Returns whether the selection changed.
+    /// Pick up the top card of foundation `suit` — only possible
+    /// when the game config allows foundation retreat (off by
+    /// default). Returns whether the selection changed.
     #[func]
-    fn pick_foundation(&mut self, pile: i64) -> bool {
-        let pile = pile as usize;
-        if !self.foundation_pickable(pile) {
+    fn pick_foundation(&mut self, suit: i64) -> bool {
+        let suit = suit as usize;
+        if !self.foundation_pickable(suit) {
             return false;
         }
-        self.pick(Selection::Foundation(pile))
+        self.pick(Selection::Foundation(suit))
     }
 
     /// Shared pick logic: same source toggles the selection off,
@@ -392,26 +402,16 @@ impl KlondikeCore {
         self.drop_with_selection(|game, source| game.move_to_tableau(source, dest as usize))
     }
 
-    /// Drop the picked-up single card onto foundation pile `pile`.
-    /// With open foundations any empty pile accepts an ace and a
-    /// started pile accepts only its own suit ascending, so the pile
-    /// index is not tied to the card's suit. Returns whether the
-    /// move happened.
+    /// Drop the picked-up single card onto foundation `suit` — the
+    /// slot must match the card's own suit (foundations build one
+    /// suit each). Returns whether the move happened.
     #[func]
-    fn drop_on_foundation(&mut self, pile: i64) -> bool {
-        self.drop_with_selection(|game, source| {
-            game.move_to_foundation_on(source, pile as usize)
-        })
-    }
-
-    /// Drop the picked-up single card onto whichever foundation pile
-    /// accepts it (its suit's pile, or any empty pile for an ace
-    /// under open foundations). Used by double-click auto-foundation
-    /// where no specific pile was targeted. Returns whether the move
-    /// happened.
-    #[func]
-    fn drop_selection_on_foundation(&mut self) -> bool {
-        self.drop_with_selection(|game, source| game.move_to_foundation(source))
+    fn drop_on_foundation(&mut self, suit: i64) -> bool {
+        let matches = self
+            .selection
+            .and_then(|_| self.selected_card().map(|card| card.suit.index() as i64))
+            == Some(suit);
+        matches && self.drop_with_selection(|game, source| game.move_to_foundation(source))
     }
 
     /// Cancel the current pickup without moving anything.
@@ -496,22 +496,19 @@ impl KlondikeCore {
             .unwrap_or_default()
     }
 
-    /// Number of cards on foundation pile `pile`.
+    /// Number of cards on foundation `suit`.
     #[func]
-    fn foundation_len(&self, pile: i64) -> i64 {
-        self.game
-            .foundations
-            .get(pile as usize)
-            .map_or(0, Vec::len) as i64
+    fn foundation_len(&self, suit: i64) -> i64 {
+        self.game.foundations.get(suit as usize).map_or(0, Vec::len) as i64
     }
 
-    /// Card at foundation pile `pile`, index `index` (0 =
-    /// bottom/ace). Empty Dictionary when out of range.
+    /// Card at foundation `suit`, index `index` (0 = bottom/ace).
+    /// Empty Dictionary when out of range.
     #[func]
-    fn foundation_card(&self, pile: i64, index: i64) -> VarDictionary {
+    fn foundation_card(&self, suit: i64, index: i64) -> VarDictionary {
         self.game
             .foundations
-            .get(pile as usize)
+            .get(suit as usize)
             .and_then(|cards| cards.get(index as usize))
             .map(Self::card_dict)
             .unwrap_or_default()
