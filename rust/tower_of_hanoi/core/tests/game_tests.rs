@@ -198,3 +198,72 @@ fn larger_disk_count() {
     assert_eq!(game.pegs[0], vec![5, 4, 3, 2, 1]);
     assert_eq!(game.optimal_moves(), 31);
 }
+
+#[test]
+fn move_error_display_messages() {
+    assert_eq!(MoveError::EmptySource.to_string(), "Source peg is empty");
+    assert_eq!(
+        MoveError::LargerOnSmaller.to_string(),
+        "Cannot place a larger disk on a smaller disk"
+    );
+    assert_eq!(
+        MoveError::SamePeg.to_string(),
+        "Source and destination are the same peg"
+    );
+    assert_eq!(MoveError::InvalidPeg.to_string(), "Invalid peg index");
+}
+
+#[test]
+fn game_display_shows_pegs_and_counts() {
+    let mut game = HanoiGame::new(2);
+    game.make_move(0, 1).unwrap();
+    let text = game.to_string();
+    assert!(text.contains("Tower of Hanoi (2 disks, 1 moves):"));
+    assert!(text.contains("Left  : [2]"));
+    assert!(text.contains("Middle: [1]"));
+    assert!(text.contains("Right : []"));
+}
+
+#[test]
+fn select_peg_out_of_range_returns_error() {
+    let mut game = HanoiGame::new(3);
+    assert_eq!(game.select_peg(3), Some(Err(MoveError::InvalidPeg)));
+    assert_eq!(game.select_peg(99), Some(Err(MoveError::InvalidPeg)));
+    assert_eq!(game.selected_peg, None);
+}
+
+#[test]
+fn select_peg_failed_move_clears_selection() {
+    let mut game = HanoiGame::new(2);
+    game.make_move(0, 2).unwrap(); // disk 1 rests on peg 2
+
+    game.select_peg(0); // disk 2 is on top of peg 0
+    let result = game.select_peg(2); // disk 2 onto disk 1 is illegal
+    assert_eq!(result, Some(Err(MoveError::LargerOnSmaller)));
+    assert_eq!(game.selected_peg, None, "selection clears after the error");
+}
+
+#[test]
+fn clear_selection_resets_selected_peg() {
+    let mut game = HanoiGame::new(3);
+    game.select_peg(0);
+    assert_eq!(game.selected_peg, Some(0));
+    game.clear_selection();
+    assert_eq!(game.selected_peg, None);
+}
+
+#[test]
+fn top_disk_reports_top_or_none() {
+    let game = HanoiGame::new(3);
+    assert_eq!(game.top_disk(0), Some(1));
+    assert_eq!(game.top_disk(1), None);
+    assert_eq!(game.top_disk(9), None, "out-of-range peg has no disk");
+}
+
+#[test]
+fn is_valid_move_rejects_out_of_range_pegs() {
+    let game = HanoiGame::new(3);
+    assert!(!game.is_valid_move(0, 3));
+    assert!(!game.is_valid_move(3, 0));
+    assert!(!game.is_valid_move(9, 9));
+}

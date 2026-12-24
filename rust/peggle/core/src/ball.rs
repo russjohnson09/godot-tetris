@@ -158,4 +158,57 @@ mod tests {
         // Velocity should now point left (reflected)
         assert!(ball.vel.0 < 0.0);
     }
+
+    #[test]
+    fn update_without_launch_is_noop() {
+        let mut ball = Ball::new((400.0, 50.0));
+        assert!(!ball.update(1.0, 500.0, (800.0, 600.0)));
+        assert_eq!(ball.pos, (400.0, 50.0));
+    }
+
+    #[test]
+    fn ball_bounces_off_right_wall() {
+        let mut ball = Ball::new((795.0, 100.0));
+        ball.launch((100.0, 0.0));
+        ball.update(0.1, 0.0, (800.0, 600.0));
+        assert!(ball.vel.0 < 0.0);
+        assert_eq!(ball.pos.0, 800.0 - ball.radius);
+    }
+
+    #[test]
+    fn ball_falling_out_bottom_reports_done() {
+        let mut ball = Ball::new((400.0, 595.0));
+        ball.launch((0.0, 200.0));
+        let out = ball.update(0.1, 0.0, (800.0, 600.0));
+        assert!(out);
+        assert!(!ball.flying);
+    }
+
+    #[test]
+    fn collide_with_peg_misses_when_out_of_range() {
+        let mut ball = Ball::new((0.0, 0.0));
+        ball.launch((10.0, 0.0));
+        assert!(!ball.collide_with_peg((500.0, 500.0), 12.0));
+        assert_eq!(ball.vel, (10.0, 0.0), "velocity untouched on a miss");
+    }
+
+    #[test]
+    fn collide_with_peg_ignores_exact_overlap() {
+        let mut ball = Ball::new((100.0, 100.0));
+        ball.launch((10.0, 0.0));
+        // dist_sq of zero is below the collision threshold.
+        assert!(!ball.collide_with_peg((100.0, 100.0), 12.0));
+    }
+
+    #[test]
+    fn reset_clears_flight_state() {
+        let mut ball = Ball::new((400.0, 50.0));
+        ball.launch((100.0, 200.0));
+        ball.pegs_hit.push(3);
+        ball.reset((10.0, 20.0));
+        assert_eq!(ball.pos, (10.0, 20.0));
+        assert_eq!(ball.vel, (0.0, 0.0));
+        assert!(!ball.flying);
+        assert!(ball.pegs_hit.is_empty());
+    }
 }

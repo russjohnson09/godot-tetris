@@ -174,4 +174,50 @@ mod tests {
         }
         assert!(level.is_cleared());
     }
+
+    #[test]
+    fn level_config_default_values() {
+        let config = LevelConfig::default();
+        assert_eq!(config.balls, 10);
+        assert_eq!(config.width, 800.0);
+        assert_eq!(config.height, 600.0);
+    }
+
+    #[test]
+    fn level_new_stores_pegs_and_config() {
+        let config = LevelConfig {
+            balls: 3,
+            width: 100.0,
+            height: 100.0,
+        };
+        let level = Level::new(config, vec![Peg::new(0, (0.0, 0.0), PegColor::Blue)]);
+        assert_eq!(level.pegs.len(), 1);
+        assert_eq!(level.config.balls, 3);
+    }
+
+    #[test]
+    fn circle_pattern_level() {
+        let level = generate_level(1);
+        // 24 pegs on the ring plus a 3x3 center cluster.
+        assert_eq!(level.pegs.len(), 33);
+        assert!(level.pegs.iter().any(|p| p.color == PegColor::Green));
+        assert!(level.pegs.iter().any(|p| p.color == PegColor::Purple));
+        assert!(level.total_orange() > 0);
+    }
+
+    #[test]
+    fn diamond_pattern_level() {
+        let level = generate_level(2);
+        // Rows of 4, 5, 6, 6, 5, 4 pegs.
+        assert_eq!(level.pegs.len(), 30);
+        assert!(level.total_orange() > 0);
+    }
+
+    #[test]
+    fn level_pattern_repeats_every_three() {
+        let grid_a = generate_level(0);
+        let grid_b = generate_level(3);
+        assert_eq!(grid_a.pegs.len(), grid_b.pegs.len());
+        assert_eq!(grid_a.pegs[0].pos, grid_b.pegs[0].pos);
+    }
 }

@@ -777,3 +777,437 @@ fn test_make_next_line_blocks() {
         "Third next piece should not be line block from the count"
     );
 }
+
+/// Tick ignores non-positive elapsed time so gravity never runs backwards.
+#[test]
+fn test_tick_ignores_non_positive_elapsed() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    game.tick(0.0);
+    game.tick(-1.5);
+    assert_eq!(game.fall_accumulator, 0.0);
+    assert_eq!(game.y, 0);
+}
+
+/// Tick accumulates elapsed time and drops the piece once per interval.
+#[test]
+fn test_tick_advances_piece_per_interval() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    game.tick(0.3);
+    assert_eq!(game.y, 0, "under one interval the piece does not fall");
+    game.tick(0.9);
+    assert_eq!(game.y, 2, "two full intervals drop the piece twice");
+    assert!((game.fall_accumulator - 0.2).abs() < 1e-6);
+}
+
+/// A blocked sideways move slides the piece with a vertical kick if one fits.
+#[test]
+fn test_move_by_wall_kick() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+    game.y = 5;
+
+    // Block the cell directly to the right of the I piece's row so the
+    // plain move fails and the kick search must move the piece up.
+    game.board[5][7] = Some(0);
+
+    game.move_by(1, 0);
+    assert_eq!(game.x, 4);
+    assert_eq!(game.y, 4, "blocked side move kicks the piece upward");
+    assert!(matches!(
+        rx.try_recv(),
+        Ok(GameEvent::Moved { dx: 1, dy: -1 })
+    ));
+}
+
+/// Counter-clockwise rotation updates the rotation and emits its own event.
+#[test]
+fn test_rotate_counterclockwise() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+    game.y = 5;
+
+    game.rotate_counterclockwise();
+    assert_eq!(game.rotation, 3);
+    assert!(matches!(
+        rx.try_recv(),
+        Ok(GameEvent::RotatedCounterclockwise)
+    ));
+}
+
+/// Rotation past a blocked column uses a horizontal kick offset.
+#[test]
+fn test_rotate_uses_wall_kick() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+    game.y = 5;
+
+    // Rotating the I piece in place needs column 3 below; kicking left
+    // needs column 2. Block both so only the +1 kick can fit.
+    for row in game.board.iter_mut().take(9).skip(6) {
+        row[3] = Some(0);
+        row[2] = Some(0);
+    }
+
+    game.rotate_clockwise();
+    assert_eq!(game.rotation, 1);
+    assert_eq!(game.x, 4, "rotation kicks one cell to the right");
+}
+
+/// When no kick offset fits, the rotation is refused without an event.
+#[test]
+fn test_rotate_blocked_keeps_rotation() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+    game.y = 5;
+
+    // Fill every cell except the ones the piece currently occupies.
+    for (y, row) in game.board.iter_mut().enumerate() {
+        for (x, cell) in row.iter_mut().enumerate() {
+            if !(y == 5 && (3..=6).contains(&x)) {
+                *cell = Some(0);
+            }
+        }
+    }
+
+    game.rotate_clockwise();
+    assert_eq!(game.rotation, 0, "no kick fits, rotation stays at 0");
+    assert!(rx.try_recv().is_err());
+}
+
+/// A second hold while `can_hold` is false is ignored; once allowed again,
+/// holding swaps the active piece with the held one.
+#[test]
+fn test_hold_piece_swaps_with_existing() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    game.hold_piece();
+    assert_eq!(game.held_piece, Some(0));
+    assert_eq!(game.shape_index, 1);
+
+    game.hold_piece();
+    assert_eq!(game.shape_index, 1, "can_hold is false: hold is ignored");
+    assert_eq!(game.held_piece, Some(0));
+
+    game.can_hold = true;
+    game.hold_piece();
+    assert_eq!(game.shape_index, 0, "held I piece swaps back in");
+    assert_eq!(game.held_piece, Some(1));
+}
+
+/// Holding consumes a queued line block as the replacement piece.
+#[test]
+fn test_hold_piece_uses_next_line_block() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+    game.shape_index = 2;
+
+    game.make_next_line_blocks(1);
+    game.hold_piece();
+
+    assert_eq!(game.held_piece, Some(2));
+    assert_eq!(game.shape_index, 0, "queued line block becomes active");
+    assert_eq!(game.next_line_blocks_count, 0);
+}
+
+/// A hold that pulls in an I piece over a four-row well plays the jingle.
+#[test]
+fn test_hold_piece_emits_anticipatory_jingle() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+    game.shape_index = 2;
+
+    for row in game.board.iter_mut().take(20).skip(16) {
+        for cell in row.iter_mut().skip(1) {
+            *cell = Some(0);
+        }
+    }
+    game.make_next_line_blocks(1);
+    game.hold_piece();
+
+    assert_eq!(game.shape_index, 0);
+    assert!(rx
+        .try_iter()
+        .any(|e| matches!(e, GameEvent::AnticipatoryJingle)));
+}
+
+/// A blocked upward move (dx == 0, dy < 0) neither moves nor locks.
+#[test]
+fn test_move_by_up_blocked_is_noop() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    game.move_by(0, -1);
+    assert_eq!((game.x, game.y), (3, 0));
+    assert_eq!(game.shape_index, 0, "piece did not lock or advance");
+    assert!(rx.try_recv().is_err(), "no event emitted");
+}
+
+/// Serializes tests that temporarily overwrite the persisted high-score
+/// file so parallel test threads cannot clobber each other's restore.
+#[cfg(test)]
+static HIGHSCORE_FILE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// A hold whose replacement cannot spawn resets the board and emits GameOver.
+#[test]
+fn test_hold_piece_game_over() {
+    let _file_guard = HIGHSCORE_FILE_LOCK.lock().unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+    game.shape_index = 2;
+    game.score = 250;
+    game.high_score = 0;
+
+    // The replacement is shape 3 (S): cells (4,0),(5,0),(3,1),(4,1).
+    game.board[0][4] = Some(0);
+
+    // Game over persists the high score next to the test binary's working
+    // directory; restore whatever was there so the test leaves no trace.
+    let highscore_path = std::path::Path::new("tetris_highscore.txt");
+    let original_contents = std::fs::read(highscore_path).ok();
+
+    game.hold_piece();
+
+    assert_eq!(game.score, 0, "score resets on game over");
+    assert_eq!(game.high_score, 250, "new high score is recorded");
+    assert!(game.board.iter().all(|row| row.iter().all(|c| c.is_none())));
+    assert!(rx.try_iter().any(|e| matches!(e, GameEvent::GameOver)));
+
+    match original_contents {
+        Some(contents) => {
+            let _ = std::fs::write(highscore_path, contents);
+        }
+        None => {
+            let _ = std::fs::remove_file(highscore_path);
+        }
+    }
+}
+
+/// The four-row well check only fires for the I piece over a real opening.
+#[test]
+fn test_check_line_block_tetris_opportunity() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    game.shape_index = 1;
+    assert!(
+        !game.check_line_block_tetris_opportunity(),
+        "non-I pieces never qualify"
+    );
+
+    game.shape_index = 0;
+    assert!(
+        !game.check_line_block_tetris_opportunity(),
+        "empty board has no opportunity"
+    );
+
+    // Four rows filled except column 3: a vertical I completes all four.
+    for row in game.board.iter_mut().take(20).skip(16) {
+        for (x, cell) in row.iter_mut().enumerate() {
+            if x != 3 {
+                *cell = Some(0);
+            }
+        }
+    }
+    assert!(game.check_line_block_tetris_opportunity());
+}
+
+/// Locking with a queued I piece over a four-row well emits the jingle.
+#[test]
+fn test_lock_piece_emits_anticipatory_jingle() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    for row in game.board.iter_mut().take(20).skip(16) {
+        for cell in row.iter_mut().skip(1) {
+            *cell = Some(0);
+        }
+    }
+    game.make_next_line_blocks(1);
+    game.lock_piece();
+
+    assert!(rx
+        .try_iter()
+        .any(|e| matches!(e, GameEvent::AnticipatoryJingle)));
+}
+
+/// Locking a piece that completes a row scores it and reports the clear.
+#[test]
+fn test_lock_piece_scores_cleared_row() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    // Fill the bottom row except the four cells the I piece will land on.
+    let bottom_row = &mut game.board[BOARD_HEIGHT - 1];
+    for cell in bottom_row.iter_mut().take(3) {
+        *cell = Some(0);
+    }
+    for cell in bottom_row.iter_mut().skip(7) {
+        *cell = Some(0);
+    }
+
+    while game.y < BOARD_HEIGHT as i32 - 1 {
+        game.move_by(0, 1);
+    }
+    game.move_by(0, 1); // blocked now: locks the piece into the gap
+
+    assert_eq!(game.score, 100);
+    assert!(rx
+        .try_iter()
+        .any(|e| matches!(e, GameEvent::RowsCleared(1))));
+}
+
+/// A vertical I piece dropped into a four-row well scores a Tetris.
+#[test]
+fn test_lock_piece_scores_tetris() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    for row in game.board.iter_mut().take(20).skip(16) {
+        for cell in row.iter_mut().skip(1) {
+            *cell = Some(0);
+        }
+    }
+
+    game.x = 0;
+    game.rotate_clockwise();
+    assert_eq!(game.rotation, 1, "I piece should stand vertically");
+
+    while game.y < 16 {
+        game.move_by(0, 1);
+    }
+    game.move_by(0, 1); // locks into the well
+
+    assert_eq!(game.score, 800);
+    assert!(rx
+        .try_iter()
+        .any(|e| matches!(e, GameEvent::RowsCleared(4))));
+}
+
+/// A vertical I piece filling a two-row gap scores a double (300).
+#[test]
+fn test_lock_piece_scores_double() {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    for row in game.board.iter_mut().take(20).skip(18) {
+        for cell in row.iter_mut().skip(1) {
+            *cell = Some(0);
+        }
+    }
+
+    game.x = 0;
+    game.rotate_clockwise();
+
+    while game.y < 16 {
+        game.move_by(0, 1);
+    }
+    game.move_by(0, 1); // locks into the two-row gap
+
+    assert_eq!(game.score, 300);
+    assert!(rx
+        .try_iter()
+        .any(|e| matches!(e, GameEvent::RowsCleared(2))));
+}
+
+/// A lock game-over with a positive score persists the new high score.
+#[test]
+fn test_lock_piece_game_over_records_high_score() {
+    let _file_guard = HIGHSCORE_FILE_LOCK.lock().unwrap();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+    game.score = 60;
+    game.high_score = 0;
+
+    // Restore the persisted high-score file so the test leaves no trace.
+    let highscore_path = std::path::Path::new("tetris_highscore.txt");
+    let original_contents = std::fs::read(highscore_path).ok();
+
+    // The locked I piece at the top occupies the next piece's spawn cells.
+    game.lock_piece();
+
+    assert_eq!(game.score, 0);
+    assert_eq!(game.high_score, 60);
+    assert!(rx.try_iter().any(|e| matches!(e, GameEvent::GameOver)));
+
+    match original_contents {
+        Some(contents) => {
+            let _ = std::fs::write(highscore_path, contents);
+        }
+        None => {
+            let _ = std::fs::remove_file(highscore_path);
+        }
+    }
+}
+
+/// The debug toggle fills an empty board, then clears a full one.
+#[test]
+fn test_toggle_debug_line_blocks() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    game.toggle_debug_line_blocks();
+    assert!(game
+        .board
+        .iter()
+        .all(|row| row.iter().all(|cell| cell.is_some())));
+
+    game.toggle_debug_line_blocks();
+    assert!(game
+        .board
+        .iter()
+        .all(|row| row.iter().all(|cell| cell.is_none())));
+}
+
+/// Snapshot reports the held piece in preview-relative coordinates and
+/// skips active-piece cells above the visible board.
+#[test]
+fn test_snapshot_includes_held_piece() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+
+    assert!(game.snapshot().held_cells.is_none());
+
+    game.hold_piece();
+    let snapshot = game.snapshot();
+    let (index, cells) = snapshot.held_cells.expect("held piece preview missing");
+    assert_eq!(index, 0);
+    assert_eq!(cells, vec![(0, 0), (1, 0), (2, 0), (3, 0)]);
+
+    // Settled cells appear with `is_falling_piece` unset.
+    game.board[10][5] = Some(4);
+    let snapshot = game.snapshot();
+    assert!(snapshot.cells.contains(&(5, 10, false, 4)));
+
+    game.y = -2;
+    assert!(
+        game.snapshot()
+            .cells
+            .iter()
+            .all(|&(_, _, falling, _)| !falling),
+        "cells above the board are not part of the snapshot"
+    );
+}
+
+/// An out-of-range shape index fits nowhere and renders nothing, but a
+/// downward move still locks and advances to the next piece.
+#[test]
+fn test_invalid_shape_index_fits_nothing() {
+    let (tx, _rx) = std::sync::mpsc::channel();
+    let mut game = Game::new(tx);
+    game.shape_index = 99;
+
+    game.move_by(1, 0);
+    assert_eq!(game.x, 3, "invalid shape cannot move");
+    assert!(
+        game.snapshot().cells.is_empty(),
+        "invalid shape renders no cells"
+    );
+
+    game.move_by(0, 1);
+    assert_eq!(game.shape_index, (99 + 1) % SHAPES.len());
+}
