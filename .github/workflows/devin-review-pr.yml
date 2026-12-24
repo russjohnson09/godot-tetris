@@ -1,8 +1,8 @@
 name: devin-review-pr
 
-# Reviews pull requests opened by bots (e.g. devin-implement-issue) using a
-# dedicated GitHub App so the reviewer identity is distinct from the author
-# app -- GitHub rejects self-approvals. Human-authored PRs are skipped.
+# Reviews same-repo pull requests using a dedicated GitHub App so the
+# reviewer identity is distinct from bot authors -- GitHub rejects
+# self-approvals. Fork PRs and drafts are skipped.
 
 on:
   pull_request:
@@ -21,10 +21,9 @@ jobs:
   review:
     timeout-minutes: 180
     runs-on: ubuntu-latest
-    # Only bot-authored PRs from this repo: reviewing forks would hand
-    # untrusted code to the agent, and humans review their own PRs.
+    # Only same-repo PRs: reviewing forks would hand untrusted code to
+    # the agent. Drafts are skipped until marked ready for review.
     if: >-
-      github.event.pull_request.user.type == 'Bot' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.draft == false
     permissions:
