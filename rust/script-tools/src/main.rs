@@ -12,6 +12,8 @@
 //! * `setup-git-config` — git setup helper
 //! * `opencode-stats` — print opencode stats
 //! * `pretty-json [FILE...]` — format JSON files (or stdin) with indentation
+//! * `ogg-to-wav [--output OUT.wav] FILE.ogg...` — decode Ogg Vorbis to
+//!   16-bit PCM WAV for Godot sound effects
 //!
 //! The bash wrappers invoke `cargo run -- <subcommand>` (or the
 //! built binary) so all bulk logic lives here, in Rust, with unit tests.
@@ -20,6 +22,7 @@ use std::io::{self, Read, Write};
 use std::path::PathBuf;
 use std::process::{Command, ExitCode};
 
+use script_tools::audio;
 use script_tools::file;
 use script_tools::git_helpers;
 use script_tools::hypothetical;
@@ -41,7 +44,9 @@ fn usage() -> ! {
            print-hours-til-midnight\n\
            run-opencode-safely CONFIG PROMPT ACTION\n\
            setup-git-config\n\
-           opencode-stats"
+           opencode-stats\n\
+           pretty-json [FILE...]\n\
+           ogg-to-wav [--output OUT.wav] FILE.ogg..."
     );
     std::process::exit(2);
 }
@@ -318,6 +323,48 @@ fn cmd_pretty_json() -> Result<(), String> {
     Ok(())
 }
 
+fn cmd_ogg_to_wav(args: &[String]) -> Result<(), String> {
+    let mut output: Option<PathBuf> = None;
+    let mut inputs: Vec<PathBuf> = Vec::new();
+
+    let mut i = 0;
+    while i < args.len() {
+        let a = &args[i];
+        if a == "--" {
+            i += 1;
+            while i < args.len() {
+                inputs.push(PathBuf::from(&args[i]));
+                i += 1;
+            }
+            break;
+        } else if a == "--output" {
+            i += 1;
+            output = args.get(i).map(PathBuf::from);
+        } else if let Some(v) = a.strip_prefix("--output=") {
+            output = Some(PathBuf::from(v));
+        } else if a.starts_with('-') {
+            exit_usage(&format!("Unknown option: {}", a));
+        } else {
+            inputs.push(PathBuf::from(a));
+        }
+        i += 1;
+    }
+
+    if inputs.is_empty() {
+        exit_usage("Usage: ogg-to-wav [--output OUT.wav] FILE.ogg...");
+    }
+    if output.is_some() && inputs.len() > 1 {
+        exit_usage("--output can only be used with a single input");
+    }
+
+    for input in &inputs {
+        let out = output.clone().unwrap_or_else(|| audio::wav_path_for(input));
+        audio::convert_ogg_to_wav(input, &out)?;
+        println!("{} -> {}", input.display(), out.display());
+    }
+    Ok(())
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().collect();
     if args.len() < 2 {
@@ -332,6 +379,7 @@ fn main() -> ExitCode {
         println!("  setup-git-config");
         println!("  opencode-stats");
         println!("  pretty-json");
+        println!("  ogg-to-wav [--output OUT.wav] FILE.ogg...");
         return ExitCode::from(2);
     }
     let cmd = args[1].as_str();
@@ -347,6 +395,7 @@ fn main() -> ExitCode {
         "setup-git-config" => cmd_setup_git_config().map(|_| 0),
         "opencode-stats" => cmd_opencode_stats().map(|_| 0),
         "pretty-json" => cmd_pretty_json().map(|_| 0),
+        "ogg-to-wav" => cmd_ogg_to_wav(rest).map(|_| 0),
         "--help" | "-h" | "help" => usage(),
         _ => {
             eprintln!("Unknown command: {}", cmd);

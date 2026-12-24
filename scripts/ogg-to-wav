@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Bulk logic lives in the Rust `script-tools` binary (see
+# rust/script-tools/README.md); this wrapper preserves the familiar
+# interface: each FILE.ogg is decoded to a 16-bit PCM WAV next to it
+# (FILE.wav), or to the path given by --output when a single file is
+# passed. WAV is used for short Godot sound effects because Godot
+# decodes Vorbis on the mixer thread at play time, not at preload —
+# see docs/technical/GODOT_AUDIO_OGG_VS_WAV.MD.
+
+repo_root=$(git rev-parse --show-toplevel)
+exec cargo run -q --manifest-path "$repo_root/rust/script-tools/Cargo.toml" \
+    --bin script-tools -- ogg-to-wav "$@"
