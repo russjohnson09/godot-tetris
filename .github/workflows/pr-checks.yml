@@ -142,11 +142,27 @@ jobs:
         run: |
           set -euo pipefail
 
+          # `godot --import` occasionally aborts (exit 134 / SIGABRT) while
+          # the editor shuts down, after the import itself has already
+          # succeeded and .godot/ is fully generated. Retry once in that
+          # case; any other failure still fails fast.
+          import_project() {
+            local project="$1"
+            local rc=0
+            godot --headless --path "godot/${project}" --import || rc=$?
+            if [ "$rc" -eq 134 ]; then
+              echo "import aborted during editor shutdown (exit 134); retrying once"
+              godot --headless --path "godot/${project}" --import
+            elif [ "$rc" -ne 0 ]; then
+              return "$rc"
+            fi
+          }
+
           run_project_tests() {
             local project="$1"
             shift
             echo "=== ${project} ==="
-            godot --headless --path "godot/${project}" --import
+            import_project "${project}"
             local script
             for script in "$@"; do
               echo "--- ${script} ---"

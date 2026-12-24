@@ -1,20 +1,25 @@
-name: devin-implement-issue (scheduled)
+name: devin-implement-issue (on issue open)
 
-# Scheduler for devin-implement-issue.yml: claim the oldest
-# unclaimed open issue (devin-claimed label), then hand it to the
-# reusable workflow for implementation. Kept as a tiny companion per docs/GITHUB_ACTIONS.MD --
-# triggers that don't fit one `on:` block get their own file.
-# Scheduled workflows only ever run from the default branch.
-# NOTE: */5 is the minimum interval GitHub Actions schedules allow.
+# Triggers devin-implement-issue.yml as soon as a new issue is opened,
+# instead of polling on a schedule. Claims the issue with the
+# devin-claimed label (same convention the old scheduler used) so a
+# manual re-dispatch of the same issue is skipped.
+# Kept as a tiny companion per docs/GITHUB_ACTIONS.MD -- triggers that
+# don't fit one `on:` block get their own file.
 
 on:
-  schedule:
-    - cron: "*/5 * * * *"
+  issues:
+    types: [opened]
   workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "Issue number to run devin on (leave empty to do nothing)"
+        type: string
+        required: false
+        default: ""
 
 env:
   GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
-  # pick-issue skips checkout; gh resolves the repo from GH_REPO instead.
   GH_REPO: ${{ github.repository }}
 
 jobs:
@@ -24,7 +29,7 @@ jobs:
     permissions:
       contents: read
       issues: write
-    # Serializes just the claim step across runs: two overlapping scheduled
+    # Serializes claims across simultaneous issue-open events so two
     # runs cannot both pick the same issue before it gets labeled.
     concurrency:
       group: devin-pick-issue
@@ -47,17 +52,31 @@ jobs:
 
       # GitHub App bot accounts cannot be issue assignees, so "claimed"
       # is a label plus a comment instead of --add-assignee.
-      - name: Find an unclaimed issue and claim it
+      - name: Claim the new issue if eligible
         id: pick
         run: |
           set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            issue_number="${{ inputs.issue_number }}"
+          else
+            issue_number="${{ github.event.issue.number }}"
+          fi
+          if [[ -z "$issue_number" ]]; then
+            echo "No issue number; nothing to do."
+            exit 0
+          fi
           gh label create devin-claimed --color 7057ff \
             --description "Claimed by the devin-implement-issue workflow" 2>/dev/null || true
-          issue_number=$(gh issue list --state open --limit 100 \
-            --json number,createdAt,assignees,labels \
-            --jq '[.[] | select(.assignees | length == 0) | select(([.labels[].name] | index("devin-claimed") | not))] | sort_by(.createdAt) | .[0].number // empty')
-          if [[ -z "$issue_number" ]]; then
-            echo "No unassigned open issues; nothing to do."
+          # Re-check live state: the opened event can be stale by the
+          # time this job runs, and dispatch can target any issue.
+          eligible=$(gh issue view "$issue_number" \
+            --json state,assignees,labels \
+            --jq 'select(.state == "OPEN")
+                  | select(.assignees | length == 0)
+                  | select(([.labels[].name] | index("devin-claimed") | not))
+                  | .number')
+          if [[ -z "$eligible" ]]; then
+            echo "Issue #$issue_number is closed, assigned, or already claimed; skipping."
             exit 0
           fi
           gh issue edit "$issue_number" --add-label devin-claimed
