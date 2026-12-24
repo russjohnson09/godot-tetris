@@ -17,7 +17,9 @@ extends Control
 ## Click model: click a movable card to pick it up (highlighted),
 ## then click a destination pile/foundation to drop it. Clicking
 ## the stock draws; double-clicking the waste top or a tableau top
-## tries to send that card to its foundation.
+## tries to send that card to its foundation. Drag mode (the
+## default; toggled under Settings) moves cards by
+## press-drag-release instead of pick/drop.
 ##
 ## The script is @tool: in the editor (no bound core) it renders a
 ## static sample deal so the layout and card art can be reviewed
@@ -43,7 +45,11 @@ var core: Node = null
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
 @onready var autoplay_button: Button = $VBox/TopBar/AutoplayButton
 @onready var seed_button: Button = $VBox/TopBar/SeedButton
-@onready var drag_toggle: CheckButton = $VBox/TopBar/DragToggle
+@onready var settings_button: Button = $VBox/TopBar/SettingsButton
+@onready var settings_panel: ColorRect = $SettingsPanel
+@onready var drag_toggle: CheckButton = $SettingsPanel/Center/VBox/DragToggle
+@onready var auto_reveal_toggle: CheckButton = $SettingsPanel/Center/VBox/AutoRevealToggle
+@onready var close_settings_button: Button = $SettingsPanel/Center/VBox/CloseButton
 @onready var top_menu_button: Button = $VBox/TopBar/TopMenuButton
 @onready var autoplay_timer: Timer = $AutoplayTimer
 @onready var moves_label: Label = $VBox/TopBar/MovesLabel
@@ -88,7 +94,8 @@ var _pick_nodes := {}
 ## Piles whose newly flipped top card is still rendered face-down
 ## until clicked: pile index -> card index (always the pile top).
 ## The core flips exposed cards immediately; this delays the visual
-## reveal to a click, Godot-side only.
+## reveal to a click, Godot-side only. Only populated while the
+## Settings "Auto-reveal cards" option is off.
 var _pending_reveal := {}
 ## Last-seen face_up flags per tableau pile, used to detect the
 ## moment the core flips a newly exposed top card.
@@ -108,9 +115,16 @@ var _last_moves := -1
 var _press := {}
 var _drag := {}
 var _drag_layer: Control = null
-## Input mode from the TopBar "Drag" check button: off = click-to-
-## pick/drop, on = press-drag-release. Only one scheme is active.
-var _drag_mode := false
+## Input mode from the Settings "Drag cards to move" check button:
+## off = click-to-pick/drop, on = press-drag-release. Only one
+## scheme is active. Defaults to drag; the button's pressed state
+## in board.tscn must match this (toggled only fires on user clicks).
+var _drag_mode := true
+## Settings "Auto-reveal cards" check button: on = a tableau card
+## the core flips face-up renders face-up on the next refresh; off =
+## it stays face-down until clicked (_pending_reveal). Defaults to
+## on; the button's pressed state in board.tscn must match.
+var _auto_reveal := true
 
 ## Editor preview deal (see _build_preview_data): populated only
 ## when running under @tool with no bound core.
@@ -349,12 +363,13 @@ func _sync_tableau() -> void:
 			pending_idx = -1
 		# The core flips a newly exposed top card immediately. Detect
 		# that flip (top face-up now, was face-down, and the pile
-		# shrank — i.e. cards were taken, not added) and keep rendering
-		# it face-down until the user clicks it.
+		# shrank — i.e. cards were taken, not added) and, unless
+		# auto-reveal is on, keep rendering it face-down until the
+		# user clicks it.
 		var prev: Array = _prev_faceup[pile] if pile < _prev_faceup.size() else []
 		var top_up := pile_len > 0 and bool(_tableau_card(pile, pile_len - 1).get("face_up", false))
 		var was_down: bool = pile_len > 0 and pile_len < prev.size() and not prev[pile_len - 1]
-		if top_up and was_down:
+		if top_up and was_down and not _auto_reveal:
 			_pending_reveal[pile] = pile_len - 1
 			pending_idx = pile_len - 1
 		var infos: Array = []
@@ -523,6 +538,7 @@ func _drag_follow(pos: Vector2) -> void:
 ## the cursor, or leave the selection in place when nothing legal
 ## is hit (same outcome as a failed click-drop).
 func _end_drag(pos: Vector2) -> void:
+	sound_player.play_place()
 	if _drag_layer != null:
 		_drag_layer.queue_free()
 		_drag_layer = null
@@ -532,13 +548,10 @@ func _end_drag(pos: Vector2) -> void:
 	var target := _drop_target_at(pos)
 	_drag = {}
 	_press = {}
-	var dropped := false
 	if target.begins_with("foundation:"):
-		dropped = core.drop_on_foundation(int(target.get_slice(":", 1)))
+		core.drop_on_foundation(int(target.get_slice(":", 1)))
 	elif target.begins_with("tableau:"):
-		dropped = core.drop_on_tableau(int(target.get_slice(":", 1)))
-	if dropped and sound_player != null:
-		sound_player.play_place()
+		core.drop_on_tableau(int(target.get_slice(":", 1)))
 
 
 ## Esc mid-drag: discard the ghost and the selection without moving.
@@ -696,7 +709,11 @@ func _setup_ui() -> void:
 	undo_button.pressed.connect(_on_undo)
 	autoplay_button.pressed.connect(_on_autoplay_toggle)
 	seed_button.pressed.connect(_on_seed_button)
+	settings_button.pressed.connect(_on_settings_button)
+	settings_panel.gui_input.connect(_on_settings_panel_input)
 	drag_toggle.toggled.connect(_on_drag_toggled)
+	auto_reveal_toggle.toggled.connect(_on_auto_reveal_toggled)
+	close_settings_button.pressed.connect(_on_close_settings)
 	top_menu_button.pressed.connect(_on_menu)
 	deal_button.pressed.connect(_on_deal_seed)
 	cancel_button.pressed.connect(_on_cancel_seed)
@@ -752,6 +769,34 @@ func _on_drag_toggled(on: bool) -> void:
 		_clear_drag_visuals()
 	# Re-apply highlights so a pick made in click mode doesn't stay
 	# lit after switching to drag mode (and vice versa).
+	refresh()
+
+
+func _on_settings_button() -> void:
+	if settings_panel != null:
+		settings_panel.visible = true
+
+
+func _on_close_settings() -> void:
+	if settings_panel != null:
+		settings_panel.visible = false
+
+
+## Clicks on the dim backdrop close the popup; clicks on the
+## checkboxes/buttons are consumed by those controls and never
+## reach the panel's gui_input.
+func _on_settings_panel_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		_on_close_settings()
+
+
+func _on_auto_reveal_toggled(on: bool) -> void:
+	_auto_reveal = on
+	if on:
+		# Flip detection only queues _pending_reveal while the
+		# setting is off; drop any held reveals so they show now.
+		_pending_reveal.clear()
 	refresh()
 
 
@@ -841,6 +886,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if _drag.get("active", false):
 			_cancel_drag()
+		elif settings_panel != null and settings_panel.visible:
+			settings_panel.visible = false
 		elif seed_panel != null and seed_panel.visible:
 			seed_panel.visible = false
 		elif game_over_panel != null and game_over_panel.visible:

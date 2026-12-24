@@ -18,9 +18,10 @@ Card-placement sounds played when a card lands on a pile
 - **License:** CC0 1.0 Universal Public Domain — free for
   commercial and personal use, no attribution required.
 - **Format:** originally OGG Vorbis, sub-second foley hits;
-  transcoded to 16-bit PCM WAV (stereo, 44.1 kHz) with
-  `ffmpeg -i card-place-N.ogg -acodec pcm_s16le` so playback
-  costs no real-time Vorbis decode. See
+  transcoded to 16-bit PCM WAV (stereo, 44.1 kHz) and trimmed
+  of leading/trailing silence via
+  `./scripts/ogg-to-wav --trim-silence card-place-N.ogg` so drops
+  sound immediately. See
   `docs/assets/used/KENNEY_CASINO_AUDIO.MD` for full provenance
   and `docs/technical/GODOT_AUDIO_OGG_VS_WAV.MD` for what the
   format choice does and does not change.

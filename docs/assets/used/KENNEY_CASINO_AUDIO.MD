@@ -26,11 +26,18 @@ mix chunk just like WAV (research:
 | `card-place-3.ogg` | `card-place-3.wav` | same |
 | `card-place-4.ogg` | `card-place-4.wav` | same |
 
-Processing: transcode only (`ffmpeg -i card-place-N.ogg
--acodec pcm_s16le card-place-N.wav`, or the in-repo equivalent
-`./scripts/ogg-to-wav card-place-N.ogg`); no edits to the audio
-itself. The OGG originals are not committed — the WAVs are the
-files the game preloads.
+Processing: `./scripts/ogg-to-wav --trim-silence
+card-place-N.ogg` (the `ogg-to-wav` subcommand of
+`rust/script-tools`, same lewton/hound pipeline as the plain
+transcode plus a silence trim: -35 dBFS threshold, 20 ms
+pre-roll, 100 ms tail). The OGGs carry 0.04–0.30 s of leading
+silence that made card drops sound late, so the committed WAVs
+are trimmed (card-place-1: 0.689 s → 0.21 s, -3: 0.883 s →
+0.50 s, -4: 0.601 s → 0.335 s; -2 already started cleanly).
+To regenerate from the zip, drop `Audio/card-place-N.ogg` in a
+temp dir and run the command above — no ffmpeg needed. The OGG
+originals are not committed — the WAVs are the files the game
+preloads.
 
 ### Unused alternates (still in the zip, not committed)
 

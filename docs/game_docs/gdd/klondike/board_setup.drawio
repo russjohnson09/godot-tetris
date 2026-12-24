@@ -13,16 +13,16 @@
                 <mxCell id="c5" parent="1" style="rounded=1;dashed=1;fillColor=none;strokeColor=#888888;fontColor=#888888;fontSize=14;align=center;verticalAlign=middle;" value="Waste" vertex="1">
                     <mxGeometry height="126" width="90" x="180" y="40" as="geometry"/>
                 </mxCell>
-                <mxCell id="c6" parent="1" style="rounded=1;dashed=1;fillColor=none;strokeColor=#888888;fontColor=#888888;fontSize=14;align=center;verticalAlign=middle;" value="♠" vertex="1">
+                <mxCell id="c6" parent="1" style="rounded=1;dashed=1;fillColor=none;strokeColor=#888888;fontColor=#888888;fontSize=14;align=center;verticalAlign=middle;" value="Foundation 1" vertex="1">
                     <mxGeometry height="126" width="90" x="420" y="40" as="geometry"/>
                 </mxCell>
-                <mxCell id="c7" parent="1" style="rounded=1;dashed=1;fillColor=none;strokeColor=#888888;fontColor=#888888;fontSize=14;align=center;verticalAlign=middle;" value="♥" vertex="1">
+                <mxCell id="c7" parent="1" style="rounded=1;dashed=1;fillColor=none;strokeColor=#888888;fontColor=#888888;fontSize=14;align=center;verticalAlign=middle;" value="Foundation 2" vertex="1">
                     <mxGeometry height="126" width="90" x="540" y="40" as="geometry"/>
                 </mxCell>
-                <mxCell id="c8" parent="1" style="rounded=1;dashed=1;fillColor=none;strokeColor=#888888;fontColor=#888888;fontSize=14;align=center;verticalAlign=middle;" value="♦" vertex="1">
+                <mxCell id="c8" parent="1" style="rounded=1;dashed=1;fillColor=none;strokeColor=#888888;fontColor=#888888;fontSize=14;align=center;verticalAlign=middle;" value="Foundation 3" vertex="1">
                     <mxGeometry height="126" width="90" x="660" y="40" as="geometry"/>
                 </mxCell>
-                <mxCell id="c9" parent="1" style="rounded=1;dashed=1;fillColor=none;strokeColor=#888888;fontColor=#888888;fontSize=14;align=center;verticalAlign=middle;" value="♣" vertex="1">
+                <mxCell id="c9" parent="1" style="rounded=1;dashed=1;fillColor=none;strokeColor=#888888;fontColor=#888888;fontSize=14;align=center;verticalAlign=middle;" value="Foundation 4" vertex="1">
                     <mxGeometry height="126" width="90" x="780" y="40" as="geometry"/>
                 </mxCell>
                 <mxCell id="c10" parent="1" style="rounded=1;fillColor=#fdfdf8;strokeColor=#b9b9b0;fontColor=#1a1a1a;fontSize=22;fontStyle=1;align=center;verticalAlign=middle;" value="10♠" vertex="1">
