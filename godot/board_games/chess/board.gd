@@ -18,7 +18,7 @@ extends Control
 ## stays visible in the editor — _on_state_changed owns its
 ## runtime visibility.
 
-@onready var core: Node = $ChessCore
+@onready var core: Node = $BoardView/ChessCore
 @onready var board_view: Node2D = $BoardView
 @onready var top_bar: HBoxContainer = $TopBar
 @onready var status_label: Label = $TopBar/StatusLabel

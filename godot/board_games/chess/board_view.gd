@@ -26,6 +26,14 @@ extends Node2D
 ## layout and piece art can be reviewed without running the
 ## game; all input is inert there (every handler returns early
 ## on core == null).
+##
+## The scene is self-contained like klondike's board.tscn: it
+## carries its own ChessCore child. Run standalone
+## (board_view.tscn opened directly) it binds that core and
+## defaults to a human-White vs AI-Black game; when instanced
+## inside chess/board.tscn the coordinator binds the same core
+## node first, so the deferred check sees core != null and
+## leaves the menu state alone.
 
 @export var cell_size: float = 80.0:
 	set(value):
@@ -94,6 +102,26 @@ var _piece_nodes := {}
 
 func _ready() -> void:
 	_sync_pieces()
+	if not Engine.is_editor_hint():
+		# Deferred so a parent scene's _ready (which runs after
+		# this one) gets to bind_core() first.
+		_auto_start_if_standalone.call_deferred()
+
+
+## Standalone-run bootstrap: board_view.tscn carries its own
+## ChessCore child; when nothing else bound a core (i.e. the
+## scene is not inside chess/board.tscn), bind it and start the
+## default game — human White vs AI Black at Casual (level 2,
+## matching the start menu's default selection).
+func _auto_start_if_standalone() -> void:
+	if Engine.is_editor_hint() or core != null:
+		return
+	var own_core: Node = get_node_or_null("ChessCore")
+	if own_core == null:
+		return
+	bind_core(own_core)
+	if String(own_core.get_app_state()) == "menu":
+		own_core.start_game("ai", "white", 2)
 
 
 func bind_core(new_core: Node) -> void:

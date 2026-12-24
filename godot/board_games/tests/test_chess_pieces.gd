@@ -22,7 +22,7 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	var core: Node = main.get_node("ChessCore")
+	var core: Node = main.get_node("BoardView/ChessCore")
 	var view: Node2D = main.get_node("BoardView")
 
 	# Menu state: core bound but app in menu — board still shows

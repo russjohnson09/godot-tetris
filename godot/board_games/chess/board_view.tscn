@@ -4,3 +4,5 @@
 
 [node name="BoardView" type="Node2D"]
 script = ExtResource("1_view")
+
+[node name="ChessCore" type="ChessCore" parent="."]

@@ -4,99 +4,22 @@ The board is laid out in the classic solitaire arrangement: a stock and
 waste in the upper left, four foundation piles in the upper right, and
 seven tableau columns below.
 
-```mermaid
-flowchart TB
-    subgraph TopRow[" "]
-        direction LR
-        subgraph DrawArea["Draw area"]
-            Stock["Stock<br/>24 cards, face-down"]
-            Waste["Waste<br/>face-up, top card playable"]
-            Stock -->|"draw 1 card"| Waste
-            Waste -.->|"redeal when empty<br/>(unlimited passes)"| Stock
-        end
-        subgraph FoundArea["Foundations — 4 piles"]
-            F1["♠ A → K"]
-            F2["♥ A → K"]
-            F3["♦ A → K"]
-            F4["♣ A → K"]
-        end
-    end
-
-    subgraph Tableau["Tableau — 7 columns"]
-        direction LR
-        T1["Column 1<br/>1 card"]
-        T2["Column 2<br/>2 cards"]
-        T3["Column 3<br/>3 cards"]
-        T4["Column 4<br/>4 cards"]
-        T5["Column 5<br/>5 cards"]
-        T6["Column 6<br/>6 cards"]
-        T7["Column 7<br/>7 cards"]
-    end
-
-    Stock -.->|"deals the tableau:<br/>1 card per column, left to right"| T1
-```
-
-## Board at start
-
-A snapshot of a freshly dealt game (seed 42 — reproducible via
-`KlondikeGame::new_game(GameConfig::default(), 42)`). Face-down cards are
-shown as 🂠; only the top card of each tableau column is face-up.
-
 Visual mockup: [`board_setup.drawio`](board_setup.drawio) — open in
-drawio (desktop app or app.diagrams.net). Cards are placeholder
-rectangles, not the real card art.
+drawio (desktop app or app.diagrams.net).
 
-```mermaid
-flowchart TB
-    subgraph TopRow[" "]
-        direction LR
-        Stock["🂠 ×24<br/>Stock"]
-        Waste["Waste<br/>(empty)"]
-        FSpades["♠ Foundation<br/>(empty)"]
-        FHearts["♥ Foundation<br/>(empty)"]
-        FDiamonds["♦ Foundation<br/>(empty)"]
-        FClubs["♣ Foundation<br/>(empty)"]
-    end
+## Layout guidelines
 
-    subgraph Tableau["Tableau"]
-        direction LR
-
-        subgraph Col1["Column 1"]
-            direction TB
-            C1T["10S"]
-        end
-
-        subgraph Col2["Column 2"]
-            direction TB
-            C2A["🂠"] --- C2B["9S"]
-        end
-
-        subgraph Col3["Column 3"]
-            direction TB
-            C3A["🂠"] --- C3B["🂠"] --- C3C["3S"]
-        end
-
-        subgraph Col4["Column 4"]
-            direction TB
-            C4A["🂠"] --- C4B["🂠"] --- C4C["🂠"] --- C4D["QC"]
-        end
-
-        subgraph Col5["Column 5"]
-            direction TB
-            C5A["🂠"] --- C5B["🂠"] --- C5C["🂠"] --- C5D["🂠"] --- C5E["QH"]
-        end
-
-        subgraph Col6["Column 6"]
-            direction TB
-            C6A["🂠"] --- C6B["🂠"] --- C6C["🂠"] --- C6D["🂠"] --- C6E["🂠"] --- C6F["JC"]
-        end
-
-        subgraph Col7["Column 7"]
-            direction TB
-            C7A["🂠"] --- C7B["🂠"] --- C7C["🂠"] --- C7D["🂠"] --- C7E["🂠"] --- C7F["🂠"] --- C7G["4H"]
-        end
-    end
-```
+- Cards are 90×126 px (5:7, matching the card art's aspect ratio).
+- Tableau columns use a 120 px pitch — 30 px gaps between 90 px cards.
+  This is deliberately narrower than an even spread of the board.
+- Every top-row pile shares the tableau column pitch: the stock sits
+  over column 1, the waste over column 2, and the four foundations over
+  columns 4–7. Column 3 is intentionally left clear so the waste and
+  foundation groups don't crowd together.
+- The rightmost foundation's right edge is flush with the rightmost
+  tableau column's right edge.
+- Cards in a tableau column overlap 34 px vertically; only each
+  column's top card is face-up.
 
 ## Setup rules
 

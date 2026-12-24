@@ -31,8 +31,6 @@ stretch_mode = 1
 [node name="BoardView" parent="." instance=ExtResource("2_view")]
 position = Vector2(320, 96)
 
-[node name="ChessCore" type="ChessCore" parent="."]
-
 [node name="TopBar" type="HBoxContainer" parent="."]
 layout_mode = 1
 offset_left = 24.0
