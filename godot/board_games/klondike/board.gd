@@ -40,6 +40,7 @@ const CARD_SCENE := preload("res://klondike/card.tscn")
 var core: Node = null
 
 @onready var sound_player: Node = $SoundPlayer
+@onready var content_vbox: VBoxContainer = $VBox
 @onready var board_area: Control = $VBox/BoardArea
 @onready var foundations: Control = $VBox/BoardArea/Foundations
 @onready var tableau: Control = $VBox/BoardArea/Tableau
@@ -140,6 +141,8 @@ func _ready() -> void:
 	_card_min = probe.custom_minimum_size
 	probe.free()
 	resized.connect(refresh)
+	resized.connect(_apply_safe_area)
+	_apply_safe_area()
 	if board_area != null:
 		board_area.resized.connect(refresh)
 	if not Engine.is_editor_hint():
@@ -266,6 +269,44 @@ func _build_preview_data() -> void:
 		[_pv_card(2, 7, false), _pv_card(3, 6, false), _pv_card(0, 5), _pv_card(1, 4), _pv_card(2, 3), _pv_card(3, 2)],
 		[_pv_card(0, 8, false), _pv_card(1, 7, false), _pv_card(2, 6, false), _pv_card(3, 5), _pv_card(0, 4), _pv_card(1, 3), _pv_card(2, 2)],
 	]
+
+
+## Mobile safe area (notch / gesture bar / rounded corners): inset
+## the main column so nothing interactive sits under system UI.
+## Recomputed on resize so rotation re-insets correctly. No-op on
+## desktop — get_display_safe_area's usable-rect fallback doesn't
+## map to windowed clients.
+func _apply_safe_area() -> void:
+	if content_vbox == null:
+		return
+	var insets := Vector4.ZERO
+	var os_name := OS.get_name()
+	if os_name == "Android" or os_name == "iOS":
+		insets = _safe_area_insets()
+	content_vbox.offset_left = insets.x
+	content_vbox.offset_top = insets.y
+	content_vbox.offset_right = -insets.z
+	content_vbox.offset_bottom = -insets.w
+	if seed_label != null:
+		# Keep the watermark above the bottom gesture area too.
+		seed_label.offset_top = -32.0 - insets.w
+		seed_label.offset_bottom = -10.0 - insets.w
+
+
+## Safe-area margins in canvas units, derived from the display's
+## safe rect (screen px) through the viewport's final transform.
+func _safe_area_insets() -> Vector4:
+	var safe := Rect2(DisplayServer.get_display_safe_area())
+	if safe.size.x <= 0.0 or safe.size.y <= 0.0:
+		return Vector4.ZERO
+	var viewport_safe := safe * get_viewport().get_final_transform().affine_inverse()
+	var full := get_viewport().get_visible_rect()
+	return Vector4(
+		maxf(0.0, viewport_safe.position.x - full.position.x),
+		maxf(0.0, viewport_safe.position.y - full.position.y),
+		maxf(0.0, full.end.x - viewport_safe.end.x),
+		maxf(0.0, full.end.y - viewport_safe.end.y),
+	)
 
 
 func _compute_layout() -> void:

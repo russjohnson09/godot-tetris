@@ -262,8 +262,8 @@ fn position_is_full_deck(game: &KlondikeGame) -> bool {
         .flatten()
         .chain(&game.stock)
         .chain(&game.waste)
-        .all(|card| mark(card))
-        && game.foundations.iter().flatten().all(|card| mark(card))
+        .all(&mut mark)
+        && game.foundations.iter().flatten().all(mark)
         && seen.count_ones() == 52
 }
 
