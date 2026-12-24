@@ -46,6 +46,41 @@ anything failed. See `build-scripts/README.MD` for details.
 Run it periodically (or when disk gets tight) — there is no automated
 cleanup; CI runners start from clean checkouts anyway.
 
+## Implemented: `rust/egui_apps` workspace (Dec 2026)
+
+The first consolidation predicted below has landed, scoped to the
+eframe/egui front ends only. `rust/egui_apps/Cargo.toml` is a virtual
+workspace whose members are the ~10 eframe/egui crates, most of which
+live *outside* its directory tree — cargo supports this via
+`workspace = "../egui_apps"` in each member's `[package]` table (the
+member points at the root; the root lists `members = ["../..."]`). No
+crates were moved and no path dependencies changed.
+
+Members: the `gui/` crates of `chat_firebase`, `note_taker`, `loss`,
+`microphone` (+ `a4_virtual_mic`), `p2p_chat`, `tts_wrapper`, plus the
+whole-package apps `sqlite_chat`, `straycat_wrapper`, and
+`voicebank_creator` (their own `[workspace]` tables were removed).
+
+Effects:
+
+- One shared `Cargo.lock` and `target/` for the whole eframe/wgpu/egui
+  tree instead of ~10 copies; `cargo test --workspace` there covers all
+  front ends (the test script lists `rust/egui_apps/Cargo.toml` once
+  instead of the three converted apps).
+- Parent workspaces keep their library members; their `Cargo.lock`s
+  dropped the eframe/wgpu entries on next resolve.
+- `cargo::missing_lints_inheritance` warnings are silenced with empty
+  `[lints]` tables on packages that intentionally do not inherit the
+  workspace lints (only the two microphone GUIs opt in via
+  `[lints] workspace = true`).
+
+The godot `*_godot` crates were deliberately left as separate
+workspaces for now: merging them would move their `target/` dir and
+break every `.gdextension` file's hard-coded `res://../../rust/<crate>/
+target/...` path (plus the CI `build-gdextensions` action and Android
+Docker paths). That migration is still available if wanted — see the
+options below.
+
 ## Can the redundant `target/` directories be reduced?
 
 The duplication is a direct consequence of the standalone-workspace
@@ -97,6 +132,13 @@ If adopted, do it as a dedicated change: add the config, update all
 `.gdextension` files, audit `build-all.sh` and workflows, and document
 the new `cargo clean` semantics.
 
+The Rust CI jobs use `sccache` with the GitHub Actions cache backend
+(`SCCACHE_GHA_ENABLED=true` + `RUSTC_WRAPPER=sccache`), so `cargo` still
+runs every build while unchanged dependency compilations are reused
+across the standalone workspaces and between runs. The `Rust tests and
+clippy` job also sets `cache-targets: false` on `rust-cache` for the
+same reason: caching ~30 `target/` directories was the fragile part.
+
 ### 3. Consolidate the standalone workspaces into fewer workspaces
 
 Rejected. Merging e.g. all `*_godot` crates into one workspace would
@@ -107,10 +149,28 @@ split exists to prevent (see above).
 ### 4. Compiler caches (sccache, shared CARGO_HOME registry)
 
 `CARGO_HOME` (the registry cache in `~/.cargo`) is already shared across
-workspaces — only `target/` is duplicated. Tools like `sccache` can
-share *compiled artifact* caches across workspaces and machines, which
-reduces rebuild time but does not shrink `target/` itself. Worth
-considering for CI speed, not for this disk problem.
+workspaces — only `target/` is duplicated. `sccache` shares *compiled
+artifact* caches across workspaces and machines; the Rust CI jobs now
+use it (see above), which reduces rebuild time but does not shrink
+`target/` itself. See `docs/technical/RUST_TESTS_AND_SCCACHE.MD` for how
+the test script wires it up locally and in CI.
+
+## Known hazard: `gpu-allocator` vs `windows` crate versions (Windows only)
+
+`wgpu-hal` (via `ggez` or `eframe`) and its `gpu-allocator` dependency
+must agree on the `windows` crate major version for the D3D12 backend.
+`gpu-allocator` accepts `windows >=0.53, <=0.62`, so cargo's resolver
+sometimes pins it to an older `windows` (0.54/0.58) pulled in by another
+dep (`tts` in `tts_wrapper`, `glutin` in `tetris`, etc.) while `wgpu-hal`
+requires 0.62 — `cargo check` then fails inside `wgpu-hal`'s dx12 code
+with "multiple different versions of crate `windows`" errors. This only
+reproduces on Windows; Linux CI never compiles the dx12 backend.
+
+If you hit it, fix the `gpu-allocator` entry's `"windows X.Y.Z"` edge in
+the workspace `Cargo.lock` to `"windows 0.62.2"` (a version already in
+that lock) and re-run `cargo check`. Note that a later `cargo update`
+may re-resolve the edge back to the older version and reintroduce the
+breakage — check the edge again after dependency updates.
 
 ## Recommendation
 

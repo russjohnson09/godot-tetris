@@ -1,0 +1,26 @@
+[workspace]
+resolver = "2"
+members = [
+    "../chat_firebase/gui",
+    "../firebase/note_taker/gui",
+    "../loss/gui",
+    "../microphone/gui",
+    "../microphone/a4_virtual_mic/gui",
+    "../p2p_chat/gui",
+    "../sqlite_chat",
+    "../straycat_wrapper",
+    "../tts_wrapper/gui",
+    "../voicebank_creator",
+]
+
+# Lints shared by member crates that opt in with `[lints] workspace = true`
+# (the microphone GUIs). Mirrors the ggez workspace at rust/Cargo.toml.
+
+[workspace.lints.rust]
+unsafe_code = "warn"
+
+[workspace.lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"

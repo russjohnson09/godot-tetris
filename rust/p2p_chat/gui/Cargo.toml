@@ -2,6 +2,7 @@
 name = "p2p_chat_gui"
 version = "0.1.0"
 edition = "2021"
+workspace = "../../egui_apps"
 description = "egui GUI for the p2p_chat library: listen, discover LAN peers via mDNS, or dial an address shared out-of-band, then chat over one direct TCP connection with no server of any kind — built on eframe/egui plus the p2p_chat library"
 
 [dependencies]
@@ -17,3 +18,5 @@ eframe = "0.38"
 # stores the daemon while listening/connected and drops it to withdraw
 # the LAN announcement.
 mdns-sd = "0.23.1"
+
+[lints]

@@ -64,6 +64,9 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: "sccache"
     steps:
       # All gh/git/PR/issue activity in this workflow authenticates as the
       # devin-bot GitHub App, not the WORKFLOW_TOKEN user.
@@ -104,6 +107,8 @@ jobs:
           version: ${{ env.GODOT_VERSION }}
 
       - uses: ./.github/actions/setup-devin-cli
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2

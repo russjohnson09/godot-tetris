@@ -3,6 +3,7 @@ name = "voicebank_creator"
 version = "0.1.0"
 edition = "2021"
 description = "A Rust library and GUI tool to create custom UTAU voicebanks using VCCV / Arpasing recitation lists, record via microphone, output individual WAV files, and generate oto.ini."
+workspace = "../egui_apps"
 
 [[bin]]
 name = "voicebank_creator"
@@ -15,3 +16,5 @@ eframe = "0.38.1"
 rfd = "0.18"
 serde = { version = "1.0", features = ["derive"] }
 rodio = "0.23"
+
+[lints]

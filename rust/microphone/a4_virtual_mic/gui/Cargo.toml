@@ -2,6 +2,7 @@
 name = "a4_virtual_mic_gui"
 version = "0.1.0"
 edition = "2021"
+workspace = "../../../egui_apps"
 description = "egui GUI for the a4_virtual_mic crate: controls virtual microphone creation, A4 tone streaming, speaker playback, and status checks"
 
 [lints]

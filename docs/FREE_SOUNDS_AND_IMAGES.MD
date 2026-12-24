@@ -118,6 +118,18 @@ by any game project.
 | `assets/github-app-avatar-russjohnson-devin-bot.png` | <https://openclipart.org/detail/170101/cartoon-robot> "Cartoon Robot" by Sirrob01 (via <https://commons.wikimedia.org/wiki/File:Cartoon_Robot.svg>, center-cropped/resized to 512×512) — avatar for `russjohnson-devin-bot` | CC0 |
 | `assets/github-app-avatar-russjohnson-devin-bot-reviewer.png` | <https://openclipart.org/detail/349449/angry-robot> "Angry Robot" by BA (SVG rasterized to 512×512 PNG) — avatar for `russjohnson-devin-bot-reviewer` | CC0 |
 
+## Letterform SVGs
+
+Serif letter outlines derived from IBM Plex Serif — see
+`docs/assets/used/IBMPLEX_SERIF.MD` for full provenance.
+
+| File | Source | License |
+|---|---|---|
+| `docs/github/assets/letters/letter_B.svg` | IBM Plex Serif Regular glyph outline, extracted via fontTools | SIL OFL 1.1 |
+| `docs/github/assets/letters/letter_R.svg` | IBM Plex Serif Regular glyph outline, extracted via fontTools | SIL OFL 1.1 |
+| `docs/github/assets/letters/letter_B.png` | Raster render of `letter_B.svg` | SIL OFL 1.1 |
+| `docs/github/assets/letters/letter_R.png` | Raster render of `letter_R.svg` | SIL OFL 1.1 |
+
 ## Public Domain Resources
 
 Public domain assets referenced across the repo include:

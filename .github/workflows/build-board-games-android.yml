@@ -27,6 +27,8 @@ env:
   ANDROID_PLATFORM_VERSION: "35"
   APK_NAME: BoardGames.apk
   LINUX_NAME: BoardGamesLinux.zip
+  SCCACHE_GHA_ENABLED: "true"
+  RUSTC_WRAPPER: "sccache"
 
 jobs:
   build-apk:
@@ -44,6 +46,10 @@ jobs:
           lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: false
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
