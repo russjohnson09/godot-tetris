@@ -3,7 +3,7 @@ extends SceneTree
 ## texture selection, badges and highlights, stock visibility and
 ## count badge, the waste fan, stock_waste layout and signal
 ## forwarding, tableau pile rebuilds/row step/click signals, the
-## seven-column tableau state push, and foundation ghost/card
+## seven-column tableau state push, and foundation card
 ## swapping. These cover the GDScript view layer that the
 ## core-driven tests (test_klondike*.gd) don't touch; no Rust
 ## extension is needed. Run:
@@ -110,6 +110,12 @@ func _test_stock() -> void:
 	_check(not badge.visible, "stock badge hidden at count 0")
 	stock.set_state(false, 0)
 	_check(not card.visible, "stock card hidden when not drawable")
+
+	# Settings "Card back" option pushes a new back svg into the
+	# stock card.
+	stock.set_state(true, 5)
+	stock.set_card_back("Back02.svg")
+	_check(str(card.texture.resource_path).ends_with("Back02.svg"), "stock card uses the selected back")
 	stock.queue_free()
 
 
@@ -216,6 +222,14 @@ func _test_tableau_pile() -> void:
 	pile.set_infos([_card_info("Ace_of_Spades.svg")])
 	await process_frame
 	_check(pile.get_card_nodes().size() == 1, "set_infos rebuilds the pile")
+
+	# Settings "Card back" option re-renders face-down cards with
+	# the selected back.
+	pile.set_infos([_card_info("Ace_of_Spades.svg", false)])
+	pile.set_card_back("Back03.svg")
+	await process_frame
+	var back_card = pile.get_card_nodes()[0]
+	_check(str(back_card.texture.resource_path).ends_with("Back03.svg"), "face-down pile card uses the selected back")
 	pile.queue_free()
 
 
@@ -282,17 +296,14 @@ func _test_foundation() -> void:
 	await process_frame
 	await process_frame
 
-	var ghost: TextureRect = pile.get_node("Ghost")
 	var card: TextureRect = pile.get_node("Card")
-	pile.setup(0)
-	_check(str(ghost.info.get("svg", "")) == "Ace_of_Spades.svg", "foundation 0 ghost is the ace of spades")
-	_check(ghost.visible and not card.visible, "empty foundation shows the ghost ace")
+	_check(not card.visible, "empty foundation shows no card")
 
 	pile.show_card(_card_info("King_of_Spades.svg"))
-	_check(card.visible and not ghost.visible, "show_card swaps ghost for the card")
+	_check(card.visible, "show_card reveals the top card")
 	_check(str(card.texture.resource_path).ends_with("King_of_Spades.svg"), "foundation card shows the top card")
 	pile.clear_card()
-	_check(not card.visible and ghost.visible, "clear_card restores the ghost")
+	_check(not card.visible, "clear_card hides the card")
 
 	var clicks := [0]
 	pile.clicked.connect(func() -> void: clicks[0] += 1)
@@ -324,14 +335,14 @@ func _test_foundations() -> void:
 	_check(ordered, "foundation piles lay out left to right")
 	_check(row.get_pile(0).size == Vector2(100.0, 140.0), "pile gets the card size")
 
-	var suits := []
-	row.pile_clicked.connect(func(s: int) -> void: suits.append(s))
+	var piles := []
+	row.pile_clicked.connect(func(p: int) -> void: piles.append(p))
 	row.get_pile(2).clicked.emit()
-	_check(suits == [2], "pile click re-emits with the suit index")
+	_check(piles == [2], "pile click re-emits with the pile index")
 
 	row.show_card(1, _card_info("Ace_of_Hearts.svg"))
 	var hearts_card: TextureRect = row.get_pile(1).get_node("Card")
-	_check(hearts_card.visible, "show_card delegates to the suit pile")
+	_check(hearts_card.visible, "show_card delegates to the pile")
 	row.clear_card(1)
-	_check(not hearts_card.visible, "clear_card delegates to the suit pile")
+	_check(not hearts_card.visible, "clear_card delegates to the pile")
 	row.queue_free()

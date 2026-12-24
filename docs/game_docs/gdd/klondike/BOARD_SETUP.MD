@@ -36,6 +36,8 @@ drawio (desktop app or app.diagrams.net).
 - The remaining 24 cards form the stock, dealt to the waste one at a
   time. When the stock runs out the waste is turned back over and the
   stock redealt, with no limit on passes.
-- The four foundation piles start empty. A card may be built upward by
-  suit from Ace to King; each completed pile removes 13 cards from play.
+- The four foundation piles start empty and suit-agnostic: any empty
+  pile can begin with an ace of any suit, after which it builds that
+  suit upward to the King. Each completed pile removes 13 cards from
+  play.
 - The goal is to move every card onto a foundation.

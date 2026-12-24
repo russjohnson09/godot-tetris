@@ -19,7 +19,8 @@ extends TextureRect
 @export var highlight_color: Color = Color(1.3, 1.22, 0.72)
 
 ## Face-down texture used when `card_info.face_up` is false, e.g.
-## "Back01.svg". All face-down cards use the same back.
+## "Back01.svg". All face-down cards share one back — the board's
+## Settings "Card back" option chooses which.
 @export var default_back: String = "Back01.svg"
 
 var info: Dictionary = {}

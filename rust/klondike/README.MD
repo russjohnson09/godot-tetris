@@ -101,7 +101,10 @@ directory. Useful options (`--help` for the full list):
 Rate limiting is respected rather than fought: downloads are paced to
 one card every 5 seconds by default, and an HTTP 429 response waits
 out the server's `Retry-After` header (delta-seconds or HTTP-date;
-Wikimedia has asked for 600 s) before retrying the same card. Without
+Wikimedia has asked for 600 s) before retrying the same card. Wikimedia
+currently rate-limits aggressively — reportedly because AI-driven
+traffic has raised their server costs — so even modest bursts can earn
+a long cooldown; keep `--delay-secs` at 5 or higher for bulk fetches. Without
 a `Retry-After`, 429s back off exponentially from 30 s (capped at
 600 s; 5xx/network errors back off from the pacing delay, capped at
 60 s). If a card still returns 429 after its retries, the run aborts

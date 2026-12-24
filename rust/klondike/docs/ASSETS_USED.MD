@@ -75,12 +75,18 @@ could be rendered via `resvg`/`usvg` in the same way as the card fronts.
 | `Back02.svg` | <https://upload.wikimedia.org/wikipedia/commons/1/18/Back02.svg> | CC0 |
 | `Back03.svg` | <https://upload.wikimedia.org/wikipedia/commons/c/cc/Back03.svg> | CC0 |
 | `Back04.svg` | <https://upload.wikimedia.org/wikipedia/commons/9/97/Back04.svg> | CC0 |
+| `Back05.svg` | <https://upload.wikimedia.org/wikipedia/commons/3/39/Back05.svg> | CC0 |
+| `Back06.svg` | <https://upload.wikimedia.org/wikipedia/commons/6/6f/Back06.svg> | CC0 |
+| `Back07.svg` | <https://upload.wikimedia.org/wikipedia/commons/8/89/Back07.svg> | CC0 |
+| `Back08.svg` | <https://upload.wikimedia.org/wikipedia/commons/8/8e/Back08.svg> | CC0 |
 
 These files live in `godot/board_games/assets/cards/` inside the board_games Godot project (`res://assets/cards/`), and are shared by all Rust and Godot projects that render playing cards.
 
-Additional OpenClipart card backs (Back05.svg–Back10.svg) are available in
+Additional OpenClipart card backs (Back09.svg–Back10.svg) are available in
 the same Wikimedia Commons category
-(<https://commons.wikimedia.org/wiki/Category:OpenClipart_playing_card_backs>).
+(<https://commons.wikimedia.org/wiki/Category:OpenClipart_playing_card_backs>)
+but have not been downloaded yet — add their rows here and the SVGs to
+`godot/board_games/assets/cards/` to complete the set.
 
 ## Alternative Card Front Deck
 
@@ -124,5 +130,12 @@ or update the loader paths in `app/src/render.rs`.
   card every 5 seconds by default, and honours HTTP 429 `Retry-After`
   responses with backoff and retries. See "Updating the card SVGs" in
   `rust/klondike/README.MD`.
+- **Wikimedia rate-limits aggressively.** upload.wikimedia.org now
+  throttles bursts hard (HTTP 429, sometimes with `Retry-After: 600`) —
+  widely reported as a response to increased server costs from AI-driven
+  traffic. When fetching files by hand (e.g. the pending Back09/Back10),
+  space downloads seconds apart rather than looping, and expect to wait
+  out a cooldown if you trip the limit. The `klondike_update_cards`
+  pacing/backoff exists for exactly this.
 - No attribution is required for any of the above assets, as they are CC0
   public domain.

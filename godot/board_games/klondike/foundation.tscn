@@ -2,10 +2,6 @@
 
 [ext_resource type="Script" path="res://klondike/foundation.gd" id="1_foundation"]
 [ext_resource type="PackedScene" path="res://klondike/card.tscn" id="2_card"]
-[ext_resource type="Shader" path="res://klondike/ghost_card.gdshader" id="3_ghost"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_ghost"]
-shader = ExtResource("3_ghost")
 
 [node name="Foundation" type="Control"]
 script = ExtResource("1_foundation")
@@ -19,12 +15,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 color = Color(0.03, 0.12, 0.08, 0.55)
-
-[node name="Ghost" parent="." instance=ExtResource("2_card")]
-visible = false
-mouse_filter = 2
-custom_minimum_size = Vector2(0, 0)
-material = SubResource("ShaderMaterial_ghost")
 
 [node name="Card" parent="." instance=ExtResource("2_card")]
 visible = false

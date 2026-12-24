@@ -51,7 +51,7 @@ All Klondike card SVGs are CC0 public domain:
 | `10_of_Clubs.svg` | <https://upload.wikimedia.org/wikipedia/commons/5/53/10_of_Clubs.svg> | CC0 |
 | ... (52 standard cards + jokers) | <https://upload.wikimedia.org/wikipedia/commons/...> | CC0 |
 
-See `rust/klondike/docs/ASSETS_USED.MD` for the full list of individual card SVGs and alternative back faces (Back01–Back10).
+See `rust/klondike/docs/ASSETS_USED.MD` for the full list of individual card SVGs and card backs (Back01–Back08 adopted; Back09–Back10 available upstream).
 
 ## Checkers Board & Pieces
 

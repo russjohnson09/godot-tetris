@@ -21,8 +21,9 @@ const ROW_STEP_MAX := 34.0
 @onready var slot: ColorRect = $Slot
 @onready var hit_area: ColorRect = $HitArea
 
-## Face-down back pattern: Back01.svg everywhere, matching the
-## stock pile and card.tscn's default.
+## Face-down back pattern, pushed by the board's Settings "Card
+## back" option; Back01.svg until then (matches card.tscn's
+## default).
 var _back := "Back01.svg"
 var _infos: Array = []
 var _cards: Array = []
@@ -35,6 +36,13 @@ var _step := ROW_STEP_MAX
 func _ready() -> void:
 	hit_area.gui_input.connect(_on_hit_input)
 	_fit_slot()
+	_rebuild_cards()
+
+
+## Card-back svg from the board's Settings "Card back" option;
+## rebuilds the pile so face-down cards pick up the new back.
+func set_card_back(back: String) -> void:
+	_back = back
 	_rebuild_cards()
 
 

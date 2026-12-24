@@ -12,7 +12,8 @@ extends Control
 ## scene may still call bind_core() with a different core before
 ## ready if it needs shared state (e.g. a fixed seed).
 ## Card art comes from the shared set at
-## `res://assets/cards/`; face-down cards use Back01.svg everywhere.
+## `res://assets/cards/`; face-down cards use the back picked under
+## Settings (Back01.svg by default).
 ##
 ## Click model: click a movable card to pick it up (highlighted),
 ## then click a destination pile/foundation to drop it. Clicking
@@ -34,6 +35,14 @@ const DRAG_STACK := 0.35 ## ghost fan offset between dragged cards, as a fractio
 ## = card_w + gap = 4/3 card_w, seven columns span 9 card widths.
 const COLUMN_GAP_RATIO := 1.0 / 3.0
 const MARGIN := 16.0
+## Card-back choices offered under Settings, in OptionButton order.
+const CARD_BACKS := [
+	"Back01.svg", "Back02.svg", "Back03.svg", "Back04.svg",
+	"Back05.svg", "Back06.svg", "Back07.svg", "Back08.svg",
+]
+## Settings persistence: one ConfigFile section holding every
+## Settings-panel option so choices survive restarts.
+const SETTINGS_PATH := "user://klondike_settings.cfg"
 
 const CARD_SCENE := preload("res://klondike/card.tscn")
 
@@ -53,6 +62,7 @@ var core: Node = null
 @onready var settings_panel: ColorRect = $SettingsPanel
 @onready var drag_toggle: CheckButton = $SettingsPanel/Center/VBox/DragToggle
 @onready var auto_reveal_toggle: CheckButton = $SettingsPanel/Center/VBox/AutoRevealToggle
+@onready var card_back_option: OptionButton = $SettingsPanel/Center/VBox/CardBackOption
 @onready var close_settings_button: Button = $SettingsPanel/Center/VBox/CloseButton
 @onready var top_menu_button: Button = $VBox/TopBar/TopMenuButton
 @onready var autoplay_timer: Timer = $AutoplayTimer
@@ -93,8 +103,16 @@ var card_h := 100.8
 ## spacing assumes (Control.size clamps to custom_minimum_size).
 var _card_min := Vector2.ZERO
 ## Keyed card-node lists for selection highlighting:
-## "waste_top", "foundation_<suit>", "tableau_<pile>" (bottom-to-top).
+## "waste_top", "foundation_<slot>", "tableau_<pile>" (bottom-to-top).
 var _pick_nodes := {}
+## Visual slot -> suit mapping for the four foundation piles. The
+## core foundations stay per-suit (KlondikeCore.foundation_len takes
+## a suit index), but the on-screen piles are interchangeable slots:
+## a slot is -1 while empty, and the first card dropped on it claims
+## the slot for that card's suit — permanently, until undo empties
+## the suit's pile. Foundation moves with no drop target (double-
+## click, auto, autoplay) claim the lowest free slot in suit order.
+var _foundation_slots := [-1, -1, -1, -1]
 ## Piles whose newly flipped top card is still rendered face-down
 ## until clicked: pile index -> card index (always the pile top).
 ## The core flips exposed cards immediately; this delays the visual
@@ -121,14 +139,18 @@ var _drag := {}
 var _drag_layer: Control = null
 ## Input mode from the Settings "Drag cards to move" check button:
 ## off = click-to-pick/drop, on = press-drag-release. Only one
-## scheme is active. Defaults to drag; the button's pressed state
-## in board.tscn must match this (toggled only fires on user clicks).
+## scheme is active. Restored from SETTINGS_PATH in _ready;
+## defaults to drag when no saved setting exists.
 var _drag_mode := true
 ## Settings "Auto-reveal cards" check button: on = a tableau card
 ## the core flips face-up renders face-up on the next refresh; off =
-## it stays face-down until clicked (_pending_reveal). Defaults to
-## on; the button's pressed state in board.tscn must match.
+## it stays face-down until clicked (_pending_reveal). Restored
+## from SETTINGS_PATH in _ready; defaults to on.
 var _auto_reveal := true
+## Settings "Card back" option: the svg file name every face-down
+## card (stock pile, tableau) renders with. Restored from
+## SETTINGS_PATH in _ready; defaults to Back01.svg.
+var _card_back := "Back01.svg"
 
 ## Editor preview deal (see _build_preview_data): populated only
 ## when running under @tool with no bound core.
@@ -146,6 +168,7 @@ func _ready() -> void:
 	if board_area != null:
 		board_area.resized.connect(refresh)
 	if not Engine.is_editor_hint():
+		_load_settings()
 		_setup_ui()
 		if foundations != null:
 			foundations.pile_clicked.connect(_on_foundation_clicked)
@@ -215,8 +238,8 @@ func _foundation_len(suit: int) -> int:
 
 func _foundation_card(suit: int, index: int) -> Dictionary:
 	if _preview:
-		var pile: Array = (_pv["foundations"] as Array)[suit]["cards"]
-		return pile[index]
+		var cards: Array = (_pv["foundations"] as Array)[suit]["cards"]
+		return cards[index]
 	return core.foundation_card(suit, index)
 
 
@@ -367,28 +390,43 @@ func _on_waste_input(event: InputEvent) -> void:
 
 ## Push the current foundation state into the static Foundations
 ## scene (board.tscn > BoardArea > Foundations) and register its
-## piles for selection highlighting. The piles themselves — slot
-## rectangles, suit letters, fitted cards — live in
-## foundations.tscn/foundation.tscn.
+## piles for selection highlighting. Core foundations are per-suit;
+## `_foundation_slots` decides which suit each on-screen pile
+## displays. The piles themselves — slot rectangles, fitted cards —
+## live in foundations.tscn/foundation.tscn.
 func _sync_foundations() -> void:
 	if foundations == null:
 		return
+	# A slot claim dies with its suit's pile (undo can empty it).
+	for i in 4:
+		var claimed: int = _foundation_slots[i]
+		if claimed >= 0 and _foundation_len(claimed) == 0:
+			_foundation_slots[i] = -1
+	# Suits with cards but no slot yet (untargeted moves: double-
+	# click, auto-foundations, autoplay) take the lowest free slot.
 	for suit in 4:
-		var count: int = _foundation_len(suit)
-		if count > 0:
-			foundations.show_card(suit, _foundation_card(suit, count - 1))
+		if _foundation_len(suit) > 0 and not _foundation_slots.has(suit):
+			var free: int = _foundation_slots.find(-1)
+			if free >= 0:
+				_foundation_slots[free] = suit
+	for pile in 4:
+		var suit: int = _foundation_slots[pile]
+		if suit >= 0:
+			var count: int = _foundation_len(suit)
+			foundations.show_card(pile, _foundation_card(suit, count - 1))
 		else:
-			foundations.clear_card(suit)
-		_pick_nodes["foundation_%d" % suit] = foundations.get_pile(suit)
+			foundations.clear_card(pile)
+		_pick_nodes["foundation_%d" % pile] = foundations.get_pile(pile)
 
 
 ## Foundation piles are self-contained scenes (foundation.tscn via
 ## foundations.tscn): they emit `clicked` for taps on the slot or
-## the top card alike.
-func _on_foundation_clicked(suit: int) -> void:
+## the top card alike. `pile` is a visual slot index — the suit it
+## displays lives in `_foundation_slots`.
+func _on_foundation_clicked(pile: int) -> void:
 	if _preview or core == null:
 		return
-	_click_foundation(suit)
+	_click_foundation(pile)
 
 
 ## Push the current tableau state into the static Tableau scene
@@ -466,7 +504,9 @@ func _apply_highlight() -> void:
 		"waste":
 			_set_pick_highlight(_pick_nodes.get("waste_top"))
 		"foundation":
-			_set_pick_highlight(_pick_nodes.get("foundation_%d" % int(sel.get("pile", -1))))
+			# The selection names a suit; highlight the slot showing it.
+			var slot: int = _foundation_slots.find(int(sel.get("pile", -1)))
+			_set_pick_highlight(_pick_nodes.get("foundation_%d" % slot))
 		"tableau":
 			var pile := int(sel.get("pile", -1))
 			var start := int(sel.get("start", -1))
@@ -487,14 +527,14 @@ func _set_pick_highlight(node) -> void:
 		node.set_highlighted(true)
 
 
-## Drop target under a global position: "foundation:<suit>",
+## Drop target under a global position: "foundation:<pile>",
 ## "tableau:<pile>", or "" when the point hits no pile.
 func _drop_target_at(pos: Vector2) -> String:
 	if foundations != null:
-		for suit in 4:
-			var pile = foundations.get_pile(suit)
-			if pile != null and pile.get_global_rect().has_point(pos):
-				return "foundation:%d" % suit
+		for pile in 4:
+			var f = foundations.get_pile(pile)
+			if f != null and f.get_global_rect().has_point(pos):
+				return "foundation:%d" % pile
 	if tableau != null:
 		for pile in 7:
 			var p = tableau.get_child(pile)
@@ -594,6 +634,15 @@ func _begin_drag() -> void:
 	_drag_follow(get_global_mouse_position())
 
 
+## Info of the top card in the active drag ghost fan — the card a
+## foundation drop would take ({} when no drag is running).
+func _drag_top_card_info() -> Dictionary:
+	var cards: Array = _drag.get("cards", [])
+	if cards.is_empty():
+		return {}
+	return cards[cards.size() - 1].info
+
+
 func _drag_follow(pos: Vector2) -> void:
 	if not _drag.get("active", false) or _drag_layer == null:
 		return
@@ -616,10 +665,11 @@ func _end_drag(pos: Vector2) -> void:
 		if is_instance_valid(node):
 			node.visible = true
 	var target := _drop_target_at(pos)
+	var drag_info := _drag_top_card_info()
 	_drag = {}
 	_press = {}
 	if target.begins_with("foundation:"):
-		core.drop_on_foundation(int(target.get_slice(":", 1)))
+		_drop_on_foundation_slot(int(target.get_slice(":", 1)), drag_info)
 	elif target.begins_with("tableau:"):
 		core.drop_on_tableau(int(target.get_slice(":", 1)))
 
@@ -715,16 +765,73 @@ func _click_tableau(pile: int, index: int) -> void:
 	core.pick_tableau(pile, index)
 
 
-func _click_foundation(suit: int) -> void:
+func _click_foundation(pile: int) -> void:
 	# Drag mode moves cards only via drag-release; foundation taps
 	# are inert (retreat is off anyway).
 	if _drag_mode:
 		return
 	if core.has_selection():
-		if core.drop_on_foundation(suit):
+		if _drop_on_foundation_slot(pile, _selected_card_info()):
 			sound_player.play_place()
 	else:
-		core.pick_foundation(suit)
+		# Foundation retreat picks by suit; an unclaimed slot has
+		# nothing to pick up.
+		var suit: int = _foundation_slots[pile]
+		if suit >= 0:
+			core.pick_foundation(suit)
+
+
+## Card info for the current pickup — waste top or the bottom card
+## of a picked tableau run — or {} when nothing is selected.
+func _selected_card_info() -> Dictionary:
+	var sel: Dictionary = core.get_selection()
+	match str(sel.get("kind", "")):
+		"waste":
+			var n: int = core.waste_len()
+			if n > 0:
+				return core.waste_card(n - 1)
+		"tableau":
+			var pile := int(sel.get("pile", -1))
+			var start := int(sel.get("start", -1))
+			if pile >= 0 and start >= 0:
+				return core.tableau_card(pile, start)
+	return {}
+
+
+## Whether `card_info` (suit/rank) may be dropped on visual
+## foundation slot `pile`: a claimed slot only takes its own suit
+## (the core still validates the rank), while an unclaimed slot
+## accepts only an ace whose suit isn't claimed elsewhere — that
+## first card locks the slot to the suit.
+func _foundation_accepts(pile: int, card_info: Dictionary) -> bool:
+	var suit := int(card_info.get("suit", -1))
+	if suit < 0:
+		return false
+	var claimed: int = _foundation_slots[pile]
+	if claimed >= 0:
+		return claimed == suit
+	return int(card_info.get("rank", 0)) == 1 and not _foundation_slots.has(suit)
+
+
+## Shared drop path for click and drag: `card_info` is the picked
+## or dragged card. The core move always targets the card's own
+## suit foundation. An unclaimed slot is claimed for that suit
+## *before* the move so the synchronous board_changed refresh
+## already shows the pile in the dropped-on slot (rolled back if
+## the core rejects the move). Returns whether the card moved
+## (drag drops already played the place sound).
+func _drop_on_foundation_slot(pile: int, card_info: Dictionary) -> bool:
+	if not _foundation_accepts(pile, card_info):
+		return false
+	var suit := int(card_info.get("suit", -1))
+	var claimed_now: bool = _foundation_slots[pile] == -1
+	if claimed_now:
+		_foundation_slots[pile] = suit
+	if not core.drop_on_foundation(suit):
+		if claimed_now:
+			_foundation_slots[pile] = -1
+		return false
+	return true
 
 
 func _click_slot(pile: int) -> void:
@@ -764,6 +871,8 @@ func _double_click(kind: String, pile: int, _index: int) -> void:
 				):
 					core.pick_tableau(pile, n - 1)
 	if suit >= 0 and core.has_selection():
+		# Untargeted drop: the card goes to its own suit foundation
+		# and _sync_foundations gives it the lowest free slot.
 		if core.drop_on_foundation(suit):
 			sound_player.play_place()
 
@@ -781,8 +890,18 @@ func _setup_ui() -> void:
 	seed_button.pressed.connect(_on_seed_button)
 	settings_button.pressed.connect(_on_settings_button)
 	settings_panel.gui_input.connect(_on_settings_panel_input)
+	# Restore the saved option states before wiring the signals so
+	# programmatic sets can't fire the handlers (and a missing file
+	# keeps the board.tscn defaults, which match the var defaults).
+	drag_toggle.button_pressed = _drag_mode
+	auto_reveal_toggle.button_pressed = _auto_reveal
+	for back in CARD_BACKS:
+		card_back_option.add_item(back)
+	card_back_option.select(maxi(0, CARD_BACKS.find(_card_back)))
 	drag_toggle.toggled.connect(_on_drag_toggled)
 	auto_reveal_toggle.toggled.connect(_on_auto_reveal_toggled)
+	card_back_option.item_selected.connect(_on_card_back_selected)
+	_apply_card_back()
 	close_settings_button.pressed.connect(_on_close_settings)
 	top_menu_button.pressed.connect(_on_menu)
 	deal_button.pressed.connect(_on_deal_seed)
@@ -812,6 +931,9 @@ func _start_game(seed: int) -> void:
 	# pile length, or a stale face-down flag from the old deal).
 	_pending_reveal.clear()
 	_prev_faceup.clear()
+	# Foundation slot claims are per-deal display state too: a fresh
+	# deal starts with four unclaimed piles.
+	_foundation_slots = [-1, -1, -1, -1]
 	core.new_game(seed)
 
 
@@ -835,6 +957,7 @@ func _on_cancel_seed() -> void:
 
 func _on_drag_toggled(on: bool) -> void:
 	_drag_mode = on
+	_save_settings()
 	if not on:
 		_clear_drag_visuals()
 	# Re-apply highlights so a pick made in click mode doesn't stay
@@ -863,11 +986,56 @@ func _on_settings_panel_input(event: InputEvent) -> void:
 
 func _on_auto_reveal_toggled(on: bool) -> void:
 	_auto_reveal = on
+	_save_settings()
 	if on:
 		# Flip detection only queues _pending_reveal while the
 		# setting is off; drop any held reveals so they show now.
 		_pending_reveal.clear()
 	refresh()
+
+
+func _on_card_back_selected(index: int) -> void:
+	_card_back = CARD_BACKS[index]
+	_save_settings()
+	_apply_card_back()
+
+
+## Read SETTINGS_PATH into the settings vars. A missing or
+## unreadable file leaves the defaults; unknown card backs fall
+## back to Back01.svg.
+func _load_settings() -> void:
+	var config := ConfigFile.new()
+	if config.load(SETTINGS_PATH) != OK:
+		return
+	_drag_mode = bool(config.get_value("settings", "drag_mode", _drag_mode))
+	_auto_reveal = bool(config.get_value("settings", "auto_reveal", _auto_reveal))
+	var saved_back := str(config.get_value("settings", "card_back", _card_back))
+	if CARD_BACKS.has(saved_back):
+		_card_back = saved_back
+
+
+## Write every Settings-panel option to SETTINGS_PATH. Called from
+## each option's change handler; a failed save only loses the
+## preference, not the running game.
+func _save_settings() -> void:
+	var config := ConfigFile.new()
+	config.set_value("settings", "drag_mode", _drag_mode)
+	config.set_value("settings", "auto_reveal", _auto_reveal)
+	config.set_value("settings", "card_back", _card_back)
+	var err := config.save(SETTINGS_PATH)
+	if err != OK:
+		push_warning("Klondike: could not save settings (%s)" % error_string(err))
+
+
+## Push the chosen back into the piles that render face-down cards:
+## the stock pile and the tableau columns (foundations and the waste
+## fan are face-up only). Each setter rebuilds its cards, so no
+## full refresh is needed.
+func _apply_card_back() -> void:
+	if stock_waste != null:
+		stock_waste.set_card_back(_card_back)
+	if tableau != null:
+		tableau.set_card_back(_card_back)
 
 
 func _on_undo() -> void:
