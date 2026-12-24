@@ -3,15 +3,16 @@ extends Control
 ## All four Klondike foundation piles in one row at the top of the
 ## board area, aligned to tableau columns 4–7 (column 3 stays clear
 ## per docs/game_docs/gdd/klondike/BOARD_SETUP.MD). Each child is a
-## foundation.tscn instance, ordered Spades, Hearts, Diamonds, Clubs;
-## this script lays them out, pushes card state down from the board,
-## and re-emits pile clicks with the suit index.
+## foundation.tscn instance. The piles are interchangeable display
+## slots — the board decides which suit each one shows. This script
+## lays them out, pushes card state down from the board, and
+## re-emits pile clicks with the slot index.
 ##
 ## The board owns the rules: it calls set_card_size() from its layout
 ## pass and show_card()/clear_card() whenever the deal changes.
 ## @tool so the board's editor preview renders foundations too.
 
-signal pile_clicked(suit: int)
+signal pile_clicked(pile: int)
 
 ## Left margin matches the board's (board.gd MARGIN); column pitch
 ## arrives via set_column_pitch() so the foundations share the
@@ -27,7 +28,6 @@ func _ready() -> void:
 	resized.connect(_layout_piles)
 	for i in mini(4, get_child_count()):
 		var pile = get_child(i)
-		pile.setup(i)
 		pile.clicked.connect(_on_pile_clicked.bind(i))
 	_layout_piles()
 
@@ -67,16 +67,16 @@ func _layout_piles() -> void:
 		pile.size = _card_size
 
 
-func get_pile(suit: int) -> Control:
-	return get_child(suit)
+func get_pile(pile: int) -> Control:
+	return get_child(pile)
 
 
-func show_card(suit: int, info: Dictionary) -> void:
-	get_child(suit).show_card(info)
+func show_card(pile: int, info: Dictionary) -> void:
+	get_child(pile).show_card(info)
 
 
-func clear_card(suit: int) -> void:
-	get_child(suit).clear_card()
+func clear_card(pile: int) -> void:
+	get_child(pile).clear_card()
 
 
 func reset_highlights() -> void:
@@ -84,5 +84,5 @@ func reset_highlights() -> void:
 		pile.set_highlighted(false)
 
 
-func _on_pile_clicked(suit: int) -> void:
-	pile_clicked.emit(suit)
+func _on_pile_clicked(pile: int) -> void:
+	pile_clicked.emit(pile)
