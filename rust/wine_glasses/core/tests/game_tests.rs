@@ -211,3 +211,20 @@ fn six_move_solution_also_works() {
     assert_eq!(game.state, GameState::Solved);
     assert_eq!(game.moves_made, 6);
 }
+
+#[test]
+fn default_matches_new() {
+    let game = WineGlassGame::default();
+    assert_eq!(game.glasses, [false; 4]);
+    assert_eq!(game.state, GameState::Playing);
+    assert_eq!(game.moves_made, 0);
+}
+
+#[test]
+fn display_shows_orientations_and_counts() {
+    let game = WineGlassGame::from_glasses([true, false, true, false]);
+    assert_eq!(
+        game.to_string(),
+        "Wine glasses [up, down, up, down] after 0 moves (2 upright)"
+    );
+}

@@ -238,4 +238,177 @@ mod tests {
         assert!(game.total_orange() > 0);
         assert_eq!(game.orange_remaining(), game.total_orange());
     }
+
+    /// Replace the level with a fixed peg layout so trajectories are
+    /// deterministic: the ball always launches from (400, 60).
+    fn game_with_pegs(pegs: Vec<crate::peg::Peg>, balls: usize) -> PeggleGame {
+        let mut game = PeggleGame::new();
+        game.level = Level::new(
+            crate::level::LevelConfig {
+                balls,
+                width: 800.0,
+                height: 600.0,
+            },
+            pegs,
+        );
+        game.balls_remaining = balls;
+        game
+    }
+
+    /// Simulate a flight until it resolves or `max_frames` elapse.
+    fn fly_until_landed(game: &mut PeggleGame, max_frames: usize) -> Vec<usize> {
+        let mut all_hits = Vec::new();
+        for _ in 0..max_frames {
+            all_hits.extend(game.update(1.0 / 60.0));
+            if game.state != GameState::BallFlying {
+                break;
+            }
+        }
+        all_hits
+    }
+
+    #[test]
+    fn set_aim_angle_clamps_to_valid_range() {
+        let mut game = PeggleGame::new();
+        game.set_aim_angle(0.0);
+        assert_eq!(game.aim_angle, 0.2);
+        game.set_aim_angle(10.0);
+        assert_eq!(game.aim_angle, std::f32::consts::PI - 0.2);
+        game.set_aim_angle(std::f32::consts::FRAC_PI_2);
+        assert_eq!(game.aim_angle, std::f32::consts::FRAC_PI_2);
+    }
+
+    #[test]
+    fn update_does_nothing_while_aiming() {
+        let mut game = PeggleGame::new();
+        assert!(game.update(0.016).is_empty());
+        assert_eq!(game.state, GameState::Aiming);
+    }
+
+    #[test]
+    fn cannot_shoot_without_balls() {
+        let mut game = PeggleGame::new();
+        game.balls_remaining = 0;
+        assert!(!game.shoot());
+        assert_eq!(game.state, GameState::Aiming);
+    }
+
+    #[test]
+    fn ball_hitting_peg_scores_points() {
+        let mut game = game_with_pegs(
+            vec![crate::peg::Peg::new(7, (400.0, 300.0), PegColor::Blue)],
+            5,
+        );
+
+        game.set_aim_angle(std::f32::consts::FRAC_PI_2);
+        assert!(game.shoot());
+
+        let hits = fly_until_landed(&mut game, 600);
+        assert_eq!(hits, vec![7], "ball should strike the peg below it");
+        assert!(!game.level.pegs[0].is_active());
+        assert_eq!(game.ball.pegs_hit, vec![7]);
+        assert!(game.score >= 10);
+    }
+
+    #[test]
+    fn hitting_green_peg_grants_extra_ball() {
+        let mut game = game_with_pegs(
+            vec![
+                crate::peg::Peg::new(0, (400.0, 300.0), PegColor::Green),
+                // Keep an unreachable orange peg so the level is not won.
+                crate::peg::Peg::new(1, (-1000.0, -1000.0), PegColor::Orange),
+            ],
+            5,
+        );
+
+        game.set_aim_angle(std::f32::consts::FRAC_PI_2);
+        assert!(game.shoot());
+        assert_eq!(game.balls_remaining, 4);
+
+        let hits = fly_until_landed(&mut game, 600);
+        assert!(hits.contains(&0));
+        assert_eq!(
+            game.balls_remaining, 5,
+            "green peg refunds the ball just spent"
+        );
+        assert_eq!(game.state, GameState::Aiming, "play continues");
+    }
+
+    #[test]
+    fn clearing_last_orange_wins_level_with_ball_bonus() {
+        let mut game = game_with_pegs(
+            vec![crate::peg::Peg::new(0, (400.0, 300.0), PegColor::Orange)],
+            3,
+        );
+
+        game.set_aim_angle(std::f32::consts::FRAC_PI_2);
+        assert!(game.shoot());
+
+        fly_until_landed(&mut game, 600);
+        assert_eq!(game.state, GameState::LevelWon);
+        assert!(game.is_game_over());
+        // 10 for the peg plus 100 per remaining ball (2 left after firing).
+        assert_eq!(game.score, 10 + 200);
+    }
+
+    #[test]
+    fn running_out_of_balls_loses_level() {
+        let mut game = game_with_pegs(
+            vec![crate::peg::Peg::new(
+                0,
+                (-1000.0, -1000.0),
+                PegColor::Orange,
+            )],
+            1,
+        );
+
+        game.set_aim_angle(std::f32::consts::FRAC_PI_2);
+        assert!(game.shoot());
+
+        fly_until_landed(&mut game, 600);
+        assert_eq!(game.state, GameState::LevelLost);
+        assert!(game.is_game_over());
+    }
+
+    #[test]
+    fn ball_returning_to_aim_resets_launcher() {
+        let mut game = game_with_pegs(
+            vec![crate::peg::Peg::new(
+                0,
+                (-1000.0, -1000.0),
+                PegColor::Orange,
+            )],
+            3,
+        );
+
+        game.shoot();
+        fly_until_landed(&mut game, 600);
+        assert_eq!(game.state, GameState::Aiming);
+        assert_eq!(game.ball.pos, game.launcher_pos);
+        assert!(game.current_flight_hits.is_empty());
+    }
+
+    #[test]
+    fn next_level_advances_and_restart_keeps_score() {
+        let mut game = PeggleGame::new();
+        game.score = 500;
+        game.next_level();
+        assert_eq!(game.level_number, 2);
+        assert_eq!(game.score, 0);
+        assert_eq!(game.state, GameState::Aiming);
+
+        game.score = 123;
+        game.restart_level();
+        assert_eq!(game.level_number, 2);
+        assert_eq!(game.score, 123, "restart keeps the accumulated score");
+        assert_eq!(game.state, GameState::Aiming);
+    }
+
+    #[test]
+    fn default_game_matches_new() {
+        let game = PeggleGame::default();
+        assert_eq!(game.level_number, 1);
+        assert_eq!(game.state, GameState::Aiming);
+        assert!(!game.is_game_over());
+    }
 }
