@@ -120,6 +120,23 @@ use it (see above), which reduces rebuild time but does not shrink
 `target/` itself. See `docs/technical/RUST_TESTS_AND_SCCACHE.MD` for how
 the test script wires it up locally and in CI.
 
+## Known hazard: `gpu-allocator` vs `windows` crate versions (Windows only)
+
+`wgpu-hal` (via `ggez` or `eframe`) and its `gpu-allocator` dependency
+must agree on the `windows` crate major version for the D3D12 backend.
+`gpu-allocator` accepts `windows >=0.53, <=0.62`, so cargo's resolver
+sometimes pins it to an older `windows` (0.54/0.58) pulled in by another
+dep (`tts` in `tts_wrapper`, `glutin` in `tetris`, etc.) while `wgpu-hal`
+requires 0.62 — `cargo check` then fails inside `wgpu-hal`'s dx12 code
+with "multiple different versions of crate `windows`" errors. This only
+reproduces on Windows; Linux CI never compiles the dx12 backend.
+
+If you hit it, fix the `gpu-allocator` entry's `"windows X.Y.Z"` edge in
+the workspace `Cargo.lock` to `"windows 0.62.2"` (a version already in
+that lock) and re-run `cargo check`. Note that a later `cargo update`
+may re-resolve the edge back to the older version and reintroduce the
+breakage — check the edge again after dependency updates.
+
 ## Recommendation
 
 Keep the per-workspace `target/` layout (the `.gdextension` path
