@@ -39,6 +39,8 @@
 //! is `docs/technical/online_play/CLOUDFLARE_TURN.MD`.
 
 use anyhow::{Context, Result, bail};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
@@ -191,8 +193,89 @@ pub struct Connection {
     /// Display name of the hosted game (hosts only; empty for a
     /// joiner, whose list row already showed the name it picked).
     pub game_name: String,
+    /// This side's display name, as passed to [`host`]/[`join`] —
+    /// what envelope messages stamp into their `from` field.
+    pub local_name: String,
     pub tx: std::sync::mpsc::Sender<String>,
     pub rx: std::sync::mpsc::Receiver<String>,
+}
+
+// ---------------------------------------------------------------------------
+// Message envelope — the shared wire format
+// ---------------------------------------------------------------------------
+//
+// Per `docs/technical/online_play/P2P_ONLINE_PLAY.MD`: every message
+// on the channel is a JSON envelope carrying an event name and a
+// game id, so one connection can multiplex connection-level chatter,
+// lobby traffic and (later) several games. The channel itself stays
+// a plain `String` pipe — the envelope is a convention the game
+// layers encode/decode with these helpers; the transport only uses
+// it for its own `hello`/`bye` lifecycle events.
+
+/// Envelope schema version. Bump only on a breaking shape change;
+/// receivers reject other versions.
+pub const ENVELOPE_VERSION: u32 = 1;
+
+/// Well-known connection-level event names every front-end
+/// understands regardless of which game is being played.
+pub const EVENT_HELLO: &str = "hello";
+/// Polite hang-up notice sent best-effort before the channel closes.
+pub const EVENT_BYE: &str = "bye";
+/// Error report (`data.message` carries the text).
+pub const EVENT_ERROR: &str = "error";
+/// Keepalive/latency probe pair (unused today; reserved).
+pub const EVENT_PING: &str = "ping";
+/// Keepalive/latency probe pair (unused today; reserved).
+pub const EVENT_PONG: &str = "pong";
+
+/// One wire message: `{"v":1,"event":…,"game":…,"from":…,"data":{…}}`.
+///
+/// - `event` — namespaced verb (`hello`, `bye`, `move`,
+///   `rematch_request`, `game.offer`, …).
+/// - `game` — the game-instance id this message belongs to; empty
+///   for connection-level chatter (hello/bye/lobby).
+/// - `from` — the sender's display name, for UI attribution.
+/// - `data` — opaque per-event payload owned by the game's codec.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Envelope {
+    pub v: u32,
+    pub event: String,
+    #[serde(default)]
+    pub game: String,
+    #[serde(default)]
+    pub from: String,
+    #[serde(default)]
+    pub data: Value,
+}
+
+impl Envelope {
+    /// A version-1 envelope for `event`.
+    pub fn new(event: &str, game: &str, from: &str, data: Value) -> Self {
+        Self {
+            v: ENVELOPE_VERSION,
+            event: event.to_string(),
+            game: game.to_string(),
+            from: from.to_string(),
+            data,
+        }
+    }
+
+    /// Serialize to the wire string.
+    pub fn encode(&self) -> String {
+        // Envelope fields are all plain JSON-safe values; a
+        // serialization failure here would be a bug, not runtime
+        // input, so falling back to an empty object keeps the
+        // channel alive rather than panicking mid-send.
+        serde_json::to_string(self).unwrap_or_else(|_| "{}".to_string())
+    }
+
+    /// Parse a wire string back into an envelope; `None` for
+    /// non-JSON input, malformed JSON, or a different schema
+    /// version — callers fall back to legacy/plain parsing.
+    pub fn decode(text: &str) -> Option<Self> {
+        let envelope: Self = serde_json::from_str(text.trim()).ok()?;
+        (envelope.v == ENVELOPE_VERSION).then_some(envelope)
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -296,13 +379,13 @@ pub fn generate_game_name() -> String {
 /// (`Request`), the other side answers `Accept` or `Decline`, and
 /// on agreement both sides simply reset their local board — the
 /// WebRTC connection (and therefore the session) is reused as-is,
-/// with no new handshake or session code. These are plain strings
+/// with no new handshake or session code. These travel as envelope
+/// events (`rematch_request`/`rematch_accept`/`rematch_decline`,
+/// `game` empty — connection-level, not tied to a game instance)
 /// on the same channel as game messages; front-ends that do not
 /// know them ignore them via their own codec returning `None`.
-///
-/// Per `P2P_ONLINE_PLAY.MD` these become `game.offer` envelope
-/// events once the envelope lands; the wire strings stay stable
-/// until then so existing peers interoperate.
+/// `parse_rematch` also accepts the legacy bare-string forms so a
+/// peer on an older build still interoperates.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RematchMessage {
     /// "Play again on this connection?" (an offer).
@@ -313,26 +396,37 @@ pub enum RematchMessage {
     Decline,
 }
 
-/// Wire text for a rematch offer.
+/// Envelope event name for a rematch offer.
 pub const REMATCH_REQUEST_MESSAGE: &str = "rematch_request";
-/// Wire text for accepting a rematch offer.
+/// Envelope event name for accepting a rematch offer.
 pub const REMATCH_ACCEPT_MESSAGE: &str = "rematch_accept";
-/// Wire text for declining a rematch offer.
+/// Envelope event name for declining a rematch offer.
 pub const REMATCH_DECLINE_MESSAGE: &str = "rematch_decline";
 
-/// Wire format for a rematch-control message.
-pub fn format_rematch(message: RematchMessage) -> &'static str {
-    match message {
+/// Wire format for a rematch-control message: an envelope with the
+/// message name as its `event` (connection-level, so `game` is
+/// empty) and `sender` stamped into `from`.
+pub fn format_rematch(message: RematchMessage, game: &str, sender: &str) -> String {
+    let event = match message {
         RematchMessage::Request => REMATCH_REQUEST_MESSAGE,
         RematchMessage::Accept => REMATCH_ACCEPT_MESSAGE,
         RematchMessage::Decline => REMATCH_DECLINE_MESSAGE,
-    }
+    };
+    Envelope::new(event, game, sender, json!({})).encode()
 }
 
-/// Parse a wire-format rematch message; `None` for any other
-/// message (game messages and sentinels are handled by the caller
-/// first).
+/// Parse a wire-format rematch message — envelope or legacy
+/// bare-string form; `None` for any other message (game messages
+/// and sentinels are handled by the caller first).
 pub fn parse_rematch(text: &str) -> Option<RematchMessage> {
+    if let Some(envelope) = Envelope::decode(text) {
+        return match envelope.event.as_str() {
+            REMATCH_REQUEST_MESSAGE => Some(RematchMessage::Request),
+            REMATCH_ACCEPT_MESSAGE => Some(RematchMessage::Accept),
+            REMATCH_DECLINE_MESSAGE => Some(RematchMessage::Decline),
+            _ => None,
+        };
+    }
     match text.trim() {
         REMATCH_REQUEST_MESSAGE => Some(RematchMessage::Request),
         REMATCH_ACCEPT_MESSAGE => Some(RematchMessage::Accept),
@@ -546,6 +640,7 @@ fn spawn(
     };
     let (out_tx, out_rx) = std::sync::mpsc::channel::<String>();
     let (in_tx, in_rx) = std::sync::mpsc::channel::<String>();
+    let local_name = peer_name.clone();
     std::thread::spawn(move || {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .enable_all()
@@ -577,6 +672,7 @@ fn spawn(
     Connection {
         session,
         game_name,
+        local_name,
         tx: out_tx,
         rx: in_rx,
     }
@@ -620,6 +716,16 @@ async fn run(
         Ok(Err(_)) => bail!("data channel closed before it opened"),
         Err(_) => bail!("timed out waiting for the data channel to open"),
     }
+    // Announce ourselves with a `hello` envelope so the peer knows
+    // the wire format is live (and who we are) before any game
+    // traffic starts.
+    let hello = Envelope::new(
+        EVENT_HELLO,
+        "",
+        peer_name,
+        json!({"name": peer_name, "client": "p2p_transport"}),
+    );
+    let _ = dc.send_text(&hello.encode()).await;
     let _ = in_tx.send(format!("__connected__:{remote_name}"));
 
     // Pump: outgoing std messages -> data channel; incoming
@@ -660,6 +766,11 @@ async fn run(
             }
         }
     }
+    // Best-effort polite hang-up so the peer can tell a clean exit
+    // from a dropped connection; the channel close below is the
+    // authoritative signal either way.
+    let bye = Envelope::new(EVENT_BYE, "", peer_name, json!({}));
+    let _ = dc.send_text(&bye.encode()).await;
     Ok(())
 }
 
@@ -1092,18 +1203,68 @@ mod tests {
     }
 
     #[test]
+    fn envelope_round_trips() {
+        let envelope = Envelope::new(
+            "move",
+            "checkers_ABC123",
+            "Alice",
+            json!({"from": [2, 5], "to": [3, 4]}),
+        );
+        let wire = envelope.encode();
+        assert!(wire.starts_with('{'));
+        let decoded = Envelope::decode(&wire).expect("envelope decodes");
+        assert_eq!(decoded.v, ENVELOPE_VERSION);
+        assert_eq!(decoded.event, "move");
+        assert_eq!(decoded.game, "checkers_ABC123");
+        assert_eq!(decoded.from, "Alice");
+        assert_eq!(decoded.data["to"][0], json!(3));
+
+        // Non-envelope text and wrong versions decode to None so
+        // callers can fall back to legacy parsing.
+        assert_eq!(Envelope::decode("move 2 5 3 4"), None);
+        assert_eq!(Envelope::decode("rematch_request"), None);
+        assert_eq!(Envelope::decode("__connected__:Bob"), None);
+        assert_eq!(Envelope::decode("not json"), None);
+        assert_eq!(Envelope::decode("{\"v\":2,\"event\":\"x\"}"), None);
+    }
+
+    #[test]
     fn rematch_wire_format_round_trips() {
         for message in [
             RematchMessage::Request,
             RematchMessage::Accept,
             RematchMessage::Decline,
         ] {
-            assert_eq!(parse_rematch(format_rematch(message)), Some(message));
+            let wire = format_rematch(message, "", "Alice");
+            // Envelope form round-trips...
+            assert_eq!(parse_rematch(&wire), Some(message));
+            // ...and so does the legacy bare-string form an older
+            // peer would still send.
+            let legacy = match message {
+                RematchMessage::Request => REMATCH_REQUEST_MESSAGE,
+                RematchMessage::Accept => REMATCH_ACCEPT_MESSAGE,
+                RematchMessage::Decline => REMATCH_DECLINE_MESSAGE,
+            };
+            assert_eq!(parse_rematch(legacy), Some(message));
         }
+        // The envelope carries the connection-level context.
+        let envelope =
+            Envelope::decode(&format_rematch(RematchMessage::Request, "", "Bob")).unwrap();
+        assert_eq!(envelope.event, REMATCH_REQUEST_MESSAGE);
+        assert_eq!(envelope.from, "Bob");
+        assert_eq!(envelope.game, "");
+
         // Rematch texts are not other messages (and vice versa), so
         // a peer running a front-end without rematch support simply
         // ignores them instead of misreading them.
         assert_eq!(parse_rematch("move 2 5 3 4"), None);
+        assert_eq!(
+            parse_rematch(&format_rematch(RematchMessage::Request, "", "A").replace(
+                REMATCH_REQUEST_MESSAGE,
+                "move"
+            )),
+            None
+        );
         assert_eq!(parse_rematch("__connected__:Bob"), None);
         assert_eq!(parse_rematch(""), None);
     }

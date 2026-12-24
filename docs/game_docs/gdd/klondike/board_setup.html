@@ -36,7 +36,13 @@
     margin-bottom: 34px;
   }
   .draw-area { display: flex; gap: 18px; }
-  .foundations { display: flex; gap: 18px; }
+  /* Foundations sit above the rightmost tableau columns: the gap is
+     chosen so all six piles share one column pitch. On the 976px board
+     the tableau pitch is (976 - 96) / 6 = 146.67px, so the gap between
+     96px-wide slots is 146.67 - 96 = 50.67px. Because .top-row is
+     space-between, this row is flush right and its rightmost slot's
+     right edge aligns with the rightmost tableau column's right edge. */
+  .foundations { display: flex; gap: 50.67px; }
 
   .slot-label {
     position: absolute;
@@ -99,9 +105,14 @@
       radial-gradient(circle at center, #3560b8 0%, #274b8f 75%);
   }
 
+  /* Columns are spread with space-between (not a fixed gap) so the
+     outer columns sit flush against the board edges — this is what
+     makes the rightmost column's right edge line up with the
+     rightmost foundation above. Column pitch works out to
+     (976 - 96) / 6 = 146.67px; .foundations uses the matching gap. */
   .tableau {
     display: flex;
-    gap: 26px;
+    justify-content: space-between;
   }
   .column { display: flex; flex-direction: column; }
   .column .card, .column .empty-slot {

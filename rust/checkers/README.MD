@@ -49,9 +49,10 @@ rust/checkers/
 │   └── tests/game_tests.rs   23 integration tests over hand-built positions
 ├── network/            checkers_network — checkers layer over rust/p2p_transport: the
 │                         `checkers_` session prefix / `checkers` channel label, the
-│                         `move ff fr tf tr` hop wire format, host=Light/joiner=Dark.
-│                         The game-agnostic WebRTC/Firebase transport lives in
-│                         rust/p2p_transport (see docs/technical/online_play/).
+│                         `move` envelope event (from/to square pairs in `data`),
+│                         host=Light/joiner=Dark. The game-agnostic WebRTC/Firebase
+│                         transport and the JSON envelope live in rust/p2p_transport
+│                         (see docs/technical/online_play/).
 ├── web/                checkers_web — dependency-free extern "C" FFI wrapper over the core, built as a
 │                         wasm32 cdylib for the static HTML front-end in html/ (local play only)
 └── app/                checkers_app — ggez 0.10 front-end (binary: checkers)
@@ -80,7 +81,7 @@ the board is rotated 180° so **Dark is at the bottom** from your
 side of the table — squares, pieces, highlights and clicks all
 rotate together (`square_center_oriented` /
 `hit_test_oriented` are exact inverses), while the core rules and
-the `move <ff> <fr> <tf> <tr>` wire format stay in logical
+the `move` envelope event stay in logical
 coordinates, so both peers still replay identical games. The
 game-over board keeps your orientation too.
 
@@ -289,11 +290,14 @@ launch.
   own 120 s default — this 30-minute default is checkers'.)
 - Firestore holds only the SDP offer/answer handshake (non-trickle,
   polled, exactly like `webrtc_firebase`). **Once connected, every
-  hop travels over the peer-to-peer data channel** as
-  `move <ff> <fr> <tf> <tr>` — one message per hop, so multi-jumps
+  hop travels over the peer-to-peer data channel** as a `move`
+  envelope event (`{v, event, game, from, data}` with `from`/`to`
+  square pairs in `data`) — one message per hop, so multi-jumps
   replay hop-by-hop through `CheckersGame::make_step` on the far
   side, under the same mandatory-capture rules. An illegal/out-of-sync
-  hop is rejected by the core and reported, not applied.
+  hop is rejected by the core and reported, not applied. Inbound
+  parsing still accepts the legacy `move <ff> <fr> <tf> <tr>` text
+  so an older peer keeps working.
 - The handshake runs on a background thread; the window opens
   immediately showing the session and "waiting for opponent…", then
   "connected to \<name\>". Clicks are accepted only on your colour's

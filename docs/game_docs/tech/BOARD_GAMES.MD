@@ -48,8 +48,8 @@ WebRTC transport — host/join handshake, message pump, session
 naming, hosted-games list, rematch protocol, Firebase Auth helpers —
 with Firestore purely as the signalling database (see
 `docs/technical/online_play/P2P_ONLINE_PLAY.MD`). `checkers_network`
-adds the checkers profile (`checkers_` prefix, move wire format,
-host=Light/joiner=Dark). `CheckersCore` paces AI moves and surfaces
+adds the checkers profile (`checkers_` prefix, `move` envelope
+events, host=Light/joiner=Dark). `CheckersCore` paces AI moves and surfaces
 everything to GDScript via signals, keeping network I/O off the main
 thread.
 

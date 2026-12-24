@@ -32,9 +32,11 @@ Receivers dispatch on the pair, so one connection can host a lobby
 conversation, several sequential games, or — eventually — several
 games at once.
 
-This replaces today's bare `move <ff> <fr> <tf> <tr>` strings and
-the `__connected__`/`__disconnected__`/`__error__` sentinels, which
-become envelope events like everything else.
+This replaces the bare `move <ff> <fr> <tf> <tr>` strings (now a
+`move` envelope event). The `__connected__`/`__disconnected__`/
+`__error__` sentinels stay local-only channel notifications — they
+were never on the wire; `hello`/`bye`/`error` envelope events are
+their wire equivalents.
 
 ### 3. One dedicated host owns persistence
 
@@ -163,8 +165,8 @@ over the same channel (today's `rematch_*` messages become this).
 | Piece | Today | Target |
 |---|---|---|
 | Signalling | `webrtc_firebase::SignalingClient`, `webrtc_sessions` docs | unchanged |
-| Transport | `p2p_transport` (`rust/p2p_transport`) — strings over mpsc, `GameProfile` (session prefix + channel label) per game; `checkers_network` is now the thin checkers layer | shared transport crate — **done**; envelope next |
-| Wire format | bare `move …`, `rematch_*`, `__sentinel__` strings | JSON envelope `{v, event, game, from, data}` |
+| Transport | `p2p_transport` (`rust/p2p_transport`) — strings over mpsc, `GameProfile` (session prefix + channel label) per game; `checkers_network` is now the thin checkers layer | shared transport crate — **done** |
+| Wire format | JSON envelope `{v, event, game, from, data}` on the wire (`hello`/`bye` auto-sent by the transport; checkers `move`/`rematch_*` events); legacy bare strings still parsed inbound, `__sentinel__`s remain local-only | envelope everywhere — **in progress** (per-game codecs migrate as games adopt the transport) |
 | Game coupling | session prefix *is* the game; `local_color` is `checkers_core::Color` | session is game-agnostic; per-game codec + role negotiation inside channel |
 | Persistence | none (Firestore sees handshake only) | host-written `state/{gameId}` snapshots for resume |
 | Auth | optional ID token via `chat_firebase`/`FirebaseAuth` node | unchanged; rules tighten per above |
@@ -180,9 +182,18 @@ over the same channel (today's `rematch_*` messages become this).
    so it lives in the transport).
    `checkers_app`, `checkers_godot` and the wasm stub are
    unchanged.
-2. Introduce the envelope + `hello`/`bye`/`error` events inside
-   `checkers_network` first (single consumer, real traffic to
-   validate against).
+2. ~~Introduce the envelope + `hello`/`bye`/`error` events~~ —
+   **done**: `p2p_transport::Envelope` (`{v:1, event, game, from,
+   data}`) is the shared wire format; the transport auto-sends
+   `hello` on channel open and `bye` on hang-up, and carries
+   `local_name` for `from` stamping. `checkers_network` speaks
+   `move` (`data.from`/`data.to` square pairs, `game` = session id)
+   and `rematch_*` envelope events; inbound parsers still accept
+   the legacy bare strings so older peers interoperate. `error`,
+   `ping`, `pong` constants are defined but unused so far. Note the
+   `__*_sentinel__` strings remain *local* channel notifications —
+   they were never on the wire; `hello`/`bye` are their wire
+   equivalents.
 3. Add host-written `state/{gameId}` snapshots + resume read for
    checkers; then port chess (`chess_godot` has no network half
    yet — it gets one on this transport from the start).

@@ -64,11 +64,14 @@ pub struct Network {
     pub game_name: String,
     /// Colour this process plays: the host is Light, the joiner Dark.
     pub local_color: Color,
+    /// This side's display name (what envelope messages stamp into
+    /// `from`).
+    pub local_name: String,
     pub tx: mpsc::Sender<String>,
     pub rx: mpsc::Receiver<String>,
 }
 
-/// Rematch-control messages — identical wire strings to the real
+/// Rematch-control messages — identical envelope events to the real
 /// crate so a future web implementation interoperates.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum RematchMessage {
@@ -81,15 +84,49 @@ pub const REMATCH_REQUEST_MESSAGE: &str = "rematch_request";
 pub const REMATCH_ACCEPT_MESSAGE: &str = "rematch_accept";
 pub const REMATCH_DECLINE_MESSAGE: &str = "rematch_decline";
 
-pub fn format_rematch(message: RematchMessage) -> &'static str {
-    match message {
+/// Wire format for a rematch-control message — same JSON envelope
+/// as `p2p_transport::Envelope` (`{"v":1,"event":…,"game":…,
+/// "from":…,"data":{}}`); duplicated here because the stub cannot
+/// depend on the transport crate (wasm).
+fn envelope(event: &str, game: &str, sender: &str) -> String {
+    serde_json::json!({
+        "v": 1,
+        "event": event,
+        "game": game,
+        "from": sender,
+        "data": {},
+    })
+    .to_string()
+}
+
+/// Decode the event name out of an envelope, or `None` for
+/// non-envelope text / a different schema version.
+fn envelope_event(text: &str) -> Option<String> {
+    let value: serde_json::Value = serde_json::from_str(text.trim()).ok()?;
+    if value.get("v")?.as_u64()? != 1 {
+        return None;
+    }
+    value.get("event")?.as_str().map(str::to_string)
+}
+
+pub fn format_rematch(message: RematchMessage, game: &str, sender: &str) -> String {
+    let event = match message {
         RematchMessage::Request => REMATCH_REQUEST_MESSAGE,
         RematchMessage::Accept => REMATCH_ACCEPT_MESSAGE,
         RematchMessage::Decline => REMATCH_DECLINE_MESSAGE,
-    }
+    };
+    envelope(event, game, sender)
 }
 
 pub fn parse_rematch(text: &str) -> Option<RematchMessage> {
+    if let Some(event) = envelope_event(text) {
+        return match event.as_str() {
+            REMATCH_REQUEST_MESSAGE => Some(RematchMessage::Request),
+            REMATCH_ACCEPT_MESSAGE => Some(RematchMessage::Accept),
+            REMATCH_DECLINE_MESSAGE => Some(RematchMessage::Decline),
+            _ => None,
+        };
+    }
     match text.trim() {
         REMATCH_REQUEST_MESSAGE => Some(RematchMessage::Request),
         REMATCH_ACCEPT_MESSAGE => Some(RematchMessage::Accept),
@@ -98,13 +135,38 @@ pub fn parse_rematch(text: &str) -> Option<RematchMessage> {
     }
 }
 
-/// Wire format for one hop: `move <from-file> <from-rank> <to-file> <to-rank>`.
-pub fn format_move(from: (usize, usize), to: (usize, usize)) -> String {
-    format!("move {} {} {} {}", from.0, from.1, to.0, to.1)
+/// Wire format for one hop: a `move` envelope whose `data` carries
+/// `{"from": [f, r], "to": [f, r]}` — same shape as
+/// `checkers_network::format_move`.
+pub fn format_move(from: (usize, usize), to: (usize, usize), game: &str, sender: &str) -> String {
+    serde_json::json!({
+        "v": 1,
+        "event": "move",
+        "game": game,
+        "from": sender,
+        "data": {
+            "from": [from.0, from.1],
+            "to": [to.0, to.1],
+        },
+    })
+    .to_string()
 }
 
-/// Parse a wire-format hop back into `(from, to)`.
+/// Parse a wire-format hop back into `(from, to)` — envelope or
+/// legacy `move <ff> <fr> <tf> <tr>` text.
 pub fn parse_move(text: &str) -> Option<((usize, usize), (usize, usize))> {
+    if let Ok(value) = serde_json::from_str::<serde_json::Value>(text.trim()) {
+        let is_move_envelope = value.get("v").and_then(|v| v.as_u64()) == Some(1)
+            && value.get("event").and_then(|e| e.as_str()) == Some("move");
+        if is_move_envelope {
+            let square = |key: &str| -> Option<(usize, usize)> {
+                let pair = value.get("data")?.get(key)?.as_array()?;
+                let coord = |i: usize| usize::try_from(pair.get(i)?.as_u64()?).ok();
+                Some((coord(0)?, coord(1)?))
+            };
+            return Some((square("from")?, square("to")?));
+        }
+    }
     let mut parts = text.split_whitespace();
     if parts.next()? != "move" {
         return None;

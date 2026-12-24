@@ -8,6 +8,7 @@ description = "WebRTC peer-to-peer play for checkers: the checkers-specific laye
 anyhow.workspace = true
 checkers_core = { path = "../core" }
 p2p_transport.workspace = true
+serde_json.workspace = true
 # Only for the `webrtc_firebase::Session` type in
 # `hosted_games_from_sessions`' signature — the transport does the
 # actual signalling.

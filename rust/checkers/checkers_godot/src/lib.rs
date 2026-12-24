@@ -349,8 +349,12 @@ impl CheckersCore {
     fn send_rematch(&self, message: checkers_network::RematchMessage) -> bool {
         match &self.net {
             Some(n) => {
-                n.tx.send(checkers_network::format_rematch(message).to_string())
-                    .is_ok()
+                n.tx.send(checkers_network::format_rematch(
+                    message,
+                    &n.session,
+                    &n.local_name,
+                ))
+                .is_ok()
             }
             None => false,
         }
@@ -544,7 +548,12 @@ impl CheckersCore {
         if let Some(n) = &self.net
             && mover == n.local_color
         {
-            let _ = n.tx.send(checkers_network::format_move(from, to));
+            let _ = n.tx.send(checkers_network::format_move(
+                from,
+                to,
+                &n.session,
+                &n.local_name,
+            ));
         }
         true
     }

@@ -581,6 +581,7 @@ dependencies = [
  "anyhow",
  "checkers_core",
  "p2p_transport",
+ "serde_json",
  "webrtc_firebase",
 ]
 
@@ -3048,6 +3049,7 @@ dependencies = [
  "anyhow",
  "async-trait",
  "chat_firebase",
+ "serde",
  "serde_json",
  "tokio",
  "webrtc",
