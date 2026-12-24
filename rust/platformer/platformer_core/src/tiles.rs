@@ -39,3 +39,36 @@ impl Cell {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn to_byte_uses_the_documented_encoding() {
+        assert_eq!(Cell::Empty.to_byte(), 0);
+        assert_eq!(Cell::Terrain.to_byte(), 1);
+        assert_eq!(Cell::Stone.to_byte(), 2);
+    }
+
+    #[test]
+    fn from_byte_decodes_known_values() {
+        assert_eq!(Cell::from_byte(0), Cell::Empty);
+        assert_eq!(Cell::from_byte(1), Cell::Terrain);
+        assert_eq!(Cell::from_byte(2), Cell::Stone);
+    }
+
+    #[test]
+    fn from_byte_maps_unknown_values_to_empty() {
+        for byte in [3u8, 100, 255] {
+            assert_eq!(Cell::from_byte(byte), Cell::Empty);
+        }
+    }
+
+    #[test]
+    fn byte_round_trip_preserves_every_cell() {
+        for cell in [Cell::Empty, Cell::Terrain, Cell::Stone] {
+            assert_eq!(Cell::from_byte(cell.to_byte()), cell);
+        }
+    }
+}

@@ -215,6 +215,50 @@ mod tests {
     }
 
     #[test]
+    fn test_normalize_entry_length_boundaries() {
+        let max_name = "a".repeat(128);
+        let too_long_name = "a".repeat(129);
+        assert_eq!(normalize_entry(&max_name).unwrap(), max_name);
+        assert!(normalize_entry(&too_long_name).is_err());
+    }
+
+    #[test]
+    fn test_normalize_entry_rejects_control_characters() {
+        assert!(normalize_entry("key\tname").is_err());
+        assert!(normalize_entry("key\0name").is_err());
+        assert!(normalize_entry("key\x7Fname").is_err());
+    }
+
+    #[test]
+    fn test_validate_password_length_boundaries() {
+        assert!(validate_password(&"p".repeat(4096)).is_ok());
+        assert!(validate_password(&"p".repeat(4097)).is_err());
+        // Interior whitespace is part of the password, not padding.
+        assert!(validate_password("  spaced  ").is_ok());
+    }
+
+    /// Invalid arguments fail validation before any platform credential
+    /// store is touched, so these run headless without a keyring.
+    #[test]
+    fn test_invalid_arguments_error_before_platform_store() {
+        assert!(store_password("svc", "bad/name", "pw").is_err());
+        assert!(store_password("svc", "ok", "").is_err());
+        assert!(store_password("", "ok", "pw").is_err());
+        assert!(store_password("   ", "ok", "pw").is_err());
+        assert!(load_password("svc", "").is_err());
+        assert!(load_password("", "ok").is_err());
+        assert!(delete_password("svc", "a/b").is_err());
+        assert!(delete_password("", "ok").is_err());
+        assert!(has_password("svc", "bad\\name").is_err());
+    }
+
+    #[test]
+    fn test_is_supported_matches_platform() {
+        let expected = cfg!(any(windows, target_os = "android", target_os = "linux"));
+        assert_eq!(is_supported(), expected);
+    }
+
+    #[test]
     #[ignore = "writes to real OS credential store"]
     fn test_roundtrip() {
         let service = "test_password_store_service";
