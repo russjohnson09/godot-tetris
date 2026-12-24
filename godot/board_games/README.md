@@ -135,10 +135,11 @@ front-end splits responsibility in two:
     instead listens for the core's `step_applied` signal and
     plays a step knock, a capture knock, or a crowning knock.
     Each `AudioStreamPlayer` child's stream is assignable in the
-    inspector (any `.wav`/`.ogg`); when left empty a short knock
-    is synthesized in GDScript from exported
-    base_hz/duration/amplitude values (the same recipe the
-    dropped Rust code used).
+    inspector; the defaults are the pre-generated knock WAVs
+    under `assets/audio/` (written by
+    `tools/generate_checkers_sounds.gd` using the same recipe
+    the dropped Rust code used), preloaded and assigned once at
+    `_ready` so nothing is synthesized at play time.
 
 Hosted games use the `checkers_` session prefix and the same
 30-minute hosted window as the ggez app, so games hosted from
@@ -180,6 +181,8 @@ it, exactly as in the ggez app.
 - `KlondikeGodot.gdextension` — registers the `klondike_godot` extension; points at the built library under `rust/klondike/klondike_godot/target/...`
 - `assets/cards/` — the shared 52-face + 4-back card SVG set (`res://assets/cards/<name>.svg`), also read by the Rust ggez card games; refreshed by `rust/klondike/update_cards`
 - `assets/textures/card_table_felt.png` — Klondike board background; CC0 felt scan from LivePBR (see `assets/textures/README.md` for provenance/license)
+- `assets/audio/` — pre-generated sound WAVs: `card-place-*.wav` (CC0 Kenney Casino Audio, transcoded from OGG) for Klondike/Spider card drops, and `checkers-{step,capture,crown}.wav` knocks for checkers events (see `assets/audio/README.md` for provenance)
+- `tools/generate_checkers_sounds.gd` — regenerates the checkers knock WAVs under `assets/audio/` (run once, commit the WAVs; see "Headless checks" for the `godot -s` invocation pattern)
 - `tests/test_klondike.gd` — headless smoke test for the Klondike front-end (see "Headless checks" below).
 - `tests/test_spider.gd` — headless smoke test for the Spider Solitaire front-end (see "Headless checks" below).
 
@@ -491,6 +494,14 @@ Spider Solitaire has its own headless test:
 ```bash
 cargo build --manifest-path rust/spider_godot/Cargo.toml
 godot --headless --path godot/board_games -s res://spider/tests/test_spider.gd
+```
+
+`tests/test_sound_players.gd` exercises the three
+sound-player scenes and needs no extension builds:
+
+```bash
+godot --headless --audio-driver Dummy --path godot/board_games \
+  -s res://tests/test_sound_players.gd
 ```
 
 ## Web export

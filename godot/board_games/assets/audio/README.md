@@ -1,10 +1,14 @@
 # Audio
 
-Sound effects for the board_games project.
+Sound effects for the board_games project. All effects are
+pre-generated WAV files (PCM, 44.1 kHz) that the sound-player
+scenes `preload` — nothing is decoded or synthesized at play
+time.
 
-## card-place-1.ogg … card-place-4.ogg
+## card-place-1.wav … card-place-4.wav
 
-Card-placement sounds played when a card lands on a pile.
+Card-placement sounds played when a card lands on a pile
+(Klondike and Spider).
 
 - **Source:** Kenney — "Casino Audio"
   (<https://kenney.nl/assets/casino-audio>), files
@@ -13,5 +17,25 @@ Card-placement sounds played when a card lands on a pile.
 - **Author:** Kenney (kenney.nl)
 - **License:** CC0 1.0 Universal Public Domain — free for
   commercial and personal use, no attribution required.
-- **Format:** OGG Vorbis, ~10 KB each, sub-second foley hits.
-- **Retrieved:** 2025-12-19.
+- **Format:** originally OGG Vorbis, sub-second foley hits;
+  transcoded to 16-bit PCM WAV (stereo, 44.1 kHz) with
+  `ffmpeg -i card-place-N.ogg -acodec pcm_s16le` so playback
+  starts without Vorbis decode latency. See
+  `docs/assets/used/KENNEY_CASINO_AUDIO.MD` for full provenance.
+- **Retrieved:** 2025-12-19; transcoded 2026-12-24.
+
+## checkers-step.wav, checkers-capture.wav, checkers-crown.wav
+
+The three move-feedback knocks played by
+`scenes/sound_player.tscn` in reaction to the CheckersCore
+`step_applied` signal: a quiet knock for a step, a lower/heavier
+knock for a capture, a brighter one for a crowning.
+
+- **Source:** generated in-repo by
+  `tools/generate_checkers_sounds.gd` (run with
+  `godot --headless --path godot/board_games -s res://tools/generate_checkers_sounds.gd`).
+  Not an external asset; the decaying partial-stack + click
+  recipe is the same one the dropped Rust `sound.rs` used
+  (ggez app parity).
+- **Format:** 16-bit PCM WAV, mono, 44.1 kHz
+  (step 0.09 s, capture 0.16 s, crown 0.18 s).
