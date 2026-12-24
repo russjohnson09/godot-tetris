@@ -100,6 +100,12 @@ blocker is ops complexity and credential management, not money.
 
 ## If/when we add TURN
 
+**Decided:** Cloudflare Realtime TURN as the fallback relay —
+the credential model, minting endpoint, code impact, and rollout
+steps are in `CLOUDFLARE_TURN.MD`. The notes below remain as the
+generic background for how TURN credentials get plumbed through
+`webrtc-rs` regardless of provider.
+
 1. **Config surface**: `TURN_URLS`, `TURN_USERNAME`,
    `TURN_CREDENTIAL` env vars (and/or `--turn` flags), alongside
    the existing `--stun`. Never commit credentials — treat them

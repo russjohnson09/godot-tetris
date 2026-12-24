@@ -241,9 +241,9 @@ These were open questions; they are now settled:
 
 ## Open questions
 
-- **TURN** — still STUN-only today; symmetric-NAT pairs cannot
-  connect. Scope, options, and the plumbing needed are in
-  `TURN_AND_STUN.MD`.
+- **TURN** — decided: Cloudflare Realtime TURN as the fallback
+  relay (problem/options in `TURN_AND_STUN.MD`, implementation
+  plan in `CLOUDFLARE_TURN.MD`). Not yet implemented.
 - **Lobby capabilities** — what `game.offer` negotiates beyond
   game id (ruleset, player count, rematch policy) once a second
   game shares sessions.
