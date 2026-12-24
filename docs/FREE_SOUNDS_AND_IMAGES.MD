@@ -133,6 +133,14 @@ Serif letter outlines derived from IBM Plex Serif — see
 | `docs/github/assets/letters/letter_B.png` | Raster render of `letter_B.svg` | SIL OFL 1.1 |
 | `docs/github/assets/letters/letter_R.png` | Raster render of `letter_R.svg` | SIL OFL 1.1 |
 
+## Board Game UI Examples
+
+Reference screenshots of existing board-game software live in
+`docs/game_docs/existing_examples/` (visual inspiration for drawio
+mockups only — not shipped in games). Provenance:
+`docs/assets/used/BOARD_GAME_UI_EXAMPLES.MD`; per-file sources:
+`docs/game_docs/existing_examples/SOURCES.MD`.
+
 ## Public Domain Resources
 
 Public domain assets referenced across the repo include:

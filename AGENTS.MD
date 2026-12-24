@@ -43,6 +43,18 @@ cargo test --manifest-path rust/<project>/Cargo.toml --workspace
 cargo test --manifest-path rust/<project>/Cargo.toml -p <crate>
 ```
 
+## Quality attributes for new code
+
+When designing, reviewing, or adding features, name the quality
+attributes that matter (maintainability, testability, determinism,
+debuggability, etc.) and write checkable acceptance criteria for them.
+Put rules/logic in the display-independent `core/` crates, keep logic
+deterministic (seeded RNG, no wall-clock/global state), and attach a
+test or explicit manual check to each criterion. See
+`docs/technical/QUALITY_ATTRIBUTES.MD` for guidance based on the arc42
+quality model (quality characteristics, requirements format, and
+solution approaches).
+
 ## Common workflow steps
 1. Locate the relevant crate: `rust/<name>/Cargo.toml`.
 2. Read its source and type definitions before editing.
@@ -114,6 +126,15 @@ cargo build --manifest-path rust/<game>/<name>_godot/Cargo.toml
 
 Match the debug profile the `.gdextension` `*.debug.*` entry points
 at. Do this every time, not just when asked.
+
+**Enable `register-docs` in every GDExtension crate.** The `godot`
+dependency in each `*_godot` crate's `Cargo.toml` must include
+`features = ["register-docs"]` (alongside `experimental-threads`
+where the Android target dep needs it) so `///` doc comments on
+`#[func]`s and `#[class]`es are embedded in the DLL and show up in
+the Godot editor's API docs and script tooltips. New extensions
+must do this from the start; `chess_godot`, `crt_warp_shader`, and
+`tv_static_shader` already do.
 
 **Assume extensions are already built.** When testing or editing
 `godot/board_games` (and the other `godot/` projects), treat every

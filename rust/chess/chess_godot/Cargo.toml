@@ -20,7 +20,9 @@ crate-type = ["cdylib"]
 # Same version ("0.5") as every other GDExtension in this repository
 # (rust/checkers/checkers_godot, rust/klondike/klondike_godot, ...),
 # so cargo shares one downloaded/built copy across all of them.
-godot = "0.5.6"
+# register-docs embeds #[func]/#[class] doc comments into the DLL so
+# they show up in the Godot editor's API docs and script tooltips.
+godot = { version = "0.5.6", features = ["register-docs"] }
 chess_core = { path = "../core" }
 
 # On Android, Godot invokes the GDExtension per-level `initialize`

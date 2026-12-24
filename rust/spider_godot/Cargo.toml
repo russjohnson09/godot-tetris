@@ -19,7 +19,7 @@ crate-type = ["cdylib"]
 # Same version ("0.2") as every other GDExtension in this repository
 # (rust/checkers/checkers_godot, rust/klondike/klondike_godot, ...), so
 # cargo shares one downloaded/built copy across all of them.
-godot = "0.5.6"
+godot = { version = "0.5.6", features = ["register-docs"] }
 spider_solitaire_core = { path = "../spider_solitaire/core" }
 
 # On Android, Godot invokes the GDExtension per-level `initialize`

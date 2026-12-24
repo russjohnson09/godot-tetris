@@ -37,9 +37,12 @@ stay editable and need no render pipeline.
   the file onto <https://app.diagrams.net>. All three read the same
   plain-XML format.
 - **Keep files lightweight**: use shapes and text placeholders for cards
-  and assets. Embedding images (e.g. the card SVGs under
-  `godot/board_games/assets/cards/`) as data URIs balloons the file —
+  and assets. **Do not embed images** — no data-URI pictures, sprites,
+  or screenshots inside `.drawio` files. Embedding images (e.g. the card
+  SVGs under `godot/board_games/assets/cards/`) balloons the file —
   `board_setup.drawio` was ~8 KB with rectangles vs ~1 MB with SVGs.
+  For visual reference on what a real board looks like, see
+  `existing_examples/` instead of pasting images into the mockup.
 - **Layers**: use drawio layers to separate concerns (e.g. board vs.
   annotations); each layer can be shown/hidden/locked independently in
   the layers panel. drawio has no pinned-comment feature — keep design
@@ -52,7 +55,13 @@ stay editable and need no render pipeline.
 
 Mockup files currently live in `mockups/` for games that don't have
 their own GDD directory (e.g. `mockups/spider.drawio`,
-`mockups/chess.drawio`, `mockups/checkers.drawio` for the board_games
+`mockups/chess.drawio`, `mockups/checkers.drawio`,
+`mockups/golf.drawio`, `mockups/tripeaks.drawio` for the board_games
 titles), or alongside the GDD they belong to when one exists
 (`gdd/klondike/board_setup.drawio`). New mockups for a game with a GDD
 dir go in that game's folder; otherwise use `mockups/`.
+
+`existing_examples/` holds freely-licensed screenshots/diagrams of
+existing board-game software (Aisleriot, XBoard, Capers, layout
+diagrams) for visual reference only — see `existing_examples/SOURCES.MD`
+for provenance. They are never embedded in mockups.
