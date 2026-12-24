@@ -1,6 +1,6 @@
 name: Record assets
 
-# On every push to main (and on demand via workflow_dispatch), produce
+# On every push to main or dev (and on demand via workflow_dispatch), produce
 # reviewable media for every Rust ggez game and every godot/ project:
 #
 #   rust-assets   PNG snapshot + MP4 video per ggez game, via
@@ -23,12 +23,12 @@ name: Record assets
 # steps run with if: always()).
 
 on:
-  # Always on main; also callable via workflow_call so
+  # Always on main and dev; also callable via workflow_call so
   # record-assets-on-change.yml can run it on any branch that edits
   # this file (a single push trigger cannot OR "main" with a paths
   # filter).
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_call:
   workflow_dispatch:
 
@@ -40,6 +40,8 @@ env:
   # not lint gating -- warnings must not block builds. scripts/check.sh
   # and the test workflows still gate on `clippy -D warnings`.
   CARGO_BUILD_WARNINGS: "warn"
+  SCCACHE_GHA_ENABLED: "true"
+  RUSTC_WRAPPER: "sccache"
 
 jobs:
   rust-assets:
@@ -52,6 +54,10 @@ jobs:
           lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: false
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
 
       - uses: ./.github/actions/setup-native-deps
 
@@ -107,6 +113,10 @@ jobs:
           lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: false
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
 
       - uses: ./.github/actions/setup-native-deps
 

@@ -4,9 +4,7 @@ version = "0.1.0"
 edition = "2021"
 description = "Simple Rust chat using a local SQLite file for communication between clients, with support for switching to Supabase via Diesel/SQLx or SeaORM."
 
-[workspace]
-members = ["."]
-resolver = "2"
+workspace = "../egui_apps"
 
 [dependencies]
 rusqlite = { version = "0.44.0", features = ["bundled"] }
@@ -24,3 +22,5 @@ path = "src/main.rs"
 [[bin]]
 name = "sqlite_chat_gui"
 path = "src/bin/gui.rs"
+
+[lints]

@@ -10,13 +10,102 @@ set -euo pipefail
 #   declares its own [workspace] table.
 #
 # Usage:
-#   ./scripts/run-rust-tests-and-lint.sh
+#   ./scripts/run-rust-tests-and-lint.sh [--clean] [--install-sccache] [--update-locks] [--jobs N]
 #
-# The script exits on the first failure (set -e). To keep going
-# after a failure, run with `bash -x` or relax `set -e` manually.
+#   --clean   Run `cargo clean` in each workspace before testing.
+#             Use this to force a full rebuild from scratch (e.g.
+#             after a toolchain or dependency change); without it,
+#             cargo reuses existing target/ artifacts.
+#
+#   --update-locks
+#             Run `cargo update` in each workspace before testing.
+#             Refreshes every Cargo.lock to the newest semver-
+#             compatible versions and rewrites the lockfiles (review
+#             the diff afterwards). Useful for picking up shared
+#             dependency releases across workspaces; note it can also
+#             pull in releases published very recently.
+#
+#   --install-sccache
+#             Run `cargo install sccache --locked` first if sccache is
+#             not already on PATH (one-time; compiles from source, so
+#             it is slow). sccache is used as RUSTC_WRAPPER whenever
+#             it is available, which caches dependency builds across
+#             workspaces and across `cargo clean`.
+#
+#   --jobs N   Run up to N workspaces concurrently (default: 1,
+#             serial). The workspaces have independent target/
+#             directories, so there is no cargo lock contention;
+#             parallel rustc processes do compete for CPU and RAM.
+#             With N > 1 each workspace's output is captured to a
+#             per-workspace log and only failures are printed, in a
+#             summary at the end (logs are kept in a temp dir whose
+#             path is printed).
+#
+# The script exits on the first failure (set -e) when running
+# serially; with --jobs N > 1 it runs every workspace and exits
+# non-zero if any failed. To keep going after a failure in serial
+# mode, run with `bash -x` or relax `set -e` manually.
+
+CLEAN=0
+INSTALL_SCCACHE=0
+UPDATE_LOCKS=0
+JOBS=1
+
+while [[ "$#" -gt 0 ]]; do
+  case "$1" in
+    --clean)
+      CLEAN=1
+      ;;
+    --install-sccache)
+      INSTALL_SCCACHE=1
+      ;;
+    --update-locks)
+      UPDATE_LOCKS=1
+      ;;
+    --jobs | -j)
+      JOBS="${2:-}"
+      shift
+      ;;
+    --jobs=*)
+      JOBS="${1#--jobs=}"
+      ;;
+    --help | -h)
+      sed -n '4,47p' "$0"
+      exit 0
+      ;;
+    *)
+      echo "ERROR: unknown option '$1'" >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
+
+if ! [[ "$JOBS" =~ ^[1-9][0-9]*$ ]]; then
+  echo "ERROR: --jobs requires a positive integer (got '${JOBS}')" >&2
+  exit 2
+fi
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUST_DIR="$ROOT_DIR/rust"
+
+if [[ "$INSTALL_SCCACHE" -eq 1 ]] && ! command -v sccache >/dev/null 2>&1; then
+  echo "Installing sccache via cargo install (one-time; this compiles it from source)..."
+  cargo install sccache --locked
+fi
+
+# Use sccache as the rustc wrapper when it is on PATH and the caller
+# has not configured one already (CI sets RUSTC_WRAPPER itself). The
+# cache is shared across workspaces and survives `cargo clean`, so
+# dependency compilations are reused instead of rebuilt ~30 times.
+if [[ -z "${RUSTC_WRAPPER:-}" ]]; then
+  if command -v sccache >/dev/null 2>&1; then
+    export RUSTC_WRAPPER=sccache
+    echo "Using sccache as RUSTC_WRAPPER."
+  else
+    echo "note: sccache not found on PATH; pass --install-sccache to install it, or 'cargo install sccache' yourself, to cache dependency builds across workspaces and --clean runs." >&2
+  fi
+fi
 
 run_for_manifest() {
   local manifest="$1"
@@ -30,6 +119,14 @@ run_for_manifest() {
   # up from the CWD, not from `--manifest-path`).
   (
     cd "$dir"
+    if [[ "$UPDATE_LOCKS" -eq 1 ]]; then
+      echo "--- cargo update ---"
+      cargo update
+    fi
+    if [[ "$CLEAN" -eq 1 ]]; then
+      echo "--- cargo clean ---"
+      cargo clean --workspace
+    fi
     if [[ "$manifest" == *"rust/gba_rust/Cargo.toml" ]]; then
       # Bare-metal `thumbv4t-none-eabi` target: there are no
       # host-runnable tests (the runner is the mGBA emulator), so lint
@@ -51,15 +148,77 @@ run_for_manifest() {
   echo ""
 }
 
-# Main shared workspace (rust/Cargo.toml)
-run_for_manifest "$RUST_DIR/Cargo.toml" "rust workspace (rust/Cargo.toml)"
+# Run every entry in work_items ("manifest|label" pairs) with up to
+# JOBS concurrent subshells. Output goes to per-workspace logs; a
+# summary of ok/FAIL is printed at the end and failed logs are dumped
+# inline. Returns non-zero if any workspace failed.
+run_parallel() {
+  local logdir
+  logdir="$(mktemp -d)"
+  echo "Running ${#work_items[@]} workspaces, up to $JOBS at a time;"
+  echo "per-workspace logs in $logdir"
+
+  # Parallel arrays indexed together: running job pid, its label, its log.
+  local -a pids=() plabels=() plogs=() results=()
+  local item manifest label safe_label log i wstatus=0
+
+  for item in "${work_items[@]}"; do
+    # Throttle before launching: when JOBS are already running, block
+    # on the oldest one. Younger jobs may finish first but their
+    # statuses are still collectable later.
+    if ((${#pids[@]} >= JOBS)); then
+      wait "${pids[0]}" || wstatus=$?
+      results+=("${plabels[0]}|${wstatus:-0}|${plogs[0]}")
+      wstatus=0
+      pids=("${pids[@]:1}")
+      plabels=("${plabels[@]:1}")
+      plogs=("${plogs[@]:1}")
+    fi
+
+    IFS='|' read -r manifest label <<<"$item"
+    safe_label="$(printf '%s' "$label" | tr '/ ' '__')"
+    log="$logdir/$safe_label.log"
+    ( run_for_manifest "$manifest" "$label" >"$log" 2>&1 ) &
+    pids+=("$!")
+    plabels+=("$label")
+    plogs+=("$log")
+  done
+  for i in "${!pids[@]}"; do
+    wait "${pids[$i]}" || wstatus=$?
+    results+=("${plabels[$i]}|${wstatus:-0}|${plogs[$i]}")
+    wstatus=0
+  done
+
+  local failed=0 entry status
+  for entry in "${results[@]}"; do
+    IFS='|' read -r label status log <<<"$entry"
+    if [[ "$status" -eq 0 ]]; then
+      echo "ok   - $label"
+    else
+      echo "FAIL - $label (exit $status)"
+      echo "----- output: $log -----"
+      cat "$log"
+      failed=1
+    fi
+  done
+
+  if (( failed )); then
+    echo "One or more workspaces failed; logs kept in $logdir" >&2
+    return 1
+  fi
+}
+
+# Work list: "manifest|label" pairs, main shared workspace first.
+work_items=("$RUST_DIR/Cargo.toml|rust workspace (rust/Cargo.toml)")
 
 # Standalone projects (kept in sync with the `exclude` list in
-# rust/Cargo.toml, plus sqlite_chat which has its own workspace).
+# rust/Cargo.toml, plus egui_apps and sqlite_chat's former workspace,
+# which are covered via rust/egui_apps/Cargo.toml).
 standalone_manifests=(
   "$RUST_DIR/chat_firebase/Cargo.toml"
   "$RUST_DIR/checkers/checkers_godot/Cargo.toml"
   "$RUST_DIR/crt_warp_shader/Cargo.toml"
+  "$RUST_DIR/egui_apps/Cargo.toml"
   "$RUST_DIR/example_godot_extension/Cargo.toml"
   "$RUST_DIR/firebase/auth_godot/Cargo.toml"
   "$RUST_DIR/gba_rust/Cargo.toml"
@@ -73,14 +232,11 @@ standalone_manifests=(
   "$RUST_DIR/secure_password_store/Cargo.toml"
   "$RUST_DIR/soundboard/Cargo.toml"
   "$RUST_DIR/speech_synthesis/Cargo.toml"
-  "$RUST_DIR/sqlite_chat/Cargo.toml"
-  "$RUST_DIR/straycat_wrapper/Cargo.toml"
   "$RUST_DIR/stylophone/Cargo.toml"
   "$RUST_DIR/tetris/Cargo.toml"
   "$RUST_DIR/tetromino_sheet/Cargo.toml"
   "$RUST_DIR/tts_wrapper/Cargo.toml"
   "$RUST_DIR/tv_static_shader/Cargo.toml"
-  "$RUST_DIR/voicebank_creator/Cargo.toml"
   "$RUST_DIR/webrtc_firebase/Cargo.toml"
 )
 
@@ -90,8 +246,16 @@ for manifest in "${standalone_manifests[@]}"; do
     continue
   fi
   # Label is the path relative to repo root for readability.
-  label="${manifest#$ROOT_DIR/}"
-  run_for_manifest "$manifest" "$label"
+  work_items+=("${manifest}|${manifest#$ROOT_DIR/}")
 done
+
+if [[ "$JOBS" -le 1 ]]; then
+  for item in "${work_items[@]}"; do
+    IFS='|' read -r manifest label <<<"$item"
+    run_for_manifest "$manifest" "$label"
+  done
+else
+  run_parallel
+fi
 
 echo "All Rust tests and clippy checks passed."

@@ -2,8 +2,11 @@
 name = "loss_gui"
 version = "0.1.0"
 edition = "2021"
+workspace = "../../egui_apps"
 description = "egui GUI for Loss with window title Loss"
 
 [dependencies]
 loss = { path = ".." }
 eframe = "0.38"
+
+[lints]

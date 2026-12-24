@@ -44,6 +44,9 @@ jobs:
     if: needs.changes.outputs.docs_only != 'true'
     timeout-minutes: 120
     runs-on: ubuntu-latest
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: "sccache"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -51,43 +54,18 @@ jobs:
           lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: false
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
 
       - uses: ./.github/actions/setup-native-deps
 
-      - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          # Workspace roots covered by scripts/run-rust-tests-and-lint.sh:
-          # the shared ggez workspace plus every standalone crate dir.
-          workspaces: |
-            rust
-            rust/chat_firebase
-            rust/checkers/checkers_godot
-            rust/crt_warp_shader
-            rust/example_godot_extension
-            rust/firebase/auth_godot
-            rust/gba_rust
-            rust/klondike/klondike_godot
-            rust/loss
-            rust/microphone
-            rust/openrouter_chat
-            rust/othello
-            rust/p2p_chat
-            rust/platformer
-            rust/script-tools
-            rust/secure_password_store
-            rust/soundboard
-            rust/speech_synthesis
-            rust/spider_godot
-            rust/sqlite_chat
-            rust/straycat_wrapper
-            rust/stylophone
-            rust/tetris
-            rust/tetromino_sheet
-            rust/tts_wrapper
-            rust/tv_static_shader
-            rust/voicebank_creator
-            rust/webrtc_firebase
+      # No Swatinem/rust-cache here: the registry cache for ~28
+      # workspaces saves as a multi-GB entry that never survives the
+      # repo's 10 GB cache budget (LRU-evicted before the next run),
+      # and its uploads evict sccache entries. Crate downloads are
+      # seconds; sccache covers the expensive part.
 
       - name: Run Rust tests and clippy
         run: ./scripts/run-rust-tests-and-lint.sh
@@ -98,6 +76,9 @@ jobs:
     if: needs.changes.outputs.docs_only != 'true'
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    env:
+      SCCACHE_GHA_ENABLED: "true"
+      RUSTC_WRAPPER: "sccache"
     steps:
       - uses: actions/checkout@v6
         with:
@@ -105,18 +86,12 @@ jobs:
           lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: false
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
 
       - uses: ./.github/actions/setup-native-deps
-
-      - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            rust
-            rust/checkers/checkers_godot
-            rust/klondike/klondike_godot
-            rust/spider_godot
-            rust/firebase/auth_godot
 
       # GDExtensions referenced by the .gdextension files in the projects
       # under test (board_games, checkers). The .gdextension files point at

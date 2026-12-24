@@ -242,10 +242,10 @@ branch/PR. PR conversations are ignored.
 
 PR review is a separate app so author and approver identities stay
 distinct (GitHub rejects self-approvals): `devin-review-pr.yml` runs a
-`devin` review pass on bot-authored same-repo PRs and submits
+`devin` review pass on same-repo PRs and submits
 APPROVE/REQUEST_CHANGES/COMMENT as the reviewer app, authenticated via
-secrets `REVIEWER_APP_CLIENT_ID` + `REVIEWER_APP_PRIVATE_KEY`. Human
-PRs, drafts, and forks are skipped.
+secrets `REVIEWER_APP_CLIENT_ID` + `REVIEWER_APP_PRIVATE_KEY`. Drafts
+and forks are skipped.
 
 ## OpenCode / OpenRouter integration (best practices)
 

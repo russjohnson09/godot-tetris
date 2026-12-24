@@ -22,6 +22,24 @@ Shared setup lives in composite actions under `.github/actions/`:
   `actions/cache` keyed on version/templates/OS, so repeat runs skip
   the ~1GB release download.
 
+## Rust caching
+
+Rust jobs that compile Cargo code use `sccache` with the GitHub Actions
+cache backend (`SCCACHE_GHA_ENABLED=true` + `RUSTC_WRAPPER=sccache`), so
+`cargo` still runs every build while unchanged `rustc` compilations are
+reused across the many standalone workspaces and between runs.
+`pr-checks.yml` deliberately has **no** `Swatinem/rust-cache` step: the
+registry cache for ~28 workspaces saves as a multi-GB entry that does
+not fit the repo's 10 GB cache budget alongside sccache's per-object
+entries, so it is LRU-evicted before the next run anyway — while its
+upload evicts sccache entries that *are* hitting. Crate downloads are
+only seconds; don't re-add a whole-registry cache without shrinking it
+(e.g. `actions/cache` on `~/.cargo/registry/cache` only). Other
+workflows that keep an explicit `rust-cache` step call
+`setup-rust-toolchain` with `cache: false`, because the action enables
+the same cache by default and the two copies race/conflict during
+post-job cleanup.
+
 ## Sequencing multi-leg pipelines
 
 Use a thin orchestrator + reusable workflows, not one long file and not

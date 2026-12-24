@@ -12,12 +12,12 @@ name = "p2p_chat"
 path = "src/main.rs"
 
 # Shared workspace: this package (the `p2p_chat` library + CLI demo
-# binary) and the `p2p_chat_gui` egui crate under `gui/`, following
-# the layout of rust/tts_wrapper, rust/microphone and rust/loss.
-# `default-members` keeps plain cargo commands acting on this (root)
-# library package; build the GUI with `-p p2p_chat_gui`.
+# binary). The `p2p_chat_gui` egui crate under `gui/` is a member of
+# the shared `rust/egui_apps` workspace instead, so all eframe/egui
+# front ends share one lockfile and target dir. `default-members`
+# keeps plain cargo commands acting on this (root) library package.
 [workspace]
-members = [".", "gui"]
+members = ["."]
 default-members = ["."]
 resolver = "2"
 
@@ -29,3 +29,5 @@ resolver = "2"
 # See README.MD ("Why not iroh/libp2p/WebRTC?") for alternatives that
 # were rejected because they rely on relay/STUN/bootstrap servers.
 mdns-sd = "0.23.1"
+
+[lints]

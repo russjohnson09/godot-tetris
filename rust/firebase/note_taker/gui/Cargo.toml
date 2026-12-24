@@ -2,9 +2,12 @@
 name = "note_taker_gui"
 version = "0.1.0"
 edition = "2021"
+workspace = "../../../egui_apps"
 description = "egui GUI for the note_taker library: sign in with Firebase Auth (email/password or anonymous), create and read notes, see token expiration time/countdown on screen, and auto-refresh the token 15 minutes before it expires — built on eframe/egui plus the note_taker library."
 
 [dependencies]
 note_taker = { path = ".." }
 eframe = "0.38"
 chrono = "0.4"
+
+[lints]

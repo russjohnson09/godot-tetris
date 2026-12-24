@@ -20,9 +20,11 @@ cargo build --manifest-path rust/script-tools/Cargo.toml
 ./rust/script-tools/target/debug/script-tools --help
 ```
 
-No external crates are used. HTTP is done by shelling out to `curl`
-(exactly like the bash scripts), JSON responses are parsed with small
-string helpers, and the pure logic is covered by unit tests:
+The only external crates are `lewton` (pure-Rust Ogg Vorbis decode)
+and `hound` (WAV write) for `ogg-to-wav`; everything else is
+std-only. HTTP is done by shelling out to `curl` (exactly like the
+bash scripts), JSON responses are parsed with small string helpers,
+and the pure logic is covered by unit tests:
 
 ```bash
 cargo test --manifest-path rust/script-tools/Cargo.toml
@@ -41,6 +43,7 @@ cargo test --manifest-path rust/script-tools/Cargo.toml
 | `run-opencode-safely CONFIG PROMPT ACTION` | `run_opencode_safely` in `opencode-common.sh` |
 | `setup-git-config` | `setup_git_config` in `opencode-common.sh` |
 | `opencode-stats` | `opencode_stats` in `opencode-common.sh` |
+| `ogg-to-wav [--output OUT.wav] FILE.ogg...` | `scripts/ogg-to-wav` — decodes each Ogg Vorbis file to a 16-bit PCM WAV next to it (`FILE.wav`), or to `--output` when one file is given; replaces `ffmpeg -i in.ogg -acodec pcm_s16le out.wav` for Godot SFX assets (see `docs/technical/GODOT_AUDIO_OGG_VS_WAV.MD`) |
 
 ## Environment variables
 
@@ -131,3 +134,7 @@ encoding.
   OpenRouter billing-tag derivation/sanitization, end-of-run
   quota/cost Slack messages, and cost-settle polling settings.
 - `git_helpers` — branch override handling.
+- `audio` — OggS header sniffing, last-page granule-position parsing,
+  and a real decode of `tests/fixtures/tone.ogg` (a generated 0.1 s
+  sine, encoded with `ffmpeg -c:a libvorbis`) verified through
+  `hound::WavReader`.
