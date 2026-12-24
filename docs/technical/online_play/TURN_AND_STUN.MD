@@ -58,6 +58,34 @@ What is missing is plumbing: CLI flags / env vars / Firebase
 config fields for TURN URLs + credentials, and passing them into
 `RTCIceServer` instead of `..Default::default()`.
 
+## What it costs
+
+TURN bills per GB relayed (Cloudflare bills egress only;
+Metered counts ingress + egress). Board-game traffic is tiny:
+
+| Scenario | Per-session traffic | Sessions per GB |
+|---|---|---|
+| Board game, 30 min (~200 envelope messages) | <0.1 MB | ~10,000+ |
+| Platformer, 30 min (30 Hz position updates, 2 players) | ~20 MB | ~50 |
+
+Current pricing (checked 2026-12):
+
+- **Cloudflare Realtime TURN** — $0.05/GB egress, **first
+  1,000 GB/month free**; `stun.cloudflare.com` STUN is free and
+  unlimited. Free tier ≈ 10k board-game or ~50 platformer
+  sessions/month — effectively free at hobby scale.
+- **Metered Open Relay** — **20 GB/month free** TURN (free
+  account + API key, ports 80/443, `turns` supported); STUN
+  unlimited. Paid plans start at $99/mo — more than we need.
+- **Self-hosted coturn** — ~$5/mo VPS (e.g. Hetzner, ~20 TB
+  included traffic): flat rate, bandwidth a non-issue at our
+  scale; cost is ops time, not money.
+
+The real costs are not bandwidth: credential management
+(expiring credentials want a minting backend or coturn's
+`use-auth-secret` HMAC scheme) and the extra latency of a relay
+hop versus direct P2P.
+
 ## Options for a TURN server
 
 | Option | Cost | Ops burden | Notes |
