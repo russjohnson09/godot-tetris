@@ -23,7 +23,7 @@ out
 # CHiAKi sample render is intentionally committed (chiaki/README.MD)
 !chiaki/*.wav
 *.db
-opencode.log
+*.log
 pi.jsonl
 
 # cargo-llvm-cov report output (scripts/rust-coverage.sh)
@@ -31,7 +31,6 @@ coverage/
 devin-session.atif.json
 devin-session.*.json
 # devin-implement-issue.yml run outputs (uploaded as workflow artifacts)
-devin-run.log
 DEVIN_SUMMARY.md
 
 # note_taker_gui persisted refresh token (untracked by design)
