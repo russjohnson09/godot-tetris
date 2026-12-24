@@ -1,0 +1,39 @@
+[package]
+name = "chess_godot"
+version = "0.1.0"
+edition = "2024"
+description = "Godot 4 GDExtension logic node (ChessCore) driving chess_core for godot/board_games' Chess game (all presentation lives in that project's Godot scenes). Local play only: human vs human or human vs the chess_core AI."
+
+# Standalone workspace, like rust/checkers/checkers_godot and
+# rust/klondike/klondike_godot: rust/Cargo.toml (the shared ggez
+# workspace) lists this directory in its `exclude` so the `godot`
+# cdylib does not enter the ggez apps' builds. This crate still
+# path-depends on the shared-workspace chess_core crate.
+[workspace]
+members = ["."]
+resolver = "2"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Same version ("0.5") as every other GDExtension in this repository
+# (rust/checkers/checkers_godot, rust/klondike/klondike_godot, ...),
+# so cargo shares one downloaded/built copy across all of them.
+godot = "0.5.6"
+chess_core = { path = "../core" }
+
+# On Android, Godot invokes the GDExtension per-level `initialize`
+# callbacks (Servers/Scene) and the MainLoop startup callback on a
+# different thread than `__gdext_load_library`. godot's
+# single-threaded binding panics on that ("attempted to access binding
+# from different thread than main thread"), aborting class
+# registration, so Android builds need the thread-safe binding.
+[target.'cfg(target_os = "android")'.dependencies]
+godot = { version = "0.5.6", features = ["experimental-threads"] }
+
+[features]
+# Enable for wasm32 builds (`cargo build --target wasm32-unknown-unknown
+# --features web`): opts the godot crate into its experimental WebAssembly
+# support. Harmless on native targets (the feature only affects wasm cfgs).
+web = ["godot/experimental-wasm", "godot/experimental-wasm-nothreads"]

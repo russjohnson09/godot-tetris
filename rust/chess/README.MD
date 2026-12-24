@@ -17,6 +17,7 @@ rust/chess/
 │   ├── src/ai.rs         configurable negamax AI — Difficulty (depths 1-5) over material + mate
 │   └── tests/game_tests.rs  tests over hand-built positions
 ├── docs/AI_LIBRARIES.MD  survey of Rust chess AI libraries and why the in-tree search was kept
+├── chess_godot/         chess_godot — Godot 4 GDExtension (ChessCore node) for godot/board_games' Chess game; standalone workspace like rust/checkers/checkers_godot
 └── app/                chess_app — ggez 0.10 front-end (binary: chess)
     ├── src/main.rs       app state machine (menu/playing/summary), click-to-select/move input, AI turns
     ├── src/layout.rs     board geometry and hit testing

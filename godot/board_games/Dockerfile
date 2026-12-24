@@ -1,8 +1,8 @@
 # Build the final Android APK for the godot/board_games project:
-# cross-compile the CheckersCore GDExtension
-# (rust/checkers/checkers_godot, plus the checkers_core /
-# checkers_network crates it path-depends on and their
-# chat_firebase / webrtc_firebase dependencies) for Android and
+# cross-compile its Rust GDExtensions (checkers_godot, chess_godot,
+# firebase_auth_godot, klondike_godot, spider_godot, plus the core
+# crates they path-depend on and their chat_firebase /
+# webrtc_firebase / secure_password_store dependencies) for Android and
 # export the Godot project (godot/board_games/) to an APK, all
 # inside one image — no host-side Godot/Rust/Android SDK required.
 #
@@ -240,6 +240,8 @@ WORKDIR /workspace
 COPY rust/checkers/core ./rust/checkers/core
 COPY rust/checkers/network ./rust/checkers/network
 COPY rust/checkers/checkers_godot ./rust/checkers/checkers_godot
+COPY rust/chess/core ./rust/chess/core
+COPY rust/chess/chess_godot ./rust/chess/chess_godot
 COPY rust/firebase/auth_godot ./rust/firebase/auth_godot
 COPY rust/klondike/core ./rust/klondike/core
 COPY rust/klondike/klondike_godot ./rust/klondike/klondike_godot
@@ -252,7 +254,7 @@ COPY godot/board_games ./godot/board_games
 
 # Build the host (x86_64 Linux) extensions first: the editor running in
 # this image resolves linux.debug.x86_64 in CheckersGodot.gdextension,
-# FirebaseAuth.gdextension, KlondikeGodot.gdextension and
+# ChessGodot.gdextension, FirebaseAuth.gdextension, KlondikeGodot.gdextension and
 # SpiderGodot.gdextension,
 # which point at target/debug/lib*.so. Without a
 # host build there, the first editor scan (the --import below) fails with
@@ -277,6 +279,7 @@ RUN set -eux; \
     esac; \
     for spec in \
         "rust/checkers/checkers_godot checkers_godot" \
+        "rust/chess/chess_godot chess_godot" \
         "rust/firebase/auth_godot firebase_auth_godot" \
         "rust/klondike/klondike_godot klondike_godot" \
         "rust/spider_godot spider_godot"; \
@@ -306,6 +309,7 @@ RUN set -eux; \
     esac; \
     for spec in \
         "rust/checkers/checkers_godot checkers_godot" \
+        "rust/chess/chess_godot chess_godot" \
         "rust/firebase/auth_godot firebase_auth_godot" \
         "rust/klondike/klondike_godot klondike_godot" \
         "rust/spider_godot spider_godot"; \
