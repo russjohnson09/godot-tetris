@@ -179,9 +179,19 @@ When editing `.github/workflows/` or `.github/actions/`, read
 `docs/GITHUB_ACTIONS.MD` first — it documents the composite-action and
 orchestrator/reusable-workflow conventions this repo follows.
 
+## Branching
+
+This repo follows a simplified git flow (see `docs/technical/GIT_FLOW.MD`):
+`main` is the release branch, `dev` is the integration branch. Branch new
+work from `dev` and open PRs **into `dev`**; `main` only moves via
+`dev → main` release PRs. Both branches are protected by rulesets in
+`github/rulesets/` requiring the `Rust tests and clippy` and
+`Godot headless tests` checks.
+
 ## Repository rulesets
 
-Branch rulesets for `main` are tracked as code in `github/rulesets/*.json`
+Branch rulesets for `main` and `dev` are tracked as code in
+`github/rulesets/*.json`
 (one file per ruleset, full API payload). After editing them, apply with:
 
 ```bash
