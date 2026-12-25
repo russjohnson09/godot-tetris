@@ -76,7 +76,7 @@ jobs:
       - name: Download Android APK
         uses: actions/download-artifact@v4
         with:
-          name: godot-board-games-android-apk-debug
+          name: godot-board-games-android-apk
           path: dist/android
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}

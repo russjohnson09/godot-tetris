@@ -227,7 +227,9 @@ jobs:
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: godot-board-games-android-apk-debug
+          # Neutral name: the APK is release-signed when the
+          # ANDROID_KEYSTORE_* secrets exist, debug-signed otherwise.
+          name: godot-board-games-android-apk
           path: ${{ env.OUT_DIR }}/${{ env.APK_NAME }}
           if-no-files-found: error
 
