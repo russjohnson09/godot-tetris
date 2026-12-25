@@ -60,11 +60,8 @@ jobs:
           lfs: true
 
       - uses: ./.github/actions/setup-native-deps
-
-      - name: Set up virtual ALSA sound device and xvfb
-        run: |
-          sudo modprobe snd-dummy || true
-          aplay -l || true
+        with:
+          alsa_dummy: "true"
 
       - uses: ./.github/actions/setup-godot
         with:

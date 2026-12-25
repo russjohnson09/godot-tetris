@@ -10,10 +10,15 @@ Shared setup lives in composite actions under `.github/actions/`:
 - `setup-native-deps` — the single apt package list for ubuntu runners
   (Rust build tools, SDL/audio dev libs, Xvfb/GL/ffmpeg, speechd).
   Superset is intentional; add packages there rather than per-workflow.
+  `alsa_dummy: "true"` also loads `snd-dummy` for agent workflows that
+  may run audio-enabled apps headlessly.
 - `setup-godot` — pinned Godot editor + export templates
   (`templates: none|linux|android|all`).
 - `build-gdextensions` — generic `cargo build`/`cargo ndk` runner driven
-  by a `specs` list.
+  by a `specs` list. Host builds share one `CARGO_TARGET_DIR` for the
+  step so common deps compile once across the standalone workspaces,
+  then copy each cdylib back to the per-workspace `target/debug/` path
+  the `.gdextension` files reference.
 - `build-board-games-gdextensions` — same builds with the four
   board_games crates baked in (local `uses: ./...` action references
   aren't supported inside composite actions, so it duplicates the small

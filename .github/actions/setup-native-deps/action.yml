@@ -9,6 +9,12 @@ description: >-
   adapter under Xvfb. Superset is intentional -- extra
   packages are harmless and keep every flow working from one list.
 
+inputs:
+  alsa_dummy:
+    description: Load snd-dummy so headless runs have an ALSA playback device
+    required: false
+    default: "false"
+
 runs:
   using: composite
   steps:
@@ -29,4 +35,14 @@ runs:
         if ! sudo apt-get install -y --no-install-recommends "${pkgs[@]}"; then
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends "${pkgs[@]}"
+        fi
+
+    - name: Configure virtual ALSA device
+      shell: bash
+      env:
+        ALSA_DUMMY: ${{ inputs.alsa_dummy }}
+      run: |
+        if [[ "${ALSA_DUMMY}" == "true" ]]; then
+          sudo modprobe snd-dummy || true
+          aplay -l || true
         fi

@@ -99,11 +99,8 @@ jobs:
           lfs: true
 
       - uses: ./.github/actions/setup-native-deps
-
-      - name: Set up virtual ALSA sound device and xvfb
-        run: |
-          sudo modprobe snd-dummy || true
-          aplay -l || true
+        with:
+          alsa_dummy: "true"
 
       - uses: ./.github/actions/setup-godot
         with:
@@ -153,7 +150,8 @@ jobs:
       # tests and the editor load them straight from each crate's
       # target/ dir). rust/build-all.sh built ~45 standalone workspaces
       # serially and took 30+ minutes; the composite action builds the
-      # same spec list record-assets.yml uses, in parallel. Devin can
+      # same spec list record-assets.yml uses through one shared
+      # CARGO_TARGET_DIR so the common deps compile once. Devin can
       # cargo-build whatever else an issue touches.
       - name: Build GDExtensions
         uses: ./.github/actions/build-gdextensions
