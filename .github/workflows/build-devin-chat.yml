@@ -1,0 +1,46 @@
+# Build godot/devin_chat for Linux, Android and Windows.
+#
+# Thin orchestrator mirroring build-board-games.yml: the actual builds
+# live in the per-platform reusable workflows
+# (build-devin-chat-{linux,android,windows}.yml), each of which can also
+# be dispatched on its own. On pushes to main that touch
+# godot/devin_chat the three legs run in order -- linux, then android,
+# then windows -- and each leg only runs if the previous one succeeded
+# (a failed or skipped `needs` job skips its dependents by default).
+#
+# Outputs are uploaded as run artifacts only: release.yml attaches
+# "Build Board Games" artifacts to releases and does not pick these up.
+#
+# See docs/GITHUB_ACTIONS.MD for the conventions this follows.
+
+name: Build Devin Chat
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "godot/devin_chat/**"
+      - ".github/workflows/build-devin-chat*.yml"
+  workflow_dispatch:
+
+# Only one run per branch at a time; newer runs wait, older pending runs canceled
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux:
+    uses: ./.github/workflows/build-devin-chat-linux.yml
+
+  android:
+    uses: ./.github/workflows/build-devin-chat-android.yml
+    needs: linux
+    # Called workflows get no secrets unless inherited; the leg needs
+    # ANDROID_KEYSTORE_* for release signing (falls back to debug
+    # without them).
+    secrets: inherit
+
+  windows:
+    uses: ./.github/workflows/build-devin-chat-windows.yml
+    needs: [linux, android]

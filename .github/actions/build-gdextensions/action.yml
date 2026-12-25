@@ -16,6 +16,10 @@ inputs:
     description: Android ABI for cargo ndk (e.g. "arm64-v8a"); empty = host build
     required: false
     default: ""
+  android_profile:
+    description: Cargo profile for Android .so's ("debug" or "release")
+    required: false
+    default: "debug"
 
 runs:
   using: composite
@@ -25,16 +29,23 @@ runs:
       env:
         SPECS: ${{ inputs.specs }}
         ANDROID_ABI: ${{ inputs.android_abi }}
+        ANDROID_PROFILE: ${{ inputs.android_profile }}
       run: |
         set -euo pipefail
 
         if [ -n "${ANDROID_ABI}" ]; then
           build_one() {
             local dir="$1" pkg="${2:-}"
+            local -a cargo_profile_args=()
+            case "${ANDROID_PROFILE}" in
+              debug) ;;
+              release) cargo_profile_args+=(--release) ;;
+              *) echo "::error::Unsupported android_profile: ${ANDROID_PROFILE}" >&2; return 1 ;;
+            esac
             if [ -n "${pkg}" ]; then
-              (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build -p "${pkg}")
+              (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build "${cargo_profile_args[@]}" -p "${pkg}")
             else
-              (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build)
+              (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build "${cargo_profile_args[@]}")
             fi
           }
           export -f build_one
