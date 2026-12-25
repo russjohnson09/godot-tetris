@@ -155,23 +155,25 @@ record_one() {
     fi
 }
 
+# Every ggez game is its own workspace rooted at rust/<game>/, so each
+# builds from its game dir and its binary lands in rust/<game>/target/debug/.
 record_one rust/tetris     tetris       tetris
-record_one rust          klondike     klondike
-record_one rust          mancala      mancala
-record_one rust          checkers     checkers
-record_one rust          pyramid      pyramid
-record_one rust          golf         golf
-record_one rust          tripeaks     tripeaks
-record_one rust          scrabble     scrabble
-record_one rust          chess        chess
-record_one rust          chinese_checkers chinese_checkers
-record_one rust          canasta      canasta
-record_one rust          marbles      marbles
-record_one rust          math_quiz    math_quiz
-record_one rust          peggle       peggle
-record_one rust          spider_solitaire spider_solitaire
-record_one rust          tower_of_hanoi tower_of_hanoi
-record_one rust          wine_glasses wine_glasses
+record_one rust/klondike   klondike     klondike
+record_one rust/mancala    mancala      mancala
+record_one rust/checkers   checkers     checkers
+record_one rust/pyramid    pyramid      pyramid
+record_one rust/golf       golf         golf
+record_one rust/tripeaks   tripeaks     tripeaks
+record_one rust/scrabble   scrabble     scrabble
+record_one rust/chess      chess        chess
+record_one rust/chinese_checkers chinese_checkers chinese_checkers
+record_one rust/canasta    canasta      canasta
+record_one rust/marbles    marbles      marbles
+record_one rust/math_quiz  math_quiz    math_quiz
+record_one rust/peggle     peggle       peggle
+record_one rust/spider_solitaire spider_solitaire spider_solitaire
+record_one rust/tower_of_hanoi tower_of_hanoi tower_of_hanoi
+record_one rust/wine_glasses wine_glasses wine_glasses
 record_one rust/golf_kids golf_kids_gui golf_kids
 
 # Othello's sprites/sounds are Git LFS files; same guard as
