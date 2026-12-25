@@ -97,9 +97,26 @@ jobs:
 
       - uses: mozilla-actions/sccache-action@v0.0.11
 
-      - name: Cargo build
-        run: |
-          ./rust/build-all.sh
+      # Only the GDExtension cdylibs are needed up front; see the same
+      # step in devin-implement-issue.yml for why this replaced
+      # rust/build-all.sh (45 serial workspaces, 30+ minutes).
+      - name: Build GDExtensions
+        uses: ./.github/actions/build-gdextensions
+        with:
+          specs: |
+            rust/checkers/checkers_godot checkers_godot
+            rust/firebase/auth_godot firebase_auth_godot
+            rust/klondike/klondike_godot klondike_godot
+            rust/spider_godot spider_godot
+            rust/chess/chess_godot chess_godot
+            rust/crt_warp_shader
+            rust/example_godot_extension
+            rust/tv_static_shader
+            rust/openrouter_chat openrouter_chat_godot
+            rust/othello othello_godot
+            rust/secure_password_store secure_password_store_godot
+            rust/tetris tetris_godot
+            rust/platformer platformer_godot
 
       - name: Start slack thread
         run: |

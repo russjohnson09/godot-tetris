@@ -39,6 +39,13 @@ set -euo pipefail
 #             summary at the end (logs are kept in a temp dir whose
 #             path is printed).
 #
+#   --godot-extensions
+#             Only test/lint the Rust GDExtension crates (the same
+#             spec list .github/actions/build-gdextensions uses),
+#             via `cargo test/clippy -p <pkg>` inside each crate's
+#             workspace. Local-use only; CI inlines the same specs in
+#             .github/workflows/rust-checks.yml.
+#
 # The script exits on the first failure (set -e) when running
 # serially; with --jobs N > 1 it runs every workspace and exits
 # non-zero if any failed. To keep going after a failure in serial
@@ -48,6 +55,7 @@ CLEAN=0
 INSTALL_SCCACHE=0
 UPDATE_LOCKS=0
 JOBS=1
+GODOT_EXTENSIONS=0
 
 while [[ "$#" -gt 0 ]]; do
   case "$1" in
@@ -59,6 +67,9 @@ while [[ "$#" -gt 0 ]]; do
       ;;
     --update-locks)
       UPDATE_LOCKS=1
+      ;;
+    --godot-extensions)
+      GODOT_EXTENSIONS=1
       ;;
     --jobs | -j)
       JOBS="${2:-}"
@@ -108,6 +119,9 @@ fi
 run_for_manifest() {
   local manifest="$1"
   local label="$2"
+  # Optional package name: restrict cargo test/clippy to -p <pkg>
+  # instead of the whole workspace (used by --godot-extensions).
+  local pkg="${3:-}"
   local dir
   dir="$(dirname "$manifest")"
   echo "=== $label ==="
@@ -136,6 +150,11 @@ run_for_manifest() {
       rustup toolchain install nightly --profile minimal \
         --component rust-src --component clippy >/dev/null
       RUSTUP_TOOLCHAIN=nightly cargo clippy --workspace -- -D warnings
+    elif [[ -n "$pkg" ]]; then
+      echo "--- cargo test -p $pkg ---"
+      cargo test -p "$pkg"
+      echo "--- cargo clippy -p $pkg ---"
+      cargo clippy -p "$pkg" --all-targets -- -D warnings
     else
       echo "--- cargo test ---"
       cargo test --workspace
@@ -173,10 +192,10 @@ run_parallel() {
       plogs=("${plogs[@]:1}")
     fi
 
-    IFS='|' read -r manifest label <<<"$item"
+    IFS='|' read -r manifest label pkg <<<"$item"
     safe_label="$(printf '%s' "$label" | tr '/ ' '__')"
     log="$logdir/$safe_label.log"
-    ( run_for_manifest "$manifest" "$label" >"$log" 2>&1 ) &
+    ( run_for_manifest "$manifest" "$label" "$pkg" >"$log" 2>&1 ) &
     pids+=("$!")
     plabels+=("$label")
     plogs+=("$log")
@@ -269,14 +288,48 @@ for manifest in "${standalone_manifests[@]}"; do
     echo "Skipping missing manifest: $manifest" >&2
     continue
   fi
-  # Label is the path relative to repo root for readability.
-  work_items+=("${manifest}|${manifest#$ROOT_DIR/}")
+  # Label is the path relative to repo root for readability. The
+  # trailing pkg field is empty for full-workspace runs.
+  work_items+=("${manifest}|${manifest#$ROOT_DIR/}|")
 done
+
+# --godot-extensions: replace the sweep with just the GDExtension
+# crates. Specs are "<dir under rust/>|<package>" pairs -- the same
+# list .github/actions/build-gdextensions builds; an empty package
+# means the crate is its own single-target workspace.
+if [[ "$GODOT_EXTENSIONS" -eq 1 ]]; then
+  work_items=()
+  gdext_specs=(
+    "checkers/checkers_godot|checkers_godot"
+    "firebase/auth_godot|firebase_auth_godot"
+    "klondike/klondike_godot|klondike_godot"
+    "spider_godot|spider_godot"
+    "chess/chess_godot|chess_godot"
+    "crt_warp_shader|"
+    "example_godot_extension|"
+    "tv_static_shader|"
+    "openrouter_chat|openrouter_chat_godot"
+    "othello|othello_godot"
+    "secure_password_store|secure_password_store_godot"
+    "tetris|tetris_godot"
+    "platformer|platformer_godot"
+  )
+  for spec in "${gdext_specs[@]}"; do
+    dir="${spec%%|*}"
+    pkg="${spec#*|}"
+    manifest="$RUST_DIR/$dir/Cargo.toml"
+    if [[ ! -f "$manifest" ]]; then
+      echo "Skipping missing manifest: $manifest" >&2
+      continue
+    fi
+    work_items+=("${manifest}|rust/${dir}|${pkg}")
+  done
+fi
 
 if [[ "$JOBS" -le 1 ]]; then
   for item in "${work_items[@]}"; do
-    IFS='|' read -r manifest label <<<"$item"
-    run_for_manifest "$manifest" "$label"
+    IFS='|' read -r manifest label pkg <<<"$item"
+    run_for_manifest "$manifest" "$label" "$pkg"
   done
 else
   run_parallel
