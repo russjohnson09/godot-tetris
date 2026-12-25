@@ -70,3 +70,23 @@ file itself changes on any branch (a single `push` trigger can't OR
 
 Per-project failures in recording loops are warnings, not job killers —
 upload steps use `if: always()`. See `record-assets.yml`.
+
+## GitHub App token expiry in long-running jobs
+
+GitHub App installation tokens expire **1 hour** after minting, but the
+`devin-*` jobs legitimately run for hours (a `devin` pass alone can take
+~1h, and `devin-implement-issue.yml` adds up to 3 check-fix rounds with
+90-minute waits each). Minting once at job start and reusing `GH_TOKEN`
+means every `gh`/`git` call after the first hour 401s — this already
+lost a full devin run when "Commit changes" hit `Bad credentials`.
+
+The fix is `scripts/mint-github-app-token.sh`: it mints an installation
+token in pure bash (App JWT → `POST /app/installations/{id}/access_tokens`)
+so a `run:` step can refresh mid-step where
+`actions/create-github-app-token` can't. Steps that use `gh`/`git` after
+a long `devin` run call it, export the result as `GH_TOKEN`, append it
+to `$GITHUB_ENV` for later steps, and rewrite git's
+`http.https://github.com/.extraheader` (the credential checkout
+persisted). The check-wait loop re-mints every ~50 minutes. Refresh
+call sites guard on the script existing so branches cut before it was
+added keep the old (job-start token) behavior instead of failing.

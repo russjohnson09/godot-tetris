@@ -121,7 +121,16 @@ jobs:
         if: always()
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          APP_CLIENT_ID: ${{ secrets.REVIEWER_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.REVIEWER_APP_PRIVATE_KEY }}
         run: |
+          # The job-start app token expires after 1 hour; the devin review
+          # above can run longer, so mint a fresh one for the gh calls.
+          # PR branches predating the script keep the job-start token.
+          if [[ -f scripts/mint-github-app-token.sh ]]; then
+            TOKEN="$(bash scripts/mint-github-app-token.sh '{"contents":"read","pull-requests":"write","checks":"read"}')"
+            export GH_TOKEN="${TOKEN}"
+          fi
           VERDICT=COMMENT
           BODY=/tmp/review-body.md
           if [[ -s REVIEW_VERDICT.md ]]; then

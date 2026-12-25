@@ -220,9 +220,24 @@ jobs:
             printf '%s %s\n' "$(date -u +%H:%M:%S)" "$line"
           done | tee devin-run.log
 
+      # App installation tokens expire 1 hour after minting; the devin run
+      # above can take that long, so refresh before any gh/git auth use.
       - name: Commit changes
         if: always()
+        env:
+          APP_CLIENT_ID: ${{ secrets.DEVIN_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.DEVIN_APP_PRIVATE_KEY }}
         run: |
+          # Issue branches cut before this script existed fall back to the
+          # job-start token (pre-fix behavior) rather than failing outright.
+          if [[ -f scripts/mint-github-app-token.sh ]]; then
+            TOKEN="$(bash scripts/mint-github-app-token.sh '{"contents":"write","issues":"write","pull-requests":"write","workflows":"write","checks":"read","actions":"read"}')"
+            echo "::add-mask::${TOKEN}"
+            export GH_TOKEN="${TOKEN}"
+            echo "GH_TOKEN=${TOKEN}" >> "$GITHUB_ENV"
+            git config --local http.https://github.com/.extraheader \
+              "AUTHORIZATION: basic $(printf 'x-access-token:%s' "${TOKEN}" | base64 -w0)"
+          fi
           git add -A
           git reset OPENCODE_IMPLEMENT.MD DEVIN_SUMMARY.md 2>/dev/null || true
           if ! git diff --cached --quiet; then
@@ -301,6 +316,8 @@ jobs:
         env:
           MAX_FIX_ATTEMPTS: "3"
           CHECK_WAIT_SECONDS: "5400"
+          APP_CLIENT_ID: ${{ secrets.DEVIN_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.DEVIN_APP_PRIVATE_KEY }}
         run: |
           set -uo pipefail
           if [[ -z "${PR_NUMBER:-}" ]]; then
@@ -308,6 +325,25 @@ jobs:
             exit 0
           fi
           echo "Watching checks for PR #${PR_NUMBER} (branch ${BRANCH_NAME})"
+
+          # App installation tokens expire 1 hour after minting; this step
+          # can run for hours (waits plus devin fix rounds), so re-mint
+          # before each gh/git use and inside the poll loop.
+          APP_PERMISSIONS='{"contents":"write","issues":"write","pull-requests":"write","workflows":"write","checks":"read","actions":"read"}'
+          LAST_TOKEN_REFRESH=0
+          refresh_app_token() {
+            # Branches predating the script keep the job-start token.
+            [[ -f scripts/mint-github-app-token.sh ]] || return 0
+            local token
+            token="$(bash scripts/mint-github-app-token.sh "$APP_PERMISSIONS")" || return 1
+            echo "::add-mask::${token}"
+            export GH_TOKEN="${token}"
+            echo "GH_TOKEN=${token}" >> "$GITHUB_ENV"
+            git config --local http.https://github.com/.extraheader \
+              "AUTHORIZATION: basic $(printf 'x-access-token:%s' "${token}" | base64 -w0)"
+            LAST_TOKEN_REFRESH=$SECONDS
+          }
+          refresh_app_token
 
           CHECKS_FAILED=0
           wait_for_checks() {
@@ -329,6 +365,10 @@ jobs:
                 echo "Timed out after ${CHECK_WAIT_SECONDS}s waiting for PR checks"
                 return 1
               fi
+              # Re-mint before the 1-hour installation-token expiry.
+              if (( SECONDS - LAST_TOKEN_REFRESH > 3000 )); then
+                refresh_app_token
+              fi
               sleep 60
             done
           }
@@ -340,6 +380,8 @@ jobs:
 
           commit_and_push_fixes() {
             local attempt="$1"
+            # The devin fix run above may have outlived the token.
+            refresh_app_token
             git add -A
             git reset OPENCODE_IMPLEMENT.MD DEVIN_SUMMARY.md 2>/dev/null || true
             if git diff --cached --quiet; then
@@ -354,6 +396,8 @@ jobs:
 
           run_devin_fix() {
             local attempt="$1"
+            # Fresh token for the gh calls below and anything devin runs.
+            refresh_app_token
             {
               echo "# Follow-up for PR #${PR_NUMBER}: CI checks are failing"
               echo
@@ -411,7 +455,15 @@ jobs:
 
       - name: Comment on issue with run link
         if: always()
+        env:
+          APP_CLIENT_ID: ${{ secrets.DEVIN_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.DEVIN_APP_PRIVATE_KEY }}
         run: |
+          # The job-start app token has almost certainly expired by now.
+          if [[ -f scripts/mint-github-app-token.sh ]]; then
+            TOKEN="$(bash scripts/mint-github-app-token.sh '{"contents":"write","issues":"write","pull-requests":"write","workflows":"write","checks":"read","actions":"read"}' || true)"
+            export GH_TOKEN="${TOKEN}"
+          fi
           LINK="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           gh issue comment "$ISSUE_NUMBER" --body "devin-implement-issue run: $LINK (branch: \`${BRANCH_NAME:-unknown}\`, status: ${{ job.status }})" || true
 

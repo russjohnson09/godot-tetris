@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Mint a GitHub App installation access token without
+# actions/create-github-app-token, so workflow steps can refresh
+# mid-step: installation tokens expire 1 hour after minting and the
+# devin-* jobs legitimately run for several hours.
+#
+# Required env:
+#   APP_CLIENT_ID     - GitHub App client ID or app ID (JWT "iss")
+#   APP_PRIVATE_KEY   - App private key PEM ("\n" escapes are expanded)
+#   GITHUB_REPOSITORY - "owner/repo" whose installation to use
+# Optional:
+#   APP_PERMISSIONS   - JSON object of permissions for the token
+#                       (must be a subset of the app's granted permissions);
+#                       a permissions JSON string can also be passed as $1
+#
+# Usage: scripts/mint-github-app-token.sh ['{"contents":"write",...}']
+# Prints the installation token on stdout.
+set -euo pipefail
+
+permissions="${1:-${APP_PERMISSIONS:-}}"
+if [[ -z "$permissions" ]]; then
+  echo "mint-github-app-token: permissions JSON required (arg 1 or APP_PERMISSIONS)" >&2
+  exit 1
+fi
+: "${APP_CLIENT_ID:?set APP_CLIENT_ID}"
+: "${APP_PRIVATE_KEY:?set APP_PRIVATE_KEY}"
+: "${GITHUB_REPOSITORY:?set GITHUB_REPOSITORY}"
+
+key_file="$(mktemp)"
+trap 'rm -f "$key_file"' EXIT
+printf '%s' "$APP_PRIVATE_KEY" | sed 's/\\n/\n/g' > "$key_file"
+chmod 600 "$key_file"
+
+b64url() { openssl base64 -e -A | tr '+/' '-_' | tr -d '='; }
+
+now="$(date +%s)"
+header="$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)"
+payload="$(printf '{"iat":%d,"exp":%d,"iss":"%s"}' \
+  "$((now - 60))" "$((now + 540))" "$APP_CLIENT_ID" | b64url)"
+signature="$(printf '%s.%s' "$header" "$payload" \
+  | openssl dgst -sha256 -sign "$key_file" -binary | b64url)"
+jwt="${header}.${payload}.${signature}"
+
+api="https://api.github.com"
+auth=(
+  -H "Authorization: Bearer ${jwt}"
+  -H "Accept: application/vnd.github+json"
+  -H "X-GitHub-Api-Version: 2022-11-28"
+)
+
+installation_id="$(curl -fsS "${auth[@]}" \
+  "${api}/repos/${GITHUB_REPOSITORY}/installation" | jq -r '.id')"
+
+body="$(jq -n --argjson perms "$permissions" '{permissions: $perms}')"
+curl -fsS "${auth[@]}" -X POST \
+  -H "Content-Type: application/json" \
+  -d "$body" \
+  "${api}/app/installations/${installation_id}/access_tokens" | jq -r '.token'
