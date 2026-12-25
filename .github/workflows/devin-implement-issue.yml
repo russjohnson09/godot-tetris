@@ -147,31 +147,12 @@ jobs:
             rust/voicebank_creator
             rust/webrtc_firebase
 
-      # Only the GDExtension cdylibs are needed up front (godot headless
-      # tests and the editor load them straight from each crate's
-      # target/ dir). rust/build-all.sh built ~45 standalone workspaces
-      # serially and took 30+ minutes; the composite action builds the
-      # same spec list record-assets.yml uses through one shared
-      # CARGO_TARGET_DIR so the common deps compile once. Devin can
-      # cargo-build whatever else an issue touches.
-      - name: Build GDExtensions
-        uses: ./.github/actions/build-gdextensions
-        with:
-          specs: |
-            rust/checkers/checkers_godot checkers_godot
-            rust/firebase/auth_godot firebase_auth_godot
-            rust/klondike/klondike_godot klondike_godot
-            rust/spider_godot spider_godot
-            rust/chess/chess_godot chess_godot
-            rust/tripeaks/tripeaks_godot tripeaks_godot
-            rust/crt_warp_shader
-            rust/example_godot_extension
-            rust/tv_static_shader
-            rust/openrouter_chat openrouter_chat_godot
-            rust/othello othello_godot
-            rust/secure_password_store secure_password_store_godot
-            rust/tetris tetris_godot
-            rust/platformer platformer_godot
+      # GDExtension cdylibs are deliberately not built up front: the step
+      # added 5+ minutes to every issue handoff and most issues never
+      # touch them. The environment above (toolchain, sccache,
+      # rust-cache) can still build them, so devin cargo-builds an
+      # extension on demand when an issue needs it (AGENTS.MD "Rebuilding
+      # Godot extensions"), and godot-tests.yml builds them in CI.
 
       - name: Create or continue issue branch
         run: |
@@ -260,10 +241,13 @@ jobs:
             # second Authorization header gets a 400 from GitHub.
             # Drop checkout's auth entries, then --replace-all so
             # repeated re-mints don't stack headers either.
+            # get-regexp exits 1 when no includeIf keys are left (a
+            # prior refresh already removed them); || true keeps that
+            # from failing the step under pipefail/-e.
             git config --local --unset-all http.https://github.com/.extraheader 2>/dev/null || true
             git config --local --name-only --get-regexp '^includeIf\.' | while IFS= read -r k; do
               git config --local --unset-all "$k" || true
-            done
+            done || true
             git config --local --replace-all http.https://github.com/.extraheader \
               "AUTHORIZATION: basic $(printf 'x-access-token:%s' "${TOKEN}" | base64 -w0)"
           fi
@@ -370,10 +354,13 @@ jobs:
             echo "GH_TOKEN=${token}" >> "$GITHUB_ENV"
             # Same duplicate-Authorization hazard as "Commit changes":
             # clear checkout's persisted auth before installing ours.
+            # || true: get-regexp exits 1 once a prior refresh has
+            # already removed every includeIf key, and pipefail/-e
+            # would kill the step silently.
             git config --local --unset-all http.https://github.com/.extraheader 2>/dev/null || true
             git config --local --name-only --get-regexp '^includeIf\.' | while IFS= read -r k; do
               git config --local --unset-all "$k" || true
-            done
+            done || true
             git config --local --replace-all http.https://github.com/.extraheader \
               "AUTHORIZATION: basic $(printf 'x-access-token:%s' "${token}" | base64 -w0)"
             LAST_TOKEN_REFRESH=$SECONDS
