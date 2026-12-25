@@ -48,11 +48,30 @@ auth=(
   -H "X-GitHub-Api-Version: 2022-11-28"
 )
 
-installation_id="$(curl -fsS "${auth[@]}" \
-  "${api}/repos/${GITHUB_REPOSITORY}/installation" | jq -r '.id')"
+# Responses go through a temp file, not a pipe: on 4xx the API's JSON
+# error body is echoed to stderr (the only way to see why a mint was
+# rejected) while stdout stays clean for the token.
+api_call() {
+  local resp
+  resp="$(mktemp)"
+  local code
+  code="$(curl -sS -o "$resp" -w '%{http_code}' "${auth[@]}" "$@")"
+  if [ "$code" -ge 400 ]; then
+    echo "mint-github-app-token: ${api_call_desc:-request} failed (HTTP $code):" >&2
+    cat "$resp" >&2
+    rm -f "$resp"
+    return 1
+  fi
+  cat "$resp"
+  rm -f "$resp"
+}
+
+installation_id="$(api_call "${api}/repos/${GITHUB_REPOSITORY}/installation" \
+  | jq -r '.id')"
 
 body="$(jq -n --argjson perms "$permissions" '{permissions: $perms}')"
-curl -fsS "${auth[@]}" -X POST \
+api_call_desc="access_tokens"
+api_call -X POST \
   -H "Content-Type: application/json" \
   -d "$body" \
   "${api}/app/installations/${installation_id}/access_tokens" | jq -r '.token'
