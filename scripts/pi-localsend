@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+mkdir -p "$HOME/Downloads"
+exec "$HOME/.local/bin/localsend-cli" \
+    --alias "Pi ($(hostname))" \
+    --destination "$HOME/Downloads"
