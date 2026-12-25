@@ -265,7 +265,9 @@ This repo follows a simplified git flow (see `docs/technical/GIT_FLOW.MD`):
 work from `dev` and open PRs **into `dev`**; `main` only moves via
 `dev → main` release PRs. Both branches are protected by rulesets in
 `github/rulesets/` requiring the `Rust tests and clippy` and
-`Godot headless tests` checks.
+`Godot headless tests` checks. `Closes #N` links don't auto-close on
+`dev` merges natively (GitHub only honors them on the default branch);
+`close-linked-issues.yml` closes them at dev-merge time instead.
 
 ## Repository rulesets
 

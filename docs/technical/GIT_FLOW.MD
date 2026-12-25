@@ -48,6 +48,15 @@ This is deliberately less than full git-flow. Planned additions:
 Until then: everything goes through PRs, `dev` is the default target for
 feature work, and `main` only moves via release PRs from `dev`.
 
+## Issue auto-close
+
+GitHub's `Closes #N` keyword only auto-closes an issue when the merge
+lands on the **default branch** (`main`), but feature PRs merge into
+`dev`. To avoid issues staying open until the next `dev → main` release
+PR, `.github/workflows/close-linked-issues.yml` runs when a PR into `dev`
+is merged and closes the PR's linked issues (`closingIssuesReferences`:
+closing keywords in the PR body/commits and manual sidebar links).
+
 ## Rulesets
 
 Branch rulesets are tracked as code in `github/rulesets/` and applied with

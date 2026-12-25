@@ -1,0 +1,53 @@
+name: Close linked issues on dev merge
+
+# GitHub's "Closes #N" keyword auto-close only fires when the merge lands
+# on the DEFAULT branch (main). Feature PRs target dev, so linked issues
+# would otherwise stay open until the next dev -> main release PR. This
+# closes them at dev-merge time instead.
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [dev]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: write
+
+jobs:
+  close-linked-issues:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Close issues linked by closing keywords
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          # closingIssuesReferences covers "Closes/Fixes/Resolves #N"
+          # keywords in the PR body or commit messages, plus issues linked
+          # manually via the Development sidebar; plain "#N" mentions that
+          # aren't closing keywords are not included.
+          json=$(gh api graphql \
+            -F owner="$OWNER" -F name="$REPO" -F "pr=$PR_NUMBER" \
+            -f query='
+              query($owner: String!, $name: String!, $pr: Int!) {
+                repository(owner: $owner, name: $name) {
+                  pullRequest(number: $pr) {
+                    closingIssuesReferences(first: 50) {
+                      nodes { number state }
+                    }
+                  }
+                }
+              }')
+          jq -r '.data.repository.pullRequest.closingIssuesReferences.nodes[]
+                 | select(.state == "OPEN") | .number' <<<"$json" \
+            | while read -r issue; do
+                echo "Closing issue #${issue} (linked by PR #${PR_NUMBER})"
+                gh issue close "$issue" --repo "${OWNER}/${REPO}" \
+                  --comment "Closed automatically: PR #${PR_NUMBER} merged into \`dev\`." \
+                  || echo "Could not close issue #${issue}; skipping."
+              done
