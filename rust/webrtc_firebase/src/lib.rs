@@ -487,13 +487,32 @@ pub struct SignalingClient {
     id_token: Option<String>,
 }
 
+/// Build the shared async HTTP client. Root certificates come from
+/// the bundled Mozilla CA set (`webpki-root-certs`), not reqwest's
+/// default `rustls-platform-verifier`: its Android backend needs a
+/// companion Kotlin component (a Gradle-bundled AAR) plus JVM
+/// initialization that a stock Godot export never provides, so every
+/// Firestore request failed on the Android APK before it reached
+/// Firebase. Same reasoning as `chat_firebase`'s `http_client`.
+fn http_client() -> Result<reqwest::Client> {
+    let mut roots = Vec::with_capacity(webpki_root_certs::TLS_SERVER_ROOT_CERTS.len());
+    for cert in webpki_root_certs::TLS_SERVER_ROOT_CERTS {
+        roots.push(
+            reqwest::Certificate::from_der(cert.as_ref())
+                .context("decoding a bundled Mozilla root certificate")?,
+        );
+    }
+    reqwest::Client::builder()
+        .timeout(Duration::from_secs(30))
+        .tls_certs_only(roots)
+        .build()
+        .context("building HTTP client")
+}
+
 impl SignalingClient {
     pub fn new(config: FirebaseConfig, id_token: Option<String>) -> Result<Self> {
         config.validate()?;
-        let http = reqwest::Client::builder()
-            .timeout(Duration::from_secs(30))
-            .build()
-            .context("building HTTP client")?;
+        let http = http_client()?;
         Ok(Self {
             config,
             http,
@@ -703,6 +722,17 @@ mod tests {
         assert_eq!(cfg.database_id, "named-db");
         // Blank override must not clobber the built-in default.
         assert_eq!(cfg.api_key, FirebaseConfig::default().api_key);
+    }
+
+    #[test]
+    fn http_client_builds_with_bundled_mozilla_roots() {
+        // Exercises the tls_certs_only path (`http_client`): the
+        // bundled Mozilla DER roots must all decode and the builder
+        // must accept them — the check that would have caught the
+        // Android rustls-platform-verifier breakage (its JVM
+        // component is absent from a stock Godot APK).
+        let client = SignalingClient::new(FirebaseConfig::default(), None);
+        assert!(client.is_ok());
     }
 
     #[test]

@@ -3,7 +3,10 @@ name: devin-implement-issue (on issue open)
 # Triggers devin-implement-issue.yml as soon as a new issue is opened,
 # instead of polling on a schedule. Claims the issue with the
 # devin-claimed label (same convention the old scheduler used) so a
-# manual re-dispatch of the same issue is skipped.
+# manual re-dispatch of the same issue is skipped. Only unlabeled,
+# unassigned issues are picked up -- labels route work elsewhere
+# (`wiki` goes to devin-wiki-on-label.yml) or mark it as already
+# claimed.
 # Kept as a tiny companion per docs/GITHUB_ACTIONS.MD -- triggers that
 # don't fit one `on:` block get their own file.
 
@@ -51,7 +54,10 @@ jobs:
         run: echo "GH_TOKEN=${{ steps.devin-bot-token.outputs.token }}" >> "$GITHUB_ENV"
 
       # GitHub App bot accounts cannot be issue assignees, so "claimed"
-      # is a label plus a comment instead of --add-assignee.
+      # is a label plus a comment instead of --add-assignee. Only fully
+      # unlabeled issues are eligible: any label (e.g. `wiki`, which the
+      # devin-wiki-on-label.yml picker handles, or a human-applied tag)
+      # means this picker leaves the issue alone.
       - name: Claim the new issue if eligible
         id: pick
         run: |
@@ -73,10 +79,10 @@ jobs:
             --json number,state,assignees,labels \
             --jq 'select(.state == "OPEN")
                   | select(.assignees | length == 0)
-                  | select(([.labels[].name] | index("devin-claimed") | not))
+                  | select(.labels | length == 0)
                   | .number')
           if [[ -z "$eligible" ]]; then
-            echo "Issue #$issue_number is closed, assigned, or already claimed; skipping."
+            echo "Issue #$issue_number is closed, assigned, or has labels; skipping."
             exit 0
           fi
           gh issue edit "$issue_number" --add-label devin-claimed

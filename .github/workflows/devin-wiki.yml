@@ -1,0 +1,209 @@
+name: devin-wiki
+
+on:
+  # Callable so devin-wiki-on-label.yml can hand it a claimed issue;
+  # still dispatchable on its own for ad-hoc wiki updates.
+  workflow_call:
+    inputs:
+      issue_number:
+        type: string
+        required: true
+      devin_verbosity:
+        type: string
+        required: false
+        default: "2"
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "GitHub issue number describing the wiki update"
+        type: string
+        required: true
+      devin_verbosity:
+        description: "devin CLI output verbosity (0 quiet - 3 verbose)"
+        type: choice
+        options:
+          - "0"
+          - "1"
+          - "2"
+          - "3"
+        required: false
+        default: "2"
+
+env:
+  SLACK_CHANNEL_ID: G4NKS3G3D
+  SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+  GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+  DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
+  ISSUE_NUMBER: ${{ inputs.issue_number }}
+  DEVIN_VERBOSITY: ${{ inputs.devin_verbosity }}
+  WIKI_DIR: wiki
+
+jobs:
+  update-wiki:
+    # A single devin run plus a wiki push: the wiki repo has no PRs or
+    # required checks, so there is no wait-and-fix loop like
+    # devin-implement-issue.yml has.
+    timeout-minutes: 180
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    # Every run pushes to the wiki's single master branch; serialize so
+    # two wiki issues cannot race into a non-fast-forward push.
+    concurrency:
+      group: devin-wiki
+      cancel-in-progress: false
+    steps:
+      # All gh/git/issue activity in this workflow authenticates as the
+      # devin-bot GitHub App, matching devin-implement-issue.yml.
+      - name: Mint devin-bot app token
+        id: devin-bot-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.DEVIN_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEVIN_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-issues: write
+
+      - name: Authenticate gh/git as devin-bot
+        run: echo "GH_TOKEN=${{ steps.devin-bot-token.outputs.token }}" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v6
+        with:
+          # The checkout gives devin the current code/docs to document;
+          # only wiki/ gets committed, never the repo itself.
+          ref: dev
+          token: ${{ steps.devin-bot-token.outputs.token }}
+          lfs: true
+
+      - uses: ./.github/actions/setup-devin-cli
+
+      # The GitHub wiki is its own git repo (<repo>.wiki.git); clone it
+      # inside the workspace so devin edits pages in place. Fails fast
+      # here if the wiki has never been initialized on GitHub.
+      - name: Clone the wiki repository
+        env:
+          APP_TOKEN: ${{ steps.devin-bot-token.outputs.token }}
+        run: |
+          git clone "https://x-access-token:${APP_TOKEN}@github.com/${{ github.repository }}.wiki.git" "$WIKI_DIR"
+
+      # Prompt = issue title/body (via gh api) + fixed agent instructions
+      # (scope: edit wiki/ only, no git/PR) + last issue comments.
+      - name: Build prompt from issue
+        run: |
+          gh api "repos/${{ github.repository }}/issues/${ISSUE_NUMBER}" \
+            --jq '"# Issue #\(.number): \(.title)\n\n\(.body)"' > /tmp/issue.md
+          cat >> /tmp/issue.md <<'EOF'
+
+          ## Instructions for the agent
+
+          - Update this repository's GitHub wiki as the issue describes.
+          - The wiki is cloned at `wiki/` in the repo root. It is a SEPARATE git repository of flat Markdown pages (`Home.md` is the landing page, `_Sidebar.md` the navigation sidebar). Create/edit `.md` files inside `wiki/` only; update `_Sidebar.md`/`Home.md` links when adding pages.
+          - Read AGENTS.MD first, then explore the checked-out repo so pages are accurate -- reference real paths, crates, and commands rather than guessing.
+          - Do NOT modify repository code, and do NOT commit, push, or open pull requests -- the workflow commits `wiki/` and pushes it after you finish.
+          - Before you finish, write DEVIN_SUMMARY.md in the repo root (NOT inside `wiki/`):
+            - First line: a single-sentence summary of the wiki update (used as the commit message subject, so keep it under 72 chars).
+            - Then a blank line, then a short markdown summary of the pages changed and why. Under ~30 lines.
+          EOF
+          gh issue view "$ISSUE_NUMBER" --json comments \
+            --jq '.comments[-20:][] | "\n---\n**\(.author.login)** (\(.createdAt)):\n\(.body)"' > /tmp/comments.md
+          if [[ -s /tmp/comments.md ]]; then
+            printf '\n## Issue comments (most recent last)\n' >> /tmp/issue.md
+            cat /tmp/comments.md >> /tmp/issue.md
+          fi
+          wc -l /tmp/issue.md
+
+      - name: Run devin on issue
+        run: |
+          set -o pipefail
+          # Per-line timestamps make the last action time obvious.
+          stdbuf -oL -eL devin -p "$(cat /tmp/issue.md)" \
+            --export devin-session.atif.json \
+            --respect-workspace-trust false \
+            --permission-mode dangerous \
+            --verbosity "$DEVIN_VERBOSITY" \
+            2>&1 | while IFS= read -r line || [ -n "$line" ]; do
+            printf '%s %s\n' "$(date -u +%H:%M:%S)" "$line"
+          done | tee devin-run.log
+
+      # App installation tokens expire 1 hour after minting; the devin
+      # run above can take that long, so re-mint before the wiki push
+      # (see docs/GITHUB_ACTIONS.MD "GitHub App token expiry").
+      - name: Commit and push wiki changes
+        if: always()
+        env:
+          APP_CLIENT_ID: ${{ secrets.DEVIN_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.DEVIN_APP_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -f scripts/mint-github-app-token.sh ]]; then
+            TOKEN="$(bash scripts/mint-github-app-token.sh '{"contents":"write","issues":"write"}')"
+            echo "::add-mask::${TOKEN}"
+            export GH_TOKEN="${TOKEN}"
+            echo "GH_TOKEN=${TOKEN}" >> "$GITHUB_ENV"
+            git -C "$WIKI_DIR" remote set-url origin \
+              "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.wiki.git"
+          fi
+          git -C "$WIKI_DIR" add -A
+          if git -C "$WIKI_DIR" diff --cached --quiet; then
+            echo "No wiki changes produced by devin"
+            exit 0
+          fi
+          # Attribute commits to the devin-bot app: the noreply email
+          # needs the bot *user* id, not the app id.
+          APP_SLUG="${{ steps.devin-bot-token.outputs.app-slug }}"
+          BOT_USER_ID=$(gh api "/users/${APP_SLUG}%5Bbot%5D" --jq .id)
+          BOT_NAME="${APP_SLUG}[bot]"
+          BOT_EMAIL="${BOT_USER_ID}+${APP_SLUG}[bot]@users.noreply.github.com"
+          if [[ -s DEVIN_SUMMARY.md ]]; then
+            SUMMARY_SUBJECT=$(head -n1 DEVIN_SUMMARY.md | cut -c1-72)
+            git -C "$WIKI_DIR" -c user.name="$BOT_NAME" -c user.email="$BOT_EMAIL" commit \
+              -m "docs: ${SUMMARY_SUBJECT} (issue #${ISSUE_NUMBER})" \
+              -m "$(cat DEVIN_SUMMARY.md)" \
+              -m "Produced by devin-wiki workflow (devin CLI)."
+          else
+            ISSUE_TITLE=$(gh issue view "$ISSUE_NUMBER" --json title --jq '.title' | cut -c1-60)
+            git -C "$WIKI_DIR" -c user.name="$BOT_NAME" -c user.email="$BOT_EMAIL" commit \
+              -m "docs: ${ISSUE_TITLE} (issue #${ISSUE_NUMBER})" \
+              -m "Produced by devin-wiki workflow (devin CLI)."
+          fi
+          # Wikis expose only the master branch and no PR flow.
+          git -C "$WIKI_DIR" push origin HEAD:master
+
+      - name: Comment on issue with run link
+        if: always()
+        env:
+          APP_CLIENT_ID: ${{ secrets.DEVIN_APP_CLIENT_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.DEVIN_APP_PRIVATE_KEY }}
+        run: |
+          # The job-start app token has almost certainly expired by now.
+          if [[ -f scripts/mint-github-app-token.sh ]]; then
+            TOKEN="$(bash scripts/mint-github-app-token.sh '{"contents":"write","issues":"write"}' || true)"
+            export GH_TOKEN="${TOKEN}"
+          fi
+          LINK="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          gh issue comment "$ISSUE_NUMBER" --body "devin-wiki run: $LINK (status: ${{ job.status }})" || true
+
+      - name: Upload devin conversation export
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: devin-wiki-issue-${{ inputs.issue_number }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            devin-*.atif.json
+            devin-run.log
+            DEVIN_SUMMARY.md
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Send Slack summary
+        if: always()
+        run: |
+          if [[ "${{ job.status }}" == "success" ]]; then
+            STATUS="Passed"
+          else
+            STATUS="Failed"
+          fi
+          LINK="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          MSG="<!channel> devin wiki issue #${ISSUE_NUMBER} run: $LINK - Status: $STATUS"
+          ./scripts/send-slack-message "$MSG" || true
