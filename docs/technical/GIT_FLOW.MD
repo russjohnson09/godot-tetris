@@ -69,8 +69,11 @@ rulesets will block merges to both branches.
 ## CI coverage
 
 `rust-checks.yml` and `godot-tests.yml` run on every `pull_request` event regardless of target
-branch, so PRs into `dev` and into `main` get identical gating. Note that
-`docs_only` PRs skip the test jobs (see each file's `Detect changes` job), and the
-build workflows under `.github/workflows/build-*.yml` are not part of the
-required gate — `main` is "tested" in the sense of the two required
-checks, not every workflow in the repo.
+branch, so PRs into `dev` and into `main` get identical gating. Each file's
+`Detect changes` job can skip its test job — `rust-checks.yml` only runs
+when rust-related paths changed (`rust/**`, the workflow itself, or the
+actions it uses), and `godot-tests.yml` skips `docs_only` PRs. A job
+skipped by `if:` counts as a passing required check, so skipped PRs still
+merge. The build workflows under `.github/workflows/build-*.yml` are not
+part of the required gate — `main` is "tested" in the sense of the two
+required checks, not every workflow in the repo.
