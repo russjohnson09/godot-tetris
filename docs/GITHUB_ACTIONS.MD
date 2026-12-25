@@ -152,4 +152,8 @@ Installing the refreshed token as a git `extraheader` must first remove
 ("Duplicate header") on push. The call sites unset any existing
 `http.https://github.com/.extraheader`, remove the `includeIf.*`
 entries from the local config, then set ours with `--replace-all` so
-re-mints don't stack headers.
+re-mints don't stack headers. The `includeIf` cleanup must tolerate
+zero matches: `git config --get-regexp` exits 1 when nothing matches,
+and under `bash -e`/`pipefail` that kills the step silently (this is
+what failed the check-wait step after "Commit changes" had already
+stripped the keys) — so the read loop ends with `|| true`.

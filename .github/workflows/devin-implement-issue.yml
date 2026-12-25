@@ -241,10 +241,13 @@ jobs:
             # second Authorization header gets a 400 from GitHub.
             # Drop checkout's auth entries, then --replace-all so
             # repeated re-mints don't stack headers either.
+            # get-regexp exits 1 when no includeIf keys are left (a
+            # prior refresh already removed them); || true keeps that
+            # from failing the step under pipefail/-e.
             git config --local --unset-all http.https://github.com/.extraheader 2>/dev/null || true
             git config --local --name-only --get-regexp '^includeIf\.' | while IFS= read -r k; do
               git config --local --unset-all "$k" || true
-            done
+            done || true
             git config --local --replace-all http.https://github.com/.extraheader \
               "AUTHORIZATION: basic $(printf 'x-access-token:%s' "${TOKEN}" | base64 -w0)"
           fi
@@ -351,10 +354,13 @@ jobs:
             echo "GH_TOKEN=${token}" >> "$GITHUB_ENV"
             # Same duplicate-Authorization hazard as "Commit changes":
             # clear checkout's persisted auth before installing ours.
+            # || true: get-regexp exits 1 once a prior refresh has
+            # already removed every includeIf key, and pipefail/-e
+            # would kill the step silently.
             git config --local --unset-all http.https://github.com/.extraheader 2>/dev/null || true
             git config --local --name-only --get-regexp '^includeIf\.' | while IFS= read -r k; do
               git config --local --unset-all "$k" || true
-            done
+            done || true
             git config --local --replace-all http.https://github.com/.extraheader \
               "AUTHORIZATION: basic $(printf 'x-access-token:%s' "${token}" | base64 -w0)"
             LAST_TOKEN_REFRESH=$SECONDS
