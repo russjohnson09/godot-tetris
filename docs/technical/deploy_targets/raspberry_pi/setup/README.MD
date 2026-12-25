@@ -37,6 +37,10 @@ work. Details and trade-offs: `../RASPBERRY_PI_3.MD`.
 
 ## 2. Flash the SD card
 
+For the recommended OS — **Raspberry Pi OS Lite (64-bit)** — see
+the dedicated guide: [`../os/raspberry_pi_os/README.MD`](../os/raspberry_pi_os/README.MD).
+The short version:
+
 1. On your dev machine, install **Raspberry Pi Imager**
    (<https://www.raspberrypi.com/software/>) — it runs on Windows,
    macOS, and Linux and handles OS + customization in one pass.

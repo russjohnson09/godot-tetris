@@ -16,6 +16,10 @@ ordering.
 | Heatsinks | Stick-on aluminum kit; see [HEATSINKS.MD](HEATSINKS.MD) |
 | 18650 Li-ion battery + holder | **Required for the Game HAT** — not included |
 | Waveshare Game HAT | Optional handheld display/input accessory |
+| Half-size solderless breadboard | 400 tie points; DFRobot FIT0096 $4.65 |
+| GPIO ribbon cable (40-pin IDC) | Adafruit 1988, `1528-2235-ND`, $4.38 |
+| Jumper wire kit | Digilent 310-001 (~$7) or DigiKey Standard kits |
+| 2×20 shrouded header (optional) | Würth `732-5401-ND` ~$1.15 — for custom PCB GPIO footprint |
 
 ## Vendors
 
@@ -92,8 +96,10 @@ still lifts sustained clocks ~6% over a bare SoC (vs ~14% for the
 
 ## Ordering strategy
 
-1. **One DigiKey order** for all small parts (~$15–20 total + $4.99
-   shipping) — heatsink, 18650 + holder, SD card, standoffs.
+1. **One DigiKey order** for all small parts (~$25–30 total + $4.99
+   shipping) — heatsink, 18650 + holder, SD card, standoffs, plus
+   the prototyping kit (breadboard, ribbon, jumpers) if starting
+   GPIO work — see [hats/](hats/).
 2. **PiShop or Amazon** for the Game HAT and any bulky items where
    their shipping beats DigiKey's flat rate.
 3. Keep the Adafruit #3083 link as the *spec reference* for heatsink

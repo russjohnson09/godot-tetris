@@ -9,7 +9,8 @@ own folder.
 | Doc | Contents |
 |---|---|
 | [RASPBERRY_PI_3.MD](RASPBERRY_PI_3.MD) | Pi 3 Model B feasibility, export/build path, constraints, Game HAT handheld option |
-| [setup/README.MD](setup/README.MD) | Flashing the SD card and first boot |
+| [setup/README.MD](setup/README.MD) | First boot overview: hardware checklist, OS choice, verification |
+| [os/](os/) | All OS options — Raspberry Pi OS, RetroPie, Lakka, Batocera, Recalbox |
 | [heatsinks/](heatsinks/) | Which chips to cool, attach/remove instructions, temp/throttle checks, video links |
 | [VENDORS.MD](VENDORS.MD) | Parts checklist and where to buy (DigiKey, Adafruit, eBay, PiShop) with shipping costs |
 | [hats/](hats/) | What a HAT is, Pi 3B compatibility notes, candidate HATs (Game HAT, sensors, PoE) |
