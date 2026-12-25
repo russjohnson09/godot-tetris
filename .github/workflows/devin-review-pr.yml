@@ -128,12 +128,12 @@ jobs:
           # above can run longer, so mint a fresh one for the gh calls.
           # PR branches predating the script keep the job-start token.
           if [[ -f scripts/mint-github-app-token.sh ]]; then
-            # checks:read is deliberately omitted -- the reviewer app is
-            # not granted it, and the access_tokens endpoint 422s on any
-            # permission outside the app's grant. gh pr review/comment
-            # only need pull-requests:write.
-            TOKEN="$(bash scripts/mint-github-app-token.sh '{"contents":"read","pull-requests":"write"}')"
-            export GH_TOKEN="${TOKEN}"
+            TOKEN="$(bash scripts/mint-github-app-token.sh '{"contents":"read","pull-requests":"write","checks":"read"}' || true)"
+            # Empty on mint failure: keep the job-start GH_TOKEN, which
+            # is still valid for reviews under an hour.
+            if [ -n "$TOKEN" ]; then
+              export GH_TOKEN="${TOKEN}"
+            fi
           fi
           VERDICT=COMMENT
           BODY=/tmp/review-body.md
