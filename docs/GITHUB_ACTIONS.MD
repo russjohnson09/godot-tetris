@@ -133,3 +133,9 @@ to `$GITHUB_ENV` for later steps, and rewrite git's
 persisted). The check-wait loop re-mints every ~50 minutes. Refresh
 call sites guard on the script existing so branches cut before it was
 added keep the old (job-start token) behavior instead of failing.
+
+Permission keys in the JSON argument use the REST API's snake_case
+names (`pull_requests`, not the workflow-style `pull-requests`); the
+script normalizes hyphens to underscores, but write them correctly
+anyway — an unknown name fails the whole mint with HTTP 422 "The
+permissions requested are not granted to this installation."

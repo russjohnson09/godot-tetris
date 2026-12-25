@@ -128,7 +128,7 @@ jobs:
           # above can run longer, so mint a fresh one for the gh calls.
           # PR branches predating the script keep the job-start token.
           if [[ -f scripts/mint-github-app-token.sh ]]; then
-            TOKEN="$(bash scripts/mint-github-app-token.sh '{"contents":"read","pull-requests":"write","checks":"read"}' || true)"
+            TOKEN="$(bash scripts/mint-github-app-token.sh '{"contents":"read","pull_requests":"write","checks":"read"}' || true)"
             # Empty on mint failure: keep the job-start GH_TOKEN, which
             # is still valid for reviews under an hour.
             if [ -n "$TOKEN" ]; then
