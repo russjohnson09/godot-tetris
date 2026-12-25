@@ -56,6 +56,8 @@ python -m zipfile -e build/BoardGamesWindows.zip build/windows-payload
   game under `%LOCALAPPDATA%\Programs\Board Games`.
 - **Unsigned.** The installer is not code-signed, so SmartScreen warns
   on download — same as the raw zip's exe. Signing needs a paid cert.
-- **Version is static.** `AppVersion`/`AppVerName` in `installer.iss`
-  currently say `1.0`; wire it to the release tag via `ISCC /DAppVersion=...`
-  if real versions matter.
+- **Version.** CI passes `ISCC /DAppVersion=<ver>` where `<ver>` is the
+  next release-tag version (latest `vX.Y.Z` + patch bump, same rule as
+  `release.yml`), so the installer's Apps & Features version matches
+  the GitHub release tag. Local builds fall back to `1.0` or whatever
+  you pass yourself.

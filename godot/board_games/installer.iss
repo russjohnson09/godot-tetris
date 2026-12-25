@@ -9,7 +9,11 @@
 ; Changing it orphans existing installs.
 
 #define AppName "Board Games"
+; /DAppVersion=<ver> on the ISCC command line overrides this (CI passes
+; the next release-tag version); the fallback is for local builds.
+#ifndef AppVersion
 #define AppVersion "1.0"
+#endif
 #define AppExeName "BoardGamesWindows.exe"
 #define SourceDir "build\windows-payload"
 
