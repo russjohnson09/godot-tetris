@@ -170,6 +170,7 @@ dependencies = [
  "reqwest",
  "serde",
  "serde_json",
+ "webpki-root-certs",
 ]
 
 [[package]]

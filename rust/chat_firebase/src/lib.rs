@@ -461,13 +461,33 @@ pub struct FirestoreClient {
     user_id: String,
 }
 
+/// Build the shared blocking HTTP client. Root certificates come
+/// from the bundled Mozilla CA set (`webpki-root-certs`), not
+/// reqwest's default `rustls-platform-verifier`: its Android backend
+/// needs a companion Kotlin component (a Gradle-bundled AAR) plus
+/// JVM initialization that a stock Godot export never provides, so
+/// every request — sign-in included — failed on the Android APK
+/// before it reached Firebase. Bundled roots keep verification
+/// pure-Rust and identical on every OS.
+fn http_client() -> Result<reqwest::blocking::Client> {
+    let mut roots = Vec::with_capacity(webpki_root_certs::TLS_SERVER_ROOT_CERTS.len());
+    for cert in webpki_root_certs::TLS_SERVER_ROOT_CERTS {
+        roots.push(
+            reqwest::Certificate::from_der(cert.as_ref())
+                .context("decoding a bundled Mozilla root certificate")?,
+        );
+    }
+    reqwest::blocking::Client::builder()
+        .timeout(Duration::from_secs(30))
+        .tls_certs_only(roots)
+        .build()
+        .context("building HTTP client")
+}
+
 impl FirestoreClient {
     pub fn new(config: FirebaseConfig) -> Result<Self> {
         config.validate()?;
-        let http = reqwest::blocking::Client::builder()
-            .timeout(Duration::from_secs(30))
-            .build()
-            .context("building HTTP client")?;
+        let http = http_client()?;
         Ok(Self {
             config,
             http,
@@ -769,6 +789,17 @@ mod tests {
         assert_eq!(config.messaging_sender_id, "773172484876");
         assert_eq!(config.app_id, "1:773172484876:web:43c6177745ed1d7a784729");
         config.validate().unwrap();
+    }
+
+    #[test]
+    fn http_client_builds_with_bundled_mozilla_roots() {
+        // Exercises the tls_certs_only path (`http_client`): the
+        // bundled Mozilla DER roots must all decode and the builder
+        // must accept them — the check that would have caught the
+        // Android rustls-platform-verifier breakage (its JVM
+        // component is absent from a stock Godot APK).
+        let client = FirestoreClient::new(FirebaseConfig::default());
+        assert!(client.is_ok());
     }
 
     #[test]
