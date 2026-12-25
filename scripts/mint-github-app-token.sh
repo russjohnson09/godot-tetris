@@ -11,7 +11,10 @@
 # Optional:
 #   APP_PERMISSIONS   - JSON object of permissions for the token
 #                       (must be a subset of the app's granted permissions);
-#                       a permissions JSON string can also be passed as $1
+#                       a permissions JSON string can also be passed as $1.
+#                       Keys may use workflow-style hyphens (pull-requests);
+#                       they are normalized to the API's snake_case
+#                       (pull_requests) before the request.
 #
 # Usage: scripts/mint-github-app-token.sh ['{"contents":"write",...}']
 # Prints the installation token on stdout.
@@ -69,7 +72,11 @@ api_call() {
 installation_id="$(api_call "${api}/repos/${GITHUB_REPOSITORY}/installation" \
   | jq -r '.id')"
 
-body="$(jq -n --argjson perms "$permissions" '{permissions: $perms}')"
+# The API rejects unknown permission names with 422 "permissions requested
+# are not granted to this installation"; workflow files spell the key
+# pull-requests but the API wants pull_requests.
+body="$(jq -n --argjson perms "$permissions" \
+  '{permissions: ($perms | with_entries(.key |= gsub("-"; "_")))}')"
 api_call_desc="access_tokens"
 api_call -X POST \
   -H "Content-Type: application/json" \

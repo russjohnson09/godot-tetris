@@ -251,7 +251,7 @@ jobs:
           # Issue branches cut before this script existed fall back to the
           # job-start token (pre-fix behavior) rather than failing outright.
           if [[ -f scripts/mint-github-app-token.sh ]]; then
-            TOKEN="$(bash scripts/mint-github-app-token.sh '{"contents":"write","issues":"write","pull-requests":"write","workflows":"write","checks":"read","actions":"read"}')"
+            TOKEN="$(bash scripts/mint-github-app-token.sh '{"contents":"write","issues":"write","pull_requests":"write","workflows":"write","checks":"read","actions":"read"}')"
             echo "::add-mask::${TOKEN}"
             export GH_TOKEN="${TOKEN}"
             echo "GH_TOKEN=${TOKEN}" >> "$GITHUB_ENV"
@@ -349,7 +349,7 @@ jobs:
           # App installation tokens expire 1 hour after minting; this step
           # can run for hours (waits plus devin fix rounds), so re-mint
           # before each gh/git use and inside the poll loop.
-          APP_PERMISSIONS='{"contents":"write","issues":"write","pull-requests":"write","workflows":"write","checks":"read","actions":"read"}'
+          APP_PERMISSIONS='{"contents":"write","issues":"write","pull_requests":"write","workflows":"write","checks":"read","actions":"read"}'
           LAST_TOKEN_REFRESH=0
           refresh_app_token() {
             # Branches predating the script keep the job-start token.
@@ -481,7 +481,7 @@ jobs:
         run: |
           # The job-start app token has almost certainly expired by now.
           if [[ -f scripts/mint-github-app-token.sh ]]; then
-            TOKEN="$(bash scripts/mint-github-app-token.sh '{"contents":"write","issues":"write","pull-requests":"write","workflows":"write","checks":"read","actions":"read"}' || true)"
+            TOKEN="$(bash scripts/mint-github-app-token.sh '{"contents":"write","issues":"write","pull_requests":"write","workflows":"write","checks":"read","actions":"read"}' || true)"
             export GH_TOKEN="${TOKEN}"
           fi
           LINK="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
