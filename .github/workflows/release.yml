@@ -55,7 +55,8 @@ jobs:
 
       # Each artifact downloads into its own directory; basenames inside
       # are already distinct (BoardGames.apk / BoardGamesLinux.zip /
-      # BoardGamesWindows.zip), so they flatten cleanly into release-files/.
+      # BoardGamesWindows.zip / BoardGamesSetup.exe), so they flatten
+      # cleanly into release-files/.
       - name: Download Linux build
         uses: actions/download-artifact@v4
         with:
