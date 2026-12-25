@@ -1,0 +1,242 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://golf/board.gd" id="1_board"]
+[ext_resource type="Texture2D" path="res://assets/textures/card_table_felt.png" id="2_felt"]
+[ext_resource type="PackedScene" path="res://golf/sound_player.tscn" id="3_sound"]
+[ext_resource type="FontFile" path="res://assets/fonts/IM_Fell_English.ttf" id="4_font"]
+[ext_resource type="PackedScene" path="res://golf/stock.tscn" id="7_stock"]
+[ext_resource type="PackedScene" path="res://golf/card.tscn" id="8_waste"]
+
+[node name="Board" type="Control" ]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_board")
+
+[node name="GolfCore" type="GolfCore" parent="." ]
+
+[node name="SoundPlayer" parent="." instance=ExtResource("3_sound")]
+
+[node name="Felt" type="TextureRect" parent="." ]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("2_felt")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="VBox" type="VBoxContainer" parent="." ]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TopBar" type="HBoxContainer" parent="VBox" ]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="VBox/TopBar" ]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 26
+text = "Golf"
+horizontal_alignment = 1
+
+[node name="NewGameButton" type="Button" parent="VBox/TopBar" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "New game"
+
+[node name="UndoButton" type="Button" parent="VBox/TopBar" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Undo"
+
+[node name="SeedButton" type="Button" parent="VBox/TopBar" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "From seed"
+
+[node name="TopMenuButton" type="Button" parent="VBox/TopBar" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Menu"
+tooltip_text = "Return to the game-select page (Esc)"
+
+[node name="MovesLabel" type="Label" parent="VBox/TopBar" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Moves: 0"
+vertical_alignment = 1
+
+[node name="StockLabel" type="Label" parent="VBox/TopBar" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Stock: 0"
+vertical_alignment = 1
+
+[node name="ScoreLabel" type="Label" parent="VBox/TopBar" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Left: 0"
+vertical_alignment = 1
+
+[node name="BoardArea" type="Control" parent="VBox" ]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Tableau" type="Control" parent="VBox/BoardArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Stock" parent="VBox/BoardArea" instance=ExtResource("7_stock")]
+layout_mode = 1
+offset_left = 16.0
+offset_top = 10.0
+offset_right = 88.0
+offset_bottom = 110.8
+
+[node name="Waste" parent="VBox/BoardArea" instance=ExtResource("8_waste")]
+custom_minimum_size = Vector2(0, 0)
+layout_mode = 1
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_left = 120.0
+offset_top = 10.0
+offset_right = 192.0
+offset_bottom = 110.8
+grow_horizontal = 1
+grow_vertical = 1
+mouse_filter = 2
+
+[node name="SeedLabel" type="Label" parent="." ]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -160.0
+offset_top = -32.0
+offset_right = -12.0
+offset_bottom = -10.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(1, 1, 1, 0.45)
+theme_override_font_sizes/font_size = 15
+text = "Seed: -1"
+horizontal_alignment = 2
+vertical_alignment = 2
+
+[node name="GameOver" type="ColorRect" parent="." ]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="Center" type="CenterContainer" parent="GameOver" ]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="GameOver/Center" ]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="ResultLabel" type="Label" parent="GameOver/Center/VBox" ]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 56
+text = "You win!"
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="GameOver/Center/VBox" ]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="AgainButton" type="Button" parent="GameOver/Center/VBox/Buttons" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "New game"
+
+[node name="MenuButton" type="Button" parent="GameOver/Center/VBox/Buttons" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Menu"
+
+[node name="SeedPanel" type="ColorRect" parent="." ]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="Center" type="CenterContainer" parent="SeedPanel" ]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="SeedPanel/Center" ]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="PromptLabel" type="Label" parent="SeedPanel/Center/VBox" ]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 36
+text = "New game from seed"
+horizontal_alignment = 1
+
+[node name="SeedInput" type="LineEdit" parent="SeedPanel/Center/VBox" ]
+custom_minimum_size = Vector2(320, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+placeholder_text = "seed number"
+alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="SeedPanel/Center/VBox" ]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="DealButton" type="Button" parent="SeedPanel/Center/VBox/Buttons" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Deal"
+
+[node name="CancelButton" type="Button" parent="SeedPanel/Center/VBox/Buttons" ]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Cancel"

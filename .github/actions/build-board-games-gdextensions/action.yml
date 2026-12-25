@@ -1,9 +1,9 @@
 name: Build board_games GDExtensions
 
 description: >-
-  Build the five Rust GDExtensions used by godot/board_games
+  Build the seven Rust GDExtensions used by godot/board_games
   (checkers_godot, firebase_auth_godot, klondike_godot, spider_godot,
-  chess_godot).
+  chess_godot, tripeaks_godot, golf_godot).
   Specs live here so the android/linux/windows build workflows don't each
   repeat them. With android_abi set, builds Android .so's via cargo ndk;
   otherwise builds host debug libs.
@@ -32,7 +32,9 @@ runs:
         rust/firebase/auth_godot firebase_auth_godot
         rust/klondike/klondike_godot klondike_godot
         rust/spider_godot spider_godot
-        rust/chess/chess_godot chess_godot"
+        rust/chess/chess_godot chess_godot
+        rust/tripeaks/tripeaks_godot tripeaks_godot
+        rust/golf/golf_godot golf_godot"
 
         build_one() {
           local dir="$1" pkg="$2"

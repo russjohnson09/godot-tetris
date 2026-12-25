@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["app", "core"]
+exclude = ["golf_godot"]
 
 [workspace.dependencies]
 ggez = "0.10.0"

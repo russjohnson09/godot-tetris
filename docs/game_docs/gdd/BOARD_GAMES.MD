@@ -9,7 +9,8 @@ Windows used to ship with minesweeper, solitaire, and pinball without any intern
 These games are quick 5 - 10 minute sessions in most cases.
 
 One app, a shelf of classic board games: Checkers (local or online),
-Klondike, and Spider Solitaire. Pick a game from the front page and
+Klondike, Spider Solitaire, Chess, TriPeaks, and Golf. Pick a game
+from the front page and
 you're playing in seconds — familiar rules, clean presentation, no
 friction.
 
@@ -69,6 +70,24 @@ same-suit runs, automatic run removal, stock deals, and undo.
 
 - **Mockup:** [`../mockups/spider.drawio`](../mockups/spider.drawio)
 
+### TriPeaks Solitaire
+
+Three overlapping peaks of face-down cards uncovered as their coverers
+are cleared, over a ten-card face-up base row. Play exposed tableau
+cards onto the waste when ranks are one apart (Ace wraps on King),
+turn the stock one card at a time, and undo freely.
+
+- **Mockup:** [`../mockups/tripeaks.drawio`](../mockups/tripeaks.drawio)
+
+### Golf Solitaire
+
+Four face-up tableau piles of seven cards; only a pile's top card can
+move. Play a pile top onto the waste when ranks are one apart (Ace
+wraps on King), turn the stock one card at a time, and undo freely.
+Score is the cards left in the tableau — 0 holes out.
+
+- **Mockup:** [`../mockups/golf.drawio`](../mockups/golf.drawio)
+
 ## Gameplay Loop
 
 Launch the app → pick a game from the selector → play a session →
@@ -92,4 +111,4 @@ content, the UI should get out of the way.
 
 Scoring or leaderboards beyond basic win/lose, cloud saves across
 devices, achievements, and additional solitaire variants (FreeCell,
-TriPeaks) — natural candidates for future additions to the shelf.
+Pyramid) — natural candidates for future additions to the shelf.

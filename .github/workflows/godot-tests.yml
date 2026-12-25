@@ -72,6 +72,8 @@ jobs:
             rust/klondike/klondike_godot klondike_godot
             rust/spider_godot spider_godot
             rust/chess/chess_godot chess_godot
+            rust/tripeaks/tripeaks_godot tripeaks_godot
+            rust/golf/golf_godot golf_godot
 
       - uses: ./.github/actions/setup-godot
         with:
@@ -121,7 +123,9 @@ jobs:
             tests/test_sound_players.gd \
             tests/test_firebase_auth_wiring.gd \
             spider/tests/test_spider.gd \
-            spider/tests/test_spider_widgets.gd
+            spider/tests/test_spider_widgets.gd \
+            tripeaks/tests/test_tripeaks.gd \
+            golf/tests/test_golf.gd
 
           run_project_tests bpm \
             tests/test_beat_tracker.gd

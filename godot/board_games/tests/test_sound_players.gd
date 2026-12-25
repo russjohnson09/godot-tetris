@@ -1,6 +1,6 @@
 extends SceneTree
-## Headless tests for the board_games sound players: the Klondike
-## and Spider play_place() variants pick a stream from the shared
+## Headless tests for the board_games sound players: the Klondike,
+## Spider, TriPeaks and Golf play_place() variants pick a stream from the shared
 ## CC0 card foley set, and the checkers sound player assigns its
 ## pre-generated knock WAVs at _ready and maps step_applied
 ## signals to the right player (step / capture / crown). Run:
@@ -34,6 +34,8 @@ func _instantiate(path: String) -> Node:
 func _run() -> void:
 	await _test_place_player("res://klondike/sound_player.tscn", "klondike")
 	await _test_place_player("res://spider/sound_player.tscn", "spider")
+	await _test_place_player("res://tripeaks/sound_player.tscn", "tripeaks")
+	await _test_place_player("res://golf/sound_player.tscn", "golf")
 	await _test_checkers_sound()
 
 	if failures == 0:

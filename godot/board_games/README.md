@@ -3,7 +3,8 @@
 A Godot 4 project that hosts a collection of board games behind a
 game-select main page (`res://game_select.tscn`, launched first per
 `run/main_scene` in `project.godot`). Currently the games are
-Checkers, Klondike, Spider Solitaire, and Chess; more games get
+Checkers, Klondike, Spider Solitaire, Chess, TriPeaks, and Golf;
+more games get
 added as sibling scenes reachable from the selector.
 
 The Checkers game itself is a copy of `godot/checkers`: it plays the
@@ -38,6 +39,29 @@ difficulty levels or two players sharing the keyboard. Its logic
 lives in the `chess_godot` GDExtension (`ChessCore` node); the
 whole game — board, HUD, start menu, promotion popup — is
 self-contained in `chess/board.tscn`.
+
+The TriPeaks game (`tripeaks/`) is an original Godot front-end over
+the shared `tripeaks_core` rules crate (`rust/tripeaks/core`):
+eighteen face-down peak cards uncovered as their coverers are
+removed, a ten-card face-up base row, one-rank moves onto the
+waste (Ace/King wrap-around), single-pass stock draws, undo, and
+win/lose detection, laid out after
+`docs/game_docs/mockups/tripeaks.drawio` with card art loaded from
+the shared `assets/cards/` SVG set. Its logic lives in the
+`tripeaks_godot` GDExtension (`TriPeaksCore` node); the whole game
+— rules, board, top bar, game-over overlay — is self-contained in
+`tripeaks/board.tscn`.
+
+The Golf game (`golf/`) is an original Godot front-end over the
+shared `golf_core` rules crate (`rust/golf/core`): four face-up
+tableau piles of seven cards, one-rank moves onto the waste
+(Ace/King wrap-around), single-pass stock draws, undo, and
+win/lose detection, laid out after
+`docs/game_docs/mockups/golf.drawio` with card art loaded from
+the shared `assets/cards/` SVG set. Its logic lives in the
+`golf_godot` GDExtension (`GolfCore` node); the whole game
+— rules, board, top bar, game-over overlay — is self-contained in
+`golf/board.tscn`.
 
 All rules live in the shared `checkers_core` crate
 (`rust/checkers/core`) and all online play in the shared
@@ -190,17 +214,29 @@ it, exactly as in the ggez app.
 - `KlondikeGodot.gdextension` — registers the `klondike_godot` extension; points at the built library under `rust/klondike/klondike_godot/target/...`
 - `SpiderGodot.gdextension` — registers the `spider_godot` extension; points at the built library under `rust/spider_godot/target/...`
 - `ChessGodot.gdextension` — registers the `chess_godot` extension; points at the built library under `rust/chess/chess_godot/target/...`
+- `TripeaksGodot.gdextension` — registers the `tripeaks_godot` extension; points at the built library under `rust/tripeaks/tripeaks_godot/target/...`
+- `GolfGodot.gdextension` — registers the `golf_godot` extension; points at the built library under `rust/golf/golf_godot/target/...`
 - `assets/cards/` — the shared 52-face + 4-back card SVG set (`res://assets/cards/<name>.svg`), also read by the Rust ggez card games; refreshed by `rust/klondike/update_cards`
 - `assets/textures/card_table_felt.png` — Klondike board background; CC0 felt scan from LivePBR (see `assets/textures/README.md` for provenance/license)
 - `assets/audio/` — pre-generated sound WAVs: `card-place-*.wav` (CC0 Kenney Casino Audio, transcoded from OGG) for Klondike/Spider card drops, and `checkers-{step,capture,crown}.wav` knocks for checkers events (see `assets/audio/README.md` for provenance)
 - `tools/generate_checkers_sounds.gd` — regenerates the checkers knock WAVs under `assets/audio/` (run once, commit the WAVs; see "Headless checks" for the `godot -s` invocation pattern)
 - `tests/test_klondike.gd` — headless smoke test for the Klondike front-end (see "Headless checks" below).
-- `tests/test_spider.gd` — headless smoke test for the Spider Solitaire front-end (see "Headless checks" below).
+- `spider/tests/test_spider.gd` — headless smoke test for the Spider Solitaire front-end (see "Headless checks" below).
 - `tests/test_chess.gd` — headless smoke test for the Chess front-end (see "Headless checks" below).
+- `tripeaks/tests/test_tripeaks.gd` — headless smoke test for the TriPeaks front-end (see "Headless checks" below).
+- `golf/tests/test_golf.gd` — headless smoke test for the Golf front-end (see "Headless checks" below).
 - `chess/board.tscn` / `board.gd` — self-contained Chess game: owns its `ChessCore` node, the `BoardView`, start menu (side + AI difficulty pickers), top bar (status, Undo/Restart/Menu), game-over panel, promotion popup and sound player; Esc/Q backs out one screen at a time
 - `chess/board_view.gd` — the board scene: draws squares/highlights and one textured piece sprite per occupied square (Little Chess CC0 PNGs), owns click input and the playing-state U/Esc keys
 - `chess/sound_player.tscn` / `sound_player.gd` — move/capture/check sounds played in reaction to the core's `move_applied` signal (reuses the checkers knock WAVs)
 - `assets/textures/chess/` — the 12 chess piece PNGs (white/black K/Q/R/B/N/P) from the CC0 Little Chess pack; see `docs/assets/used/LITTLE_CHESS.MD`
+- `tripeaks/board.tscn` / `board.gd` — self-contained TriPeaks game: owns its `TriPeaksCore` node, deals on ready, and includes the top bar (New game / Undo / From seed / Menu, moves + stock counts), game-over overlay, the three-peak/base-row/stock layout after `docs/game_docs/mockups/tripeaks.drawio`, playable-card highlighting, Esc → game select
+- `tripeaks/card.tscn` / `card.gd` — a single card (face or back) instanced per tableau/waste card; owns texture choice, the playable highlight colour and the stock-count badge, so card styling lives in one scene
+- `tripeaks/stock.tscn` / `stock.gd` — the stock pile: card back with count badge, hidden when undrawable; forwards raw input events
+- `tripeaks/sound_player.tscn` / `sound_player.gd` — card-place sounds for tableau-to-waste moves and stock draws (reuses the shared `assets/audio/card-place-*.wav` set)
+- `golf/board.tscn` / `board.gd` — self-contained Golf game: owns its `GolfCore` node, deals on ready, and includes the top bar (New game / Undo / From seed / Menu, moves + stock + cards-left counts), game-over overlay, the stock/waste row and four horizontally-fanned tableau piles after `docs/game_docs/mockups/golf.drawio`, playable-pile highlighting, Esc → game select
+- `golf/card.tscn` / `card.gd` — a single card (face or back) instanced per pile/waste card; owns texture choice, the playable highlight colour and the stock-count badge, so card styling lives in one scene
+- `golf/stock.tscn` / `stock.gd` — the stock pile: card back with count badge, hidden when undrawable; forwards raw input events
+- `golf/sound_player.tscn` / `sound_player.gd` — card-place sounds for pile-to-waste moves and stock draws (reuses the shared `assets/audio/card-place-*.wav` set)
 
 ## Building the Rust extensions (required first!)
 
@@ -237,6 +273,20 @@ cargo build --manifest-path rust/spider_godot/Cargo.toml
 cargo build --manifest-path rust/chess/chess_godot/Cargo.toml
 # debug library: rust/chess/chess_godot/target/debug/libchess_godot.so
 # (chess_godot.dll on Windows)
+```
+
+### TriPeaks (needed for the **TriPeaks** button on the select page):
+```bash
+cargo build --manifest-path rust/tripeaks/tripeaks_godot/Cargo.toml
+# debug library: rust/tripeaks/tripeaks_godot/target/debug/libtripeaks_godot.so
+# (tripeaks_godot.dll on Windows)
+```
+
+### Golf (needed for the **Golf** button on the select page):
+```bash
+cargo build --manifest-path rust/golf/golf_godot/Cargo.toml
+# debug library: rust/golf/golf_godot/target/debug/libgolf_godot.so
+# (golf_godot.dll on Windows)
 ```
 
 For a release build use `--release` instead; each `.gdextension`
@@ -374,10 +424,12 @@ adapted from the existing `godot_secure_password_store/Dockerfile`
 `build-scripts/Dockerfile`: Ubuntu 24.04, Godot 4.7.2 editor +
 export templates, Android SDK/NDK, `cargo-ndk`, Xvfb import/export),
 scoped to this project: it cross-compiles `checkers_godot`,
-`firebase_auth_godot`, `klondike_godot` and `spider_godot` (and
+`firebase_auth_godot`, `klondike_godot`, `spider_godot`,
+`tripeaks_godot` and `golf_godot` (and
 their `checkers_core` / `checkers_network` / `chat_firebase` /
 `webrtc_firebase` / `secure_password_store_core` /
-`klondike_core` / `spider_solitaire_core` path dependencies)
+`klondike_core` / `spider_solitaire_core` / `tripeaks_core` /
+`golf_core` path dependencies)
 with `cargo ndk`, imports the
 project under Xvfb, and exports with the `Android` preset in
 `export_presets.cfg`.
@@ -519,7 +571,21 @@ cargo build --manifest-path rust/spider_godot/Cargo.toml
 godot --headless --path godot/board_games -s res://spider/tests/test_spider.gd
 ```
 
-`tests/test_sound_players.gd` exercises the three
+TriPeaks has its own headless test:
+
+```bash
+cargo build --manifest-path rust/tripeaks/tripeaks_godot/Cargo.toml
+godot --headless --path godot/board_games -s res://tripeaks/tests/test_tripeaks.gd
+```
+
+Golf has its own headless test:
+
+```bash
+cargo build --manifest-path rust/golf/golf_godot/Cargo.toml
+godot --headless --path godot/board_games -s res://golf/tests/test_golf.gd
+```
+
+`tests/test_sound_players.gd` exercises the four card-game
 sound-player scenes and needs no extension builds:
 
 ```bash

@@ -140,11 +140,13 @@ must do this from the start; `chess_godot`, `crt_warp_shader`, and
 
 **Assume extensions are already built.** When testing or editing
 `godot/board_games` (and the other `godot/` projects), treat every
-GDExtension DLL as present — the `target/debug` cdylibs are built
-beforehand. You may reference extension classes directly in GDScript
-type annotations (e.g. `var core: ChessCore`) and call their `#[func]`s
-with normal static typing; don't add fallback paths for a missing
-extension.
+GDExtension DLL as present. Not every environment pre-builds them —
+`devin-implement-issue.yml` no longer does — so if the `target/debug`
+cdylib you need is missing, build it with the `cargo build` command
+above before running godot tests or the editor. Either way, you may
+reference extension classes directly in GDScript type annotations (e.g.
+`var core: ChessCore`) and call their `#[func]`s with normal static
+typing; don't add fallback paths for a missing extension.
 
 ## Testing Godot projects
 

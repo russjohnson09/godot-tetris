@@ -1,13 +1,15 @@
 name: Rust checks
 
 # PR gate for the Rust GDExtension crates: cargo test + clippy
-# -D warnings on the same 13 specs .github/actions/build-gdextensions
+# -D warnings on the same 14 specs .github/actions/build-gdextensions
 # builds -- the crates godot/* projects load as cdylibs. Commands are
 # inlined here; there is no scripts/ wrapper.
 #
 # The job name "Rust tests and clippy" is a required status check in
 # the main/dev rulesets (github/rulesets/*.json) -- renaming it blocks
-# merges.
+# merges. The gate only runs when the PR touches rust-related paths;
+# a job skipped by `if:` reports Success for required-check purposes,
+# so non-rust PRs merge without waiting on it.
 
 on:
   pull_request:
@@ -22,7 +24,7 @@ jobs:
     name: Detect changes
     runs-on: ubuntu-latest
     outputs:
-      docs_only: ${{ steps.filter.outputs.docs_only }}
+      rust: ${{ steps.filter.outputs.rust }}
     steps:
       - uses: actions/checkout@v6
       - uses: dorny/paths-filter@v3
@@ -31,22 +33,22 @@ jobs:
         # output stays empty and the test job runs as before.
         if: github.event_name == 'pull_request'
         with:
-          # docs_only is true only when EVERY changed file is
-          # documentation-ish; any code/asset/config change runs tests.
-          predicate-quantifier: every
+          # rust is true when ANY changed file can affect the cargo
+          # test/clippy results: the workspaces under rust/, or the
+          # check machinery itself (this workflow and the actions the
+          # job uses). PRs that only touch godot/, docs/, etc. skip
+          # the gate entirely.
           filters: |
-            docs_only:
-              - '**/*.md'
-              - '**/*.MD'
-              - 'docs/**'
-              - 'LICENSE*'
-              - '.gitignore'
-              - '.gitattributes'
+            rust:
+              - 'rust/**'
+              - '.github/workflows/rust-checks.yml'
+              - '.github/actions/setup-native-deps/**'
+              - '.github/actions/build-gdextensions/**'
 
   rust-tests:
     name: Rust tests and clippy
     needs: changes
-    if: needs.changes.outputs.docs_only != 'true'
+    if: needs.changes.outputs.rust != 'false'
     timeout-minutes: 120
     runs-on: ubuntu-latest
     steps:
@@ -102,6 +104,8 @@ jobs:
           rust/klondike/klondike_godot klondike_godot
           rust/spider_godot spider_godot
           rust/chess/chess_godot chess_godot
+          rust/tripeaks/tripeaks_godot tripeaks_godot
+          rust/golf/golf_godot golf_godot
           rust/crt_warp_shader
           rust/example_godot_extension
           rust/tv_static_shader
