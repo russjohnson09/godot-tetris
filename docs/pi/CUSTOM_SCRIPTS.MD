@@ -59,3 +59,4 @@ shell alias.
 | Command | Script | Purpose |
 | --- | --- | --- |
 | `pi-localsend` | `scripts/pi-localsend` | Start the LocalSend receiver on demand, saving received files to `~/Downloads`. Press Ctrl+C to stop it. |
+| `pi-test-sound` | `scripts/pi-test-sound` | Play a sine-wave test tone through the default, headphone, or HDMI audio output — both ears, then left, then right. |
