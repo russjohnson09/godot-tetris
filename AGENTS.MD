@@ -306,6 +306,9 @@ create`, issue comments, and commits — so PRs, comments, and commits
 all appear as `russjohnson-devin-bot[bot]`. Commit author email is built at runtime
 as `<bot-user-id>+russjohnson-devin-bot[bot]@users.noreply.github.com`
 (the id comes from `gh api /users/<slug>[bot]`, *not* the app id).
+Installation tokens expire after 1 hour, so steps that run `gh`/`git`
+after a long `devin` pass re-mint via `scripts/mint-github-app-token.sh`
+(see `docs/GITHUB_ACTIONS.MD`).
 GitHub App bots cannot be issue assignees, so the on-open pick-issue job
 claims work with a `devin-claimed` label + bot comment instead of
 `--add-assignee`.
