@@ -113,7 +113,7 @@ Implications for `godot/board_games`:
 - The HAT does not change the RAM/perf picture — it's a form-factor
   accessory, not a performance upgrade.
 - **No heatsink included**, and the acrylic case restricts airflow.
-  Add stick-on heatsinks (~$5) — see [HEATSINKS.MD](HEATSINKS.MD)
+  Add stick-on heatsinks (~$5) — see [heatsinks/](heatsinks/)
   for which chips to cool and how to verify temps.
 
 Sequencing: verify the plain export on a monitor + keyboard first,

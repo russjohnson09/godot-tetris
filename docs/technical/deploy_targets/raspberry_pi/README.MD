@@ -10,7 +10,9 @@ own folder.
 |---|---|
 | [RASPBERRY_PI_3.MD](RASPBERRY_PI_3.MD) | Pi 3 Model B feasibility, export/build path, constraints, Game HAT handheld option |
 | [setup/README.MD](setup/README.MD) | Flashing the SD card and first boot |
-| [HEATSINKS.MD](HEATSINKS.MD) | Which chips to cool, how to attach stick-on sinks, temp/throttle checks, video links |
+| [heatsinks/](heatsinks/) | Which chips to cool, attach/remove instructions, temp/throttle checks, video links |
+| [VENDORS.MD](VENDORS.MD) | Parts checklist and where to buy (DigiKey, Adafruit, eBay, PiShop) with shipping costs |
+| [hats/](hats/) | What a HAT is, Pi 3B compatibility notes, candidate HATs (Game HAT, sensors, PoE) |
 
 Planned additions as the port progresses: OS comparison notes
 (Raspberry Pi OS vs DietPi vs Armbian), GDExtension cross-compile

@@ -47,6 +47,24 @@ What you can skip:
 Never use regular glue or paste alone — use the thermal tape/ pads
 that come with the kit.
 
+## Removing a heatsink
+
+The tape is single-use — once peeled, it won't reliably re-stick, so
+removal is really "replace," not "reposition."
+
+1. **Shear, don't pull.** Work a thin plastic card (gift card, pick)
+   or dental floss under one edge and roll/twist — the adhesive
+   releases far easier under shear than straight pull. Avoid metal
+   screwdrivers near components.
+2. **Warm if stubborn.** Hairdryer on **low**, 6+ inches away, 10–20
+   seconds — enough to soften the adhesive, nowhere near hot enough
+   to matter. Skip heat guns entirely (300 °C+).
+3. **Clean the residue.** Isopropyl alcohol (90%+) on a lint-free
+   cloth or swab; a plastic scraper for stubborn spots. Inspect the
+   chip for lifted solder mask before sticking the next sink on.
+4. **Fresh tape for round two.** Either a new heatsink ($1) or a
+   thin layer of replacement thermal tape.
+
 ## Verifying it works
 
 ```bash
@@ -76,6 +94,29 @@ vcgencmd get_throttled      # bit 3 (0x8) = soft temp limit active now
   truly needs cooling.
 - [Raspberry Pi 3: Extreme Passive Cooling](https://www.youtube.com/watch?v=1AYGnw6MwFM)
   — deeper DIY if the stock sink isn't enough.
+- [How to Install Heat Sinks (Pi Zero/Zero 2 W)](https://www.youtube.com/watch?v=wgAxEDqVg28)
+  — 30-second peel-and-stick demo of the basic technique.
+- [Dual Fan Heatsink for Pi 3 B+ — thermal test](https://www.youtube.com/watch?v=j_QrsNwVwNA)
+  — full kit install incl. Ethernet chip sink and underside RAM
+  shim, with before/after temps.
+- [How to Apply Thermal Interface Tape](https://www.qats.com/cms/2011/10/14/how-to-apply-thermal-interface-material-thermal-tape/)
+  — ATS video/article: clean with alcohol, peel TIM, smooth out
+  bubbles, press firmly.
+
+Removing heatsinks / adhesive:
+
+- [How to Remove Thermal Interface Material from a Heat Sink](https://www.youtube.com/watch?v=_Bj7RaU5rN0)
+  — ATS lab demo: lifting tape with a blade edge, scraper technique,
+  alcohol cleanup. Closest thing to a "correct" removal method.
+- [How to Remove a Stuck Heatsink to CPU (Correctly)](https://www.youtube.com/watch?v=RvTM_NMsGmo)
+  — careful prying technique for adhered sinks.
+- [What happens if you use thermal GLUE instead of paste](https://www.youtube.com/watch?v=Zeda7qLteuI)
+  — cautionary tale: what real adhesive (vs. tape) removal looks
+  like — soak in high-% IPA/acetone, expect damage risk. Our sinks
+  are tape, not glue, so this is the worst case to avoid.
+- [Ryzen CPU stuck to cooler — here's how to remove it](https://www.youtube.com/watch?v=nV3je7BGB_4)
+  — hairdryer + thin blade technique for heatsinks bonded with
+  paste; the warming step applies to tape too.
 
 ## Board photos
 
@@ -93,10 +134,38 @@ Useful references for identifying the chips on a real Pi 3B:
 - [Make: — "Meet the new Raspberry Pi 3"](https://makezine.com/article/technology/raspberry-pi/meet-the-new-raspberry-pi-3/)
   — labeled top/bottom board photos naming each chip.
 
+## Reference heatsink
+
+The sizing baseline is a heatsink made specifically for this board:
+[Adafruit #3083 — Aluminum Heat Sink for Raspberry Pi
+3](https://www.adafruit.com/product/3083), **14 × 14 × 8 mm**, $1.50,
+with thermal adhesive pre-applied. Its footprint is the SoC
+package outline — use it as the reference when judging generic
+3-piece kits: the large sink should be ~14 × 14 mm and sit fully on
+the SoC without overhanging neighbors.
+
+## Official documentation
+
+- [Raspberry Pi 3 Model B — Product Information Portal](https://pip.raspberrypi.com/categories/520-raspberry-pi-3-model-b)
+  — official product page; links datasheet, mechanical drawing,
+  and reduced schematics.
+- [Mechanical drawing PDF](https://pip-assets.raspberrypi.com/categories/520-raspberry-pi-3-model-b/documents/RP-008335-DS-1-raspberry-pi-3-b-mechanical-drawing.pdf)
+  — board outline (85 × 56 mm), mounting holes, and per-component
+  **Z-Height** callouts (the tallest parts are ~16 mm). Useful for
+  checking heatsink/fan height clearance inside an enclosure, but
+  **Raspberry Pi does not publish a heatsink specification** — the
+  ~14 × 14 mm SoC footprint used for sizing is the package
+  dimension, not an official recommendation.
+- [Cooling a Raspberry Pi Device (whitepaper)](https://pip-assets.raspberrypi.com/product-information/p119flv9bbvu38ls02h98hufz8to)
+  — official Raspberry Pi Ltd doc covering why Pis throttle and the
+  cooling options (heatsinks, fans, cases, underclocking). Note it
+  confirms you can't damage the board by running hot — throttling
+  is protective, cooling just preserves clock speed.
+
 ## Shopping notes
 
 Stick-on aluminum kits are $2–13 on eBay/Amazon; the Pi 3 needs no
 special tooling. Any "Raspberry Pi 3/4/5 compatible" 3-piece kit
 with thermal tape works. See the Game HAT section in
-[RASPBERRY_PI_3.MD](RASPBERRY_PI_3.MD) — its acrylic case makes a
-sink (and possibly a fan) a worthwhile add-on.
+[../RASPBERRY_PI_3.MD](../RASPBERRY_PI_3.MD) — its acrylic case
+makes a sink (and possibly a fan) a worthwhile add-on.
