@@ -139,3 +139,16 @@ names (`pull_requests`, not the workflow-style `pull-requests`); the
 script normalizes hyphens to underscores, but write them correctly
 anyway — an unknown name fails the whole mint with HTTP 422 "The
 permissions requested are not granted to this installation."
+
+## Commit message check
+
+`commit-messages.yml` runs on every PR into a non-`main` branch and
+fails if any commit subject isn't a conventional commit
+(`feat:`/`fix:`/`docs:`/`style:`/`refactor:`/`perf:`/`test:`/`build:`/
+`ci:`/`chore:`/`revert:`, optional scope and `!`). The logic lives in
+`scripts/validate-commit-message.sh`, shared with the local
+`.githooks/commit-msg` hook. The `Commit messages` job name is a
+required status check in `github/rulesets/dev-2.json` — renaming it
+blocks merges, and the ruleset must be re-applied with
+`scripts/apply-rulesets.sh` after editing the JSON. PRs into `main`
+are exempt: release PRs carry dev's pre-convention history.

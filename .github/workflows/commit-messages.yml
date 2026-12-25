@@ -1,0 +1,38 @@
+name: Commit messages
+
+# PR gate enforcing conventional-commit subjects on every commit in the
+# PR. The job name "Commit messages" is a required status check in the
+# dev-2 ruleset (github/rulesets/dev-2.json) -- renaming it blocks
+# merges. Merge and revert commits are exempt (see
+# scripts/validate-commit-message.sh).
+#
+# Skipped for PRs into main: release PRs carry dev's pre-convention
+# history, and enforcement happens on the way into dev.
+
+on:
+  pull_request:
+
+jobs:
+  commit-messages:
+    name: Commit messages
+    if: github.event.pull_request.base.ref != 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Validate commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          failed=0
+          while IFS= read -r subject; do
+            if ! printf '%s\n' "$subject" | bash scripts/validate-commit-message.sh; then
+              echo "::error::Non-conventional commit subject: ${subject}"
+              failed=1
+            fi
+          done < <(git log --format=%s "${BASE_SHA}..${HEAD_SHA}")
+          exit "$failed"

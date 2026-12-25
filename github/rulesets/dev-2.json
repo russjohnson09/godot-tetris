@@ -39,6 +39,9 @@
           },
           {
             "context": "Godot headless tests"
+          },
+          {
+            "context": "Commit messages"
           }
         ]
       }

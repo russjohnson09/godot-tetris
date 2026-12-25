@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Local enforcement of conventional-commit subjects; active when
+# core.hooksPath points at .githooks (the devin workflows set it, and
+# local clones can opt in with:
+#   git config core.hooksPath .githooks
+set -euo pipefail
+
+repo_root=$(git rev-parse --show-toplevel)
+exec bash "$repo_root/scripts/validate-commit-message.sh" "$(head -n1 "$1")"

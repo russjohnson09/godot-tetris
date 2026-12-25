@@ -285,6 +285,16 @@ updating the ruleset will block merges.
 
 ## Commits
 
+Commit subjects must be [conventional commits](https://www.conventionalcommits.org/):
+`<type>(<scope>)!: <description>` where type is one of `feat fix docs
+style refactor perf test build ci chore revert`. The `Commit messages`
+check (`.github/workflows/commit-messages.yml`, backed by
+`scripts/validate-commit-message.sh`) is a required status check on PRs
+into `dev`; merge and revert commits are exempt. To enforce locally,
+opt in with `git config core.hooksPath .githooks` — the `commit-msg`
+hook rejects bad subjects before they are pushed (the existing
+`post-commit` hook then pushes automatically).
+
 Commits made by Devin must use a per-commit identity so they are
 distinguishable from the human maintainer's commits. Do **not** set
 `user.name`/`user.email` in git config (global or local). Instead pass
