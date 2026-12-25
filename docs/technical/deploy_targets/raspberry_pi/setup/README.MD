@@ -106,8 +106,22 @@ Alternatives to Imager: `dd`/`Raspberry Pi OS Lite` image + manual
       Lite install; the desktop image leaves noticeably less
 - [ ] Audio output decided: `raspi-config` → System Options →
       Audio, or `aplay -l` to list devices (HDMI vs 3.5 mm jack)
+- [ ] Hostname set: if skipped in Imager it defaults to
+      `raspberrypi` — rename with `sudo hostnamectl set-hostname pi3`
+      (takes effect after reboot) or raspi-config → System Options →
+      Hostname
+- [ ] Keyboard layout correct: `sudo raspi-config` → Localisation
+      Options → Keyboard — a wrong layout makes characters like `|`
+      type the wrong symbol, which breaks pasted shell commands
+- [ ] Wi-Fi connected: `nmcli device status` shows `wlan0`
+      connected — on Lite use `sudo nmcli device wifi connect
+      "SSID" password "pass"` (the raspi-config wireless wizard
+      errors out on Bookworm's NetworkManager stack; see
+      Troubleshooting)
 - [ ] Next step: follow `../RASPBERRY_PI_3.MD` for the
       Godot export and GDExtension cross-compile
+- [ ] Optional: install Devin CLI — see
+      [`../devin_cli/README.MD`](../devin_cli/README.MD)
 
 ## Troubleshooting
 
@@ -119,6 +133,21 @@ Alternatives to Imager: `dd`/`Raspberry Pi OS Lite` image + manual
 - **Can't SSH in**: confirm SSH was enabled in OS customization;
   check the Pi's IP in your router's client list; try Ethernet first
   to rule out Wi-Fi config issues.
+- **`ERROR RUNNING S1-WIRELESS LAN` in raspi-config**: the wizard
+  expects the old wpa_supplicant/dhcpcd stack; Bookworm uses
+  NetworkManager. Use `sudo nmcli device wifi connect "SSID"
+  password "pass"` instead — it saves a persistent profile that
+  auto-connects on boot. Set the regulatory domain if needed:
+  `sudo nmcli general country US`.
+- **Pi sees only a `-5G` SSID**: the Pi 3 has no 5 GHz radio —
+  connect to the router's 2.4 GHz network (usually the same name
+  without the suffix, possibly a different password).
+- **Wrong characters when typing (e.g. `|` produces something
+  else)**: keyboard layout mismatch — `sudo raspi-config` →
+  Localisation Options → Keyboard, or
+  `sudo dpkg-reconfigure keyboard-configuration`. Pasting
+  multi-line commands can also mangle pipes; splitting commands
+  into separate lines avoids the issue entirely.
 - **Card won't re-flash**: on Windows, Imager's "erase" handles
   cards with odd partition tables; otherwise use SD Memory Card
   Formatter.

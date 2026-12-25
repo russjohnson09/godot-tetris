@@ -17,6 +17,7 @@ own folder.
 | [game_hat/](game_hat/) | Game HAT parts list — what's included, what to buy (18650, holder), DigiKey PNs |
 | [devin_cli/](devin_cli/) | Installing/running Devin CLI on the Pi — aarch64 support, 1 GB RAM caveats |
 | [retroarch/](retroarch/) | Standalone RetroArch on Pi OS Lite — install, Pi 3 config, cores, input |
+| [SSH.MD](SSH.MD) | SSH access — finding the Pi's IP, Windows/macOS/Linux connect, key auth |
 
 Planned additions as the port progresses: OS comparison notes
 (Raspberry Pi OS vs DietPi vs Armbian), GDExtension cross-compile

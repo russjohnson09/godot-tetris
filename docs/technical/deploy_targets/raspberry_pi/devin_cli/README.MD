@@ -25,6 +25,14 @@ sudo apt update && sudo apt install -y git curl
 curl -fsSL https://cli.devin.ai/install.sh | bash
 ```
 
+If piping fails — e.g. a keyboard layout issue mangles the `|` when
+typing on the local console — split it into two commands:
+
+```bash
+curl -fsSLO https://cli.devin.ai/install.sh
+bash install.sh
+```
+
 Then restart the shell (or `source ~/.bashrc`) so `devin` lands on
 PATH, and authenticate when prompted.
 
