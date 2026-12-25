@@ -1,0 +1,108 @@
+name: devin-wiki (on wiki label)
+
+# Routes issues labelled `wiki` to devin-wiki.yml, which updates the
+# repo's GitHub wiki directly (devin-implement-issue-on-open.yml skips
+# every labeled or assigned issue, so wiki issues never double-run).
+# `opened` is included because an issue created already carrying the
+# `wiki` label fires `opened`, not `labeled`. Claims the issue with the
+# devin-claimed label so re-runs and relabels are skipped.
+# Kept as a tiny companion per docs/GITHUB_ACTIONS.MD -- triggers that
+# don't fit one `on:` block get their own file.
+
+on:
+  issues:
+    types: [opened, labeled]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "Issue number to run devin on (leave empty to do nothing)"
+        type: string
+        required: false
+        default: ""
+
+env:
+  GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  pick-issue:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    # Serializes claims across simultaneous issue events so two runs
+    # cannot both pick the same issue before it gets labeled.
+    concurrency:
+      group: devin-wiki-pick-issue
+      cancel-in-progress: false
+    # Cheap gate so unrelated `labeled` events never start the job; the
+    # script still re-checks live state for opened/dispatch runs.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.label.name == 'wiki' || github.event.action == 'opened' }}
+    outputs:
+      issue_number: ${{ steps.pick.outputs.issue_number }}
+    steps:
+      # Acts as the devin-bot GitHub App, matching the identity
+      # devin-wiki.yml uses for comments, commits, and wiki pushes.
+      - name: Mint devin-bot app token
+        id: devin-bot-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.DEVIN_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEVIN_APP_PRIVATE_KEY }}
+          permission-issues: write
+
+      - name: Authenticate gh as devin-bot
+        run: echo "GH_TOKEN=${{ steps.devin-bot-token.outputs.token }}" >> "$GITHUB_ENV"
+
+      # GitHub App bot accounts cannot be issue assignees, so "claimed"
+      # is a label plus a comment instead of --add-assignee.
+      - name: Claim the issue if it is an unclaimed wiki issue
+        id: pick
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            issue_number="${{ inputs.issue_number }}"
+          else
+            issue_number="${{ github.event.issue.number }}"
+          fi
+          if [[ -z "$issue_number" ]]; then
+            echo "No issue number; nothing to do."
+            exit 0
+          fi
+          gh label create devin-claimed --color 7057ff \
+            --description "Claimed by the devin-implement-issue workflow" 2>/dev/null || true
+          gh label create wiki --color 0e8a16 \
+            --description "Wiki update request -- handled by the devin-wiki workflow" 2>/dev/null || true
+          # Re-check live state: the issues event can be stale by the
+          # time this job runs, and dispatch can target any issue.
+          eligible=$(gh issue view "$issue_number" \
+            --json number,state,assignees,labels \
+            --jq 'select(.state == "OPEN")
+                  | select(.assignees | length == 0)
+                  | select(([.labels[].name] | index("wiki") != null))
+                  | select(([.labels[].name] | index("devin-claimed") | not))
+                  | .number')
+          if [[ -z "$eligible" ]]; then
+            echo "Issue #$issue_number is closed, assigned, lacks the wiki label, or is already claimed; skipping."
+            exit 0
+          fi
+          gh issue edit "$issue_number" --add-label devin-claimed
+          gh issue comment "$issue_number" \
+            --body "Claimed by devin-wiki (run: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+          echo "Claimed issue #$issue_number"
+          echo "issue_number=$issue_number" >> "$GITHUB_OUTPUT"
+
+  update-wiki:
+    needs: pick-issue
+    if: ${{ needs.pick-issue.outputs.issue_number != '' }}
+    # A reusable-workflow call can only request permissions the calling
+    # job grants; devin-wiki.yml needs these to push the wiki repo and
+    # comment on the issue.
+    permissions:
+      contents: write
+      issues: write
+    uses: ./.github/workflows/devin-wiki.yml
+    with:
+      issue_number: ${{ needs.pick-issue.outputs.issue_number }}
+    secrets: inherit
