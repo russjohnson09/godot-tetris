@@ -92,10 +92,7 @@ runs:
             exit 1
           fi
 
-          libname="$(jq -r --arg pkg "${pkg_name}" \
-            '.packages[] | select(.name == $pkg) | .targets[] | \
-             select(.crate_types | index("cdylib")) | .name' \
-            <<< "${meta}" | head -n1)"
+          libname="$(jq -r --arg pkg "${pkg_name}" '.packages[] | select(.name == $pkg) | .targets[] | select(.crate_types | index("cdylib")) | .name' <<< "${meta}" | head -n1)"
           libname="${libname:-${pkg_name}}"
           libname="${libname//-/_}"
           dest="${target_dir}/debug"
