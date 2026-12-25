@@ -255,7 +255,16 @@ jobs:
             echo "::add-mask::${TOKEN}"
             export GH_TOKEN="${TOKEN}"
             echo "GH_TOKEN=${TOKEN}" >> "$GITHUB_ENV"
-            git config --local http.https://github.com/.extraheader \
+            # checkout persists its token via includeIf'd credential
+            # files, and git sends every configured extraheader -- a
+            # second Authorization header gets a 400 from GitHub.
+            # Drop checkout's auth entries, then --replace-all so
+            # repeated re-mints don't stack headers either.
+            git config --local --unset-all http.https://github.com/.extraheader 2>/dev/null || true
+            git config --local --name-only --get-regexp '^includeIf\.' | while IFS= read -r k; do
+              git config --local --unset-all "$k" || true
+            done
+            git config --local --replace-all http.https://github.com/.extraheader \
               "AUTHORIZATION: basic $(printf 'x-access-token:%s' "${TOKEN}" | base64 -w0)"
           fi
           git add -A
@@ -359,7 +368,13 @@ jobs:
             echo "::add-mask::${token}"
             export GH_TOKEN="${token}"
             echo "GH_TOKEN=${token}" >> "$GITHUB_ENV"
-            git config --local http.https://github.com/.extraheader \
+            # Same duplicate-Authorization hazard as "Commit changes":
+            # clear checkout's persisted auth before installing ours.
+            git config --local --unset-all http.https://github.com/.extraheader 2>/dev/null || true
+            git config --local --name-only --get-regexp '^includeIf\.' | while IFS= read -r k; do
+              git config --local --unset-all "$k" || true
+            done
+            git config --local --replace-all http.https://github.com/.extraheader \
               "AUTHORIZATION: basic $(printf 'x-access-token:%s' "${token}" | base64 -w0)"
             LAST_TOKEN_REFRESH=$SECONDS
           }
