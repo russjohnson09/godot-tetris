@@ -80,6 +80,45 @@ real hardware before promising it.
      verify `AudioServer.get_output_latency()` doesn't break
      gameplay-feel assumptions.
 
+## Handheld option: Waveshare Game HAT
+
+A candidate accessory for a self-contained console build is the
+**Waveshare Game HAT** (~$45 at PiShop.us, SKU 2149; 18650 battery
+sold separately). It stacks on the Pi 3's GPIO header and provides:
+
+- 3.5" IPS display, 480×320
+- GPIO buttons (d-pad + face buttons) — **not** USB HID
+- Onboard speaker + earphone jack, battery charge circuit
+
+The buttons land on the Pi's 40-pin GPIO header (J8). Useful
+references: the [official GPIO pinout
+diagram](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#gpio)
+and the [Waveshare Game HAT wiki](https://www.waveshare.com/wiki/Game_HAT)
+for its key mapping.
+
+Implications for `godot/board_games`:
+
+- **Input needs a bridge.** GPIO buttons are invisible to Godot
+  until a userspace daemon/GDExtension translates them into
+  `InputEventJoypadButton`/`InputEventKey` events. RetroPie/
+  EmulationStation solve the same problem; expect this to be the
+  main work item before the games are playable on the HAT.
+- **480×320 is far below the project's 1280×800 viewport.** With
+  `canvas_items`/`expand` stretch everything scales ~0.375× —
+  cards and text will be tiny. Plan a low-resolution export preset
+  or a UI-scale pass for handheld mode.
+- **Console-style input only** (no touchscreen). Fine for
+  checkers/chess/spider; Klondike's drag-and-drop needs either a
+  cursor mapping or a dpad-driven card selection scheme.
+- The HAT does not change the RAM/perf picture — it's a form-factor
+  accessory, not a performance upgrade.
+- **No heatsink included**, and the acrylic case restricts airflow.
+  Add stick-on heatsinks (~$5) — see [HEATSINKS.MD](HEATSINKS.MD)
+  for which chips to cool and how to verify temps.
+
+Sequencing: verify the plain export on a monitor + keyboard first,
+then take on the HAT's input bridge and UI scaling.
+
 ## Constraints and risks
 
 - **RAM is the hard limit.** 1 GB total. Godot 4's baseline cost is
@@ -121,6 +160,8 @@ real hardware before promising it.
 
 ## Related
 
+- [`setup/README.MD`](setup/README.MD) — flashing the SD card and
+  first boot (do this first)
 - `godot/board_games/README.md` — project layout and per-game notes
 - `godot/board_games/tools/build_gdextensions.sh` — extension build
   script to extend for Linux ARM targets
