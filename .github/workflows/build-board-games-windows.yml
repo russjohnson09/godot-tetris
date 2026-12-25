@@ -120,7 +120,9 @@ jobs:
             rm -rf "$entries"
           fi
           find build/windows-payload -maxdepth 1 -type f | sort
-          "$ISCC" "/DAppVersion=${APP_VERSION}" installer.iss
+          # -D not /D: git-bash mangles /D into a path (MSYS arg
+          # conversion), which ISCC rejects as a second script file.
+          "$ISCC" "-DAppVersion=${APP_VERSION}" installer.iss
           test -s build/BoardGamesSetup.exe
           ls -lh build/BoardGamesSetup.exe
 
