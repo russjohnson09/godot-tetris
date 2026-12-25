@@ -31,6 +31,10 @@ jobs:
   android:
     uses: ./.github/workflows/build-board-games-android.yml
     needs: linux
+    # Called workflows get no secrets unless inherited; the leg needs
+    # ANDROID_KEYSTORE_* for release signing (falls back to debug
+    # without them).
+    secrets: inherit
 
   windows:
     uses: ./.github/workflows/build-board-games-windows.yml

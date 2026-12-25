@@ -73,19 +73,75 @@ jobs:
           test -s "build/BoardGamesWindows.zip"
           ls -lh "build/BoardGamesWindows.zip"
 
-      - name: Stage artifact
+      # Installer version = the version the Release workflow will tag
+      # this commit with: latest vX.Y.Z tag + patch bump (v1.0.0 when
+      # no tags exist yet). Same rule as release.yml's version step.
+      - name: Resolve version
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --tags --depth=1 --force
+          latest=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
+          if [ -z "$latest" ]; then
+            next="1.0.0"
+          else
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            next="${major}.${minor}.$((patch + 1))"
+          fi
+          echo "APP_VERSION=$next" >> "$GITHUB_ENV"
+          echo "Version: $next (latest tag: ${latest:-none})"
+
+      # The zip and the Inno Setup installer are both shipped: the zip
+      # for manual/unpacked use, the installer for normal install and
+      # update-in-place upgrades (same AppId in installer.iss).
+      - name: Install Inno Setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          choco install innosetup -y --no-progress
+          # Forward slashes: ISCC is invoked from git-bash.
+          echo 'ISCC=C:/Program Files (x86)/Inno Setup 6/ISCC.exe' >> "$GITHUB_ENV"
+
+      - name: Build Windows installer
+        shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          rm -rf build/windows-payload
+          mkdir -p build/windows-payload
+          # Unzip the export bundle (exe + pck + DLLs) into the payload
+          # dir installer.iss packs. python -m zipfile works on the
+          # windows runner's bash where unzip is not guaranteed.
+          python -m zipfile -e build/BoardGamesWindows.zip build/windows-payload
+          # Flatten a single wrapper directory if the zip has one.
+          entries="$(find build/windows-payload -mindepth 1 -maxdepth 1)"
+          if [ "$(printf '%s\n' "$entries" | grep -c .)" -eq 1 ] && [ -d "$entries" ]; then
+            cp -a "$entries"/. build/windows-payload/
+            rm -rf "$entries"
+          fi
+          find build/windows-payload -maxdepth 1 -type f | sort
+          # -D not /D: git-bash mangles /D into a path (MSYS arg
+          # conversion), which ISCC rejects as a second script file.
+          "$ISCC" "-DAppVersion=${APP_VERSION}" installer.iss
+          test -s build/BoardGamesSetup.exe
+          ls -lh build/BoardGamesSetup.exe
+
+      - name: Stage artifacts
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$OUT_DIR"
           cp "${PROJECT_DIR}/build/BoardGamesWindows.zip" "$OUT_DIR/BoardGamesWindows.zip"
+          cp "${PROJECT_DIR}/build/BoardGamesSetup.exe" "$OUT_DIR/BoardGamesSetup.exe"
           test -s "$OUT_DIR/BoardGamesWindows.zip"
-          ls -lh "$OUT_DIR/BoardGamesWindows.zip"
-          file "$OUT_DIR/BoardGamesWindows.zip"
+          test -s "$OUT_DIR/BoardGamesSetup.exe"
+          ls -lh "$OUT_DIR"
 
-      - name: Upload Windows artifact
+      - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
           name: godot-board-games-windows-debug
-          path: ${{ env.OUT_DIR }}/BoardGamesWindows.zip
+          path: |
+            ${{ env.OUT_DIR }}/BoardGamesWindows.zip
+            ${{ env.OUT_DIR }}/BoardGamesSetup.exe
           if-no-files-found: error
