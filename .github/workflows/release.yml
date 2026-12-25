@@ -1,0 +1,100 @@
+name: Release
+
+# Creates a permanent GitHub Release (tag + generated notes + build
+# artifacts) after every successful "Build Board Games" run on main --
+# i.e. after each dev -> main merge lands. Versioning is a patch bump
+# of the latest vX.Y.Z tag (first release is v1.0.0).
+#
+# Triggered by workflow_run rather than push so the release can attach
+# the artifacts the build workflow already produced; rebuilding them
+# here would double the CI cost of every main merge. Manual
+# "Build Board Games" dispatches don't cut releases (event == 'push').
+
+on:
+  workflow_run:
+    workflows: ["Build Board Games"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+# Serialize releases: the second run's version step re-fetches tags, so
+# it sees the tag the first run just created and bumps past it.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Create GitHub release
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+
+      - name: Compute next version
+        id: version
+        run: |
+          set -euo pipefail
+          git fetch --tags --force
+          latest=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
+          if [ -z "$latest" ]; then
+            next="v1.0.0"
+          else
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            next="v${major}.${minor}.$((patch + 1))"
+          fi
+          echo "tag=$next" >> "$GITHUB_OUTPUT"
+          echo "Next release: $next (latest tag: ${latest:-none})"
+
+      # Each artifact downloads into its own directory; basenames inside
+      # are already distinct (BoardGames.apk / BoardGamesLinux.zip /
+      # BoardGamesWindows.zip), so they flatten cleanly into release-files/.
+      # The android leg's extra linux zip is skipped -- it duplicates the
+      # linux leg's export.
+      - name: Download Linux build
+        uses: actions/download-artifact@v4
+        with:
+          name: godot-board-games-linux-debug
+          path: dist/linux
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download Windows build
+        uses: actions/download-artifact@v4
+        with:
+          name: godot-board-games-windows-debug
+          path: dist/windows
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: godot-board-games-android-apk-debug
+          path: dist/android
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Stage release files
+        run: |
+          set -euo pipefail
+          mkdir -p release-files
+          find dist -type f -exec cp -t release-files {} +
+          ls -lh release-files
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            --target "${{ github.event.workflow_run.head_sha }}" \
+            --title "Board Games ${{ steps.version.outputs.tag }}" \
+            --generate-notes \
+            release-files/*
