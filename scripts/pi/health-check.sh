@@ -93,6 +93,10 @@ else
 fi
 
 print_section 'Temperature and power'
+if [[ -r /proc/device-tree/model ]]; then
+    printf 'Model: %s\n' "$(tr -d '\0' < /proc/device-tree/model)"
+fi
+printf 'Suggested temperatures: aim for <70°C; 70-79°C is warm; >=80°C needs better cooling; ~85°C may throttle.\n'
 temperature_celsius=''
 if command -v vcgencmd >/dev/null 2>&1; then
     temperature_celsius=$(vcgencmd measure_temp 2>/dev/null | awk -F"[=']" '{print $2}')
@@ -108,7 +112,12 @@ fi
 if [[ -n "$temperature_celsius" ]]; then
     printf 'Temperature: %s°C\n' "$temperature_celsius"
     if awk -v value="$temperature_celsius" 'BEGIN { exit !(value >= 80.0) }'; then
+        printf 'Temperature status: hot\n'
         add_warning "temperature is high: ${temperature_celsius}°C"
+    elif awk -v value="$temperature_celsius" 'BEGIN { exit !(value >= 70.0) }'; then
+        printf 'Temperature status: warm\n'
+    else
+        printf 'Temperature status: normal\n'
     fi
 else
     printf 'Temperature: unavailable\n'
