@@ -220,6 +220,17 @@ jobs:
             git commit -m "auto commit: changes from implement action" || echo "No changes to commit"
           fi
 
+      # The commit above is worthless if it never leaves the runner.
+      - name: Push branch
+        if: always()
+        run: |
+          branch="$(git branch --show-current)"
+          if [[ -z "$branch" ]]; then
+            echo "Detached HEAD; nothing to push."
+            exit 0
+          fi
+          git push origin "$branch"
+
       - name: Send Slack summary
         if: always()
         run: |
