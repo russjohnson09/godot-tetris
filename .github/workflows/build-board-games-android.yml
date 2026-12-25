@@ -1,4 +1,4 @@
-# Build godot/board_games for Android (debug APK + Linux export).
+# Build godot/board_games for Android (APK + Linux export).
 #
 # Runs as the second leg of build-board-games.yml (which chains linux ->
 # android -> windows on push), or standalone via workflow_dispatch.
@@ -136,6 +136,7 @@ jobs:
       # existing copy. Runs before the long extension builds so a bad
       # secret fails fast.
       - name: Decode release keystore
+        id: android_signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -145,6 +146,7 @@ jobs:
           if [[ -z "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
             echo "ANDROID_KEYSTORE_BASE64 not set; APK will be debug-signed with a throwaway keystore (cannot update-install over previous builds)."
             echo "ANDROID_RELEASE_SIGNING=false" >> "$GITHUB_ENV"
+            echo "profile=debug" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           keystore="$HOME/.local/share/godot/keystores/release.keystore"
@@ -163,20 +165,37 @@ jobs:
             echo "ANDROID_KEYSTORE_USER=${ANDROID_KEY_ALIAS}"
             echo "ANDROID_KEYSTORE_PASSWORD=${ANDROID_KEYSTORE_PASSWORD}"
           } >> "$GITHUB_ENV"
+          echo "profile=release" >> "$GITHUB_OUTPUT"
 
       - name: Build host GDExtensions, debug
         uses: ./.github/actions/build-board-games-gdextensions
 
-      - name: Build Android arm64 GDExtensions (debug)
+      - name: Build Android arm64 GDExtensions
         uses: ./.github/actions/build-board-games-gdextensions
         with:
           android_abi: ${{ env.ANDROID_ABI }}
+          # Godot picks android.debug/android.release libs by export mode,
+          # so the cargo profile must match the signing/export mode.
+          android_profile: ${{ steps.android_signing.outputs.profile }}
 
       - name: Build APK with Godot editor
         shell: bash
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
+          profile_dir="${{ steps.android_signing.outputs.profile }}"
+          for lib in \
+            "../../rust/checkers/checkers_godot/target/${ANDROID_TARGET}/${profile_dir}/libcheckers_godot.so" \
+            "../../rust/firebase/auth_godot/target/${ANDROID_TARGET}/${profile_dir}/libfirebase_auth_godot.so" \
+            "../../rust/klondike/klondike_godot/target/${ANDROID_TARGET}/${profile_dir}/libklondike_godot.so" \
+            "../../rust/spider_godot/target/${ANDROID_TARGET}/${profile_dir}/libspider_godot.so" \
+            "../../rust/chess/chess_godot/target/${ANDROID_TARGET}/${profile_dir}/libchess_godot.so"; do
+            if [[ ! -s "${lib}" ]]; then
+              echo "::error::Missing Android GDExtension library: ${lib}"
+              exit 1
+            fi
+          done
+
           # Auto-bump versionCode so every APK can update-install over the
           # last: prefer the workflow run number (monotonic), but never go
           # below old+1 -- a standalone leg dispatch has its own run_number
@@ -203,6 +222,19 @@ jobs:
               --export-debug Android "build/${APK_NAME}"
           fi
           test -s "build/${APK_NAME}"
+          for lib_name in \
+            libcheckers_godot.so \
+            libfirebase_auth_godot.so \
+            libklondike_godot.so \
+            libspider_godot.so \
+            libchess_godot.so; do
+            apk_entry="lib/arm64-v8a/${lib_name}"
+            apk_lib_size=$(unzip -l "build/${APK_NAME}" "${apk_entry}" | awk -v name="${apk_entry}" '$4 == name { print $1; exit }') || true
+            if [[ "${apk_lib_size:-0}" -le 0 ]]; then
+              echo "::error::APK has a missing or empty native library: ${apk_entry}"
+              exit 1
+            fi
+          done
           ls -lh "build/${APK_NAME}"
 
           # Build Linux export (debug) alongside the APK

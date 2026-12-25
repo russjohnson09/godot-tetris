@@ -13,6 +13,10 @@ inputs:
     description: Android ABI for cargo ndk (e.g. "arm64-v8a"); empty = host build
     required: false
     default: ""
+  android_profile:
+    description: Cargo profile for Android .so's ("debug" or "release")
+    required: false
+    default: "debug"
 
 runs:
   using: composite
@@ -21,6 +25,7 @@ runs:
       shell: bash
       env:
         ANDROID_ABI: ${{ inputs.android_abi }}
+        ANDROID_PROFILE: ${{ inputs.android_profile }}
       run: |
         set -euo pipefail
         specs="rust/checkers/checkers_godot checkers_godot
@@ -32,7 +37,13 @@ runs:
         build_one() {
           local dir="$1" pkg="$2"
           if [ -n "${ANDROID_ABI}" ]; then
-            (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build -p "${pkg}")
+            local -a cargo_profile_args=()
+            case "${ANDROID_PROFILE}" in
+              debug) ;;
+              release) cargo_profile_args+=(--release) ;;
+              *) echo "::error::Unsupported android_profile: ${ANDROID_PROFILE}" >&2; return 1 ;;
+            esac
+            (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build "${cargo_profile_args[@]}" -p "${pkg}")
           else
             cargo build --manifest-path "${dir}/Cargo.toml" -p "${pkg}"
           fi
