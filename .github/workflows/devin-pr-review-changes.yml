@@ -1,0 +1,156 @@
+name: devin-pr-review-changes
+
+# Responds to "Request changes" reviews on devin-authored PRs. When a
+# reviewer (a human or the devin-review-pr app) submits a blocking
+# review on a PR whose head branch is devin/issue-N-*, this hands the
+# review body and inline comments back to devin-implement-issue.yml,
+# which continues the existing branch so the fixes land on the same PR.
+#
+# pull_request_review runs in the base repository's context, so secrets
+# are available even for fork PRs -- the same-repo check in route is a
+# secrets guard, not just a shortcut. pull_request_review_comment is
+# deliberately not a trigger: every inline comment in a submitted
+# review fires it separately, and a non-blocking review is advisory
+# rather than a request for changes.
+#
+# Concurrency is per-PR so two reviews cannot run devin against the
+# same branch at once.
+
+on:
+  pull_request_review:
+    types: [submitted]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Pull request number to address requested changes on"
+        type: string
+        required: true
+
+concurrency:
+  group: devin-pr-review-changes-${{ github.event.pull_request.number || inputs.pr_number }}
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+  GH_REPO: ${{ github.repository }}
+  # Cap on automated response rounds: the reviewer re-reviews each push,
+  # so without a cap a stubborn review could run devin forever.
+  MAX_CHANGE_ROUNDS: "3"
+
+jobs:
+  route:
+    # Dispatch always runs; review events only run for blocking reviews.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.review.state == 'changes_requested'
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    outputs:
+      issue_number: ${{ steps.route.outputs.issue_number }}
+      extra_instructions: ${{ steps.route.outputs.extra_instructions }}
+    steps:
+      # Comments on the PR are posted as the devin-bot GitHub App,
+      # matching the identity used elsewhere in the devin workflows.
+      - name: Mint devin-bot app token
+        id: devin-bot-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.DEVIN_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEVIN_APP_PRIVATE_KEY }}
+          permission-issues: write
+          permission-pull-requests: read
+
+      - name: Authenticate gh as devin-bot
+        run: echo "GH_TOKEN=${{ steps.devin-bot-token.outputs.token }}" >> "$GITHUB_ENV"
+
+      - name: Route the review to the issue's implement run
+        id: route
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          REVIEW_ID: ${{ github.event.review.id }}
+        run: |
+          set -euo pipefail
+
+          pr_json=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER")
+          head_repo=$(jq -r '.head.repo.full_name // ""' <<<"$pr_json")
+          state=$(jq -r '.state' <<<"$pr_json")
+          branch=$(jq -r '.head.ref' <<<"$pr_json")
+
+          if [[ "$head_repo" != "$GH_REPO" ]]; then
+            echo "PR #$PR_NUMBER is from a fork ($head_repo); skipping."
+            exit 0
+          fi
+          if [[ "$state" != "open" ]]; then
+            echo "PR #$PR_NUMBER is $state; skipping."
+            exit 0
+          fi
+          if [[ ! "$branch" =~ ^devin/issue-([0-9]+)- ]]; then
+            echo "Branch '$branch' is not a devin issue branch; skipping."
+            exit 0
+          fi
+          issue_number="${BASH_REMATCH[1]}"
+
+          # Bound the automated review/fix loop: the reviewer requests
+          # changes, devin pushes a fix, the reviewer re-reviews.
+          change_requests=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER/reviews?per_page=100" \
+            --jq '[.[] | select(.state == "CHANGES_REQUESTED")] | length')
+          if (( change_requests > MAX_CHANGE_ROUNDS )); then
+            gh pr comment "$PR_NUMBER" --body \
+              "Skipping automated response: this PR already has ${change_requests} change requests (cap ${MAX_CHANGE_ROUNDS}); needs a human." || true
+            exit 0
+          fi
+
+          # Dispatch has no review payload; take the most recent
+          # blocking review so the run has something to respond to.
+          if [[ -z "$REVIEW_ID" ]]; then
+            REVIEW_ID=$(gh api "repos/$GH_REPO/pulls/$PR_NUMBER/reviews?per_page=100" \
+              --jq '[.[] | select(.state == "CHANGES_REQUESTED")] | last | .id // empty')
+          fi
+          if [[ -z "$REVIEW_ID" ]]; then
+            echo "PR #$PR_NUMBER has no changes-requested review; skipping."
+            exit 0
+          fi
+
+          {
+            echo "A reviewer requested changes on PR #${PR_NUMBER}, the pull request for this issue."
+            echo "Implement every requested change below; the workflow pushes to the existing branch so the fixes land on the same PR."
+            echo
+            echo "## Review"
+            gh api "repos/$GH_REPO/pulls/$PR_NUMBER/reviews/$REVIEW_ID" \
+              --jq '"**\(.user.login)** requested changes:\n\n\(.body // "(no review body)")"'
+            echo
+            echo "## Inline review comments"
+            gh api "repos/$GH_REPO/pulls/$PR_NUMBER/reviews/$REVIEW_ID/comments?per_page=100" \
+              --jq '.[] | "---\n**\(.user.login)** on `\(.path):\(.line // .original_line // "?")`:\n\(.body)"'
+          } > /tmp/review.md
+          cat /tmp/review.md
+
+          {
+            echo "extra_instructions<<__DEVIN_EOF__"
+            cat /tmp/review.md
+            echo "__DEVIN_EOF__"
+          } >> "$GITHUB_OUTPUT"
+          echo "issue_number=$issue_number" >> "$GITHUB_OUTPUT"
+
+          gh pr comment "$PR_NUMBER" --body \
+            "devin is addressing the requested changes (run: https://github.com/$GH_REPO/actions/runs/${{ github.run_id }})" || true
+
+  implement:
+    needs: route
+    if: ${{ needs.route.outputs.issue_number != '' }}
+    # A reusable-workflow call can only request permissions the calling
+    # job grants; devin-implement-issue.yml needs these to push branches
+    # and update the PR.
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/devin-implement-issue.yml
+    with:
+      issue_number: ${{ needs.route.outputs.issue_number }}
+      extra_instructions: ${{ needs.route.outputs.extra_instructions }}
+    secrets: inherit
