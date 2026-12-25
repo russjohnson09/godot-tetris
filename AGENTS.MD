@@ -138,13 +138,14 @@ the Godot editor's API docs and script tooltips. New extensions
 must do this from the start; `chess_godot`, `crt_warp_shader`, and
 `tv_static_shader` already do.
 
-**Assume extensions are already built.** When testing or editing
-`godot/board_games` (and the other `godot/` projects), treat every
-GDExtension DLL as present — the `target/debug` cdylibs are built
-beforehand. You may reference extension classes directly in GDScript
-type annotations (e.g. `var core: ChessCore`) and call their `#[func]`s
-with normal static typing; don't add fallback paths for a missing
-extension.
+**Build the extensions a task needs.** Some environments prebuild the
+`target/debug` cdylibs; others (e.g. the devin-implement-issue
+workflow) leave it to the agent, so if an extension a task needs is
+missing, build it with the `cargo build` command above rather than
+assuming it is present. Either way, reference extension classes
+directly in GDScript type annotations (e.g. `var core: ChessCore`) and
+call their `#[func]`s with normal static typing; don't add fallback
+paths for a missing extension.
 
 ## Testing Godot projects
 
