@@ -28,25 +28,84 @@ runs:
       run: |
         set -euo pipefail
 
-        build_one() {
-          local dir="$1" pkg="${2:-}"
-          if [ -n "${ANDROID_ABI}" ]; then
+        if [ -n "${ANDROID_ABI}" ]; then
+          build_one() {
+            local dir="$1" pkg="${2:-}"
             if [ -n "${pkg}" ]; then
               (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build -p "${pkg}")
             else
               (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build)
             fi
-          elif [ -n "${pkg}" ]; then
+          }
+          export -f build_one
+
+          # Each spec dir is its own cargo workspace with its own target/
+          # dir, so builds run in parallel without fighting over a lock.
+          # xargs exits 123 if any build fails, which fails the step.
+          max_jobs="$(nproc 2>/dev/null || echo 4)"
+          printf '%s\n' "${SPECS}" | grep -vE '^[[:space:]]*(#|$)' | \
+            xargs -P "${max_jobs}" -I{} bash -c 'set -- {}; build_one "$@"' _
+          exit 0
+        fi
+
+        # Host builds: point every spec at one shared CARGO_TARGET_DIR so
+        # cargo compiles shared deps (godot, serde, tokio, ...) once instead
+        # of once per standalone workspace. Cargo locks the shared dir, so
+        # the builds serialize, but each still uses all cores and the total
+        # work drops enough to beat the old per-workspace parallel builds.
+        # The cdylibs are then copied back to the per-workspace
+        # target/debug/ paths the .gdextension files reference.
+        shared_target="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/gdext-target"
+        export CARGO_TARGET_DIR="${shared_target}"
+
+        while IFS= read -r line; do
+          trimmed="${line#"${line%%[![:space:]]*}"}"
+          case "${trimmed}" in ''|'#'*) continue ;; esac
+          read -r dir pkg _ <<< "${line}"
+          if [ -n "${pkg}" ]; then
             cargo build --manifest-path "${dir}/Cargo.toml" -p "${pkg}"
           else
             cargo build --manifest-path "${dir}/Cargo.toml"
           fi
-        }
-        export -f build_one
+        done <<< "${SPECS}"
 
-        # Each spec dir is its own cargo workspace with its own target/
-        # dir, so builds run in parallel without fighting over a lock.
-        # xargs exits 123 if any build fails, which fails the step.
-        max_jobs="$(nproc 2>/dev/null || echo 4)"
-        printf '%s\n' "${SPECS}" | grep -vE '^[[:space:]]*(#|$)' | \
-          xargs -P "${max_jobs}" -I{} bash -c 'set -- {}; build_one "$@"' _
+        # Copy each produced cdylib back to the target dir cargo would have
+        # used without the override (what the .gdextension files load).
+        while IFS= read -r line; do
+          trimmed="${line#"${line%%[![:space:]]*}"}"
+          case "${trimmed}" in ''|'#'*) continue ;; esac
+          read -r dir pkg _ <<< "${line}"
+
+          meta="$( (unset CARGO_TARGET_DIR; cargo metadata --format-version 1 \
+            --manifest-path "${dir}/Cargo.toml" --no-deps) )"
+          target_dir="$(jq -r '.target_directory' <<< "${meta}")"
+
+          pkg_name="${pkg}"
+          if [ -z "${pkg_name}" ]; then
+            # Empty package means the crate dir is its own single-target
+            # workspace, so metadata lists exactly one package.
+            pkg_name="$(jq -r 'if (.packages | length) == 1
+              then .packages[0].name else empty end' <<< "${meta}")"
+          fi
+          if [ -z "${pkg_name}" ]; then
+            echo "error: could not determine package name for ${dir}" >&2
+            exit 1
+          fi
+
+          libname="$(jq -r --arg pkg "${pkg_name}" '.packages[] | select(.name == $pkg) | .targets[] | select(.crate_types | index("cdylib")) | .name' <<< "${meta}" | head -n1)"
+          libname="${libname:-${pkg_name}}"
+          libname="${libname//-/_}"
+          dest="${target_dir}/debug"
+          copied=0
+          for f in "lib${libname}.so" "${libname}.dll" "lib${libname}.dylib"; do
+            if [ -f "${shared_target}/debug/${f}" ]; then
+              mkdir -p "${dest}"
+              cp -f "${shared_target}/debug/${f}" "${dest}/${f}"
+              copied=1
+            fi
+          done
+          if [ "${copied}" -ne 1 ]; then
+            echo "error: no cdylib for ${pkg_name} in ${shared_target}/debug" >&2
+            exit 1
+          fi
+        done <<< "${SPECS}"

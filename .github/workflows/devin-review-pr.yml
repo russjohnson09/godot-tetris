@@ -147,7 +147,14 @@ jobs:
             APPROVE|REQUEST_CHANGES|COMMENT) ;;
             *) VERDICT=COMMENT ;;
           esac
-          gh pr review "$PR_NUMBER" --"$VERDICT" --body-file "$BODY" \
+          # gh pr review takes lowercase subcommand-style flags; the
+          # uppercased verdict words are not valid flag names.
+          case "$VERDICT" in
+            APPROVE) review_flag="--approve" ;;
+            REQUEST_CHANGES) review_flag="--request-changes" ;;
+            *) review_flag="--comment" ;;
+          esac
+          gh pr review "$PR_NUMBER" "$review_flag" --body-file "$BODY" \
             || gh pr comment "$PR_NUMBER" --body-file "$BODY" || true
           echo "Submitted review: $VERDICT"
 
