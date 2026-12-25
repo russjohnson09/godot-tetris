@@ -62,15 +62,15 @@ does **not** activate it). Current files:
   `dev`, so the integration branch gets the same green guarantee.
 
 The required status-check context names in `main-2.json`/`dev-2.json` must
-match the job `name:` values in `.github/workflows/pr-checks.yml` —
-renaming a job without updating the rulesets will block merges to both
-branches.
+match the job `name:` values in `.github/workflows/rust-checks.yml` and
+`.github/workflows/godot-tests.yml` — renaming a job without updating the
+rulesets will block merges to both branches.
 
 ## CI coverage
 
-`pr-checks.yml` runs on every `pull_request` event regardless of target
+`rust-checks.yml` and `godot-tests.yml` run on every `pull_request` event regardless of target
 branch, so PRs into `dev` and into `main` get identical gating. Note that
-`docs_only` PRs skip the test jobs (see the `Detect changes` job), and the
+`docs_only` PRs skip the test jobs (see each file's `Detect changes` job), and the
 build workflows under `.github/workflows/build-*.yml` are not part of the
 required gate — `main` is "tested" in the sense of the two required
 checks, not every workflow in the repo.

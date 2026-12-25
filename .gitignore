@@ -2,6 +2,9 @@
 
 local
 
+# Android release signing material (scripts/setup-android-keystore.sh)
+keys/
+
 
 
 target

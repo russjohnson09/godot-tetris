@@ -28,7 +28,7 @@ Rust jobs that compile Cargo code use `sccache` with the GitHub Actions
 cache backend (`SCCACHE_GHA_ENABLED=true` + `RUSTC_WRAPPER=sccache`), so
 `cargo` still runs every build while unchanged `rustc` compilations are
 reused across the many standalone workspaces and between runs.
-`pr-checks.yml` deliberately has **no** `Swatinem/rust-cache` step: the
+`rust-checks.yml` deliberately has **no** `Swatinem/rust-cache` step: the
 registry cache for ~28 workspaces saves as a multi-GB entry that does
 not fit the repo's 10 GB cache budget alongside sccache's per-object
 entries, so it is LRU-evicted before the next run anyway — while its
@@ -70,6 +70,49 @@ file itself changes on any branch (a single `push` trigger can't OR
 
 Per-project failures in recording loops are warnings, not job killers —
 upload steps use `if: always()`. See `record-assets.yml`.
+
+## Android APK signing and versioning
+
+`build-board-games-android.yml` produces `BoardGames.apk`. Two things
+decide whether it can update-install over a previous copy:
+
+- **Signature** — Android refuses an update signed by a different key.
+  The job signs with a stable release keystore decoded from the
+  `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` /
+  `ANDROID_KEY_ALIAS` secrets and exports via `--export-release` when
+  they exist; otherwise it falls back to a throwaway per-run debug
+  keystore (`--export-debug`), whose APKs can never update-install.
+- **versionCode** — set automatically before export to
+  `max(github.run_number, previous + 1)` in `export_presets.cfg`, so it
+  only ever increases. `version/name` is left as the preset's `1.0`.
+
+One-time setup: run `scripts/setup-android-keystore.sh` — it generates
+`keys/board-games.keystore` (gitignored) with a random password, writes
+the password and a base64 copy next to it, validates the pair, and
+prints the remaining steps. Back up `keys/board-games.keystore` and
+`keys/keystore-password.txt` somewhere safe — losing them means no app
+can ever update-install again. Then add three Actions secrets
+(Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_BASE64`
+(contents of `keys/board-games.keystore.b64`),
+`ANDROID_KEYSTORE_PASSWORD` (contents of `keys/keystore-password.txt`;
+must equal the key password — Godot's signer uses one password for
+both), and `ANDROID_KEY_ALIAS` (`boardgames`).
+
+For local exports there is **no** Editor Settings field for the release
+keystore (Godot only registers `export/android/debug_keystore*` there);
+the release credentials are export-preset options or the
+`GODOT_ANDROID_KEYSTORE_RELEASE_{PATH,USER,PASSWORD}` environment
+variables, which override the preset. On this machine they are set as
+persistent user env vars (`setx`) pointing at
+`D:\dev\godot-tetris\keys\board-games.keystore` — restart the editor so
+it inherits them, then `--export-release` (or an export with "Export
+With Debug" unchecked) signs with the same key as CI. The preset's
+Keystore fields would also work but store the password in plaintext in
+`export_presets.cfg`, which is committed — don't use them.
+
+Note: the v1.0.0 release APK was signed with a throwaway debug key, so
+the first release-signed APK still requires one manual uninstall before
+updates work from then on.
 
 ## GitHub App token expiry in long-running jobs
 

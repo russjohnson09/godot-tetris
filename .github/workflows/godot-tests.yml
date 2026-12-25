@@ -1,9 +1,9 @@
-name: PR checks
+name: Godot headless tests
 
-# Gate for pull requests: Rust tests + clippy across every workspace, and
-# the headless GDScript tests under godot/*/tests/. The job names below are
-# referenced by the required_status_checks rule in the "main-2" ruleset --
-# renaming a job here without updating the ruleset will block merges.
+# PR gate for the headless GDScript tests under godot/*/tests/.
+# Split out of pr-checks.yml; the job name "Godot headless tests" is a
+# required status check in the main/dev rulesets
+# (github/rulesets/*.json) -- renaming it blocks merges.
 
 on:
   pull_request:
@@ -23,7 +23,7 @@ jobs:
       - uses: dorny/paths-filter@v3
         id: filter
         # Only meaningful on pull_request; on workflow_dispatch the
-        # output stays empty and both test jobs run as before.
+        # output stays empty and the test job runs as before.
         if: github.event_name == 'pull_request'
         with:
           # docs_only is true only when EVERY changed file is
@@ -37,38 +37,6 @@ jobs:
               - 'LICENSE*'
               - '.gitignore'
               - '.gitattributes'
-
-  rust-tests:
-    name: Rust tests and clippy
-    needs: changes
-    if: needs.changes.outputs.docs_only != 'true'
-    timeout-minutes: 120
-    runs-on: ubuntu-latest
-    env:
-      SCCACHE_GHA_ENABLED: "true"
-      RUSTC_WRAPPER: "sccache"
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          # rust/othello game assets are Git LFS.
-          lfs: true
-
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
-        with:
-          cache: false
-
-      - uses: mozilla-actions/sccache-action@v0.0.11
-
-      - uses: ./.github/actions/setup-native-deps
-
-      # No Swatinem/rust-cache here: the registry cache for ~28
-      # workspaces saves as a multi-GB entry that never survives the
-      # repo's 10 GB cache budget (LRU-evicted before the next run),
-      # and its uploads evict sccache entries. Crate downloads are
-      # seconds; sccache covers the expensive part.
-
-      - name: Run Rust tests and clippy
-        run: ./scripts/run-rust-tests-and-lint.sh
 
   godot-tests:
     name: Godot headless tests

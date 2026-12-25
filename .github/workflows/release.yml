@@ -56,8 +56,6 @@ jobs:
       # Each artifact downloads into its own directory; basenames inside
       # are already distinct (BoardGames.apk / BoardGamesLinux.zip /
       # BoardGamesWindows.zip), so they flatten cleanly into release-files/.
-      # The android leg's extra linux zip is skipped -- it duplicates the
-      # linux leg's export.
       - name: Download Linux build
         uses: actions/download-artifact@v4
         with:

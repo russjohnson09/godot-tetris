@@ -1,0 +1,133 @@
+name: Rust checks
+
+# PR gate for the Rust GDExtension crates: cargo test + clippy
+# -D warnings on the same 13 specs .github/actions/build-gdextensions
+# builds -- the crates godot/* projects load as cdylibs. Commands are
+# inlined here; there is no scripts/ wrapper.
+#
+# The job name "Rust tests and clippy" is a required status check in
+# the main/dev rulesets (github/rulesets/*.json) -- renaming it blocks
+# merges.
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  SCCACHE_GHA_ENABLED: "true"
+  RUSTC_WRAPPER: "sccache"
+
+jobs:
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    outputs:
+      docs_only: ${{ steps.filter.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dorny/paths-filter@v3
+        id: filter
+        # Only meaningful on pull_request; on workflow_dispatch the
+        # output stays empty and the test job runs as before.
+        if: github.event_name == 'pull_request'
+        with:
+          # docs_only is true only when EVERY changed file is
+          # documentation-ish; any code/asset/config change runs tests.
+          predicate-quantifier: every
+          filters: |
+            docs_only:
+              - '**/*.md'
+              - '**/*.MD'
+              - 'docs/**'
+              - 'LICENSE*'
+              - '.gitignore'
+              - '.gitattributes'
+
+  rust-tests:
+    name: Rust tests and clippy
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
+    timeout-minutes: 120
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # rust/othello game assets are Git LFS.
+          lfs: true
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: false
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
+
+      - uses: ./.github/actions/setup-native-deps
+
+      # No Swatinem/rust-cache here: the registry cache for ~28
+      # workspaces saves as a multi-GB entry that never survives the
+      # repo's 10 GB cache budget (LRU-evicted before the next run),
+      # and its uploads evict sccache entries. Crate downloads are
+      # seconds; sccache covers the expensive part.
+
+      - name: Test and lint GDExtension crates
+        run: |
+          set -uo pipefail
+          logdir="$(mktemp -d)"
+          echo "per-crate logs in $logdir"
+
+          run_one() {
+            local dir="$1" pkg="${2:-}"
+            local safe
+            safe="$(printf '%s' "$dir" | tr '/ ' '__')"
+            (
+              cd "$dir" || exit 1
+              if [ -n "$pkg" ]; then
+                cargo test -p "$pkg" &&
+                  cargo clippy -p "$pkg" --all-targets -- -D warnings
+              else
+                cargo test --workspace &&
+                  cargo clippy --workspace -- -D warnings
+              fi
+            ) >"$logdir/$safe.log" 2>&1
+            echo "$?" >"$logdir/$safe.status"
+          }
+          export -f run_one
+          export logdir
+
+          # "<crate dir> <package>" pairs; an empty package means the
+          # crate is its own single-target workspace. Same spec list
+          # as .github/actions/build-gdextensions.
+          specs="rust/checkers/checkers_godot checkers_godot
+          rust/firebase/auth_godot firebase_auth_godot
+          rust/klondike/klondike_godot klondike_godot
+          rust/spider_godot spider_godot
+          rust/chess/chess_godot chess_godot
+          rust/crt_warp_shader
+          rust/example_godot_extension
+          rust/tv_static_shader
+          rust/openrouter_chat openrouter_chat_godot
+          rust/othello othello_godot
+          rust/secure_password_store secure_password_store_godot
+          rust/tetris tetris_godot
+          rust/platformer platformer_godot"
+
+          # Each crate dir is its own cargo workspace with its own
+          # target/, so builds run in parallel without a lock. Status
+          # files (not xargs' exit code) decide pass/fail so every
+          # crate runs even when others fail.
+          printf '%s\n' "$specs" | \
+            xargs -P "$(nproc)" -I{} bash -c 'set -- {}; run_one "$@"' _
+
+          failed=0
+          for status in "$logdir"/*.status; do
+            crate="$(basename "$status" .status)"
+            if [ "$(cat "$status")" != "0" ]; then
+              echo "FAIL - $crate (log: $logdir/$crate.log)"
+              cat "$logdir/$crate.log"
+              failed=1
+            fi
+          done
+          if [ "$failed" -ne 0 ]; then
+            exit 1
+          fi
+          echo "All GDExtension tests and clippy checks passed."
