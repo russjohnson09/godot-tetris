@@ -314,7 +314,15 @@ after a long `devin` pass re-mint via `scripts/mint-github-app-token.sh`
 (see `docs/GITHUB_ACTIONS.MD`).
 GitHub App bots cannot be issue assignees, so the on-open pick-issue job
 claims work with a `devin-claimed` label + bot comment instead of
-`--add-assignee`.
+`--add-assignee`. The picker only takes fully unlabeled, unassigned
+issues: any label makes an issue ineligible.
+
+Issues labelled `wiki` route to the wiki updater instead:
+`devin-wiki-on-label.yml` (on `issues` opened/labeled, plus
+workflow_dispatch) claims them with the same `devin-claimed` convention
+and calls `devin-wiki.yml`, which clones the `<repo>.wiki.git` repo into
+`wiki/`, runs a devin pass restricted to wiki pages, and pushes the
+result straight to the wiki `master` branch — wikis have no PR flow.
 
 Issue comments are driven by explicit commands (`devin-issue-comment.yml`):
 `/devin ask <question>` gets a reply-only run (devin drafts `ANSWER.md`,
