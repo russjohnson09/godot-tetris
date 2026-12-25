@@ -86,24 +86,29 @@ decide whether it can update-install over a previous copy:
   `max(github.run_number, previous + 1)` in `export_presets.cfg`, so it
   only ever increases. `version/name` is left as the preset's `1.0`.
 
-One-time setup (repo admin):
+One-time setup: run `scripts/setup-android-keystore.sh` — it generates
+`keys/board-games.keystore` (gitignored) with a random password, writes
+the password and a base64 copy next to it, validates the pair, and
+prints the remaining steps. Back up `keys/board-games.keystore` and
+`keys/keystore-password.txt` somewhere safe — losing them means no app
+can ever update-install again. Then add three Actions secrets
+(Settings → Secrets and variables → Actions): `ANDROID_KEYSTORE_BASE64`
+(contents of `keys/board-games.keystore.b64`),
+`ANDROID_KEYSTORE_PASSWORD` (contents of `keys/keystore-password.txt`;
+must equal the key password — Godot's signer uses one password for
+both), and `ANDROID_KEY_ALIAS` (`boardgames`).
 
-```bash
-# Generate the upload keystore (any JDK's keytool works; store the file
-# somewhere safe -- losing it means you can never update the app again).
-keytool -genkeypair -keystore board-games.keystore -alias boardgames \
-  -keyalg RSA -keysize 2048 -validity 10950 \
-  -dname "CN=Board Games,O=russjohnson09,C=US"
-
-# Base64 it for the secret (Git Bash: base64 -w0, macOS: base64 -i ... | tr -d '\n')
-base64 -w0 board-games.keystore
-```
-
-Then add three Actions secrets (Settings → Secrets and variables →
-Actions): `ANDROID_KEYSTORE_BASE64` (the base64 output),
-`ANDROID_KEYSTORE_PASSWORD` (store password — must equal the key
-password; Godot's signer uses one password for both), and
-`ANDROID_KEY_ALIAS` (`boardgames` above).
+For local exports there is **no** Editor Settings field for the release
+keystore (Godot only registers `export/android/debug_keystore*` there);
+the release credentials are export-preset options or the
+`GODOT_ANDROID_KEYSTORE_RELEASE_{PATH,USER,PASSWORD}` environment
+variables, which override the preset. On this machine they are set as
+persistent user env vars (`setx`) pointing at
+`D:\dev\godot-tetris\keys\board-games.keystore` — restart the editor so
+it inherits them, then `--export-release` (or an export with "Export
+With Debug" unchecked) signs with the same key as CI. The preset's
+Keystore fields would also work but store the password in plaintext in
+`export_presets.cfg`, which is committed — don't use them.
 
 Note: the v1.0.0 release APK was signed with a throwaway debug key, so
 the first release-signed APK still requires one manual uninstall before
