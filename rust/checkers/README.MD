@@ -209,7 +209,7 @@ up), and the matching submit button. Signing in calls Firebase
 Auth `signInWithPassword`; signing up calls `signUp` (creating
 the account, then signing in as it) — both via the
 `chat_firebase` library's `sign_in_with_email` /
-`sign_up_with_email`, the same client `rust/chat_firebase/gui`
+`sign_up_with_email`, the same client `archive/rust/chat_firebase/gui`
 uses — on a background thread, and stores the returned ID token,
 in memory only, as the token the next host/join presents to
 Firestore for signalling (replacing any `--id-token` value). On

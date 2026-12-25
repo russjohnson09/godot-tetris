@@ -10,8 +10,8 @@ set -euo pipefail
 #
 # Examples:
 #   ./scripts/check.sh                       # check all workspaces
-#   ./scripts/check.sh rust/tetris           # check just tetris
-#   ./scripts/check.sh rust/microphone       # check just microphone
+#   ./scripts/check.sh rust/checkers         # check just checkers
+#   ./scripts/check.sh rust/script-tools     # check just script-tools
 #
 # The script exits on the first failure (set -e). To keep going
 # after a failure, run individual workspace checks manually.
@@ -19,32 +19,24 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 RUST_DIR="$ROOT_DIR/rust"
 
-# Default workspaces: per-game workspaces + standalone workspaces
-# (there is no shared rust/Cargo.toml anymore)
+# Default workspaces: every Cargo workspace root under rust/ (there is
+# no shared rust/Cargo.toml anymore). Retired prototypes live under
+# archive/rust/ and are not checked.
 default_workspaces=(
-  "$RUST_DIR/canasta"            # Canasta workspace
-  "$RUST_DIR/checkers"           # Checkers workspace
-  "$RUST_DIR/chess"              # Chess workspace
-  "$RUST_DIR/chinese_checkers"   # Chinese Checkers workspace
-  "$RUST_DIR/golf"               # Golf workspace
-  "$RUST_DIR/klondike"           # Klondike workspace
-  "$RUST_DIR/mancala"            # Mancala workspace
-  "$RUST_DIR/math_quiz"          # Math Quiz workspace
-  "$RUST_DIR/marbles"            # Marbles workspace
-  "$RUST_DIR/racing"             # Racing workspace
-  "$RUST_DIR/peggle"             # Peggle workspace
-  "$RUST_DIR/pyramid"            # Pyramid workspace
-  "$RUST_DIR/scrabble"           # Scrabble workspace
-  "$RUST_DIR/tower_of_hanoi"     # Tower of Hanoi workspace
-  "$RUST_DIR/wine_glasses"       # Wine Glasses workspace
-  "$RUST_DIR/spider_solitaire"   # Spider Solitaire workspace
-  "$RUST_DIR/tripeaks"           # TriPeaks workspace
-  "$RUST_DIR/golf_kids"          # Golf Kids workspace
-  "$RUST_DIR/tetris"             # Tetris workspace
-  "$RUST_DIR/microphone"         # Microphone workspace
-  "$RUST_DIR/othello"            # Othello workspace
-  "$RUST_DIR/soundboard"         # Soundboard workspace
-  "$RUST_DIR/openrouter_chat"    # OpenRouter chat workspace
+  "$RUST_DIR/checkers"              # Checkers workspace (core + network)
+  "$RUST_DIR/chess"                 # Chess workspace (core)
+  "$RUST_DIR/klondike"              # Klondike workspace (core)
+  "$RUST_DIR/spider_solitaire"      # Spider Solitaire workspace (core)
+  "$RUST_DIR/secure_password_store" # Secure password store workspace (core)
+  "$RUST_DIR/chat_firebase"         # Firebase chat client
+  "$RUST_DIR/webrtc_firebase"       # WebRTC signalling over Firestore
+  "$RUST_DIR/p2p_transport"         # Shared p2p transport
+  "$RUST_DIR/script-tools"          # Repo scripting helpers
+  "$RUST_DIR/checkers/checkers_godot"   # Checkers GDExtension
+  "$RUST_DIR/chess/chess_godot"         # Chess GDExtension
+  "$RUST_DIR/klondike/klondike_godot"   # Klondike GDExtension
+  "$RUST_DIR/spider_godot"              # Spider GDExtension
+  "$RUST_DIR/firebase/auth_godot"       # Firebase Auth GDExtension
 )
 
 # If arguments provided, use them; otherwise use defaults

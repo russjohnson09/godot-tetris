@@ -2,22 +2,19 @@
 #
 # Base image is Ubuntu LTS. It installs everything needed to:
 #   * build the Rust workspaces under rust/ with cargo
-#     (including the ggez/SDL2 apps and the GDExtension cdylibs), and
-#   * import and export the Godot projects (godot-tetris/,
-#     godot_othello/, godot_openrouter_chat/) with the headless
-#     `godot` client, including the Android export.
+#     (the board_games GDExtension cdylibs and their support crates), and
+#   * import and export the Godot projects under godot/ (e.g.
+#     godot/board_games/) with the headless `godot` client, including
+#     the Android export.
 #
 # See build-scripts/README.MD for how to build the image and use it.
 #
 # Useful build args (all optional):
 #   GODOT_VERSION            Godot "<major.minor.patch>" stable release to
 #                            install (editor + matching export templates).
-#                            Default 4.7.2, matching config/features ("4.7") in
-#                            godot_openrouter_chat/project.godot /
-#                            godot_othello/project.godot. Override to the
-#                            patch release matching a project's
-#                            config/features, e.g.
-#                            --build-arg GODOT_VERSION=<4.6.x patch release>
+#                            Default 4.7.2; override to the patch release
+#                            matching a project's config/features, e.g.
+#                            godot/board_games declares "4.8".
 #   RUST_TOOLCHAIN           rustup toolchain channel (default: stable)
 #   INCLUDE_ANDROID_SDK      true (default) installs the Android SDK
 #                            (platform-tools, build-tools, platform, NDK)
@@ -63,10 +60,10 @@ ENV DEBIAN_FRONTEND=noninteractive \
 #     the Godot download below, plus python3 for misc build scripts;
 #   * Rust/C toolchain: build-essential, pkg-config, clang/libclang
 #     (for *-sys / bindgen crates), cmake/ninja (for crates that drive a
-#     CMake build), libssl-dev + perl (for openssl-sys, used via reqwest's
-#     default native-tls feature in rust/openrouter_chat/app);
+#     CMake build), libssl-dev + perl (for openssl-sys-family crates);
 #   * native libraries the Rust crates link against on Linux: SDL2, ALSA
-#     and PulseAudio (ggez / rodio in rust/tetris/app and rust/othello),
+#     and PulseAudio (kept for the archived ggez prototypes and any
+#     rodio/cpal use),
 #     X11/Wayland/EGL/GL/Vulkan headers (SDL2 and wgpu/ggez), libudev and
 #     libdrm (input/gamepad hotplug);
 #   * runtime libraries the headless Godot editor binary needs even with

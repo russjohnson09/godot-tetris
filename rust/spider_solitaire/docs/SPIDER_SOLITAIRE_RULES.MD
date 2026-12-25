@@ -4,7 +4,7 @@ This document describes how the Spider Solitaire game is played, both for
 the standard rules and for how this repository's implementation
 (`rust/spider_solitaire`) models them. The rules below were checked against
 the code in `rust/spider_solitaire/core` (display-independent game logic)
-and the front-end in `rust/spider_solitaire/app`.
+and the front-end in `archive/rust/spider_solitaire/app`.
 
 ## 1. The game in brief
 

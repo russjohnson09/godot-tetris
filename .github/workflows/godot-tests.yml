@@ -50,7 +50,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          # board_games card art and othello assets are Git LFS.
+          # board_games card art is Git LFS.
           lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2

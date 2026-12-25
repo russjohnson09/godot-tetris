@@ -166,4 +166,4 @@ The test file `rust/spider_solitaire/core/tests/game_tests.rs` includes examples
 
 - Full rules reference: `docs/SPIRAL_SOLITAIRE_RULES.MD` (initial deal, moving runs, completing sequences, win/loss conditions).
 - Implementation notes are embedded in the source (`game.rs` doc comments, `shuffle.rs` comments).
-- The front‑end (`spider_solitaire_app`) translates user clicks/keys into the `SpiderMove` API; see `rust/spider_solitaire/app/src/main.rs` for the ggez implementation.
+- The front‑end (`spider_solitaire_app`) translates user clicks/keys into the `SpiderMove` API; see `archive/rust/spider_solitaire/app/src/main.rs` for the ggez implementation.

@@ -22,8 +22,8 @@
 #                newest version under $ANDROID_SDK_ROOT/ndk (or the
 #                default SDK location on Windows).
 #
-# The script follows conventions from other scripts in this repo
-# (e.g., rust/gba_rust/build-rom.sh).
+# The script follows the conventions of the other shell helpers in
+# this repo.
 
 set -euo pipefail
 
@@ -48,50 +48,20 @@ done
 # per-game workspaces split out of the old shared ggez workspace are
 # listed first.
 STANDALONE_DIRS=(
-    "canasta"
     "checkers"
     "chess"
-    "chinese_checkers"
-    "golf"
     "klondike"
-    "mancala"
-    "math_quiz"
-    "marbles"
-    "racing"
-    "peggle"
-    "pyramid"
-    "scrabble"
-    "tower_of_hanoi"
-    "wine_glasses"
     "spider_solitaire"
-    "tripeaks"
-    "checkers/checkers_godot"
-    "klondike/klondike_godot"
-    "spider_godot"
-    "crt_warp_shader"
-    "example_godot_extension"
-    "gba_rust"
-    "golf_kids"
-    "loss"
-    "microphone"
-    "openrouter_chat"
-    "othello"
-    "p2p_chat"
     "secure_password_store"
-    "firebase/auth_godot"
-    "firebase/note_taker"
-    "soundboard"
-    "speech_synthesis"
-    "straycat_wrapper"
-    "stylophone"
-    "tetris"
-    "tetromino_sheet"
-    "tts_wrapper"
-    "tv_static_shader"
-    "voicebank_creator"
+    "chat_firebase"
     "webrtc_firebase"
     "p2p_transport"
-    "sega_genesis_sound"
+    "script-tools"
+    "checkers/checkers_godot"
+    "chess/chess_godot"
+    "klondike/klondike_godot"
+    "spider_godot"
+    "firebase/auth_godot"
 )
 
 for dir in "${STANDALONE_DIRS[@]}"; do
@@ -109,17 +79,13 @@ done
 # field is a target/ directory (relative to rust/) that overrides
 # CARGO_TARGET_DIR — needed when the crate is a member of a parent
 # workspace whose root is not the directory the .gdextension paths point
-# at (secure_password_store_godot builds into the secure_password_store
-# workspace's target/ by default, but its .gdextension expects the .so
-# under secure_password_store_godot/target/).
+# at.
 ANDROID_CRATES=(
     "checkers/checkers_godot:checkers_godot"
     "firebase/auth_godot:firebase_auth_godot"
     "spider_godot:spider_godot"
     "klondike/klondike_godot:klondike_godot"
-    "secure_password_store:secure_password_store_godot:secure_password_store/secure_password_store_godot/target"
-    "othello:othello_godot"
-    "example_godot_extension:example_godot_extension"
+    "chess/chess_godot:chess_godot"
 )
 
 if [ "$BUILD_ANDROID" = true ]; then

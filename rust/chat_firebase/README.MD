@@ -1,7 +1,7 @@
 # chat_firebase — Firestore chat in Rust
 
 A chat client backed by **Cloud Firestore**, modelled on
-[`rust/sqlite_chat`](../sqlite_chat/README.MD) (same rooms/messages
+[`rust/sqlite_chat`](../../archive/rust/sqlite_chat/README.MD) (same rooms/messages
 shape, same CLI verbs) but talking to Google's HTTPS REST APIs
 directly. Rooms are created on first use, messages are listed newest
 bounded by `--limit` and printed oldest-first, and — unlike
@@ -360,4 +360,4 @@ Common failures:
   <https://firebase.google.com/docs/firestore/security/get-started>
 - Pricing: <https://firebase.google.com/pricing>
 - Sibling local-file implementation this mirrors:
-  [`rust/sqlite_chat`](../sqlite_chat/README.MD)
+  [`rust/sqlite_chat`](../../archive/rust/sqlite_chat/README.MD)

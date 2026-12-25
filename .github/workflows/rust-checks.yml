@@ -1,8 +1,8 @@
 name: Rust checks
 
 # PR gate for the Rust GDExtension crates: cargo test + clippy
-# -D warnings on the same 13 specs .github/actions/build-gdextensions
-# builds -- the crates godot/* projects load as cdylibs. Commands are
+# -D warnings on the same 5 specs .github/actions/build-gdextensions
+# builds -- the crates godot/board_games loads as cdylibs. Commands are
 # inlined here; there is no scripts/ wrapper.
 #
 # The job name "Rust tests and clippy" is a required status check in
@@ -52,7 +52,9 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          # rust/othello game assets are Git LFS.
+          # Some assets are Git LFS (board_games card art lives under
+          # godot/, but archived prototypes under archive/rust/ also
+          # carry LFS files).
           lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
@@ -101,15 +103,7 @@ jobs:
           rust/firebase/auth_godot firebase_auth_godot
           rust/klondike/klondike_godot klondike_godot
           rust/spider_godot spider_godot
-          rust/chess/chess_godot chess_godot
-          rust/crt_warp_shader
-          rust/example_godot_extension
-          rust/tv_static_shader
-          rust/openrouter_chat openrouter_chat_godot
-          rust/othello othello_godot
-          rust/secure_password_store secure_password_store_godot
-          rust/tetris tetris_godot
-          rust/platformer platformer_godot"
+          rust/chess/chess_godot chess_godot"
 
           # Each crate dir is its own cargo workspace with its own
           # target/, so builds run in parallel without a lock. Status

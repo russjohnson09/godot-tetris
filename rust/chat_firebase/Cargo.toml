@@ -6,7 +6,7 @@ description = "Chat client backed by Cloud Firestore over its REST API, with Fir
 
 # Shared workspace: this package (the `chat_firebase` library + CLI).
 # The `chat_firebase_gui` egui crate under `gui/` is a member of the
-# shared `rust/egui_apps` workspace instead, so all eframe/egui
+# shared `rust/egui_apps` workspace (since archived) instead, so all eframe/egui
 # front ends share one lockfile and target dir. `default-members`
 # keeps plain cargo commands acting on this (root) library package.
 [workspace]

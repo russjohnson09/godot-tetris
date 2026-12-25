@@ -3,9 +3,11 @@ set -euo pipefail
 
 # Run Rust tests and clippy lint for all projects under rust/.
 #
-# Covers every workspace root under rust/ — the per-game workspaces
-# (canasta, chess, checkers, ...), standalone projects, and
-# rust/egui_apps (which covers sqlite_chat's former workspace).
+# Covers every workspace root under rust/ — the board_games support
+# workspaces (checkers, chess, klondike, spider_solitaire,
+# secure_password_store), the standalone chat/transport/firebase
+# crates, the GDExtension crates, and rust/script-tools. The retired
+# game prototypes live under archive/rust/ and are not built.
 #
 # Usage:
 #   ./scripts/run-rust-tests-and-lint.sh [--clean] [--install-sccache] [--update-locks] [--jobs N]
@@ -139,18 +141,7 @@ run_for_manifest() {
       echo "--- cargo clean ---"
       cargo clean --workspace
     fi
-    if [[ "$manifest" == *"rust/gba_rust/Cargo.toml" ]]; then
-      # Bare-metal `thumbv4t-none-eabi` target: there are no
-      # host-runnable tests (the runner is the mGBA emulator), so lint
-      # only. Its `rust-toolchain.toml` pins nightly + `rust-src`
-      # (needed for `build-std`); make sure that toolchain and the
-      # clippy component are present, then use it explicitly so a
-      # stray `RUSTUP_TOOLCHAIN` in the environment cannot override it.
-      echo "--- cargo clippy (test skipped: bare-metal target) ---"
-      rustup toolchain install nightly --profile minimal \
-        --component rust-src --component clippy >/dev/null
-      RUSTUP_TOOLCHAIN=nightly cargo clippy --workspace -- -D warnings
-    elif [[ -n "$pkg" ]]; then
+    if [[ -n "$pkg" ]]; then
       echo "--- cargo test -p $pkg ---"
       cargo test -p "$pkg"
       echo "--- cargo clippy -p $pkg ---"
@@ -226,61 +217,26 @@ run_parallel() {
 }
 
 # Work list: "manifest|label" pairs. There is no longer a shared
-# rust/Cargo.toml workspace — every game/tool is its own workspace.
+# rust/Cargo.toml workspace — every project is its own workspace.
 work_items=()
 
-# Standalone projects (kept in sync with the workspace roots under
-# rust/, plus egui_apps and sqlite_chat's former workspace, which are
-# covered via rust/egui_apps/Cargo.toml). The per-game workspaces
-# split out of the old shared ggez workspace are listed first.
+# Workspace roots under rust/. The retired prototypes are archived
+# under archive/rust/ and are intentionally not built or tested.
 standalone_manifests=(
-  "$RUST_DIR/canasta/Cargo.toml"
   "$RUST_DIR/checkers/Cargo.toml"
   "$RUST_DIR/chess/Cargo.toml"
-  "$RUST_DIR/chinese_checkers/Cargo.toml"
-  "$RUST_DIR/golf/Cargo.toml"
   "$RUST_DIR/klondike/Cargo.toml"
-  "$RUST_DIR/klondike/klondike_godot/Cargo.toml"
-  "$RUST_DIR/mancala/Cargo.toml"
-  "$RUST_DIR/math_quiz/Cargo.toml"
-  "$RUST_DIR/marbles/Cargo.toml"
-  "$RUST_DIR/racing/Cargo.toml"
-  "$RUST_DIR/peggle/Cargo.toml"
-  "$RUST_DIR/pyramid/Cargo.toml"
-  "$RUST_DIR/scrabble/Cargo.toml"
-  "$RUST_DIR/tower_of_hanoi/Cargo.toml"
-  "$RUST_DIR/wine_glasses/Cargo.toml"
   "$RUST_DIR/spider_solitaire/Cargo.toml"
-  "$RUST_DIR/tripeaks/Cargo.toml"
-  "$RUST_DIR/golf_kids/Cargo.toml"
-  "$RUST_DIR/chat_firebase/Cargo.toml"
-  "$RUST_DIR/checkers/checkers_godot/Cargo.toml"
-  "$RUST_DIR/chess/chess_godot/Cargo.toml"
-  "$RUST_DIR/crt_warp_shader/Cargo.toml"
-  "$RUST_DIR/egui_apps/Cargo.toml"
-  "$RUST_DIR/example_godot_extension/Cargo.toml"
-  "$RUST_DIR/firebase/auth_godot/Cargo.toml"
-  "$RUST_DIR/firebase/note_taker/Cargo.toml"
-  "$RUST_DIR/gba_rust/Cargo.toml"
-  "$RUST_DIR/loss/Cargo.toml"
-  "$RUST_DIR/microphone/Cargo.toml"
-  "$RUST_DIR/openrouter_chat/Cargo.toml"
-  "$RUST_DIR/othello/Cargo.toml"
-  "$RUST_DIR/p2p_chat/Cargo.toml"
-  "$RUST_DIR/platformer/Cargo.toml"
-  "$RUST_DIR/script-tools/Cargo.toml"
-  "$RUST_DIR/sega_genesis_sound/Cargo.toml"
   "$RUST_DIR/secure_password_store/Cargo.toml"
-  "$RUST_DIR/soundboard/Cargo.toml"
-  "$RUST_DIR/speech_synthesis/Cargo.toml"
-  "$RUST_DIR/spider_godot/Cargo.toml"
-  "$RUST_DIR/stylophone/Cargo.toml"
-  "$RUST_DIR/tetris/Cargo.toml"
-  "$RUST_DIR/tetromino_sheet/Cargo.toml"
-  "$RUST_DIR/tts_wrapper/Cargo.toml"
-  "$RUST_DIR/tv_static_shader/Cargo.toml"
+  "$RUST_DIR/chat_firebase/Cargo.toml"
   "$RUST_DIR/webrtc_firebase/Cargo.toml"
   "$RUST_DIR/p2p_transport/Cargo.toml"
+  "$RUST_DIR/script-tools/Cargo.toml"
+  "$RUST_DIR/checkers/checkers_godot/Cargo.toml"
+  "$RUST_DIR/chess/chess_godot/Cargo.toml"
+  "$RUST_DIR/klondike/klondike_godot/Cargo.toml"
+  "$RUST_DIR/spider_godot/Cargo.toml"
+  "$RUST_DIR/firebase/auth_godot/Cargo.toml"
 )
 
 for manifest in "${standalone_manifests[@]}"; do
@@ -305,14 +261,6 @@ if [[ "$GODOT_EXTENSIONS" -eq 1 ]]; then
     "klondike/klondike_godot|klondike_godot"
     "spider_godot|spider_godot"
     "chess/chess_godot|chess_godot"
-    "crt_warp_shader|"
-    "example_godot_extension|"
-    "tv_static_shader|"
-    "openrouter_chat|openrouter_chat_godot"
-    "othello|othello_godot"
-    "secure_password_store|secure_password_store_godot"
-    "tetris|tetris_godot"
-    "platformer|platformer_godot"
   )
   for spec in "${gdext_specs[@]}"; do
     dir="${spec%%|*}"
