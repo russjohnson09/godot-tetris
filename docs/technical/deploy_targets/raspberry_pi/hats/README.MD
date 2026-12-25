@@ -32,6 +32,7 @@ Key facts:
 [PiShop.us](https://www.pishop.us/product/game-hat-for-raspberry-pi)
 (battery not included). See [../RASPBERRY_PI_3.MD](../RASPBERRY_PI_3.MD)
 — the main work is the GPIO→input bridge and a 480×320 UI mode.
+Full parts list: [../game_hat/](../game_hat/).
 
 ### Raspberry Pi Sense HAT — official sensor board
 

@@ -83,7 +83,7 @@ still lifts sustained clocks ~6% over a bare SoC (vs ~14% for the
 
 - **Waveshare Game HAT — $44.95** (SKU 2149): 3.5" 480×320 IPS,
   GPIO buttons, speaker, 18650 charge circuit. Battery sold
-  separately.
+  separately. Full build parts list: [game_hat/](game_hat/).
 - Also stocks 18650 cells, cases, and Pi accessories.
 - <https://www.pishop.us/product/game-hat-for-raspberry-pi>
 

@@ -14,6 +14,9 @@ own folder.
 | [heatsinks/](heatsinks/) | Which chips to cool, attach/remove instructions, temp/throttle checks, video links |
 | [VENDORS.MD](VENDORS.MD) | Parts checklist and where to buy (DigiKey, Adafruit, eBay, PiShop) with shipping costs |
 | [hats/](hats/) | What a HAT is, Pi 3B compatibility notes, candidate HATs (Game HAT, sensors, PoE) |
+| [game_hat/](game_hat/) | Game HAT parts list — what's included, what to buy (18650, holder), DigiKey PNs |
+| [devin_cli/](devin_cli/) | Installing/running Devin CLI on the Pi — aarch64 support, 1 GB RAM caveats |
+| [retroarch/](retroarch/) | Standalone RetroArch on Pi OS Lite — install, Pi 3 config, cores, input |
 
 Planned additions as the port progresses: OS comparison notes
 (Raspberry Pi OS vs DietPi vs Armbian), GDExtension cross-compile
