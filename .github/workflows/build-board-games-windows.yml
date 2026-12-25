@@ -49,6 +49,7 @@ jobs:
             rust/klondike/klondike_godot
             rust/spider_godot
             rust/chess/chess_godot
+            rust/tripeaks/tripeaks_godot
 
       - uses: ./.github/actions/setup-godot
         with:
