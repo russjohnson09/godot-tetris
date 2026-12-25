@@ -139,3 +139,12 @@ names (`pull_requests`, not the workflow-style `pull-requests`); the
 script normalizes hyphens to underscores, but write them correctly
 anyway — an unknown name fails the whole mint with HTTP 422 "The
 permissions requested are not granted to this installation."
+
+Installing the refreshed token as a git `extraheader` must first remove
+`actions/checkout`'s persisted auth: checkout stores its token in an
+`includeIf`'d credentials file, git sends *every* configured
+`extraheader`, and two `Authorization` headers get an HTTP 400
+("Duplicate header") on push. The call sites unset any existing
+`http.https://github.com/.extraheader`, remove the `includeIf.*`
+entries from the local config, then set ours with `--replace-all` so
+re-mints don't stack headers.
