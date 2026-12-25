@@ -68,9 +68,11 @@ jobs:
       # seconds; sccache covers the expensive part.
 
       - name: Run Rust tests and clippy
-        # --jobs nproc: the workspaces have independent target/ dirs, so
-        # they build in parallel (serial took most of the 120m budget).
-        run: ./scripts/run-rust-tests-and-lint.sh --jobs "$(nproc)"
+        # --godot-extensions: only the 13 GDExtension crates are gated
+        # here (same spec list build-gdextensions uses); the full
+        # ~46-workspace sweep stays the default for local runs.
+        # --jobs nproc: independent target/ dirs build in parallel.
+        run: ./scripts/run-rust-tests-and-lint.sh --jobs "$(nproc)" --godot-extensions
 
   godot-tests:
     name: Godot headless tests
