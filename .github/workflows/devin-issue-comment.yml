@@ -25,6 +25,7 @@ concurrency:
 env:
   GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
   GH_REPO: ${{ github.repository }}
+  DEVIN_API_KEY: ${{ secrets.DEVIN_API_KEY }}
 
 jobs:
   route:

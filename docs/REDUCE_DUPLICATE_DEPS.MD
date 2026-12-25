@@ -88,6 +88,13 @@ target/...` path (plus the CI `build-gdextensions` action and Android
 Docker paths). That migration is still available if wanted — see the
 options below.
 
+CI works around the duplication without moving `target/`: the
+`build-gdextensions` composite action points `CARGO_TARGET_DIR` at one
+shared directory for the whole step (so `godot`/`serde`/etc. compile
+once across the standalone workspaces) and then copies each produced
+cdylib back into the per-workspace `target/debug/` path the
+`.gdextension` files load.
+
 ## Can the redundant `target/` directories be reduced?
 
 The duplication is a direct consequence of the standalone-workspace
