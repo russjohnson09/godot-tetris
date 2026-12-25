@@ -128,6 +128,42 @@ jobs:
           EOF
           cat "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
 
+      # Stable release signing. When the ANDROID_KEYSTORE_* secrets exist
+      # the APK is exported with --export-release signed by that keystore,
+      # so installs can update in place. Without them we fall back to a
+      # throwaway debug keystore -- every run then produces a
+      # differently-signed APK that Android refuses to install over an
+      # existing copy. Runs before the long extension builds so a bad
+      # secret fails fast.
+      - name: Decode release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
+            echo "ANDROID_KEYSTORE_BASE64 not set; APK will be debug-signed with a throwaway keystore (cannot update-install over previous builds)."
+            echo "ANDROID_RELEASE_SIGNING=false" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          keystore="$HOME/.local/share/godot/keystores/release.keystore"
+          mkdir -p "$(dirname "$keystore")"
+          echo "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "$keystore"
+          chmod 600 "$keystore"
+          # Validate store password + alias now; the key password is only
+          # exercised at signing time (Godot uses one password for both,
+          # so they must be equal -- see docs/GITHUB_ACTIONS.MD).
+          "${JAVA_HOME}/bin/keytool" -list -keystore "$keystore" \
+            -storepass "${ANDROID_KEYSTORE_PASSWORD}" \
+            -alias "${ANDROID_KEY_ALIAS}" > /dev/null
+          {
+            echo "ANDROID_RELEASE_SIGNING=true"
+            echo "ANDROID_KEYSTORE_PATH=${keystore}"
+            echo "ANDROID_KEYSTORE_USER=${ANDROID_KEY_ALIAS}"
+            echo "ANDROID_KEYSTORE_PASSWORD=${ANDROID_KEYSTORE_PASSWORD}"
+          } >> "$GITHUB_ENV"
+
       - name: Build host GDExtensions, debug
         uses: ./.github/actions/build-board-games-gdextensions
 
@@ -136,18 +172,36 @@ jobs:
         with:
           android_abi: ${{ env.ANDROID_ABI }}
 
-      - name: Build APK with Godot editor (debug)
+      - name: Build APK with Godot editor
         shell: bash
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
-          export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/godot/keystores/debug.keystore"
-          export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
-          export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+          # Auto-bump versionCode so every APK can update-install over the
+          # last: prefer the workflow run number (monotonic), but never go
+          # below old+1 -- a standalone leg dispatch has its own run_number
+          # sequence that can lag the orchestrator's.
+          old_code=$(sed -n 's/^version\/code=//p' export_presets.cfg | head -n1)
+          new_code=$(( GITHUB_RUN_NUMBER > old_code + 1 ? GITHUB_RUN_NUMBER : old_code + 1 ))
+          sed -i "s/^version\/code=.*/version\/code=${new_code}/" export_presets.cfg
+          grep '^version/code=' export_presets.cfg
+          echo "APK_VERSION_CODE=${new_code}" >> "$GITHUB_ENV"
           mkdir -p build
-          xvfb-run -a "$HOME/.local/bin/godot" \
-            --rendering-driver opengl3 --audio-driver Dummy \
-            --export-debug Android "build/${APK_NAME}"
+          if [[ "${ANDROID_RELEASE_SIGNING}" == "true" ]]; then
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="${ANDROID_KEYSTORE_PATH}"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_USER="${ANDROID_KEYSTORE_USER}"
+            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${ANDROID_KEYSTORE_PASSWORD}"
+            xvfb-run -a "$HOME/.local/bin/godot" \
+              --rendering-driver opengl3 --audio-driver Dummy \
+              --export-release Android "build/${APK_NAME}"
+          else
+            export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/godot/keystores/debug.keystore"
+            export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
+            export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
+            xvfb-run -a "$HOME/.local/bin/godot" \
+              --rendering-driver opengl3 --audio-driver Dummy \
+              --export-debug Android "build/${APK_NAME}"
+          fi
           test -s "build/${APK_NAME}"
           ls -lh "build/${APK_NAME}"
 
@@ -186,6 +240,11 @@ jobs:
           {
             echo "### ${PROJECT_DIR} APK"
             echo ""
-            echo "Built the debug APK and Linux export natively on the runner (host extension build + Xvfb import, arm64-v8a \`cargo ndk\` build, Godot \`--export-debug\`) from the branch head, using the Java 17 / Android SDK+NDK / non-mono Godot 4.8 toolchain installed in this job. Staged at \`$OUT_DIR/${APK_NAME}\` and \`$OUT_DIR/${LINUX_NAME}\`."
-            echo "Install it with \`adb install ${APK_NAME}\`. Signed with the throwaway debug keystore generated in-job -- supply a real release keystore before distributing a release APK. To ship an update over an installed APK, bump \`version/code\` in ${PROJECT_DIR}/export_presets.cfg first (Android refuses same/lower version codes)."
+            if [[ "${ANDROID_RELEASE_SIGNING}" == "true" ]]; then
+              echo "Built the release APK (signed with the ANDROID_KEYSTORE_* release keystore, versionCode=${APK_VERSION_CODE:-?}) and Linux export natively on the runner (host extension build + Xvfb import, arm64-v8a \`cargo ndk\` build, Godot \`--export-release\`) from the branch head, using the Java 17 / Android SDK+NDK / non-mono Godot 4.8 toolchain installed in this job. Staged at \`$OUT_DIR/${APK_NAME}\` and \`$OUT_DIR/${LINUX_NAME}\`."
+              echo "Install or update with \`adb install -r ${APK_NAME}\` -- same signature and a monotonically increasing versionCode mean it installs over previous release-signed builds."
+            else
+              echo "Built the debug APK and Linux export natively on the runner (host extension build + Xvfb import, arm64-v8a \`cargo ndk\` build, Godot \`--export-debug\`) from the branch head, using the Java 17 / Android SDK+NDK / non-mono Godot 4.8 toolchain installed in this job. Staged at \`$OUT_DIR/${APK_NAME}\` and \`$OUT_DIR/${LINUX_NAME}\`."
+              echo "Install it with \`adb install ${APK_NAME}\`. Signed with the throwaway debug keystore generated in-job -- Android refuses to install it over an existing copy (signature mismatch); uninstall first. Set the ANDROID_KEYSTORE_* secrets for stable release signing (see docs/GITHUB_ACTIONS.MD)."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"

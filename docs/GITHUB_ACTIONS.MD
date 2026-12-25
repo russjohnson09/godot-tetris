@@ -71,6 +71,44 @@ file itself changes on any branch (a single `push` trigger can't OR
 Per-project failures in recording loops are warnings, not job killers —
 upload steps use `if: always()`. See `record-assets.yml`.
 
+## Android APK signing and versioning
+
+`build-board-games-android.yml` produces `BoardGames.apk`. Two things
+decide whether it can update-install over a previous copy:
+
+- **Signature** — Android refuses an update signed by a different key.
+  The job signs with a stable release keystore decoded from the
+  `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` /
+  `ANDROID_KEY_ALIAS` secrets and exports via `--export-release` when
+  they exist; otherwise it falls back to a throwaway per-run debug
+  keystore (`--export-debug`), whose APKs can never update-install.
+- **versionCode** — set automatically before export to
+  `max(github.run_number, previous + 1)` in `export_presets.cfg`, so it
+  only ever increases. `version/name` is left as the preset's `1.0`.
+
+One-time setup (repo admin):
+
+```bash
+# Generate the upload keystore (any JDK's keytool works; store the file
+# somewhere safe -- losing it means you can never update the app again).
+keytool -genkeypair -keystore board-games.keystore -alias boardgames \
+  -keyalg RSA -keysize 2048 -validity 10950 \
+  -dname "CN=Board Games,O=russjohnson09,C=US"
+
+# Base64 it for the secret (Git Bash: base64 -w0, macOS: base64 -i ... | tr -d '\n')
+base64 -w0 board-games.keystore
+```
+
+Then add three Actions secrets (Settings → Secrets and variables →
+Actions): `ANDROID_KEYSTORE_BASE64` (the base64 output),
+`ANDROID_KEYSTORE_PASSWORD` (store password — must equal the key
+password; Godot's signer uses one password for both), and
+`ANDROID_KEY_ALIAS` (`boardgames` above).
+
+Note: the v1.0.0 release APK was signed with a throwaway debug key, so
+the first release-signed APK still requires one manual uninstall before
+updates work from then on.
+
 ## GitHub App token expiry in long-running jobs
 
 GitHub App installation tokens expire **1 hour** after minting, but the
