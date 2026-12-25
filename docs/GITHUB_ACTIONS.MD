@@ -56,20 +56,28 @@ cross-file `needs:` (which doesn't exist). Pattern, see
   skip dependents automatically.
 - Each leg workflow uses `on: [workflow_call, workflow_dispatch]` so it
   can be dispatched individually from the Actions tab.
-- `./`-relative reusable workflows resolve at the caller's ref, so
-  branch pushes test the branch's own copy.
+- `./`-relative reusable workflows resolve at the caller's ref, so a
+  run dispatched on a branch uses that branch's own copy.
 - Reusable leg workflows carry no `concurrency` block: inside a called
   workflow `github.workflow` is the *caller's* name, so a group built
   from it collides with the orchestrator's own group and the call
   fails before any job is created. The orchestrator's top-level
   `concurrency` already serializes runs.
 
+## No push triggers
+
+No workflow in this repo triggers on `push` — merges into `dev` were
+overwhelming CI, and the heavy jobs (board-games builds, asset
+recording) only need to run on demand via `workflow_dispatch`. PR-gated
+checks (`pull_request`) are unaffected; don't re-add `push` triggers
+without a compelling reason.
+
 ## Triggers that don't fit one `on:` block
 
-Give them a tiny companion workflow. See `record-assets-on-change.yml`,
-which calls `record-assets.yml` via `workflow_call` when the workflow
-file itself changes on any branch (a single `push` trigger can't OR
-"main" with a `paths` filter).
+Give them a tiny companion workflow that calls the real one via
+`workflow_call` (e.g. a `push` trigger can't OR "main" with a `paths`
+filter — historically `record-assets-on-change.yml` did this until push
+triggers were removed entirely).
 
 ## Recording loops
 

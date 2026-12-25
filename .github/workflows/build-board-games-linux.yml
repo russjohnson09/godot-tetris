@@ -1,7 +1,7 @@
 # Build godot/board_games for Linux.
 #
 # Runs as the first leg of build-board-games.yml (which chains linux ->
-# android -> windows on push), or standalone via workflow_dispatch.
+# android -> windows when dispatched), or standalone via workflow_dispatch.
 
 name: Build Board Games - Linux
 

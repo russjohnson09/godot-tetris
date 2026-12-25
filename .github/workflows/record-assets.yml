@@ -1,7 +1,7 @@
 name: Record assets
 
-# On every push to main or dev (and on demand via workflow_dispatch), produce
-# reviewable media for every Rust ggez game and every godot/ project:
+# On demand via workflow_dispatch, produce reviewable media for every
+# Rust ggez game and every godot/ project:
 #
 #   rust-assets   PNG snapshot + MP4 video per ggez game, via
 #                 build-scripts/capture-ggez-screenshots.sh and
@@ -23,12 +23,8 @@ name: Record assets
 # steps run with if: always()).
 
 on:
-  # Always on main and dev; also callable via workflow_call so
-  # record-assets-on-change.yml can run it on any branch that edits
-  # this file (a single push trigger cannot OR "main" with a paths
-  # filter).
-  push:
-    branches: [main, dev]
+  # Manual dispatch only -- nothing runs on push. workflow_call stays so
+  # a companion workflow could call it again if one is ever needed.
   workflow_call:
   workflow_dispatch:
 
