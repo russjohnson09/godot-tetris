@@ -1,0 +1,89 @@
+# Build godot/devin_chat for Windows.
+#
+# Runs as the last leg of build-devin-chat.yml (which chains linux ->
+# android -> windows on pushes to main touching godot/devin_chat), or
+# standalone via workflow_dispatch.
+
+name: Build Devin Chat - Windows
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+# No concurrency block: inside a reusable workflow github.workflow is the
+# caller's name, so a group built from it collides with the orchestrator's
+# own group and the call fails. The orchestrator already serializes legs.
+
+env:
+  GODOT_VERSION: "4.8"
+  PROJECT_DIR: "godot/devin_chat"
+  OUT_DIR: out
+  SCCACHE_GHA_ENABLED: "true"
+  RUSTC_WRAPPER: "sccache"
+
+jobs:
+  build-windows:
+    name: Build godot/devin_chat for Windows
+    timeout-minutes: 60
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: false
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            rust/secure_password_store
+
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          templates: all
+
+      # SecurePasswordStore stores the API key in Windows Credential
+      # Manager; without the built extension the app falls back to a
+      # user:// config file (see godot/devin_chat/README.MD).
+      - uses: ./.github/actions/build-gdextensions
+        with:
+          specs: |
+            rust/secure_password_store secure_password_store_godot
+
+      - name: Import project
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --rendering-driver opengl3 --audio-driver Dummy --import --path "${PROJECT_DIR}"
+
+      - name: Build Windows export with Godot editor
+        shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          godot --rendering-driver opengl3 --audio-driver Dummy --export-debug "Windows Desktop" "build/DevinChatWindows.zip"
+          test -s "build/DevinChatWindows.zip"
+          ls -lh "build/DevinChatWindows.zip"
+
+      - name: Stage artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          cp "${PROJECT_DIR}/build/DevinChatWindows.zip" "$OUT_DIR/DevinChatWindows.zip"
+          test -s "$OUT_DIR/DevinChatWindows.zip"
+          ls -lh "$OUT_DIR/DevinChatWindows.zip"
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-devin-chat-windows-debug
+          path: ${{ env.OUT_DIR }}/DevinChatWindows.zip
+          if-no-files-found: error

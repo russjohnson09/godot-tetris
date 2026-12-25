@@ -331,6 +331,15 @@ the workflow posts it as a comment), and `/devin ...` (or
 comment thread and pushes to the issue's existing `devin/issue-N-*`
 branch/PR. PR conversations are ignored.
 
+Requested PR changes are handled by `devin-pr-review-changes.yml`: a
+blocking (`changes_requested`) review on a `devin/issue-N-*` PR routes
+the review body and inline comments back into
+`devin-implement-issue.yml` as extra instructions, so devin pushes the
+fixes to the same branch/PR instead of opening a new one. Responses
+stop after 3 blocking reviews (otherwise the reviewer app below and
+the implementer can loop forever), and fork or non-devin PRs are
+ignored.
+
 PR review is a separate app so author and approver identities stay
 distinct (GitHub rejects self-approvals): `devin-review-pr.yml` runs a
 `devin` review pass on same-repo PRs and submits
