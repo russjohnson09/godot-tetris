@@ -410,6 +410,13 @@ the placeholder node.
   `rust/firebase/auth_godot/src/android_context_init.rs`) so the
   store works in a stock Godot export; if the store is unavailable
   on a platform the game simply starts signed-out each launch.
+  TLS for the Firebase REST calls is pure Rust: `chat_firebase` /
+  `webrtc_firebase` build their reqwest clients with the bundled
+  Mozilla root set (`tls_certs_only` + `webpki-root-certs`) because
+  reqwest's default `rustls-platform-verifier` backend requires a
+  Gradle-bundled Kotlin component (AAR) that a stock Godot APK
+  export never ships — without this, every sign-in request failed
+  on Android.
   The secure-store service name is shared by every Godot project
   using the `FirebaseAuth` node (checkers and board_games both
   instance one), so signing in once signs in all of them.

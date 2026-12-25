@@ -21,6 +21,14 @@ clap = { version = "4.5", features = ["derive", "env"] }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+# Mozilla root CA bundle handed to `tls_certs_only` when the client
+# is built (see `http_client` in src/lib.rs), same as
+# rust/chat_firebase: reqwest's `rustls` feature otherwise delegates
+# verification to rustls-platform-verifier, whose Android backend
+# needs a Gradle-bundled Kotlin component (AAR) plus JVM
+# initialization a stock Godot export never provides — so every
+# Firestore signalling request failed on the Android APK.
+webpki-root-certs = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-util", "io-std", "signal", "sync", "time"] }
 # Pure-Rust WebRTC implementation (webrtc-rs): peer connections, ICE,
 # DTLS-SRTP and SCTP data channels with no C library dependency.

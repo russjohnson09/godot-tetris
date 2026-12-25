@@ -107,7 +107,13 @@ JavaScript/Android/iOS ones. The Firestore and Firebase Auth
 services are plain HTTPS/JSON APIs, so this project calls them
 directly with a blocking `reqwest` client using pure-Rust rustls TLS
 (no OpenSSL/native-tls system dependency — the same pattern as
-`rust/openrouter_chat/core`). That keeps the dependency set small
+`rust/openrouter_chat/core`). Certificate roots come from the bundled
+Mozilla CA set (`webpki-root-certs` via `tls_certs_only`): reqwest's
+default `rustls-platform-verifier` backend needs a Gradle-bundled
+Kotlin component (AAR) plus JVM init on Android that a stock Godot
+export never provides, which broke every Firebase request — sign-in
+included — in the board_games APK. Bundled roots keep verification
+pure-Rust and identical on every OS. That keeps the dependency set small
 and auditable, and every request below is visible in
 `src/lib.rs`. The trade-off vs. the official mobile SDKs: no
 offline cache, no persisted tokens, and no realtime listener
