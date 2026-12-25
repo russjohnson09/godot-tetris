@@ -725,6 +725,17 @@ mod tests {
     }
 
     #[test]
+    fn http_client_builds_with_bundled_mozilla_roots() {
+        // Exercises the tls_certs_only path (`http_client`): the
+        // bundled Mozilla DER roots must all decode and the builder
+        // must accept them — the check that would have caught the
+        // Android rustls-platform-verifier breakage (its JVM
+        // component is absent from a stock Godot APK).
+        let client = SignalingClient::new(FirebaseConfig::default(), None);
+        assert!(client.is_ok());
+    }
+
+    #[test]
     fn encode_segment_keeps_default_db_and_escapes_spaces() {
         assert_eq!(encode_segment("(default)"), "(default)");
         assert_eq!(encode_segment("my room"), "my%20room");
