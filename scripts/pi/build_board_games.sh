@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
 # Build godot/board_games for Linux arm64 on a Raspberry Pi.
 #
-# The upstream Linux export preset is x86_64 and the tracked .gdextension
-# files do not yet declare Linux arm64 libraries. To avoid mutating the
-# tracked project during a Pi build, this script copies the project to a
-# temporary sibling directory, patches only that copy for arm64, builds the
-# Rust GDExtensions for the host, imports the copy, exports it, and copies
-# the resulting zip back to godot/board_games/build/.
+# The tracked project includes a Linux ARM64 export preset and Linux arm64
+# GDExtension entries. This script builds the Rust GDExtensions for the
+# aarch64 host, imports the project, exports it, and writes the zip to
+# godot/board_games/build/.
 #
 # Usage:
 #   ./scripts/pi/build_board_games.sh [--release] [--extensions-only] [--skip-extensions]
@@ -19,6 +17,7 @@ set -euo pipefail
 
 GODOT_VERSION="4.8"
 PROFILE="debug"
+EXPORT_PRESET="Linux ARM64"
 EXTENSIONS_ONLY=false
 SKIP_EXTENSIONS=false
 CARGO_JOBS="${CARGO_JOBS:-1}"
@@ -69,7 +68,6 @@ done
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PROJECT_DIR="$ROOT_DIR/godot/board_games"
-BUILD_COPY="$ROOT_DIR/godot/.pi-board-games-build"
 OUTPUT_BASENAME="BoardGamesLinuxARM64-${PROFILE}.zip"
 
 CRATES=(
@@ -101,18 +99,6 @@ require_command() {
         fail "missing required command '$command_name'"
     fi
 }
-
-cleanup_build_copy() {
-    if [[ -d "$BUILD_COPY" ]]; then
-        python3 - "$BUILD_COPY" <<'PY'
-import shutil
-import sys
-
-shutil.rmtree(sys.argv[1])
-PY
-    fi
-}
-trap cleanup_build_copy EXIT
 
 project_has_lfs_pointers() {
     python3 - "$PROJECT_DIR" <<'PY'
@@ -183,87 +169,6 @@ verify_extension_libraries() {
     done
 }
 
-prepare_build_copy() {
-    log_section "Preparing temporary arm64 project copy"
-    python3 - "$PROJECT_DIR" "$BUILD_COPY" <<'PY'
-import shutil
-import sys
-from pathlib import Path
-
-source = Path(sys.argv[1])
-destination = Path(sys.argv[2])
-if destination.exists():
-    shutil.rmtree(destination)
-shutil.copytree(
-    source,
-    destination,
-    ignore=shutil.ignore_patterns(".godot", "build", "android"),
-)
-PY
-
-    python3 - "$BUILD_COPY/export_presets.cfg" "$OUTPUT_BASENAME" <<'PY'
-import re
-import sys
-from pathlib import Path
-
-path = Path(sys.argv[1])
-output_basename = sys.argv[2]
-lines = path.read_text().splitlines(keepends=True)
-output_lines = []
-in_linux_preset = False
-changed_architecture = False
-changed_export_path = False
-
-for line in lines:
-    section = line.strip()
-    if re.match(r"^\[preset\.", section):
-        in_linux_preset = section in {"[preset.1]", "[preset.1.options]"}
-    if in_linux_preset and line.startswith("export_path="):
-        line = f'export_path="build/{output_basename}"\n'
-        changed_export_path = True
-    if in_linux_preset and line.startswith("binary_format/architecture="):
-        line = 'binary_format/architecture="arm64"\n'
-        changed_architecture = True
-    output_lines.append(line)
-
-if not changed_architecture or not changed_export_path:
-    raise SystemExit("failed to patch the Linux export preset in the temporary project copy")
-path.write_text("".join(output_lines))
-PY
-
-    python3 - "$BUILD_COPY" <<'PY'
-import sys
-from pathlib import Path
-
-build_copy = Path(sys.argv[1])
-for path in sorted(build_copy.glob("*.gdextension")):
-    lines = path.read_text().splitlines(keepends=True)
-    if any(line.lstrip().startswith("linux.debug.arm64") for line in lines) and any(
-        line.lstrip().startswith("linux.release.arm64") for line in lines
-    ):
-        continue
-
-    output_lines = []
-    inserted_debug = any(line.lstrip().startswith("linux.debug.arm64") for line in lines)
-    inserted_release = any(line.lstrip().startswith("linux.release.arm64") for line in lines)
-    for line in lines:
-        output_lines.append(line)
-        stripped = line.lstrip()
-        indent = line[: len(line) - len(stripped)]
-        if not inserted_debug and stripped.startswith("linux.debug.x86_64") and "=" in line:
-            output_lines.append(f"{indent}linux.debug.arm64 ={line.split('=', 1)[1]}")
-            inserted_debug = True
-        elif not inserted_release and stripped.startswith("linux.release.x86_64") and "=" in line:
-            output_lines.append(f"{indent}linux.release.arm64 ={line.split('=', 1)[1]}")
-            inserted_release = True
-
-    if not inserted_debug or not inserted_release:
-        raise SystemExit(f"failed to add Linux arm64 library entries to {path.name}")
-    path.write_text("".join(output_lines))
-    print(f"patched {path.name} for Linux arm64")
-PY
-}
-
 ensure_export_templates() {
     local templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
     local debug_template="$templates_dir/linux_debug.arm64"
@@ -277,7 +182,6 @@ ensure_export_templates() {
 
     require_command curl
     require_command unzip
-    require_command sha256sum
     require_command sha512sum
 
     log_section "Downloading Godot $GODOT_VERSION export templates"
@@ -315,7 +219,7 @@ ensure_export_templates() {
 import_project() {
     log_section "Importing Godot project"
     echo "This can take several minutes and use most of the Pi's memory on the first run."
-    xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --path "$BUILD_COPY" --import
+    xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --path "$PROJECT_DIR" --import
 }
 
 export_project() {
@@ -325,17 +229,13 @@ export_project() {
     fi
 
     log_section "Exporting Linux arm64 $PROFILE build"
-    mkdir -p "$BUILD_COPY/build"
+    mkdir -p "$PROJECT_DIR/build"
     (
-        cd "$BUILD_COPY"
-        xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy "$export_flag" Linux "build/$OUTPUT_BASENAME"
+        cd "$PROJECT_DIR"
+        xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy "$export_flag" "$EXPORT_PRESET" "build/$OUTPUT_BASENAME"
     )
 
-    [[ -s "$BUILD_COPY/build/$OUTPUT_BASENAME" ]] || fail "export did not produce $BUILD_COPY/build/$OUTPUT_BASENAME"
-    install -D -m 0644 \
-        "$BUILD_COPY/build/$OUTPUT_BASENAME" \
-        "$PROJECT_DIR/build/$OUTPUT_BASENAME"
-
+    [[ -s "$PROJECT_DIR/build/$OUTPUT_BASENAME" ]] || fail "export did not produce $PROJECT_DIR/build/$OUTPUT_BASENAME"
     ls -lh "$PROJECT_DIR/build/$OUTPUT_BASENAME"
     file "$PROJECT_DIR/build/$OUTPUT_BASENAME"
 }
@@ -353,12 +253,15 @@ main() {
     require_command python3
     require_command git
     require_command file
-    require_command cargo "Install Rust first, for example with rustup: https://rustup.rs/"
+    if [[ "$SKIP_EXTENSIONS" != true ]]; then
+        require_command cargo "Install Rust first, for example with rustup: https://rustup.rs/"
+    fi
     require_command godot "Install Godot $GODOT_VERSION Linux arm64 first; on this machine it is expected at ~/.local/bin/godot."
     require_command xvfb-run "Install xvfb first; the board_games editor import is unreliable without a virtual display."
 
     log_section "Build configuration"
     echo "Project: $PROJECT_DIR"
+    echo "Preset:  $EXPORT_PRESET"
     echo "Profile: $PROFILE"
     echo "Output:  $PROJECT_DIR/build/$OUTPUT_BASENAME"
     echo "Memory:"
@@ -374,8 +277,6 @@ main() {
         build_extension_libraries
     fi
     verify_extension_libraries
-
-    prepare_build_copy
 
     if [[ "$EXTENSIONS_ONLY" == true ]]; then
         log_section "Done"

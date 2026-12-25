@@ -1,4 +1,4 @@
-# Build godot/board_games for Linux.
+# Build godot/board_games for Linux x86_64 and arm64.
 #
 # Runs as the first leg of build-board-games.yml (which chains linux ->
 # android -> windows on push), or standalone via workflow_dispatch.
@@ -22,11 +22,25 @@ env:
 
 jobs:
   build-linux:
-    name: Build godot/board_games for Linux
+    name: Build godot/board_games for Linux ${{ matrix.arch_label }}
     timeout-minutes: 60
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            arch_label: x86_64
+            export_preset: Linux
+            output_file: BoardGamesLinux.zip
+            artifact_name: godot-board-games-linux-debug
+          - runner: ubuntu-24.04-arm
+            arch_label: arm64
+            export_preset: Linux ARM64
+            output_file: BoardGamesLinuxARM64.zip
+            artifact_name: godot-board-games-linux-arm64-debug
     steps:
       - uses: actions/checkout@v6
         with:
@@ -73,23 +87,23 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build
-          xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --export-debug Linux "build/BoardGamesLinux.zip"
-          test -s "build/BoardGamesLinux.zip"
-          ls -lh "build/BoardGamesLinux.zip"
+          xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --export-debug "${{ matrix.export_preset }}" "build/${{ matrix.output_file }}"
+          test -s "build/${{ matrix.output_file }}"
+          ls -lh "build/${{ matrix.output_file }}"
 
       - name: Stage artifact
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p "$OUT_DIR"
-          cp "${PROJECT_DIR}/build/BoardGamesLinux.zip" "$OUT_DIR/BoardGamesLinux.zip"
-          test -s "$OUT_DIR/BoardGamesLinux.zip"
-          ls -lh "$OUT_DIR/BoardGamesLinux.zip"
-          file "$OUT_DIR/BoardGamesLinux.zip"
+          cp "${PROJECT_DIR}/build/${{ matrix.output_file }}" "$OUT_DIR/${{ matrix.output_file }}"
+          test -s "$OUT_DIR/${{ matrix.output_file }}"
+          ls -lh "$OUT_DIR/${{ matrix.output_file }}"
+          file "$OUT_DIR/${{ matrix.output_file }}"
 
       - name: Upload Linux artifact
         uses: actions/upload-artifact@v4
         with:
-          name: godot-board-games-linux-debug
-          path: ${{ env.OUT_DIR }}/BoardGamesLinux.zip
+          name: ${{ matrix.artifact_name }}
+          path: ${{ env.OUT_DIR }}/${{ matrix.output_file }}
           if-no-files-found: error

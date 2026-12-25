@@ -9,7 +9,9 @@ windows.debug.x86_64 = "res://../../rust/golf/golf_godot/target/debug/golf_godot
 windows.release.x86_64 = "res://../../rust/golf/golf_godot/target/release/golf_godot.dll"
 
 linux.debug.x86_64 = "res://../../rust/golf/golf_godot/target/debug/libgolf_godot.so"
+linux.debug.arm64 = "res://../../rust/golf/golf_godot/target/debug/libgolf_godot.so"
 linux.release.x86_64 = "res://../../rust/golf/golf_godot/target/release/libgolf_godot.so"
+linux.release.arm64 = "res://../../rust/golf/golf_godot/target/release/libgolf_godot.so"
 
 ; Android libraries built by cargo-ndk in the APK workflow
 ; (.github/workflows/build-board-games-android.yml). 

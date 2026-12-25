@@ -113,6 +113,7 @@ sudo apt update && sudo apt full-upgrade -y
 
 ## Next step
 
-Once SSH'd in and `uname -m` says `aarch64`, follow
+Once SSH'd in and `uname -m` says `aarch64`, use the Linux arm64 CI
+artifact or follow
 [../../RASPBERRY_PI_3.MD](../../RASPBERRY_PI_3.MD) for the Godot
-`arm64` export and GDExtension cross-compile.
+`arm64` export path.

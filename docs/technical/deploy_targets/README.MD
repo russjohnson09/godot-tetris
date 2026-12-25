@@ -6,9 +6,9 @@ requires, and what is likely to work well.
 
 | Target | Doc | Status |
 |---|---|---|
-| Raspberry Pi 3 Model B (arm64/arm32 Linux) | [raspberry_pi/](raspberry_pi/) | Feasible — `gl_compatibility` export, tight RAM |
+| Raspberry Pi 3 Model B (arm64/arm32 Linux) | [raspberry_pi/](raspberry_pi/) | Feasible — arm64 CI export, `gl_compatibility`, tight RAM |
 | Android | `godot/board_games/export_presets.cfg` (preset 0) | In-tree; `tools/build_gdextensions.sh --android` |
-| Windows / Linux x86_64 / Web | `export_presets.cfg` (presets 1–3) | In-tree export presets |
+| Windows / Linux x86_64 / Linux arm64 / Web | `export_presets.cfg` (presets 1–4) | In-tree export presets |
 | Windows installer (Inno Setup) | [WINDOWS_INSTALLER.MD](WINDOWS_INSTALLER.MD) | In-tree; `installer.iss` + windows CI leg |
 
 Add one file per target as they are investigated; keep each doc

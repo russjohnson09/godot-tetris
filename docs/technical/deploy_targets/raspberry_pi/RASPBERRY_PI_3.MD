@@ -60,16 +60,14 @@ real hardware before promising it.
    - Rule of thumb: pick `arm64` only after confirming
      `uname -m` prints `aarch64` on the target.
 
-3. **GDExtensions must be cross-compiled.** The `.gdextension`
-   files load cdylibs from each crate's `target/<triple>/...` dir.
-   `tools/build_gdextensions.sh` currently only knows host builds and
-   `--android` (cargo-ndk). A Pi build needs an aarch64/armv7 Linux
-   cross toolchain (e.g. `cargo zigbuild` or a GCC cross prefix
-   producing `libcheckers_godot.so` etc. in
-   `target/aarch64-unknown-linux-gnu/<profile>/`), and the
-   `.gdextension` resource entries would need Linux `.so` paths added
-   (check what the Android variant does and mirror it). This is the
-   main engineering work — the export step itself is trivial.
+3. **GDExtensions.** The `.gdextension` files already declare Linux
+   arm64 cdylib paths, and `export_presets.cfg` includes a
+   **Linux ARM64** preset. GitHub Actions builds that preset on the
+   native `ubuntu-24.04-arm` runner and publishes
+   `BoardGamesLinuxARM64.zip`, so a Pi 3 does not need to compile the
+   Rust crates locally. For an on-device build,
+   `scripts/pi/build_board_games.sh` builds the crates natively and
+   exports the same preset.
 
 4. **Run environment.** Needs an X11 or Wayland session plus audio:
    - Raspberry Pi OS with desktop, or a lighter distro; run the
