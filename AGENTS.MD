@@ -279,7 +279,8 @@ Branch rulesets for `main` and `dev` are tracked as code in
 Merging a ruleset JSON change does **not** activate it — the script must
 be run manually with an admin-authenticated `gh` CLI. The required status
 check contexts in `github/rulesets/main-2.json` must match the job `name:`
-values in `.github/workflows/pr-checks.yml`; renaming a job without
+values in `.github/workflows/rust-checks.yml` and
+`.github/workflows/godot-tests.yml`; renaming a job without
 updating the ruleset will block merges.
 
 ## Commits

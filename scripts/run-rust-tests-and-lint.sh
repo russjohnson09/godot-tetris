@@ -43,8 +43,8 @@ set -euo pipefail
 #             Only test/lint the Rust GDExtension crates (the same
 #             spec list .github/actions/build-gdextensions uses),
 #             via `cargo test/clippy -p <pkg>` inside each crate's
-#             workspace. Used by pr-checks.yml; the full sweep remains
-#             the default for local runs.
+#             workspace. Local-use only; CI inlines the same specs in
+#             .github/workflows/rust-checks.yml.
 #
 # The script exits on the first failure (set -e) when running
 # serially; with --jobs N > 1 it runs every workspace and exits

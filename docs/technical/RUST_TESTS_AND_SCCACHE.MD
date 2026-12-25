@@ -113,7 +113,7 @@ still pays full compile cost to populate the cache.
 
 ## CI
 
-`.github/workflows/pr-checks.yml` (the `Rust tests and clippy` job, which
+`.github/workflows/rust-checks.yml` (the `Rust tests and clippy` job, which
 gates merges to `main` and `dev`) already uses sccache:
 
 ```yaml
@@ -122,12 +122,12 @@ env:
   RUSTC_WRAPPER: "sccache"
 ```
 
-with `mozilla-actions/sccache-action` providing the binary. Because the
-workflow sets `RUSTC_WRAPPER` explicitly, the script's auto-detection is
-a no-op in CI. The job deliberately does **not** use
+with `mozilla-actions/sccache-action` providing the binary. (The job
+inlines its cargo commands; `run-rust-tests-and-lint.sh` is the local
+equivalent and auto-detects sccache the same way.) The job deliberately does **not** use
 `Swatinem/rust-cache` for `target/` — caching ~30 target directories was
 the fragile part; sccache covers the expensive compilations instead (see
-the comment in `pr-checks.yml` and `docs/REDUCE_DUPLICATE_DEPS.MD`).
+the comment in `rust-checks.yml` and `docs/REDUCE_DUPLICATE_DEPS.MD`).
 
 ## Related
 
