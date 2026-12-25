@@ -1,5 +1,14 @@
 # Reducing duplicate Rust dependencies and `target/` directories
 
+> **Status update:** the Rust prototypes were retired to `archive/rust/`
+> — `rust/` now holds only the `godot/board_games` GDExtension crates,
+> their `core`/`network` dependencies, the shared
+> `chat_firebase`/`webrtc_firebase`/`p2p_transport`/
+> `secure_password_store` support crates, and `script-tools` (14
+> workspaces). Sections below describing the ggez games and
+> `rust/egui_apps` are historical; the analysis still applies to the
+> remaining workspaces.
+
 This repo contains many independent Cargo projects under `rust/`. Each
 one keeps its own `target/` directory, so the same dependencies
 (`serde`, `anyhow`, `ggez`, `godot`, …) are compiled and stored once per
@@ -53,7 +62,10 @@ anything failed. See `build-scripts/README.MD` for details.
 Run it periodically (or when disk gets tight) — there is no automated
 cleanup; CI runners start from clean checkouts anyway.
 
-## Implemented: `rust/egui_apps` workspace (Dec 2026)
+## Implemented: `rust/egui_apps` workspace (Dec 2026) — since archived
+
+> `rust/egui_apps` and all of its member crates were retired to
+> `archive/rust/`; kept here for the historical record.
 
 The first consolidation predicted below has landed, scoped to the
 eframe/egui front ends only. `rust/egui_apps/Cargo.toml` is a virtual

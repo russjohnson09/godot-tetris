@@ -7,19 +7,15 @@ expensive, and how `sccache` makes it affordable.
 
 `scripts/run-rust-tests-and-lint.sh` runs `cargo test --workspace` and
 `cargo clippy --workspace -- -D warnings` across every Rust workspace in
-`rust/`:
-
-- the shared ggez workspace at `rust/Cargo.toml` (members listed there),
-- each standalone project in the `exclude` array of `rust/Cargo.toml`
-  (the Godot GDExtension crates and other independent workspaces — see
-  `docs/REDUCE_DUPLICATE_DEPS.MD` for why they are split),
-- `rust/sqlite_chat`, which declares its own `[workspace]` table.
+`rust/` — there is no shared root manifest; each project (the
+board_games GDExtension crates, their `core`/`network` dependencies, the
+shared firebase/transport crates, and `script-tools`) declares its own
+`[workspace]` table. The retired prototypes live under `archive/rust/`
+and are not covered.
 
 The concrete manifest list lives in the script's `standalone_manifests`
-array and is maintained by hand — keep it in sync with the `exclude`
-array when workspaces are added or removed. (`gba_rust` is special-cased:
-bare-metal `thumbv4t-none-eabi` target, so it gets clippy only, no
-host-runnable tests.)
+array — keep it in sync with the workspace roots under `rust/` when
+projects are added or removed.
 
 Workspaces run **serially**, one after another. Each is entered via
 `cd` first so its own `.cargo/config.toml` and `rust-toolchain.toml`
@@ -27,7 +23,7 @@ are honored (cargo discovers both by walking up from the CWD).
 
 ## Why `--clean` is slow
 
-Each workspace has its own `target/` directory (~30 of them, ~100 GB
+Each workspace has its own `target/` directory (14 of them, tens of GB
 total — see `docs/REDUCE_DUPLICATE_DEPS.MD`). `--clean` runs
 `cargo clean --workspace` in each one before building, so every shared
 dependency (`serde`, `ggez`, `godot`, `tokio`, …) is compiled from
@@ -43,7 +39,7 @@ stores compiled artifacts in a content-addressed cache keyed by rustc
 version, flags, and inputs, so identical dependency builds are reused:
 
 - **across workspaces** — `serde`/`godot`/etc. compile once total instead
-  of ~30 times,
+  of ~14 times,
 - **across `cargo clean`** — the cache lives outside `target/`, so
   `--clean` no longer forces dependency rebuilds,
 - **across runs and machines** — CI uploads it to the GitHub Actions
@@ -75,7 +71,7 @@ export RUSTC_WRAPPER=sccache
 
 `--update-locks` runs `cargo update` in every workspace before testing,
 rewriting each `Cargo.lock` to the newest semver-compatible versions.
-Useful for picking up shared dependency releases across the ~30
+Useful for picking up shared dependency releases across the 14
 workspaces at once (stale locks are why e.g. `egui`/`eframe` had drifted
 to `0.38.0` in some workspaces while others had `0.38.1`). It modifies
 lockfiles, so review the diff afterwards — and note it can pull in
@@ -125,7 +121,7 @@ env:
 with `mozilla-actions/sccache-action` providing the binary. (The job
 inlines its cargo commands; `run-rust-tests-and-lint.sh` is the local
 equivalent and auto-detects sccache the same way.) The job deliberately does **not** use
-`Swatinem/rust-cache` for `target/` — caching ~30 target directories was
+`Swatinem/rust-cache` for `target/` — caching the target directories was
 the fragile part; sccache covers the expensive compilations instead (see
 the comment in `rust-checks.yml` and `docs/REDUCE_DUPLICATE_DEPS.MD`).
 
@@ -133,7 +129,7 @@ the comment in `rust-checks.yml` and `docs/REDUCE_DUPLICATE_DEPS.MD`).
 
 - `docs/REDUCE_DUPLICATE_DEPS.MD` — why each workspace has its own
   `target/`, and the (currently rejected) shared-target-dir option.
-- `build-scripts/cargo-clean-all.sh` — reclaims the ~100 GB of
+- `build-scripts/cargo-clean-all.sh` — reclaims the accumulated
   per-workspace `target/` dirs when disk gets tight. Does not touch the
   sccache cache.
 - `scripts/run-rust-tests-and-lint.sh` — the script itself; `--help`

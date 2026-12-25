@@ -116,45 +116,30 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
-          # Same workspace set as pr-checks.yml -- devin may touch any crate.
+          # Every Cargo workspace root left under rust/ -- the
+          # board_games support crates, the GDExtensions, and
+          # script-tools. Retired prototypes live under archive/rust/.
           workspaces: |
-            rust
-            rust/chat_firebase
+            rust/checkers
             rust/checkers/checkers_godot
+            rust/chess
             rust/chess/chess_godot
-            rust/crt_warp_shader
-            rust/example_godot_extension
-            rust/firebase/auth_godot
-            rust/gba_rust
+            rust/klondike
             rust/klondike/klondike_godot
-            rust/loss
-            rust/microphone
-            rust/openrouter_chat
-            rust/othello
-            rust/p2p_chat
-            rust/p2p_transport
-            rust/platformer
-            rust/script-tools
-            rust/secure_password_store
-            rust/soundboard
-            rust/speech_synthesis
+            rust/spider_solitaire
             rust/spider_godot
-            rust/sqlite_chat
-            rust/straycat_wrapper
-            rust/stylophone
-            rust/tetris
-            rust/tetromino_sheet
-            rust/tts_wrapper
-            rust/tv_static_shader
-            rust/voicebank_creator
+            rust/firebase/auth_godot
+            rust/chat_firebase
             rust/webrtc_firebase
+            rust/p2p_transport
+            rust/secure_password_store
+            rust/script-tools
 
       # Only the GDExtension cdylibs are needed up front (godot headless
       # tests and the editor load them straight from each crate's
-      # target/ dir). rust/build-all.sh built ~45 standalone workspaces
-      # serially and took 30+ minutes; the composite action builds the
-      # same spec list record-assets.yml uses, in parallel. Devin can
-      # cargo-build whatever else an issue touches.
+      # target/ dir). The composite action builds the board_games spec
+      # list in one shared target dir. Devin can cargo-build whatever
+      # else an issue touches.
       - name: Build GDExtensions
         uses: ./.github/actions/build-gdextensions
         with:
@@ -164,14 +149,6 @@ jobs:
             rust/klondike/klondike_godot klondike_godot
             rust/spider_godot spider_godot
             rust/chess/chess_godot chess_godot
-            rust/crt_warp_shader
-            rust/example_godot_extension
-            rust/tv_static_shader
-            rust/openrouter_chat openrouter_chat_godot
-            rust/othello othello_godot
-            rust/secure_password_store secure_password_store_godot
-            rust/tetris tetris_godot
-            rust/platformer platformer_godot
 
       - name: Create or continue issue branch
         run: |

@@ -10,33 +10,44 @@ for tasks across the codebase.
 - **`docs/`** – design documents and reference pages (e.g., SCREENSHOTS.MD, SOLITAIRE.MD, RUST_STYLE_GUIDE.MD). Markdown notes for developers and contributors.
 - **`scripts/`** – shell helpers for OpenCode automation: `opencode-review.sh`, `check.sh`, `pull-github-job-logs.sh`, and Slack senders (`send-slack-message`, `send-slack-file`). Source `opencode-common.sh` to get shared bulk logic.
 - **`build-scripts/`** – Dockerfiles and build tooling for Rust workspaces and Godot projects (screenshots, video capture, Android APK).
-- **`godot/`** – Godot 4 projects (e.g., `tetris/`, `othello/`, `board_games/`). Each is a Godot editor folder containing `.gd` files and optionally a GDExtension built from a matching Rust crate.
-- **`rust/`** – Rust workspace crates. Every project is its own
-  workspace rooted at `rust/<game_name>/Cargo.toml` (the old shared
-  `rust/Cargo.toml` ggez workspace has been fully split). Typical
-  layout per project:
+- **`godot/`** – Godot 4 projects (e.g., `board_games/`). Each is a Godot editor folder containing `.gd` files and optionally a GDExtension built from a matching Rust crate.
+- **`rust/`** – Rust workspace crates, kept trimmed to what
+  `godot/board_games` needs: the five GDExtension crates
+  (`checkers/checkers_godot`, `chess/chess_godot`,
+  `klondike/klondike_godot`, `spider_godot`,
+  `firebase/auth_godot`), their `core`/`network` dependencies, the
+  shared `chat_firebase`/`webrtc_firebase`/`p2p_transport`/
+  `secure_password_store` support crates, and `script-tools`.
+  Every project is its own workspace rooted at
+  `rust/<name>/Cargo.toml`. Retired prototypes (the ggez apps, TUI
+  tools, and the other `*_godot` extensions) live under
+  `archive/rust/` — they are not built, tested, or referenced by CI.
+  Typical layout per project:
   ```
   rust/<game_name>/
     Cargo.toml          # [workspace] root for core/ + app/
     src/
-    app/          # optional ggez GUI / binary entry point
+    app/          # optional ggez GUI / binary entry point (archived)
     core/         # game logic / state (rules, events)
     ...
   ```
-  Many projects also have a sibling `_godot` extension crate (e.g., `tetris_godot`, `othello_godot`) that implements the Godot plugin over the core.
+  Each game also has a sibling `_godot` extension crate (e.g.,
+  `chess_godot`) that implements the Godot plugin over the core.
+- **`archive/`** – retired prototypes (`archive/rust/`,
+  `archive/build-scripts/`). Kept for reference; nothing under `rust/`,
+  `scripts/`, or `.github/` should reference it.
 - **`assets/`** – repository assets.
 
 ### Core vs Front-end pattern
-Every game follows a `core` + front‑end split:
+Games follow a `core` + front‑end split:
 - A **display‑independent Rust core** (`core/`) owns rules, state, and event handling.
-- A **front‑end** is one of:
-  - a **ggez** standalone app (`app/`), e.g., `tetris`, `klondike_app`;
-  - a **Godot 4 GDExtension** (`_godot/`), e.g., `tetris_godot`, `othello_godot`;
-  - a **terminal/TUI** UI (e.g., `microphone`, `tts_wrapper`).
+- A **front‑end** is a **Godot 4 GDExtension** (`_godot/`), e.g.,
+  `chess_godot`. The ggez apps, TUI tools, and other prototypes that
+  used to be front‑ends are archived under `archive/rust/`.
 
 Run tests/cargo checks from the **repository root**, using the
 workspace root manifest for the crate's project (e.g.
-`rust/tetris/Cargo.toml`, `rust/klondike/Cargo.toml`):
+`rust/checkers/Cargo.toml`, `rust/chess/Cargo.toml`):
 ```bash
 cargo test --manifest-path rust/<project>/Cargo.toml --workspace
 # or for a single crate:
@@ -68,9 +79,10 @@ apply to AI-generated code.
 
 ### Rust `target/` disk usage
 
-`rust/` holds ~40 independent Cargo workspaces (every project has its
+`rust/` holds 14 independent Cargo workspaces (every project has its
 own workspace root), each with its own `target/` — together they can
-exceed 100 GB. When disk gets tight, reclaim it with:
+still reach tens of GB (the archived prototypes under `archive/rust/`
+keep their own `target/` dirs locally too). When disk gets tight, reclaim it with:
 
 ```bash
 ./build-scripts/cargo-clean-all.sh --dry-run   # preview sizes
@@ -135,8 +147,9 @@ dependency in each `*_godot` crate's `Cargo.toml` must include
 where the Android target dep needs it) so `///` doc comments on
 `#[func]`s and `#[class]`es are embedded in the DLL and show up in
 the Godot editor's API docs and script tooltips. New extensions
-must do this from the start; `chess_godot`, `crt_warp_shader`, and
-`tv_static_shader` already do.
+must do this from the start; the board_games GDExtension crates
+(`checkers_godot`, `chess_godot`, `klondike_godot`, `spider_godot`,
+`firebase_auth_godot`) already do.
 
 **Assume extensions are already built.** When testing or editing
 `godot/board_games` (and the other `godot/` projects), treat every

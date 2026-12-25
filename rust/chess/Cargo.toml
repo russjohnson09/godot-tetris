@@ -1,11 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["app", "core"]
+members = ["core"]
 exclude = ["chess_godot"]
-
-[workspace.dependencies]
-ggez = "0.10.0"
-image = "0.25"
 
 [workspace.lints.rust]
 unsafe_code = "warn"

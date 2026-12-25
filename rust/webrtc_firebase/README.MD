@@ -319,5 +319,5 @@ Common failures:
 - Sibling projects sharing this Firebase config:
   [`rust/chat_firebase`](../chat_firebase/README.MD) (chat over
   Firestore) ·
-  [`rust/p2p_chat`](../p2p_chat/README.MD) (serverless TCP chat —
+  [`rust/p2p_chat`](../../archive/rust/p2p_chat/README.MD) (serverless TCP chat —
   the no-signalling-server alternative to this one)

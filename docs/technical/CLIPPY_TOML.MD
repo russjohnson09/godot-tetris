@@ -12,9 +12,10 @@ Clippy configuration files that relax the `unwrap_used` / `expect_used` /
   crates (each game is now its own workspace; there is no shared
   `rust/Cargo.toml` anymore).
 - `rust/<project>/clippy.toml` — workspaces that keep their own file at
-  the workspace root (e.g. `rust/tetris/clippy.toml`,
-  `rust/microphone/clippy.toml`) override the shared one for their
-  crates.
+  the workspace root override the shared one for their crates. (The
+  per-game files that used to live at e.g. `rust/tetris/clippy.toml`
+  moved to `archive/rust/` with their prototypes; `rust/klondike/` is
+  the remaining example.)
 - `rust/klondike/clippy.toml` — stricter exception: sets all three flags
   to `false`, matching the klondike crates' per-crate
   `[lints.clippy] ... = "deny"` tables.

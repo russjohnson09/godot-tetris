@@ -21,17 +21,17 @@ This document records local setup notes for the godot-tetris monorepo, originall
 # Run checks (fmt + clippy + tests)
 ./scripts/check.sh
 
-# Run a single game app (each game is its own workspace at rust/<game>/)
-cargo run --manifest-path rust/<game>/Cargo.toml -p <crate>
+# Run a single crate (each project is its own workspace at rust/<name>/)
+cargo run --manifest-path rust/<project>/Cargo.toml -p <crate>
 
 # Test a single crate
-cargo test --manifest-path rust/<game>/Cargo.toml -p <crate>
+cargo test --manifest-path rust/<project>/Cargo.toml -p <crate>
 
 # Format check
-cargo fmt --manifest-path rust/<game>/Cargo.toml -- --check
+cargo fmt --manifest-path rust/<project>/Cargo.toml -- --check
 
-# Screenshot capture
-./build-scripts/capture-ggez-screenshots.sh
+# Rust tests + clippy across every workspace under rust/
+./scripts/run-rust-tests-and-lint.sh
 
 # OpenCode tasks
 source scripts/opencode-common.sh

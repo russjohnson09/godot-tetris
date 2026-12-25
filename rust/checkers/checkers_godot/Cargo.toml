@@ -5,7 +5,7 @@ edition = "2024"
 description = "Godot 4 GDExtension logic node (CheckersCore) driving checkers_core for godot/checkers (all presentation lives in that project's Godot scenes), with WebRTC/Firebase online play from checkers_network. Firebase sign-in lives in the shared firebase_auth_godot extension (FirebaseAuth node)."
 
 # Standalone workspace, like rust/chat_firebase and
-# rust/example_godot_extension: rust/checkers/Cargo.toml (the checkers
+# rust/firebase/auth_godot: rust/checkers/Cargo.toml (the checkers
 # workspace) lists this directory in its `exclude` so the `godot`
 # cdylib does not enter the ggez crates' builds. This crate still
 # path-depends on the checkers_core / checkers_network crates, exactly
@@ -20,7 +20,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 # Same version ("0.2") as every other GDExtension in this repository
-# (rust/example_godot_extension, rust/othello/othello_godot, ...), so
+# (rust/chess/chess_godot, ...), so
 # cargo shares one downloaded/built copy across all of them.
 # 0.5.x is required for wasm32 web-export support
 # (godot/experimental-wasm); the API migration was small.

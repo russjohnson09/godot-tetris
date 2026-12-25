@@ -1,5 +1,10 @@
 # Screenshots
 
+> **Archived:** the ggez games and the `capture-ggez-screenshots.sh`
+> script described below were retired to `archive/rust/` and
+> `archive/build-scripts/`. This document is kept for reference; the
+> paths below now live under `archive/`.
+
 This document describes how the screenshot images used throughout the repository are generated and where they live.
 
 ## How They Are Produced

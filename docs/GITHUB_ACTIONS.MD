@@ -29,7 +29,7 @@ cache backend (`SCCACHE_GHA_ENABLED=true` + `RUSTC_WRAPPER=sccache`), so
 `cargo` still runs every build while unchanged `rustc` compilations are
 reused across the many standalone workspaces and between runs.
 `rust-checks.yml` deliberately has **no** `Swatinem/rust-cache` step: the
-registry cache for ~28 workspaces saves as a multi-GB entry that does
+registry cache for the remaining ~14 workspaces saves as a multi-GB entry that does
 not fit the repo's 10 GB cache budget alongside sccache's per-object
 entries, so it is LRU-evicted before the next run anyway — while its
 upload evicts sccache entries that *are* hitting. Crate downloads are

@@ -1,8 +1,8 @@
 # Generic headless Godot video recorder.
 #
-# Unlike Dockerfile.record-video (a self-contained example that bakes
-# godot_othello's sources and Rust GDExtension into the image), this
-# image contains only the toolchain: the Godot editor, an Xvfb virtual
+# Toolchain-only image (unlike the archived Dockerfile.record-video
+# example that baked godot_othello's sources and Rust GDExtension into
+# the image): the Godot editor, an Xvfb virtual
 # display, ffmpeg/x11grab screen capture, xdotool keystroke injection,
 # PulseAudio (for recording the game's audio through a null sink), and
 # Mesa software OpenGL. The repository is mounted at runtime, so one
@@ -28,11 +28,11 @@
 # default) create each project's .godot/ cache on first run; .godot/ is
 # gitignored.
 #
-# Projects whose GDExtension needs a Rust build (godot/othello,
-# godot/tetris, ...) cannot run from a bare mount -- their .so must be
-# built for Linux first. Use Dockerfile.record-video for othello, or
-# build the extension in a builder stage/container and mount the repo
-# with the resulting libraries in place.
+# Projects whose GDExtension needs a Rust build (godot/board_games)
+# cannot run from a bare mount -- their .so must be built for Linux
+# first (the record-assets workflow does this on the runner). Build the
+# extension in a builder stage/container and mount the repo with the
+# resulting libraries in place.
 #
 # Useful build args:
 #   GODOT_VERSION   Godot "<major.minor>" stable release (default 4.8,

@@ -1,12 +1,8 @@
 name: Record assets
 
 # On every push to main or dev (and on demand via workflow_dispatch), produce
-# reviewable media for every Rust ggez game and every godot/ project:
+# reviewable media for every godot/ project:
 #
-#   rust-assets   PNG snapshot + MP4 video per ggez game, via
-#                 build-scripts/capture-ggez-screenshots.sh and
-#                 build-scripts/record-ggez-videos.sh (Xvfb + ffmpeg
-#                 x11grab, no GPU needed).
 #   godot-assets  MP4 video + PNG snapshot frame per godot/* project,
 #                 via build-scripts/Dockerfile.record +
 #                 record-game-video.sh, covering ALL projects
@@ -14,8 +10,11 @@ name: Record assets
 #                 linux .so's are built on the runner first; the repo
 #                 is mounted into the container at /workspace).
 #
+# The Rust ggez prototypes that used to feed a rust-assets job were
+# retired to archive/rust/; the remaining rust/ crates are the
+# board_games GDExtensions and their support libraries.
+#
 # Artifacts (retention 14 days):
-#   rust-assets    artifacts/rust/<game>/{snapshot.png,video.mp4}
 #   godot-assets   artifacts/godot/<project>/{snapshot.png,video.mp4}
 #
 # Per-project failures are warnings, not job killers: the loops
@@ -44,72 +43,13 @@ env:
   RUSTC_WRAPPER: "sccache"
 
 jobs:
-  rust-assets:
-    timeout-minutes: 90
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          # rust/othello game assets are Git LFS.
-          lfs: true
-
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
-        with:
-          cache: false
-
-      - uses: mozilla-actions/sccache-action@v0.0.11
-
-      - uses: ./.github/actions/setup-native-deps
-
-      - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            rust
-            rust/tetris
-            rust/othello
-
-      - name: Capture Rust game snapshots
-        run: ./build-scripts/capture-ggez-screenshots.sh
-
-      - name: Record Rust game videos
-        if: always()
-        run: ./build-scripts/record-ggez-videos.sh
-
-      - name: Stage artifacts
-        if: always()
-        run: |
-          set -euo pipefail
-          mkdir -p artifacts/rust
-          for png in rust/*/screenshots/*.png; do
-            [ -e "$png" ] || continue
-            game="$(basename "$(dirname "$(dirname "$png")")")"
-            mkdir -p "artifacts/rust/$game"
-            cp "$png" "artifacts/rust/$game/snapshot.png"
-          done
-          for mp4 in recordings/rust/*.mp4; do
-            [ -e "$mp4" ] || continue
-            game="$(basename "$mp4" .mp4)"
-            mkdir -p "artifacts/rust/$game"
-            cp "$mp4" "artifacts/rust/$game/video.mp4"
-          done
-          find artifacts -type f | sort
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: rust-assets
-          path: artifacts/
-          retention-days: 14
-          if-no-files-found: warn
-
   godot-assets:
     timeout-minutes: 120
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
         with:
-          # board_games card art and othello assets are Git LFS.
+          # board_games card art is Git LFS.
           lfs: true
 
       - uses: actions-rust-lang/setup-rust-toolchain@v2
@@ -123,26 +63,28 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
         with:
+          # Every Cargo workspace root left under rust/.
           workspaces: |
-            rust/tetris
-            rust/othello
-            rust/openrouter_chat
-            rust/secure_password_store
-            rust/crt_warp_shader
-            rust/example_godot_extension
-            rust/tv_static_shader
+            rust/checkers
             rust/checkers/checkers_godot
-            rust/firebase/auth_godot
-            rust/klondike/klondike_godot
-            rust/spider_godot
+            rust/chess
             rust/chess/chess_godot
-            rust/platformer
+            rust/klondike
+            rust/klondike/klondike_godot
+            rust/spider_solitaire
+            rust/spider_godot
+            rust/firebase/auth_godot
+            rust/chat_firebase
+            rust/webrtc_firebase
+            rust/p2p_transport
+            rust/secure_password_store
 
-      # Every GDExtension any godot/ project needs, built for the linux
+      # The GDExtensions godot/board_games needs, built for the linux
       # x86_64 host. The .gdextension files point at each crate's
       # target/debug/ directory, which the container sees through the
-      # /workspace mount. Built once here rather than per project.
-      # Specs with no package build the crate's default target.
+      # /workspace mount. godot/ projects whose extensions were retired
+      # to archive/rust/ will fail to load them and warn, not fail the
+      # job.
       - uses: ./.github/actions/build-gdextensions
         with:
           specs: |
@@ -151,14 +93,6 @@ jobs:
             rust/klondike/klondike_godot klondike_godot
             rust/spider_godot spider_godot
             rust/chess/chess_godot chess_godot
-            rust/crt_warp_shader
-            rust/example_godot_extension
-            rust/tv_static_shader
-            rust/openrouter_chat openrouter_chat_godot
-            rust/othello othello_godot
-            rust/secure_password_store secure_password_store_godot
-            rust/tetris tetris_godot
-            rust/platformer platformer_godot
 
       - name: Build recorder image
         run: docker build -f build-scripts/Dockerfile.record -t godot-tetris/record:latest .
