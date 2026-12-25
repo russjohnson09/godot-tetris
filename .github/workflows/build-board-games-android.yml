@@ -60,6 +60,7 @@ jobs:
             rust/klondike/klondike_godot
             rust/spider_godot
             rust/chess/chess_godot
+            rust/tripeaks/tripeaks_godot
 
       - uses: ./.github/actions/setup-native-deps
 
@@ -189,7 +190,8 @@ jobs:
             "../../rust/firebase/auth_godot/target/${ANDROID_TARGET}/${profile_dir}/libfirebase_auth_godot.so" \
             "../../rust/klondike/klondike_godot/target/${ANDROID_TARGET}/${profile_dir}/libklondike_godot.so" \
             "../../rust/spider_godot/target/${ANDROID_TARGET}/${profile_dir}/libspider_godot.so" \
-            "../../rust/chess/chess_godot/target/${ANDROID_TARGET}/${profile_dir}/libchess_godot.so"; do
+            "../../rust/chess/chess_godot/target/${ANDROID_TARGET}/${profile_dir}/libchess_godot.so" \
+            "../../rust/tripeaks/tripeaks_godot/target/${ANDROID_TARGET}/${profile_dir}/libtripeaks_godot.so"; do
             if [[ ! -s "${lib}" ]]; then
               echo "::error::Missing Android GDExtension library: ${lib}"
               exit 1
@@ -227,7 +229,8 @@ jobs:
             libfirebase_auth_godot.so \
             libklondike_godot.so \
             libspider_godot.so \
-            libchess_godot.so; do
+            libchess_godot.so \
+            libtripeaks_godot.so; do
             apk_entry="lib/arm64-v8a/${lib_name}"
             apk_lib_size=$(unzip -l "build/${APK_NAME}" "${apk_entry}" | awk -v name="${apk_entry}" '$4 == name { print $1; exit }') || true
             if [[ "${apk_lib_size:-0}" -le 0 ]]; then

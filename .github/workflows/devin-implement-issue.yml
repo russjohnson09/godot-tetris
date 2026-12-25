@@ -141,15 +141,38 @@ jobs:
             rust/stylophone
             rust/tetris
             rust/tetromino_sheet
+            rust/tripeaks/tripeaks_godot
             rust/tts_wrapper
             rust/tv_static_shader
             rust/voicebank_creator
             rust/webrtc_firebase
 
-      # No GDExtension prebuild: the shared-target build cost ~5 minutes
-      # on every issue handoff and most issues touch no extension.
-      # Devin's environment already has cargo + sccache, so it builds
-      # whichever cdylibs a task needs itself (see AGENTS.MD).
+      # Only the GDExtension cdylibs are needed up front (godot headless
+      # tests and the editor load them straight from each crate's
+      # target/ dir). rust/build-all.sh built ~45 standalone workspaces
+      # serially and took 30+ minutes; the composite action builds the
+      # same spec list record-assets.yml uses through one shared
+      # CARGO_TARGET_DIR so the common deps compile once. Devin can
+      # cargo-build whatever else an issue touches.
+      - name: Build GDExtensions
+        uses: ./.github/actions/build-gdextensions
+        with:
+          specs: |
+            rust/checkers/checkers_godot checkers_godot
+            rust/firebase/auth_godot firebase_auth_godot
+            rust/klondike/klondike_godot klondike_godot
+            rust/spider_godot spider_godot
+            rust/chess/chess_godot chess_godot
+            rust/tripeaks/tripeaks_godot tripeaks_godot
+            rust/crt_warp_shader
+            rust/example_godot_extension
+            rust/tv_static_shader
+            rust/openrouter_chat openrouter_chat_godot
+            rust/othello othello_godot
+            rust/secure_password_store secure_password_store_godot
+            rust/tetris tetris_godot
+            rust/platformer platformer_godot
+
       - name: Create or continue issue branch
         run: |
           ISSUE_TITLE=$(gh issue view "$ISSUE_NUMBER" --json title --jq '.title' | tr -cd '[:alnum:]-' | tr '[:upper:]' '[:lower:]' | cut -c1-40)

@@ -136,6 +136,7 @@ jobs:
             rust/klondike/klondike_godot
             rust/spider_godot
             rust/chess/chess_godot
+            rust/tripeaks/tripeaks_godot
             rust/platformer
 
       # Every GDExtension any godot/ project needs, built for the linux
@@ -151,6 +152,7 @@ jobs:
             rust/klondike/klondike_godot klondike_godot
             rust/spider_godot spider_godot
             rust/chess/chess_godot chess_godot
+            rust/tripeaks/tripeaks_godot tripeaks_godot
             rust/crt_warp_shader
             rust/example_godot_extension
             rust/tv_static_shader

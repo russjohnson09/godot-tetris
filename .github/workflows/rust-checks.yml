@@ -1,7 +1,7 @@
 name: Rust checks
 
 # PR gate for the Rust GDExtension crates: cargo test + clippy
-# -D warnings on the same 13 specs .github/actions/build-gdextensions
+# -D warnings on the same 14 specs .github/actions/build-gdextensions
 # builds -- the crates godot/* projects load as cdylibs. Commands are
 # inlined here; there is no scripts/ wrapper.
 #
@@ -102,6 +102,7 @@ jobs:
           rust/klondike/klondike_godot klondike_godot
           rust/spider_godot spider_godot
           rust/chess/chess_godot chess_godot
+          rust/tripeaks/tripeaks_godot tripeaks_godot
           rust/crt_warp_shader
           rust/example_godot_extension
           rust/tv_static_shader
