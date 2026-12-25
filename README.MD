@@ -266,6 +266,6 @@ its README (or entry point) for usage.
 |---|---|---|
 | `build-scripts/` | Ubuntu Dockerfiles that build the Rust workspaces and Godot projects (incl. an Android APK image), screenshot capture, and game-video recording | [build-scripts/README.MD](build-scripts/README.MD) |
 | `scripts/` | OpenCode implement/review runners (shared `opencode-common.sh`) and Slack senders (`send-slack-message`, `send-slack-file`) | `scripts/` |
-| `docs/` | Design docs and plans: notes on screenshots, solitaire variants, public-domain assets, Android storage, and hardware builds | [docs/SCREENSHOTS.MD](docs/SCREENSHOTS.MD), [docs/SOLITAIRE.MD](docs/SOLITAIRE.MD), [docs/FREE_SOUNDS_AND_IMAGES.MD](docs/FREE_SOUNDS_AND_IMAGES.MD), [docs/assets/](docs/assets/) |
+| `docs/` | Design docs and plans: notes on screenshots, solitaire variants, public-domain assets, Android storage, and hardware builds | [docs/RUST.MD](docs/RUST.MD), [docs/SCREENSHOTS.MD](docs/SCREENSHOTS.MD), [docs/SOLITAIRE.MD](docs/SOLITAIRE.MD), [docs/FREE_SOUNDS_AND_IMAGES.MD](docs/FREE_SOUNDS_AND_IMAGES.MD), [docs/assets/](docs/assets/) |
 | Bot tasks | `.github/workflows/opencode-implement.yml` drives the checklist in `BOT_TASKS.MD` via the configs in `opencode-configs/` | [BOT_TASKS.MD](BOT_TASKS.MD) |
 | Setup notes | Ollama/OpenCode local-model notes from early development | [SETUP.md](SETUP.md) |
