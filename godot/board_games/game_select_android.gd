@@ -12,6 +12,7 @@ extends Control
 @onready var spider_button: Button = $Center/VBox/SpiderButton
 @onready var chess_button: Button = $Center/VBox/ChessButton
 @onready var tripeaks_button: Button = $Center/VBox/TriPeaksButton
+@onready var golf_button: Button = $Center/VBox/GolfButton
 @onready var sign_in_temp_btn: Button = $Center/VBox/SignInTempBtn
 @onready var sign_in_email_btn: Button = $Center/VBox/SignInEmailBtn
 @onready var link_account_btn: Button = $Center/VBox/LinkAccountBtn
@@ -33,6 +34,7 @@ func _ready() -> void:
 	spider_button.pressed.connect(_on_spider_pressed)
 	chess_button.pressed.connect(_on_chess_pressed)
 	tripeaks_button.pressed.connect(_on_tripeaks_pressed)
+	golf_button.pressed.connect(_on_golf_pressed)
 	sign_in_temp_btn.pressed.connect(_on_sign_in_temp_pressed)
 	sign_in_email_btn.pressed.connect(_on_sign_in_email_pressed)
 	link_account_btn.pressed.connect(_on_link_account_pressed)
@@ -65,6 +67,10 @@ func _on_chess_pressed() -> void:
 
 func _on_tripeaks_pressed() -> void:
 	get_tree().change_scene_to_file("res://tripeaks/board.tscn")
+
+
+func _on_golf_pressed() -> void:
+	get_tree().change_scene_to_file("res://golf/board.tscn")
 
 
 func _on_sign_in_temp_pressed() -> void:

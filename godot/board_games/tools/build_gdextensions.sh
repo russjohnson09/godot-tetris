@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the Rust GDExtensions used by godot/board_games:
 #   checkers_godot, chess_godot, firebase_auth_godot, klondike_godot,
-#   spider_godot.
+#   spider_godot, tripeaks_godot, golf_godot.
 #
 # Each crate is its own cargo workspace with its own target/ dir,
 # so the builds run in parallel without fighting over a lock.
@@ -46,6 +46,8 @@ CRATES=(
     "rust/firebase/auth_godot:firebase_auth_godot"
     "rust/klondike/klondike_godot:klondike_godot"
     "rust/spider_godot:spider_godot"
+    "rust/tripeaks/tripeaks_godot:tripeaks_godot"
+    "rust/golf/golf_godot:golf_godot"
 )
 
 build_one() {

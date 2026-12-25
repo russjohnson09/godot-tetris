@@ -123,6 +123,7 @@ jobs:
             rust/example_godot_extension
             rust/firebase/auth_godot
             rust/gba_rust
+            rust/golf/golf_godot
             rust/klondike/klondike_godot
             rust/loss
             rust/microphone

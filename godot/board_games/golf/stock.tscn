@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://golf/stock.gd" id="1_stock"]
+[ext_resource type="PackedScene" path="res://golf/card.tscn" id="2_card"]
+
+[node name="Stock" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+script = ExtResource("1_stock")
+
+[node name="Card" parent="." instance=ExtResource("2_card")]
+visible = false
+custom_minimum_size = Vector2(0, 0)
+mouse_filter = 2

@@ -42,11 +42,14 @@ rust/golf/
 │   └── src/game.rs       GolfGame, GolfConfig, one-rank/wrap moves, score, undo
 │   └── tests/
 │       └── game_tests.rs integration tests over hand-built positions
-└── app/                golf_app — ggez GUI (bin `golf`)
-    └── src/
-        ├── main.rs       click/key handling, screenshot capture
-        ├── layout.rs     card geometry, hit tests (unit-tested)
-        └── render.rs     drawing: tableau stacks, stock/waste, status, win/loss panel
+├── app/                golf_app — ggez GUI (bin `golf`)
+│   └── src/
+│       ├── main.rs       click/key handling, screenshot capture
+│       ├── layout.rs     card geometry, hit tests (unit-tested)
+│       └── render.rs     drawing: tableau stacks, stock/waste, status, win/loss panel
+└── golf_godot/         golf_godot — Godot 4 GDExtension (`GolfCore` node,
+                        excluded from this workspace; its own workspace root)
+                        driving golf_core for godot/board_games/golf/
 ```
 
 Card faces use the same SVG art as Klondike and Pyramid
