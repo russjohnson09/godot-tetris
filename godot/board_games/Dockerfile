@@ -1,7 +1,7 @@
 # Build the final Android APK for the godot/board_games project:
 # cross-compile its Rust GDExtensions (checkers_godot, chess_godot,
 # firebase_auth_godot, klondike_godot, spider_godot, tripeaks_godot,
-# plus the core
+# golf_godot, plus the core
 # crates they path-depend on and their chat_firebase /
 # webrtc_firebase / secure_password_store dependencies) for Android and
 # export the Godot project (godot/board_games/) to an APK, all
@@ -233,7 +233,8 @@ WORKDIR /workspace
 # checkers_network, network's chat_firebase / webrtc_firebase
 # dependencies, firebase_auth_godot's chat_firebase /
 # secure_password_store_core for the shared saved-session store,
-# klondike_core, spider_solitaire_core and tripeaks_core) plus the Godot project,
+# klondike_core, spider_solitaire_core, tripeaks_core and
+# golf_core) plus the Godot project,
 # laid out exactly
 # as in the repository so the .gdextension's res://../../rust/...
 # paths resolve. The repo-root .dockerignore keeps host-built
@@ -250,6 +251,8 @@ COPY rust/spider_solitaire/core ./rust/spider_solitaire/core
 COPY rust/spider_godot ./rust/spider_godot
 COPY rust/tripeaks/core ./rust/tripeaks/core
 COPY rust/tripeaks/tripeaks_godot ./rust/tripeaks/tripeaks_godot
+COPY rust/golf/core ./rust/golf/core
+COPY rust/golf/golf_godot ./rust/golf/golf_godot
 COPY rust/chat_firebase ./rust/chat_firebase
 COPY rust/webrtc_firebase ./rust/webrtc_firebase
 COPY rust/secure_password_store/core ./rust/secure_password_store/core
@@ -258,7 +261,8 @@ COPY godot/board_games ./godot/board_games
 # Build the host (x86_64 Linux) extensions first: the editor running in
 # this image resolves linux.debug.x86_64 in CheckersGodot.gdextension,
 # ChessGodot.gdextension, FirebaseAuth.gdextension, KlondikeGodot.gdextension,
-# SpiderGodot.gdextension and TripeaksGodot.gdextension,
+# SpiderGodot.gdextension, TripeaksGodot.gdextension and
+# GolfGodot.gdextension,
 # which point at target/debug/lib*.so. Without a
 # host build there, the first editor scan (the --import below) fails with
 # "Can't open dynamic library" (see ANDROID_BUILD_ERRORS.MD). The Android
@@ -286,7 +290,8 @@ RUN set -eux; \
         "rust/firebase/auth_godot firebase_auth_godot" \
         "rust/klondike/klondike_godot klondike_godot" \
         "rust/spider_godot spider_godot" \
-        "rust/tripeaks/tripeaks_godot tripeaks_godot"; \
+        "rust/tripeaks/tripeaks_godot tripeaks_godot" \
+        "rust/golf/golf_godot golf_godot"; \
     do \
         dir="${spec% *}"; pkg="${spec#* }"; \
         cargo build \
@@ -317,7 +322,8 @@ RUN set -eux; \
         "rust/firebase/auth_godot firebase_auth_godot" \
         "rust/klondike/klondike_godot klondike_godot" \
         "rust/spider_godot spider_godot" \
-        "rust/tripeaks/tripeaks_godot tripeaks_godot"; \
+        "rust/tripeaks/tripeaks_godot tripeaks_godot" \
+        "rust/golf/golf_godot golf_godot"; \
     do \
         dir="${spec% *}"; pkg="${spec#* }"; \
         (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build \

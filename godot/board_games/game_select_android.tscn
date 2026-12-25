@@ -68,6 +68,11 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 34
 text = "TriPeaks"
 
+[node name="GolfButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Golf"
+
 [node name="HintLabel" type="Label" parent="Center/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
