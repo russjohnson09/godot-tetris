@@ -177,23 +177,8 @@ jobs:
           path: ${{ env.OUT_DIR }}/${{ env.APK_NAME }}
           if-no-files-found: error
 
-      - name: Zip Linux build for artifact
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s "$OUT_DIR/${LINUX_NAME}"
-          cp "$OUT_DIR/${LINUX_NAME}" "$OUT_DIR/${LINUX_NAME}.zip"
-          echo "Linux build: $OUT_DIR/${LINUX_NAME}.zip"
-          test -s "$OUT_DIR/${LINUX_NAME}.zip"
-          ls -lh "$OUT_DIR/${LINUX_NAME}.zip"
-          python3 -m zipfile -l "$OUT_DIR/${LINUX_NAME}.zip"
-
-      - name: Upload Linux build
-        uses: actions/upload-artifact@v4
-        with:
-          name: godot-board-games-android-apk-debug-linux
-          path: ${{ env.OUT_DIR }}/${{ env.LINUX_NAME }}.zip
-          if-no-files-found: error
+      # No separate Linux artifact here: the linux leg already uploads
+      # BoardGamesLinux.zip, and this job's copy would be a duplicate.
 
       - name: Summary
         shell: bash
