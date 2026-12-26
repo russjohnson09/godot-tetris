@@ -12,6 +12,13 @@ resolver = "2"
 [lib]
 crate-type = ["cdylib"]
 
+[features]
+default = ["custom-godot"]
+custom-godot = ["gdnative/custom-godot"]
+
 [dependencies]
 gdnative = "0.11.3"
 tripeaks_core = { path = "../../../rust/tripeaks/core" }
+
+[patch.crates-io]
+gdnative-core = { path = "vendor/gdnative-core" }

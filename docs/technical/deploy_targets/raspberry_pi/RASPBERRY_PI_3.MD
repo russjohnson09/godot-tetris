@@ -34,6 +34,40 @@ game), sustained CPU/thermals, and **online play** (WebRTC + Firebase)
 — still need interactive validation. See
 [gles3_vs_gles2/](gles3_vs_gles2/) for the API-generation explanation.
 
+## Godot 3 TriPeaks proof-of-concept
+
+`godot/tripeaks_godot3/` now proves that the reusable Rust
+`tripeaks_core` rules crate can run through Godot 3.6 GDNative on the
+Pi 3. Its headless integration test loads the real scene, builds the
+28-card tableau UI, exercises deterministic seeded deals, stock draw,
+undo, legal moves, and duplicate-seed dealing, and exits cleanly.
+
+The proof-of-concept needed two Pi-specific compatibility fixes:
+`gdnative` must be built with its `custom-godot` feature against the
+actual Godot 3.6 binary, and the archived `gdnative-core` crate needs
+a small local patch for zero-argument calls whose argument pointer is
+null under newer Rust compilers. The first native ARM64 build takes
+roughly 9 minutes on the Pi 3; subsequent incremental builds are much
+faster.
+
+The project also uses Pi-sized textures: card SVGs import at 90×126
+rather than their original 750×1050, and the table felt is reduced to
+512×512. At 480×320 the scene renders correctly in an Xvfb smoke test.
+With continuous rendering forced on for measurement, Xvfb/llvmpipe
+produced mostly **21–23 FPS** while the Godot process used about
+**221% CPU** and peaked around **304 MiB RSS**. That is close to the
+Godot 4 software-rendered measurement, as expected: Xvfb cannot use
+the Pi 3's GLES2 GPU, so it does not demonstrate the intended Godot 3
+GPU advantage.
+
+The normal project enables Godot 3's `run/low_processor_mode`, which
+is appropriate for a static turn-based card scene. In the same Xvfb
+setup, the mostly idle game process used about **9% CPU**; memory was
+unchanged. The engine-reported FPS in that mode counts idle main-loop
+iterations rather than continuous redraws, so it is not a rendering
+benchmark. The remaining performance question must be answered on the
+physical Pi display path, where Godot 3/GLES2 can use VideoCore IV.
+
 ## Why the project shape is light, but the renderer blocks it
 
 - **Rendering method is the blocker.** `project.godot` uses

@@ -12,6 +12,7 @@ func _check(cond, label):
 
 
 func _ready():
+	yield(get_tree(), "idle_frame")
 	var packed = load("res://main.tscn")
 	_check(packed != null, "main.tscn loads")
 	if packed == null:
@@ -25,6 +26,13 @@ func _ready():
 	if core == null:
 		get_tree().quit(1)
 		return
+
+	yield(get_tree(), "idle_frame")
+	_check(main.tableau != null, "main scene builds tableau UI")
+	_check(main.tableau.get_child_count() == 28, "tableau UI contains 28 cards")
+	_check(main.stock_card.visible, "stock card is visible after deal")
+	_check(main.waste_card.visible, "waste card is visible after deal")
+	_check(not main.seed_label.visible, "seed label is hidden at 480 px")
 
 	core.new_game(42)
 	var peak_count = 0
@@ -90,6 +98,8 @@ func _ready():
 	core.new_game(77)
 	_check(str(core.waste_top().get("svg", "")) == first_waste, "same seed deals same waste top")
 
+	main.queue_free()
+	yield(get_tree(), "idle_frame")
 	if failures == 0:
 		print("ok - all tripeaks godot3 checks passed")
 		get_tree().quit(0)

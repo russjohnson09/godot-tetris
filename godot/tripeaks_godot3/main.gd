@@ -6,6 +6,7 @@ const ROW_STEP_RATIO = 68.0 / 135.0
 const STOCK_GAP_RATIO = 36.0 / 135.0
 const MARGIN = 10.0
 const TOP_MARGIN = 6.0
+const SEED_LABEL_MIN_WIDTH = 640.0
 const BOARD_WIDTH_IN_CARDS = 11.0
 const PEAK_CARDS = 18
 const BASE_CARDS = 10
@@ -120,6 +121,7 @@ func _on_board_changed():
 func _layout_chrome():
 	var width = rect_size.x
 	var height = rect_size.y
+	seed_label.visible = width >= SEED_LABEL_MIN_WIDTH
 	felt.rect_position = Vector2.ZERO
 	felt.rect_size = Vector2(width, height)
 	topbar.rect_position = Vector2(4, 2)
