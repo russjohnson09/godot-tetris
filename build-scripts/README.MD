@@ -331,7 +331,7 @@ Xvfb + ffmpeg + xdotool + PulseAudio + Mesa llvmpipe, no Rust, no
 baked-in project sources) that records whatever repo is mounted at
 `/workspace` at run time. It is what
 [`.github/workflows/record-assets.yml`](../.github/workflows/record-assets.yml)
-uses to produce per-project MP4 artifacts on every push to main.
+uses to produce per-project MP4 artifacts when dispatched.
 
 ```bash
 docker build -f build-scripts/Dockerfile.record -t godot-tetris/record:latest .

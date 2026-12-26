@@ -2,10 +2,11 @@
 #
 # Thin orchestrator: the actual builds live in the per-platform reusable
 # workflows (build-board-games-{linux,android,windows}.yml), each of which
-# can also be dispatched on its own. On push to main/dev the three legs
-# run in order -- linux, then android, then windows -- and each leg only
-# runs if the previous one succeeded (a failed or skipped `needs` job skips
-# its dependents by default).
+# can also be dispatched on its own. Manual dispatch only -- nothing runs
+# on push. When dispatched, the three legs run in order -- linux, then
+# android, then windows -- and each leg only runs if the previous one
+# succeeded (a failed or skipped `needs` job skips its dependents by
+# default).
 #
 # See AGENTS.md "GitHub Actions conventions" for why workflows are kept
 # small and sequenced this way.
@@ -13,10 +14,6 @@
 name: Build Board Games
 
 on:
-  push:
-    branches:
-      - main
-      - dev
   workflow_dispatch:
 
 # Only one run per branch at a time; newer runs wait, older pending runs canceled
