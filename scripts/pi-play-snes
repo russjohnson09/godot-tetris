@@ -22,6 +22,11 @@ Controls (RetroArch defaults):
   Esc:      quit RetroArch / go back in the menu
   F1:       RetroArch menu (while in-game)
 
+Performance overlays:
+  FPS and RetroArch technical statistics are enabled by default through
+  ~/.config/retroarch/pi-play-snes-performance.cfg. Edit that file to
+  change these launcher-specific overlay settings.
+
 For BizHawk-compatible .bk2 input recordings, use snes-record from
 ~/snes-emulation instead; see ~/snes-emulation/AGENTS.md.
 
@@ -33,6 +38,8 @@ USAGE
 }
 
 CORE=/usr/lib/aarch64-linux-gnu/libretro/snes9x_libretro.so
+PERF_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/retroarch"
+PERF_CONFIG="$PERF_CONFIG_DIR/pi-play-snes-performance.cfg"
 
 case "${1:-}" in
     -h|--help)
@@ -41,15 +48,25 @@ case "${1:-}" in
         ;;
 esac
 
+if [ $# -gt 1 ]; then
+    usage >&2
+    exit 2
+fi
+
+mkdir -p "$PERF_CONFIG_DIR"
+if [ ! -f "$PERF_CONFIG" ]; then
+    cat > "$PERF_CONFIG" <<'EOF'
+fps_show = "true"
+statistics_show = "true"
+EOF
+fi
+
+retroarch_args=(--appendconfig "$PERF_CONFIG")
+
 if [ $# -eq 0 ]; then
     echo "Starting RetroArch menu. Use Load Content to pick a game."
     echo "Controls: arrows=navigate, Z=back, X=select, Esc=quit"
-    exec retroarch
-fi
-
-if [ $# -ne 1 ]; then
-    usage >&2
-    exit 2
+    exec retroarch "${retroarch_args[@]}"
 fi
 
 ROM=$(realpath -e -- "$1")
@@ -89,4 +106,4 @@ PY
 )
 
 echo "Playing: $ROM"
-exec retroarch -L "$CORE" "$ROM"
+exec retroarch "${retroarch_args[@]}" -L "$CORE" "$ROM"
