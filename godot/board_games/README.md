@@ -163,6 +163,10 @@ front-end splits responsibility in two:
     **Link account** dialog (anonymous sessions only): email +
     password only, calls `link_account` to upgrade the anonymous
     account in place (same Firebase uid).
+  - `scenes/settings_popup.tscn` — the game-select menu's
+    **Settings** dialog: currently a single "Show user id (uid)"
+    toggle deciding whether the menu's signed-in line also
+    prints the Firebase uid (off by default).
   - `scenes/sound_player.tscn` — event-driven sounds. The old
     Rust `sound.rs` synthesis was dropped completely; this scene
     instead listens for the core's `step_applied` signal and
@@ -201,7 +205,7 @@ it, exactly as in the ggez app.
 - `tools/capture-mobile-screenshots.sh` + `tools/capture_mobile_screenshots.tscn`/`.gd` — regenerates the mobile screenshots under `screenshots/` (see "Mobile screenshots" below); in CI, `capture-godot-checkers-mobile-screenshots.yml` runs the same script on demand and publishes the PNGs as a workflow artifact instead
 - `tools/capture_klondike_screenshots.tscn` / `.gd` — desktop-size Klondike captures (`screenshots/ci/`: fresh deal, waste draws + picked card, win overlay) run by the `Godot headless tests` job on every PR and embedded in the job's GitHub summary (see "CI screenshots" below)
 - `screenshots/mobile-1080x2400/`, `screenshots/mobile-2400x1080/` — generated mobile-size screenshots (portrait/landscape) for spotting mobile layout regressions without a device; **not committed** — the directory is git-ignored (the `screenshots/` entry in this directory's `.gitignore`) and the PNGs are distributed as the `godot-checkers-mobile-screenshots` workflow artifact
-- `game_select.tscn` / `game_select.gd` — the game-select main page (`run/main_scene`); one button per game
+- `game_select.tscn` / `game_select.gd` — the game-select main page (`run/main_scene`); three columns — single-player games (Klondike, Spider, TriPeaks, Golf), multiplayer games (Checkers, Chess), and an account column holding the Settings button and sign-in controls — so buttons appearing/disappearing as auth state resolves only reflow the account column and never shift the game buttons. The signed-in line hides the Firebase uid unless enabled in the Settings dialog
 - `klondike/board.tscn` / `board.gd` — self-contained Klondike game: owns its `KlondikeCore` node, deals on ready, and includes the top bar (New game / Undo / Debug / Auto check / From seed / Settings / Menu, moves + stock counts; an HFlowContainer that wraps to a second row when needed), game-over overlay, stock/waste fan, four foundation slots, seven tableau piles, pile layout, click-to-pick/drop input, a Settings "Drag" toggle switching between click-click and press-drag-release card moves (single cards or tableau runs), double-click-to-foundation, click-to-reveal for newly flipped tableau cards, Esc → game select. The Debug popup holds the Autoplay toggle and a "Force end game" button that installs a fully revealed endgame one waste-to-tableau move away from the state the Auto check button gates on (`KlondikeCore.debug_one_move_from_auto_finish`)
 - `klondike/board_android.tscn` — Android variant placeholder that redirects to `board.tscn` ("do not edit" until the desktop board is finalized); `game_select_android` links here. On Android/iOS and other touchscreen hosts the board scales its top bar and overlay controls up for finger-sized taps (`_apply_touch_ui()` in `board.gd`)
 - `klondike/card.tscn` / `card.gd` — a single card (face or back) instanced per card; owns texture choice, the pickup highlight colour and the stock-count badge, so card styling lives in one scene
