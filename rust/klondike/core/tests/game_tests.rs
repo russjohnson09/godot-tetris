@@ -318,6 +318,38 @@ fn auto_to_foundations_sends_every_fitting_top_card_up() {
 }
 
 #[test]
+fn can_auto_finish_only_in_the_fully_open_endgame() {
+    let game = KlondikeGame::new_game(GameConfig::default(), 42);
+    assert!(!game.can_auto_finish(), "a fresh deal still has a stock");
+
+    // Fully revealed with an empty stock and waste: the finish may
+    // be offered.
+    let mut open = KlondikeGame::empty(GameConfig::default());
+    open.tableau[0] = vec![card(Suit::Hearts, 7)];
+    assert!(open.can_auto_finish());
+
+    // Any hidden card or stock/waste card closes the endgame.
+    open.tableau[1] = vec![face_down(Suit::Clubs, 9)];
+    assert!(!open.can_auto_finish(), "a face-down card blocks it");
+    open.tableau[1].clear();
+    open.stock = vec![face_down(Suit::Clubs, 9)];
+    assert!(!open.can_auto_finish(), "cards left in the stock block it");
+    open.stock.clear();
+    open.waste = vec![card(Suit::Clubs, 9)];
+    assert!(!open.can_auto_finish(), "a card on the waste blocks it");
+    open.waste.clear();
+    assert!(open.can_auto_finish());
+
+    // Once won there is nothing left to finish.
+    open.tableau[0].clear();
+    for suit in Suit::ALL {
+        open.foundations[suit.index()] = (1..=13).map(|rank| card(suit, rank)).collect();
+    }
+    assert!(open.is_won());
+    assert!(!open.can_auto_finish());
+}
+
+#[test]
 fn won_game_is_detected_and_completed_foundation_has_no_moves() {
     let mut game = KlondikeGame::empty(GameConfig::default());
     for suit in Suit::ALL {

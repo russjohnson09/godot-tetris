@@ -345,6 +345,18 @@ impl KlondikeGame {
         moved
     }
 
+    /// Whether the deal has reached the fully open endgame: the stock
+    /// and waste are empty and no tableau card is face-down. With
+    /// nothing left to draw or reveal, a front-end may offer to finish
+    /// the round for the player via
+    /// [`auto_to_foundations`](Self::auto_to_foundations).
+    pub fn can_auto_finish(&self) -> bool {
+        !self.is_won()
+            && self.stock.is_empty()
+            && self.waste.is_empty()
+            && self.face_down_count() == 0
+    }
+
     /// Clones the position (piles, config, counters) with an empty undo
     /// history. Search/AI code only needs the position to simulate
     /// moves; cloning the history would make every simulation copy one

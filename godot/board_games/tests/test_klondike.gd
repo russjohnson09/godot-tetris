@@ -104,6 +104,26 @@ func _run() -> void:
 	_check(core.is_won(), "autoplay wins the debug position")
 	_check(not core.autoplay_step(), "autoplay_step returns false when done")
 
+	# Auto check: the top-bar button is offered only in the fully
+	# open endgame (stock and waste empty, nothing face-down) and
+	# finishes the deal by sweeping every card to the foundations.
+	var auto_button: Button = main.get_node("VBox/TopBar/AutoCheckButton")
+	_check(auto_button != null, "AutoCheckButton present in the top bar")
+	if auto_button == null:
+		quit(1)
+		return
+	core.new_game(7)
+	_check(not core.can_auto_finish(), "fresh deal cannot auto-finish")
+	_check(not auto_button.visible, "auto check hidden on a fresh deal")
+	won_flag[0] = false
+	core.debug_one_move_from_win()
+	_check(core.can_auto_finish(), "open endgame can auto-finish")
+	_check(auto_button.visible, "auto check offered in the open endgame")
+	auto_button.pressed.emit()
+	_check(core.is_won(), "auto check sweeps the last card to win")
+	_check(won_flag[0] == true, "auto check win fires game_over")
+	_check(not auto_button.visible, "auto check hides again once won")
+
 	if failures == 0:
 		print("ok - all klondike checks passed")
 		quit(0)
