@@ -340,6 +340,11 @@ stop after 3 blocking reviews (otherwise the reviewer app below and
 the implementer can loop forever), and fork or non-devin PRs are
 ignored.
 
+Once the PR's checks go green the same check-wait step squash-merges
+the PR into `dev` — updating the branch from `dev` first when the
+strict-status-check ruleset rejects the merge, and arming auto-merge
+if a human gate (e.g. a required review) is the blocker instead.
+
 PR review is a separate app so author and approver identities stay
 distinct (GitHub rejects self-approvals): `devin-review-pr.yml` runs a
 `devin` review pass on same-repo PRs and submits

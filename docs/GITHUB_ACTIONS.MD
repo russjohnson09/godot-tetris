@@ -124,7 +124,9 @@ updates work from then on.
 GitHub App installation tokens expire **1 hour** after minting, but the
 `devin-*` jobs legitimately run for hours (a `devin` pass alone can take
 ~1h, and `devin-implement-issue.yml` adds up to 3 check-fix rounds with
-90-minute waits each). Minting once at job start and reusing `GH_TOKEN`
+90-minute waits each, then squash-merges the PR into `dev` once a round
+comes back green — updating the branch from `dev` first when the
+strict-status-check ruleset requires it). Minting once at job start and reusing `GH_TOKEN`
 means every `gh`/`git` call after the first hour 401s — this already
 lost a full devin run when "Commit changes" hit `Bad credentials`.
 

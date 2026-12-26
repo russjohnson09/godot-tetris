@@ -325,10 +325,14 @@ jobs:
       # Watch the PR's checks (pr-checks.yml). On failure, hand the failing
       # check output and job logs back to devin for another fix round,
       # commit, and push to the same branch; repeat up to MAX_FIX_ATTEMPTS.
-      - name: Wait for PR checks and let devin fix failures
+      # Once a round comes back green, squash-merge the PR into dev --
+      # updating the branch from dev first when the strict-status-check
+      # ruleset requires it.
+      - name: Wait for PR checks, fix failures, and merge
         if: success()
         env:
           MAX_FIX_ATTEMPTS: "3"
+          MAX_BRANCH_UPDATES: "3"
           CHECK_WAIT_SECONDS: "5400"
           APP_CLIENT_ID: ${{ secrets.DEVIN_APP_CLIENT_ID }}
           APP_PRIVATE_KEY: ${{ secrets.DEVIN_APP_PRIVATE_KEY }}
@@ -458,10 +462,44 @@ jobs:
           }
 
           attempt=0
+          branch_updates=0
           while :; do
             wait_for_checks || exit 1
             if [[ "$CHECKS_FAILED" -eq 0 ]]; then
-              echo "All PR checks passed."
+              echo "All PR checks passed; merging PR #${PR_NUMBER} into dev."
+              # The wait above can outlast a minted token.
+              refresh_app_token
+              # Right after the last check flips green GitHub can still
+              # be computing mergeability, and `gh pr merge` races it.
+              sleep 15
+              # Squash: dev history lands each devin PR as one "(#NNN)"
+              # commit, and the devin/issue-N-* branch is throwaway once
+              # merged. --match-head-commit guards against merging a head
+              # this loop never saw checks for.
+              head_sha=$(gh pr view "$PR_NUMBER" --json headRefOid --jq .headRefOid 2>/dev/null || true)
+              if gh pr merge "$PR_NUMBER" --squash --delete-branch --match-head-commit "$head_sha"; then
+                echo "Merged PR #${PR_NUMBER} into dev."
+                exit 0
+              fi
+              merge_state=$(gh pr view "$PR_NUMBER" --json mergeStateStatus --jq '.mergeStateStatus' 2>/dev/null || echo UNKNOWN)
+              echo "Merge rejected (mergeStateStatus=${merge_state})"
+              # dev's ruleset requires the head to contain the latest
+              # base commit before merging (strict required status
+              # checks), so dev moving since the last push is the usual
+              # rejection -- merge dev back in and let the loop re-wait
+              # for the new check round.
+              if [[ "$merge_state" == "BEHIND" && "$branch_updates" -lt "$MAX_BRANCH_UPDATES" ]]; then
+                branch_updates=$((branch_updates + 1))
+                echo "Updating ${BRANCH_NAME} from dev (update ${branch_updates}/${MAX_BRANCH_UPDATES})"
+                gh pr update-branch "$PR_NUMBER" \
+                  || { echo "Branch update failed (conflict with dev?); leaving PR #${PR_NUMBER} open."; exit 1; }
+                continue
+              fi
+              # Anything else (reviews, hooks, permissions) is a human
+              # gate; arm auto-merge so the PR still lands if it clears.
+              gh pr merge "$PR_NUMBER" --squash --auto --delete-branch \
+                && echo "Auto-merge armed for PR #${PR_NUMBER}" \
+                || echo "PR #${PR_NUMBER} cannot be merged; leaving it open for manual merge."
               exit 0
             fi
             echo "PR checks failing (${CHECKS_FAILED} failed/cancelled)"
