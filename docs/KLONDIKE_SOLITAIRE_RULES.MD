@@ -56,6 +56,10 @@ Only the top card of each tableau column is face-up.
 
 - Any King (or valid run starting with a King) may be placed in an empty tableau column.
 
+### From Foundation to Tableau
+
+- A foundation's top card may move back onto the tableau ("foundation retreat"), subject to the usual tableau placement rules. This is a per-front-end option — `GameConfig::allow_foundation_retreat` — off in the core's default config but enabled by the Godot board (`klondike_godot`).
+
 ## 4. Win Condition
 
 - All 52 cards have been moved to the four foundation piles, each built Ace→King by suit.
