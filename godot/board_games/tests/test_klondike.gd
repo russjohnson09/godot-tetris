@@ -128,6 +128,25 @@ func _run() -> void:
 	)
 	core.undo()
 
+	# A click on the picked foundation's own pile can never drop
+	# there, so the press falls through to the pick and toggles the
+	# selection off — the same click model the tableau uses.
+	main._on_foundation_input(press, 1)
+	main._on_foundation_input(press, 1)
+	_check(not core.has_selection(), "re-clicking the picked foundation clears the pick")
+
+	# A failed drop with a different selection up also falls through:
+	# picking the King of Spades then pressing the hearts foundation
+	# (wrong suit, drop fails) picks the hearts foundation top.
+	main._on_tableau_card_input(press, 0, 0)
+	main._on_foundation_input(press, 1)
+	_check(
+		core.get_selection().get("kind") == "foundation" \
+			and int(core.get_selection().get("pile", -1)) == 1,
+		"failed foundation drop falls through to the pick"
+	)
+	core.clear_selection()
+
 	# Autoplay: steps apply legal moves until the AI stops (won or
 	# stuck). The debug position is one move from a win, so a fresh
 	# deal's autoplay run should at least make progress without

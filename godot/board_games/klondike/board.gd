@@ -787,19 +787,21 @@ func _click_tableau(pile: int, index: int) -> void:
 
 
 ## Click-mode foundation press: with a selection up the pile is a
-## drop target; otherwise the press picks the top card back up —
-## foundation retreat, which the core enables for this front-end.
-## `pile` is the visual slot; the pick needs the suit it shows.
+## drop target first; a failed drop falls through to the pick below,
+## matching _click_tableau — so re-clicking the picked foundation's
+## own pile toggles the selection off (the core's pick toggles a
+## same-source pick, and a foundation card can never drop back onto
+## its own pile). `pile` is the visual slot; the pick needs the
+## suit it shows.
 func _click_foundation(pile: int) -> void:
-	if core.has_selection():
-		if _drop_on_foundation_slot(pile, _selected_card_info()):
-			sound_player.play_place()
-	else:
-		# Foundation retreat picks by suit; an unclaimed slot has
-		# nothing to pick up.
-		var suit: int = _foundation_slots[pile]
-		if suit >= 0:
-			core.pick_foundation(suit)
+	if core.has_selection() and _drop_on_foundation_slot(pile, _selected_card_info()):
+		sound_player.play_place()
+		return
+	# Foundation retreat picks by suit; an unclaimed slot has
+	# nothing to pick up.
+	var suit: int = _foundation_slots[pile]
+	if suit >= 0:
+		core.pick_foundation(suit)
 
 
 ## Card info for the current pickup — waste top, the bottom card
