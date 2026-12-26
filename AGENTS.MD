@@ -405,3 +405,39 @@ and forks are skipped.
 ## Raspberry Pi 3B Godot hardware note
 
 On this repository's Raspberry Pi 3B (aarch64 Debian trixie, Mesa 26.2.8, VC4 V3D 2.1), the native GPU exposes only OpenGL ES 2.0 to EGL. Godot 4.8's compatibility renderer requires OpenGL ES 3.x, so native GPU initialization fails with `eglCreateContext` error `12293` (`EGL_BAD_ATTRIBUTE`). A minimal Godot 4.8 project can run on the HDMI/Wayland path only with Mesa's CPU renderer (`LIBGL_ALWAYS_SOFTWARE=1`, llvmpipe), which is useful for smoke tests but not representative of usable GPU-accelerated performance. See `godot/pi_hardware_smoke/` for the minimal test project and `docs/technical/deploy_targets/raspberry_pi/gles3_vs_gles2/` for the GLES2-vs-GLES3 explanation.
+
+## Building Rust GDExtensions on the Pi (memory constraint)
+
+Compiling any gdext extension's `godot-core` bindings crate needs ~2 GB
+peak RAM; the Pi's 904 MiB OOM-kills rustc (kernel OOM killer, SIGKILL).
+This applies to `cargo build` and `--release` alike; `debuginfo=0`
+(`CARGO_PROFILE_DEV_DEBUG=0`) is not enough. Do NOT build these on the
+Pi — build on a bigger machine instead:
+
+- `rust/tripeaks/tripeaks_godot/Dockerfile` cross-compiles
+  `libtripeaks_godot.so` to aarch64 glibc ≤ 2.41 (safe on the Pi's Debian
+  trixie) from any host architecture. Run the image on a machine with
+  ≥ 4 GB RAM; a container on the Pi itself shares its RAM and still OOMs.
+- For the complete runnable game, use `godot/tripeaks_godot4/Dockerfile`
+  instead: it cross-builds the extension AND exports a self-contained
+  Linux arm64 binary (embedded PCK) with Godot 4.8 templates, outputting
+  two files to `/out`: `tripeaks-godot4` + `libtripeaks_godot.so`.
+- The minimum to copy back to the Pi is therefore the single `.so`
+  (`rust/tripeaks/tripeaks_godot/target/debug/libtripeaks_godot.so`, or
+  `target/release/...` for release exports) OR the two exported files. The
+  exported binary's GDExtension must sit NEXT TO the executable named
+  `libtripeaks_godot.so` — Godot's Linux loader (`OS_Unix`) dlopens real
+  files only and falls back to `<exe_dir>/<lib filename>`; it cannot load
+  the library from inside the PCK. The `.so` links only libc/libm/libgcc;
+  Godot symbols resolve at dlopen time.
+- Exported games must NOT be given `--path` (templates compile with
+  `disable_path_overrides` and abort); `override.cfg` IS read from next to
+  the executable (main-pack location), so
+  `TRIPEAKS_CONTINUOUS_RENDERING=1` still works. Launch with
+  `godot/tripeaks_godot4/run_exported.sh` (same perf/CSV/summary harness
+  as `run.sh`, but no build/import steps).
+- After copying the `.so`, do NOT run `godot/tripeaks_godot4/run.sh` on
+  the Pi: it re-invokes `cargo build`, whose rustc fingerprint differs
+  from the build machine's, triggering a godot-core rebuild and the OOM
+  again. Launch Godot directly (import, then xvfb-run / run on the
+  display) instead.

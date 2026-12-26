@@ -1,3 +1,7 @@
 .godot/
 /export/
 /override.cfg
+# Exported game + staged GDExtension library (built by Dockerfile; copied
+# to the Pi from the image's /out)
+/tripeaks-godot4
+/lib/
