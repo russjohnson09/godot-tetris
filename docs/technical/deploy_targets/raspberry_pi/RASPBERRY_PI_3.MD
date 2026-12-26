@@ -100,45 +100,58 @@ Godot 4.
      verify `AudioServer.get_output_latency()` doesn't break
      gameplay-feel assumptions.
 
-## Handheld option: Waveshare Game HAT
+## Handheld options: GamePi43 or Game HAT
 
-A candidate accessory for a self-contained console build is the
-**Waveshare Game HAT** (~$45 at PiShop.us, SKU 2149; 18650 battery
-sold separately). It stacks on the Pi 3's GPIO header and provides:
+The closest PSP-like accessory for a self-contained console build is
+the **Waveshare GamePi43 Accessories Kit** (~$60 at Waveshare; Pi,
+SD card, and two 18650 batteries sold separately). It is officially
+compatible with the Pi 3B and provides:
 
-- 3.5" IPS display, 480×320
-- GPIO buttons (d-pad + face buttons) — **not** USB HID
-- Onboard speaker + earphone jack, battery charge circuit
+- 4.3" IPS display, 800×480, connected over HDMI
+- Onboard speaker + earphone jack fed from the HDMI display path
+- GPIO controls: d-pad, A/B/X/Y, Start/Select, hotkey, and two
+  shoulder buttons
+- Charge circuit and battery-level indicator for two 18650 cells
+- Acrylic handheld case
+
+Its main omission is a true analog stick: all controls are digital.
+The smaller **Waveshare Game HAT** (~$45 at PiShop.us, SKU 2149) is
+the cheaper alternative, with a 3.5" 480×320 HDMI display, one 18650
+cell, and a thumbstick-shaped control — but that control is also
+digital rather than analog. Detailed comparison and purchasing notes:
+[gamepi43/](gamepi43/) and [game_hat/](game_hat/).
 
 The buttons land on the Pi's 40-pin GPIO header (J8). Useful
 references: the [official GPIO pinout
-diagram](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#gpio)
+diagram](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#gpio),
+the [Waveshare GamePi43 wiki](https://www.waveshare.com/wiki/GamePi43),
 and the [Waveshare Game HAT wiki](https://www.waveshare.com/wiki/Game_HAT)
-for its key mapping.
+for key mappings.
 
 Implications for `godot/board_games`:
 
-- **Input needs a bridge.** GPIO buttons are invisible to Godot
-  until a userspace daemon/GDExtension translates them into
-  `InputEventJoypadButton`/`InputEventKey` events. RetroPie/
-  EmulationStation solve the same problem; expect this to be the
-  main work item before the games are playable on the HAT.
-- **480×320 is far below the project's 1280×800 viewport.** With
-  `canvas_items`/`expand` stretch everything scales ~0.375× —
-  cards and text will be tiny. Plan a low-resolution export preset
-  or a UI-scale pass for handheld mode.
+- **Input needs a driver or bridge.** GPIO buttons are invisible to
+  Godot until something exposes them as a Linux gamepad or translates
+  them into `InputEventJoypadButton`/`InputEventKey` events. RetroPie
+  uses `mk_arcade_joystick`; reusing that approach may be simpler than
+  writing a custom userspace bridge.
+- **800×480 is usable but still below the project's 1280×800
+  viewport.** With `canvas_items`/`expand` stretch, GamePi43 scales
+  to roughly 60–62.5% linearly. That is much better than the Game
+  HAT's 480×320 (~37.5–40%), but cards and text still need a handheld
+  UI pass.
 - **Console-style input only** (no touchscreen). Fine for
   checkers/chess/spider; Klondike's drag-and-drop needs either a
   cursor mapping or a dpad-driven card selection scheme.
-- The HAT does not change the RAM/perf picture — it's a form-factor
-  accessory, not a performance upgrade.
+- Neither accessory changes the RAM/perf picture — they are
+  form-factor accessories, not performance upgrades.
 - **No heatsink included**, and the acrylic case restricts airflow.
-  Add stick-on heatsinks (~$5) — see [heatsinks/](heatsinks/)
-  for which chips to cool and how to verify temps.
+  Add low-profile stick-on heatsinks (~$5) — see
+  [heatsinks/](heatsinks/) for which chips to cool and how to verify
+  temps.
 
-Sequencing: if the software-rendered fallback is still being considered,
-verify a real `godot/board_games` export on a monitor + keyboard first;
-only then take on the HAT's input bridge and UI scaling.
+Sequencing: verify the plain export on a monitor + keyboard first,
+then take on the handheld input driver and UI scaling.
 
 ## Constraints and risks
 

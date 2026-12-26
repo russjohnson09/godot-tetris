@@ -1,18 +1,21 @@
 # Git flow
 
 This repo uses a simplified git-flow model: `main` is the release branch and
-`dev` is the integration branch. Both are protected by rulesets (see
-`github/rulesets/`) and both must stay green — the same CI checks gate PRs
-into either branch.
+`dev` is the integration branch. `main` is protected by rulesets (see
+`github/rulesets/`) requiring green checks. `dev` keeps only
+deletion/non-fast-forward protection; direct pushes are allowed so
+release-merge conflicts can be resolved when needed.
 
 ## Branches
 
 - **`main`** — release branch. Always contains code that passed the full
   PR gate and is up to date with itself (strict status-check policy). Only
   updated via `dev → main` release PRs (and, later, `hotfix/*` PRs).
-- **`dev`** — integration branch. Feature work lands here first via PR.
-  `dev` is continuously tested: every merge triggers the same checks that
-  `main` requires, so a red `dev` means a broken merge, not hidden breakage.
+- **`dev`** — integration branch. Feature work lands here first via PR by
+  convention. `dev` is continuously tested: every merge triggers the same
+  checks that `main` requires, so a red `dev` means a broken merge, not
+  hidden breakage. Direct pushes are technically allowed, but feature work
+  should still use PRs except for release-conflict resolution.
 - **`<type>/<slug>` feature branches** — short-lived branches for a single
   change (`feat/`, `fix/`, `devin/issue-N-*`, etc.). Always branched from
   `dev` (or `main` for hotfixes) and merged back via PR — never pushed
@@ -23,8 +26,8 @@ into either branch.
 1. Branch from `dev`: `git checkout -b feat/my-change dev` (after
    `git fetch origin && git checkout dev && git pull`).
 2. Open a PR **into `dev`**. CI runs `Rust tests and clippy` and
-   `Godot headless tests`; the ruleset blocks merge until both pass and the
-   branch is up to date.
+   `Godot headless tests`; wait for both to pass even though the `dev`
+   ruleset no longer hard-blocks merging.
 3. When `dev` has accumulated a batch worth releasing, open a PR
    **`dev → main`**. Because `main` uses a strict status-check policy, the
    release PR must be rebased/merged onto the latest `main` and pass CI on
@@ -58,13 +61,14 @@ does **not** activate it). Current files:
 - `main-2.json` — PR required; required checks `Rust tests and clippy` and
   `Godot headless tests`; **strict** up-to-date policy so a PR can't merge
   on stale results.
-- `dev-1.json` / `dev-2.json` — same shape as `main-1`/`main-2`, applied to
-  `dev`, so the integration branch gets the same green guarantee.
+- `dev-1.json` — no deletion, no force-push on `dev`.
+- `dev-2.json` — PR/check requirements for `dev`, currently **disabled** so
+  merge-conflict resolution commits can be pushed directly to `dev`.
 
-The required status-check context names in `main-2.json`/`dev-2.json` must
-match the job `name:` values in `.github/workflows/rust-checks.yml` and
+The required status-check context names in `main-2.json` must match the job
+`name:` values in `.github/workflows/rust-checks.yml` and
 `.github/workflows/godot-tests.yml` — renaming a job without updating the
-rulesets will block merges to both branches.
+ruleset will block merges to `main`.
 
 ## CI coverage
 

@@ -3,9 +3,9 @@ extends Node2D
 ## (scenes/board.tscn): draws the 8x8 squares, last-move /
 ## destination / selection / hover highlights, and one CheckerPiece instance
 ## (scenes/piece.tscn) per occupied square. All colours and the
-## cell size are @exports; the board's position is set by the
-## parent scene (Main places it at (184, 96), as the old Rust
-## renderer did).
+## cell size are @exports; the board's position and cell size are
+## set at runtime by main.gd's layout, which scales the board to
+## fill the vertical space between the HUD's top/bottom bars.
 ##
 ## This scene owns board input: mouse clicks are converted from
 ## display squares to logical (file, rank) squares -- flipped
@@ -17,7 +17,7 @@ extends Node2D
 ## so the scene stays self-contained and restylable.
 ##
 ## Keyboard shortcuts of the playing state also live here:
-## Space = new local game, U = undo, Esc/Q = menu (quit when
+## Space = new local game, Esc/Q = menu (quit when
 ## networked), matching the previous Rust input handling.
 
 @export var cell_size: float = 64.0:
@@ -281,8 +281,6 @@ func _handle_key(key_event: InputEventKey) -> void:
 		KEY_SPACE:
 			if not bool(core.is_network_game()):
 				core.start_local_game()
-		KEY_U:
-			core.undo_move()
 
 
 func _show_return_error() -> void:

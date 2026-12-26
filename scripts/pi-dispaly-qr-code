@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Render text as a compact QR code for dark terminal backgrounds."""
+
+import shutil
+import subprocess
+import sys
+
+
+def print_usage() -> None:
+    print("Usage: scripts/pi-dispaly-qr-code <url-or-text>", file=sys.stderr)
+    print("Example: scripts/pi-dispaly-qr-code 'https://example.com'", file=sys.stderr)
+
+
+def main() -> int:
+    if len(sys.argv) != 2 or sys.argv[1] in {"-h", "--help"}:
+        print_usage()
+        return 2 if len(sys.argv) != 2 else 0
+
+    if shutil.which("qrencode") is None:
+        print("qrencode is not installed. Run: sudo apt-get install qrencode", file=sys.stderr)
+        return 1
+
+    text = sys.argv[1]
+    result = subprocess.run(
+        ["qrencode", "-t", "ASCII", "-m", "4"],
+        input=text,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        print(result.stderr, file=sys.stderr, end="")
+        return result.returncode
+
+    lines = result.stdout.splitlines()
+    if not lines:
+        print("qrencode produced no output", file=sys.stderr)
+        return 1
+
+    width = max(len(line) for line in lines)
+    rows = []
+    for line in lines:
+        padded = line.ljust(width)
+        row = []
+        for index in range(0, width, 2):
+            pair = padded[index:index + 2]
+            if pair == "##":
+                row.append(1)
+            elif pair == "  ":
+                row.append(0)
+            else:
+                print("unexpected qrencode ASCII output", file=sys.stderr)
+                return 1
+        rows.append(row)
+
+    if len(rows) % 2:
+        rows.append([0] * len(rows[0]))
+
+    for row_index in range(0, len(rows), 2):
+        output_row = []
+        for top, bottom in zip(rows[row_index], rows[row_index + 1]):
+            if top and bottom:
+                output_row.append(" ")
+            elif top:
+                output_row.append("▄")
+            elif bottom:
+                output_row.append("▀")
+            else:
+                output_row.append("█")
+        print("".join(output_row))
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

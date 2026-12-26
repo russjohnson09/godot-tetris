@@ -108,7 +108,14 @@ decide whether it can update-install over a previous copy:
   keystore (`--export-debug`), whose APKs can never update-install.
 - **versionCode** — set automatically before export to
   `max(github.run_number, previous + 1)` in `export_presets.cfg`, so it
-  only ever increases. `version/name` is left as the preset's `1.0`.
+  only ever increases. All three platform legs first run
+  `scripts/stamp-board-games-version.sh`, which stamps both
+  `application/config/version` (read by the game-select watermark) and
+  Android's `version/name`: main-branch builds use the same next-patch
+  version `release.yml` will tag plus the workflow run number as build
+  metadata (`1.0.12+75`), while other branches use `dev.<run-number>`.
+  Windows executable metadata is stamped separately as numeric
+  four-part versions because it cannot represent semver build metadata.
 
 One-time setup: run `scripts/setup-android-keystore.sh` — it generates
 `keys/board-games.keystore` (gitignored) with a random password, writes

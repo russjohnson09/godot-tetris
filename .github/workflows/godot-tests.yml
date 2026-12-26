@@ -124,10 +124,12 @@ jobs:
           }
 
           run_project_tests board_games \
+            tests/test_checkers_layout.gd \
             tests/test_klondike.gd \
             tests/test_klondike_seed.gd \
             tests/test_klondike_widgets.gd \
             tests/test_sound_players.gd \
+            tests/test_version_watermark.gd \
             tests/test_firebase_auth_wiring.gd \
             tests/test_game_select_layout.gd \
             spider/tests/test_spider.gd \
