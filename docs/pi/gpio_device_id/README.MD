@@ -155,33 +155,111 @@ boot or hotplug-poll
 | **1-wire serial ID** (DS2401 or similar) | A ~$0.50 chip in each device answers with a factory-unique 64-bit ROM code over a single wire | Unlimited unique devices (not just types — individual units), one pin total, handles hotplug. Requires a bit of 1-wire protocol plumbing (kernel w1 or bitbang). This is the professional probe/cartridge-ID approach. |
 | **I2C ID EEPROM (HAT-style)** | Device carries a small EEPROM on GPIO 0/1 holding device-tree data; Pi firmware reads it at boot | The *official* Raspberry Pi mechanism — full HAT spec auto-configures the OS. Right answer for serious peripherals that need kernel-level configuration; overkill for simple passive gadgets. |
 
-## Open questions to work through
+## Decisions made
 
-Before building anything, these decisions are needed:
+1. **Grounded-pin strapping is the chosen scheme.** Alternatives (1-wire,
+   EEPROM, resistor ladder) are documented above for reference but are not
+   being pursued.
+2. **Scale: ~10 device types maximum.** 4 ID pins give 16 codes, of which
+   all-open means "nothing connected", leaving 15 usable types — enough
+   with margin. No need for exotic encoding.
+3. **Pin budget is not tight.** The devices are not expected to consume
+   many GPIO lines each, so spending 4-5 pins on identification is
+   acceptable. The full mid-range pin pool (GPIO 5, 6, 13, 16, 19, 20, 21,
+   26) is available for ID plus device functions.
 
-1. **How many device types?** — determines pin count and whether
-   strapping is even enough. Under ~10 types, strapping wins; beyond
-   that, 1-wire starts looking better.
-2. **Types or individual units?** — strapping identifies *types*; if two
-   copies of the same device type must be told apart, only 1-wire or
-   EEPROM schemes can do it.
-3. **Hotplug or boot-time only?** — boot-time detection can be a one-shot
-   script; hotplug needs a polling loop or edge-triggered daemon and a
-   presence pin. It also raises the electrical question of inserting a
-   live connector (ground must mate first — connector design detail).
-4. **Do devices need other pins for data/control?** — the ID scheme shares
-   the header with whatever the devices actually do. Pin budget first,
-   then ID pins in what remains.
-5. **Who reads the ID and what happens then?** — a startup service? a
-   udev-ish userspace daemon? the Godot games in this repo? The consumer
-   of the identity decides where detection code should live.
-6. **Connector mechanics** — which physical connector, how does ground
-   mate before signal pins, strain relief, keying against backwards
-   insertion. A backwards plug can ground the wrong pins and produce a
-   valid-but-wrong ID unless the encoding is designed with some redundancy
-   or keying.
-7. **Error handling** — what does the system do with an unknown ID: treat
-   as nothing-connected, log, or halt? Reserved codes for future use?
+## Decisions made (round 2 — the design settles)
+
+4. **Boot-time only detection.** No hotplug. The daemon reads the ID once
+   at startup; devices are connected before power-on. This removes the
+   hardest problems (edge-triggered detection, connect/disconnect state
+   machine, mate-ordering during live insertion) entirely.
+5. **Device roster:** simple LCD screens, OLED screens, speakers, and
+   custom joystick controllers. See "Device type notes" below for the
+   hardware implications of each.
+6. **Consumer: a startup service.** An always-on daemon script, separate
+   from everything else, owns detection *and* all interaction with the
+   custom hardware. Godot does not read GPIO or the identity directly.
+   Communication between Godot and the daemon is **file-based IPC**:
+   Godot can write text to a file which the daemon renders on the
+   LCD/OLED screen, and/or the reverse direction for input flowing the
+   other way. This keeps Godot completely decoupled from the hardware.
+7. **Connector: ribbon cable.** No hotplug mate-ordering concern — a
+   ribbon connects all pins simultaneously at power-on, so ground and the
+   ID pins are present from the start. No specialized connector design
+   needed.
+8. **Unknown IDs are a safe failure.** If the read ID is not in the
+   table, the daemon logs an error and exits without running. The Pi
+   remains fully usable; the GPIO-connected hardware is simply ignored.
+   Fail-safe, never fail-active — an unrecognized attachment must not
+   drive outputs or misconfigure pins.
+
+## Resulting system shape
+
+```text
+power on
+  -> systemd service starts the daemon
+  -> daemon sets ID pins as inputs w/ pull-ups (inputs ONLY, forever)
+  -> reads pins 5x over ~50 ms, requires stable agreement
+  -> looks up ID:
+       known   -> initialize that device's hardware, enter main loop
+       unknown -> log error, exit (Pi unaffected, hardware ignored)
+  -> main loop: device functions + file-IPC watch
+       watches the IPC file(s); renders Godot-written text to LCD/OLED;
+       other direction TBD per device
+```
+
+Suggested service shape: a `systemd` unit running the daemon as the `pi`
+user (or a dedicated user in the `gpio`/`input` groups), restarting on
+failure but NOT on clean exit, so the unknown-ID exit path stays
+meaningful.
+
+## Device type notes
+
+- **OLED screens** — almost always SSD1306/SH1106 modules on I2C (or SPI).
+  I2C means GPIO 2/3 — one more reason the ID pins must stay off those
+  pins. Multiple I2C displays can share the bus if their addresses differ.
+- **LCD screens** — character LCDs (HD44780) come either as parallel
+  (hungry: 6+ pins) or with an I2C backpack (PCF8574, 2 pins shared bus).
+  Prefer the I2C backpack versions. TFT LCDs are usually SPI.
+- **Speakers** — three options in increasing quality/effort: PWM audio
+  bitbanged on a GPIO (GPIO 18 is the classic; note the pin-conflict
+  caution in the pin table), the existing 3.5 mm jack audio out (no GPIO
+  at all — the Pi already drives it), or an I2S DAC board. Decide per
+  device whether "speaker" means driving sound at all or just being
+  present-identified.
+- **Custom joystick controllers** — critical constraint: **the Pi has no
+  ADC**. Digital joysticks (microswitch 4-way + buttons) are pure GPIO
+  inputs and trivial. Analog thumbsticks need an external ADC
+  (MCP3008/SPI or ADS1115/I2C) in the device itself, which also affects
+  how many pins the device consumes and whether it shares the I2C/SPI
+  buses with the displays.
+
+## Pin budget sketch (to be finalized per device)
+
+```text
+GPIO 5   ID bit 0  (LSB)   input-only, pull-up, series 1k recommended
+GPIO 6   ID bit 1          input-only, pull-up, series 1k recommended
+GPIO 13  ID bit 2          input-only, pull-up, series 1k recommended
+GPIO 16  ID bit 3  (MSB)   input-only, pull-up, series 1k recommended
+GPIO 19  PRESENCE          grounded by every device; confirms attachment
+GPIO 2/3 I2C bus           displays (OLED/LCD backpacks), possibly ADCs
+GPIO 20/21/26 + others     joystick inputs, speaker PWM, SPI devices
+```
+
+## Remaining smaller questions
+
+1. **Exact ID assignments** — which binary codes map to which devices.
+   Leave room: assign sparsely (e.g. start at 0001 and leave gaps) so
+   future revisions of a device can get adjacent codes.
+2. **File-IPC details** — file location (a tmpfs path like `/run/` avoids
+   SD card wear), format (plain text lines? JSON?), direction(s), and
+   whether the daemon or Godot creates/owns the file. Also reverse
+   direction: joystick input events written by the daemon for Godot to
+   read, or is input not part of the IPC?
+3. **Whether the joystick is an input to Godot at all** or purely a
+   system-level device.
+4. **Speaker meaning** per device type — see notes above.
 
 ## References and related docs
 
