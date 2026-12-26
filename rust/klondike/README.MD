@@ -260,6 +260,13 @@ let mut debug = KlondikeGame::debug_one_move_from_win(GameConfig::default());
 debug.move_to_foundation(Source::Tableau { pile: 0, start: 0 }); // now won
 game.set_debug_one_move_from_win();
 
+// A second debug position for exercising an "auto-finish" button:
+// fully revealed, stock empty, one waste card still to place on the
+// tableau — after that single move can_auto_finish() is true:
+let mut endgame = KlondikeGame::debug_one_move_from_auto_finish(GameConfig::default());
+endgame.move_to_tableau(Source::Waste, 0); // now can_auto_finish()
+game.set_debug_one_move_from_auto_finish();
+
 // Or let the simple AI play the whole game:
 let report = autoplay(&mut game, 10_000); // { moves, won, hit_step_limit }
 ```

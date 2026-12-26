@@ -33,7 +33,10 @@
 //! For exercising win handling without playing a full deal,
 //! [`KlondikeGame::debug_one_move_from_win`] builds (and
 //! [`KlondikeGame::set_debug_one_move_from_win`] installs) a position
-//! that is exactly one foundation move from winning.
+//! that is exactly one foundation move from winning, while
+//! [`KlondikeGame::debug_one_move_from_auto_finish`] builds a fully
+//! revealed endgame one waste-to-tableau move away from the point
+//! where [`KlondikeGame::can_auto_finish`] offers to finish the deal.
 
 pub mod ai;
 pub mod card;

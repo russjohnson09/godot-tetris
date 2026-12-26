@@ -58,7 +58,7 @@ var core: Node = null
 @onready var stock_waste: Control = $VBox/BoardArea/StockWaste
 @onready var new_game_button: Button = $VBox/TopBar/NewGameButton
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
-@onready var autoplay_button: Button = $VBox/TopBar/AutoplayButton
+@onready var debug_button: Button = $VBox/TopBar/DebugButton
 @onready var auto_check_button: Button = $VBox/TopBar/AutoCheckButton
 @onready var seed_button: Button = $VBox/TopBar/SeedButton
 @onready var settings_button: Button = $VBox/TopBar/SettingsButton
@@ -67,6 +67,10 @@ var core: Node = null
 @onready var auto_reveal_toggle: CheckButton = $SettingsPanel/Center/VBox/AutoRevealToggle
 @onready var card_back_option: OptionButton = $SettingsPanel/Center/VBox/CardBackOption
 @onready var close_settings_button: Button = $SettingsPanel/Center/VBox/CloseButton
+@onready var debug_panel: ColorRect = $DebugPanel
+@onready var autoplay_button: Button = $DebugPanel/Center/VBox/AutoplayButton
+@onready var force_endgame_button: Button = $DebugPanel/Center/VBox/ForceEndgameButton
+@onready var close_debug_button: Button = $DebugPanel/Center/VBox/CloseButton
 @onready var top_menu_button: Button = $VBox/TopBar/TopMenuButton
 @onready var autoplay_timer: Timer = $AutoplayTimer
 @onready var moves_label: Label = $VBox/TopBar/MovesLabel
@@ -917,7 +921,7 @@ func _double_click(kind: String, pile: int, _index: int) -> void:
 func _setup_ui() -> void:
 	new_game_button.pressed.connect(_on_new_game)
 	undo_button.pressed.connect(_on_undo)
-	autoplay_button.pressed.connect(_on_autoplay_toggle)
+	debug_button.pressed.connect(_on_debug_button)
 	auto_check_button.pressed.connect(_on_auto_check)
 	seed_button.pressed.connect(_on_seed_button)
 	settings_button.pressed.connect(_on_settings_button)
@@ -935,6 +939,10 @@ func _setup_ui() -> void:
 	card_back_option.item_selected.connect(_on_card_back_selected)
 	_apply_card_back()
 	close_settings_button.pressed.connect(_on_close_settings)
+	autoplay_button.pressed.connect(_on_autoplay_toggle)
+	force_endgame_button.pressed.connect(_on_force_endgame)
+	close_debug_button.pressed.connect(_on_close_debug)
+	debug_panel.gui_input.connect(_on_debug_panel_input)
 	top_menu_button.pressed.connect(_on_menu)
 	deal_button.pressed.connect(_on_deal_seed)
 	cancel_button.pressed.connect(_on_cancel_seed)
@@ -953,20 +961,25 @@ func _start_game(seed: int) -> void:
 	if core == null:
 		return
 	_set_autoplay(false)
+	_reset_deal_view()
+	core.new_game(seed)
+
+
+## Per-deal display reset shared by _start_game and the debug "Force
+## end game". The reveal delay and flip detection are per-deal state:
+## left over, they could mark a new deal's face-up top cards as
+## pending reveals (a stale index that happens to match the new pile
+## length, or a stale face-down flag from the old deal). Foundation
+## slot claims are per-deal display state too: a fresh deal starts
+## with four unclaimed piles.
+func _reset_deal_view() -> void:
 	if game_over_panel != null:
 		game_over_panel.visible = false
 	if seed_panel != null:
 		seed_panel.visible = false
-	# The reveal delay and flip detection are per-deal state: left
-	# over, they could mark a new deal's face-up top cards as
-	# pending reveals (a stale index that happens to match the new
-	# pile length, or a stale face-down flag from the old deal).
 	_pending_reveal.clear()
 	_prev_faceup.clear()
-	# Foundation slot claims are per-deal display state too: a fresh
-	# deal starts with four unclaimed piles.
 	_foundation_slots = [-1, -1, -1, -1]
-	core.new_game(seed)
 
 
 func _on_seed_button() -> void:
@@ -1014,6 +1027,37 @@ func _on_settings_panel_input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 		_on_close_settings()
+
+
+## Debug menu: the Autoplay toggle and the forced-endgame setup live
+## here instead of the top bar. Opens/closes like the settings panel.
+func _on_debug_button() -> void:
+	if debug_panel != null:
+		debug_panel.visible = true
+
+
+func _on_close_debug() -> void:
+	if debug_panel != null:
+		debug_panel.visible = false
+
+
+func _on_debug_panel_input(event: InputEvent) -> void:
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		_on_close_debug()
+
+
+## Debug menu "Force end game": install the core's fully revealed
+## endgame — one waste card still has to be placed on the tableau,
+## which is what the Auto check button gates on (see
+## KlondikeCore.debug_one_move_from_auto_finish).
+func _on_force_endgame() -> void:
+	if core == null or _preview:
+		return
+	_set_autoplay(false)
+	_reset_deal_view()
+	core.debug_one_move_from_auto_finish()
+	_on_close_debug()
 
 
 func _on_auto_reveal_toggled(on: bool) -> void:
@@ -1087,7 +1131,7 @@ func _set_autoplay(on: bool) -> void:
 		return
 	autoplay_timer.stop()
 	if on:
-		autoplay_button.text = "Stop"
+		autoplay_button.text = "Stop autoplay"
 		autoplay_timer.start()
 	else:
 		autoplay_button.text = "Autoplay"
@@ -1186,6 +1230,8 @@ func _input(event: InputEvent) -> void:
 			_cancel_drag()
 		elif settings_panel != null and settings_panel.visible:
 			settings_panel.visible = false
+		elif debug_panel != null and debug_panel.visible:
+			debug_panel.visible = false
 		elif seed_panel != null and seed_panel.visible:
 			seed_panel.visible = false
 		elif game_over_panel != null and game_over_panel.visible:
