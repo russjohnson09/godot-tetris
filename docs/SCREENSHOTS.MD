@@ -75,6 +75,41 @@ cargo build --bin <binary>   # ensure up-to-date target/debug/<binary>
 build-scripts/capture-ggez-screenshots.sh
 ```
 
+## Godot board games (CI job summary)
+
+The `Godot headless tests` job (`.github/workflows/godot-tests.yml`)
+captures deterministic screenshots of `godot/board_games` as part of
+every PR run:
+
+- `godot/board_games/tools/capture_klondike_screenshots.tscn`/`.gd`
+  instances `klondike/board.tscn`, drives `KlondikeCore` through a
+  fixed-seed sequence (fresh deal → waste draws + picked card → win
+  overlay via `debug_one_move_from_win()`), and writes
+  `01-new-game.png`, `02-in-progress.png`, `03-game-over.png` under
+  `godot/board_games/screenshots/ci/` (git-ignored). Config via
+  `KLONDIKE_SCREENSHOT_SIZE` / `KLONDIKE_SCREENSHOT_DIR` /
+  `KLONDIKE_SCREENSHOT_SEED`.
+- The job uploads the PNGs as the `godot-board-games-screenshots`
+  artifact and publishes them to the `ci-screenshots` branch at
+  `runs/<run_id>/board-games/` via the Contents API (git push would
+  route `*.png` through Git LFS, leaving pointer text at the raw
+  URL). The job summary embeds the resulting
+  `raw.githubusercontent.com` URLs — `data:` URIs are stripped by
+  GitHub's sanitizer, so a hosted URL is the only way to show images.
+- Captures run under Xvfb + `--rendering-driver opengl3`, not
+  `--headless` (the dummy driver returns empty viewport images).
+- PRs that change the board_games UI should also post these
+  screenshots as PR comments (see AGENTS.MD "UI screenshots in PRs").
+
+Local run (needs `klondike_godot` built and Xvfb):
+
+```bash
+xvfb-run -a -s "-screen 0 1480x1000x24" godot \
+  --rendering-driver opengl3 --audio-driver Dummy \
+  --resolution 1280x800 --path godot/board_games \
+  res://tools/capture_klondike_screenshots.tscn
+```
+
 ## Screenshot preview
 
 ### Tetris

@@ -172,6 +172,24 @@ Conventions for new tests:
 - If a project outgrows this, GUT or gdUnit4 are the standard
   frameworks — but don't add them without being asked.
 
+### UI screenshots in PRs
+
+The `Godot headless tests` job (`godot-tests.yml`) captures
+deterministic screenshots of the `godot/board_games` UI — currently
+Klondike (`tools/capture_klondike_screenshots.tscn`) — publishes the
+PNGs to the `ci-screenshots` branch under
+`runs/<run_id>/board-games/`, embeds them in the job's GitHub
+summary, and uploads them as the `godot-board-games-screenshots`
+artifact.
+
+When a change touches `godot/board_games` UI (klondike, checkers,
+spider, chess, tripeaks, golf, or shared scenes/themes), include
+the run's screenshots as additional comments on the PR: embed the
+`https://raw.githubusercontent.com/<owner>/<repo>/ci-screenshots/runs/<run_id>/board-games/<name>.png`
+URLs from the job summary (they render inline in PR comments), or
+download the artifact PNGs and attach them, so reviewers see the
+visual result of the change without pulling the branch.
+
 ### GDScript conventions
 
 - Do **not** use `:=` type inference in `.gd` files. It is a parse
@@ -198,6 +216,21 @@ Conventions for new tests:
   that isn't there — and keep all input inert in the editor. See
   `godot/board_games/klondike/` (whole project) and
   `godot/board_games/chess/board_view.gd` for the pattern.
+- **All interactive UI must respect the mobile safe area.** On
+  Android (and iOS) the display has unsafe regions — camera cutouts
+  (notches), gesture navigation bars, rounded corners — and any UI
+  placed there is obscured or untappable. Every `board_games` screen
+  (game boards, menus, dialogs, HUD labels) must inset its content by
+  `DisplayServer.get_display_safe_area()` when running on Android/iOS,
+  and recompute the insets on resize/orientation change. Convert the
+  safe rect from screen pixels into canvas units through the
+  viewport's final transform before applying it as offsets/margins.
+  `godot/board_games/klondike/board.gd` (`_apply_safe_area` /
+  `_safe_area_insets`, wired to the root's `resized` signal) is the
+  reference implementation — copy that pattern when adding or
+  modifying any screen. When reviewing or writing UI code, treat
+  "nothing interactive sits in an unsafe region" as an acceptance
+  criterion, not an afterthought.
 - **Rust enums exposed to GDScript use `via = i64` + `#[constant]`s,
   not `via = GString`.** godot-rust cannot register real Godot enum
   types (upstream issue godot-rust/gdext#890), so a `#[func]` taking

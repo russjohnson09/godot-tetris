@@ -76,6 +76,25 @@ file itself changes on any branch (a single `push` trigger can't OR
 Per-project failures in recording loops are warnings, not job killers —
 upload steps use `if: always()`. See `record-assets.yml`.
 
+## Screenshots in the job summary
+
+`godot-tests.yml` captures deterministic `godot/board_games`
+screenshots (currently Klondike via
+`tools/capture_klondike_screenshots.tscn`) under Xvfb + opengl3 —
+`--headless` uses the dummy renderer and returns empty viewport
+images — and shows them in the job's GitHub summary.
+
+GitHub's step-summary sanitizer strips `data:` URIs, so inline
+images need real HTTPS URLs: the job pushes the PNGs to the
+`ci-screenshots` branch at `runs/<run_id>/board-games/` through the
+Contents API (a `git push` would smudge `*.png` through Git LFS and
+raw URLs would serve pointer text, not images) and embeds the
+`raw.githubusercontent.com` links. The job declares
+`permissions: contents: write` for this; fork PRs get a read-only
+token, so the publish step warns and the summary falls back to the
+`godot-board-games-screenshots` artifact link. Capture/publish
+failures never fail the check — screenshots are review aids.
+
 ## Android APK signing and versioning
 
 `build-board-games-android.yml` produces `BoardGames.apk`. Two things
@@ -89,7 +108,14 @@ decide whether it can update-install over a previous copy:
   keystore (`--export-debug`), whose APKs can never update-install.
 - **versionCode** — set automatically before export to
   `max(github.run_number, previous + 1)` in `export_presets.cfg`, so it
-  only ever increases. `version/name` is left as the preset's `1.0`.
+  only ever increases. All three platform legs first run
+  `scripts/stamp-board-games-version.sh`, which stamps both
+  `application/config/version` (read by the game-select watermark) and
+  Android's `version/name`: main-branch builds use the same next-patch
+  version `release.yml` will tag plus the workflow run number as build
+  metadata (`1.0.12+75`), while other branches use `dev.<run-number>`.
+  Windows executable metadata is stamped separately as numeric
+  four-part versions because it cannot represent semver build metadata.
 
 One-time setup: run `scripts/setup-android-keystore.sh` — it generates
 `keys/board-games.keystore` (gitignored) with a random password, writes

@@ -44,6 +44,13 @@ jobs:
     if: needs.changes.outputs.docs_only != 'true'
     timeout-minutes: 60
     runs-on: ubuntu-latest
+    permissions:
+      # contents: write lets the publish step push the captured
+      # screenshots to the ci-screenshots branch so the job summary
+      # can embed them (see "Publish screenshots" below). Fork PRs
+      # downgrade the token to read-only; the step falls back to
+      # artifact links.
+      contents: write
     env:
       SCCACHE_GHA_ENABLED: "true"
       RUSTC_WRAPPER: "sccache"
@@ -117,10 +124,12 @@ jobs:
           }
 
           run_project_tests board_games \
+            tests/test_checkers_layout.gd \
             tests/test_klondike.gd \
             tests/test_klondike_seed.gd \
             tests/test_klondike_widgets.gd \
             tests/test_sound_players.gd \
+            tests/test_version_watermark.gd \
             tests/test_firebase_auth_wiring.gd \
             spider/tests/test_spider.gd \
             spider/tests/test_spider_widgets.gd \
@@ -132,3 +141,125 @@ jobs:
 
           run_project_tests checkers \
             tests/test_firebase_auth_wiring.gd
+
+      # Screenshots for PR review. Captures need a real renderer --
+      # --headless uses the dummy driver and returns empty viewport
+      # images -- so this runs under Xvfb with opengl3, like
+      # godot/board_games/tools/capture-mobile-screenshots.sh.
+      # Screenshots are review aids, not gates: a failed capture or
+      # publish warns but never fails the job.
+      - name: Capture board games screenshots
+        if: always()
+        run: |
+          set -uo pipefail
+          out_dir="godot/board_games/screenshots/ci"
+          mkdir -p "$out_dir"
+          if KLONDIKE_SCREENSHOT_DIR="res://screenshots/ci" \
+              timeout 180 xvfb-run -a -s "-screen 0 1480x1000x24" \
+              godot --rendering-driver opengl3 --audio-driver Dummy \
+              --resolution 1280x800 \
+              --path godot/board_games \
+              "res://tools/capture_klondike_screenshots.tscn" \
+              && ls "$out_dir"/*.png >/dev/null 2>&1; then
+            ls -lh "$out_dir"
+          else
+            echo "::warning::board_games screenshot capture failed"
+          fi
+
+      - name: Upload screenshots artifact
+        if: always()
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-board-games-screenshots
+          path: godot/board_games/screenshots/ci/
+          retention-days: 14
+          if-no-files-found: warn
+
+      # GitHub's step-summary sanitizer strips data: URIs, so images
+      # only render inline from a real HTTPS URL. The PNGs are pushed
+      # to the ci-screenshots branch through the Contents API -- git
+      # push would route them through Git LFS (.gitattributes marks
+      # *.png), leaving pointer text at the raw URL instead of an
+      # image -- and the summary below embeds the resulting
+      # raw.githubusercontent.com links.
+      - name: Publish screenshots to ci-screenshots branch
+        id: publish
+        # Fork PRs get a read-only token: skip rather than warn-fail.
+        if: always() && github.event.pull_request.head.repo.fork != true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          echo "published=false" >> "$GITHUB_OUTPUT"
+          shots_dir="godot/board_games/screenshots/ci"
+          repo="${{ github.repository }}"
+          base_path="runs/${RUN_ID}/board-games"
+
+          if ! compgen -G "$shots_dir/*.png" >/dev/null; then
+            echo "No screenshots to publish"
+            exit 0
+          fi
+
+          # Create the branch (empty root commit) on first use.
+          if ! gh api "repos/${repo}/git/ref/heads/ci-screenshots" >/dev/null 2>&1; then
+            empty_tree="4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+            commit_sha="$(gh api "repos/${repo}/git/commits" \
+              -f message="ci-screenshots init" \
+              -f "tree=${empty_tree}" --jq .sha)" || exit 0
+            # A concurrent run may create the branch first; as long as
+            # the ref exists afterwards, publishing can proceed.
+            gh api "repos/${repo}/git/refs" \
+              -f ref="refs/heads/ci-screenshots" \
+              -f "sha=${commit_sha}" >/dev/null 2>&1 || true
+            gh api "repos/${repo}/git/ref/heads/ci-screenshots" >/dev/null 2>&1 || exit 0
+          fi
+
+          published=1
+          for png in "$shots_dir"/*.png; do
+            name="$(basename "$png")"
+            if ! gh api "repos/${repo}/contents/${base_path}/${name}" \
+                -X PUT \
+                -f message="ci screenshots: run ${RUN_ID} ${name}" \
+                -f "content=$(base64 -w0 "$png")" \
+                -f branch="ci-screenshots" >/dev/null; then
+              echo "::warning::failed to publish ${name} to ci-screenshots"
+              published=0
+            fi
+          done
+          if [ "$published" -eq 1 ]; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+            echo "base_url=https://raw.githubusercontent.com/${repo}/ci-screenshots/${base_path}" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::screenshot publishing failed; summary will link the artifact instead"
+          fi
+
+      - name: Write screenshots job summary
+        if: always()
+        env:
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          set -uo pipefail
+          artifact_url="${ARTIFACT_URL:-${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}}"
+          {
+            echo "## Godot board games screenshots"
+            echo ""
+            echo "Captured by \`godot/board_games/tools/capture_klondike_screenshots.tscn\`"
+            echo "(Klondike, fixed seed -- deterministic). Also uploaded as the"
+            echo "[godot-board-games-screenshots artifact](${artifact_url})."
+            echo ""
+            if [ "${{ steps.publish.outputs.published }}" = "true" ]; then
+              for png in godot/board_games/screenshots/ci/*.png; do
+                name="$(basename "$png")"
+                title="${name%.png}"
+                echo "### ${title}"
+                echo "![${title}](${{ steps.publish.outputs.base_url }}/${name})"
+                echo ""
+              done
+            else
+              echo "_Inline images unavailable (capture or publish step did not"
+              echo "succeed -- e.g. fork PRs get a read-only token); download"
+              echo "the artifact above to view the captures._"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

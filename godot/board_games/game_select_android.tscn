@@ -1,10 +1,11 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://game_select_android.gd" id="1_select"]
 [ext_resource type="FontFile" path="res://assets/fonts/IM_Fell_English.ttf" id="2_title_font"]
 [ext_resource type="PackedScene" path="res://scenes/online_popup.tscn" id="3_popup"]
 [ext_resource type="PackedScene" path="res://scenes/link_account_popup.tscn" id="4_linkpopup"]
 [ext_resource type="PackedScene" path="res://scenes/sign_in_popup.tscn" id="5_signinpopup"]
+[ext_resource type="PackedScene" path="res://version_watermark.tscn" id="6_version"]
 
 [node name="GameSelectAndroid" type="Control"]
 layout_mode = 3
@@ -122,3 +123,5 @@ position = Vector2(0, 0)
 
 [node name="SignInPopup" parent="." instance=ExtResource("5_signinpopup")]
 position = Vector2(0, 0)
+
+[node name="VersionWatermark" parent="." instance=ExtResource("6_version")]

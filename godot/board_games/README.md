@@ -199,10 +199,12 @@ it, exactly as in the ggez app.
 - `export_presets.cfg` — Android export preset (see "Android APK (Docker)" below)
 - `Dockerfile` — builds the Android APK in one image (adapted from `godot_secure_password_store/Dockerfile` / `build-scripts/Dockerfile`)
 - `tools/capture-mobile-screenshots.sh` + `tools/capture_mobile_screenshots.tscn`/`.gd` — regenerates the mobile screenshots under `screenshots/` (see "Mobile screenshots" below); in CI, `capture-godot-checkers-mobile-screenshots.yml` runs the same script on demand and publishes the PNGs as a workflow artifact instead
+- `tools/capture_klondike_screenshots.tscn` / `.gd` — desktop-size Klondike captures (`screenshots/ci/`: fresh deal, waste draws + picked card, win overlay) run by the `Godot headless tests` job on every PR and embedded in the job's GitHub summary (see "CI screenshots" below)
 - `screenshots/mobile-1080x2400/`, `screenshots/mobile-2400x1080/` — generated mobile-size screenshots (portrait/landscape) for spotting mobile layout regressions without a device; **not committed** — the directory is git-ignored (the `screenshots/` entry in this directory's `.gitignore`) and the PNGs are distributed as the `godot-checkers-mobile-screenshots` workflow artifact
-- `game_select.tscn` / `game_select.gd` — the game-select main page (`run/main_scene`); one button per game
-- `klondike/board.tscn` / `board.gd` — self-contained Klondike game: owns its `KlondikeCore` node, deals on ready, and includes the top bar (New game / Undo / Debug / Auto check / From seed / Settings / Menu, moves + stock counts), game-over overlay, stock/waste fan, four foundation slots, seven tableau piles, pile layout, click-to-pick/drop input, a Settings "Drag" toggle switching between click-click and press-drag-release card moves (single cards or tableau runs), double-click-to-foundation, click-to-reveal for newly flipped tableau cards, Esc → game select. The Debug popup holds the Autoplay toggle and a "Force end game" button that installs a fully revealed endgame one waste-to-tableau move away from the state the Auto check button gates on (`KlondikeCore.debug_one_move_from_auto_finish`)
-- `klondike/board_android.tscn` — Android variant placeholder ("do not edit" until the desktop board is finalized); `game_select_android` links here
+- `game_select.tscn` / `game_select.gd` — the game-select main page (`run/main_scene`); one button per game, plus a bottom-right build-version watermark
+- `version_watermark.tscn` / `version_watermark.gd` — shared safe-area-aware, touch-scaled build label used by the desktop and Android game-select scenes; reads `application/config/version` (`dev` locally, stamped by CI before export)
+- `klondike/board.tscn` / `board.gd` — self-contained Klondike game: owns its `KlondikeCore` node, deals on ready, and includes the top bar (New game / Undo / Debug / Auto check / From seed / Settings / Menu, moves + stock counts; an HFlowContainer that wraps to a second row when needed), game-over overlay, stock/waste fan, four foundation slots, seven tableau piles, pile layout, click-to-pick/drop input, a Settings "Drag" toggle switching between click-click and press-drag-release card moves (single cards or tableau runs), double-click-to-foundation, click-to-reveal for newly flipped tableau cards, Esc → game select. The Debug popup holds the Autoplay toggle and a "Force end game" button that installs a fully revealed endgame one waste-to-tableau move away from the state the Auto check button gates on (`KlondikeCore.debug_one_move_from_auto_finish`)
+- `klondike/board_android.tscn` — Android variant placeholder that redirects to `board.tscn` ("do not edit" until the desktop board is finalized); `game_select_android` links here. On Android/iOS and other touchscreen hosts the board scales its top bar and overlay controls up for finger-sized taps (`_apply_touch_ui()` in `board.gd`)
 - `klondike/card.tscn` / `card.gd` — a single card (face or back) instanced per card; owns texture choice, the pickup highlight colour and the stock-count badge, so card styling lives in one scene
 - `klondike/foundations.tscn` / `foundations.gd` — all four foundation piles in one top-right row; owns pile layout and forwards suit-tagged `pile_clicked` signals
 - `klondike/foundation.tscn` / `foundation.gd` — one foundation pile: rectangle slot + translucent bordered ace ghost (`ghost_card.gdshader`) while empty, with a `card.tscn` child anchor-fitted to the pile rect; emits `clicked` for taps on slot or top card
@@ -628,6 +630,36 @@ Note: the preset sets `variant/extensions_support=false`, so the
 Rust GDExtension logic nodes (`CheckersCore`, `KlondikeCore`,
 `SpiderCore`, `FirebaseAuth`) are not available in the web build —
 games whose rules live in those extensions will not work there.
+
+## CI screenshots
+
+The `Godot headless tests` job (`.github/workflows/godot-tests.yml`)
+captures deterministic Klondike screenshots on every PR run via
+`tools/capture_klondike_screenshots.tscn`/`.gd`: it instances the
+real `klondike/board.tscn` and drives `KlondikeCore` through a
+fixed-seed sequence at the project's 1280×800 window size:
+
+| File | Screen |
+|---|---|
+| `01-new-game.png` | Fresh deal (seed `KLONDIKE_SCREENSHOT_SEED`, default 1) |
+| `02-in-progress.png` | Three stock draws; waste top card picked (selection highlight) |
+| `03-game-over.png` | Win overlay after `debug_one_move_from_win()` + the last move |
+
+The job embeds the images in its GitHub summary (published to the
+`ci-screenshots` branch — see `docs/GITHUB_ACTIONS.MD` and
+`docs/SCREENSHOTS.MD`) and uploads them as the
+`godot-board-games-screenshots` artifact. PRs that change this UI
+should post the run's screenshots as PR comments (AGENTS.MD "UI
+screenshots in PRs"). Output lands in the git-ignored
+`screenshots/ci/` tree; run locally with:
+
+```bash
+cargo build --manifest-path rust/klondike/klondike_godot/Cargo.toml
+xvfb-run -a -s "-screen 0 1480x1000x24" godot \
+  --rendering-driver opengl3 --audio-driver Dummy \
+  --resolution 1280x800 --path godot/board_games \
+  res://tools/capture_klondike_screenshots.tscn
+```
 
 ## Mobile screenshots
 

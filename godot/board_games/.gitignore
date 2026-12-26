@@ -7,8 +7,9 @@ build/
 # tools/capture-mobile-screenshots.sh (locally, or in CI via
 # capture-godot-checkers-mobile-screenshots.yml,
 # which uploads them as a workflow artifact and posts the
-# artifact link to Slack). They are not committed to the
-# repository, so ignore the whole generated tree -- including
+# artifact link to Slack); screenshots/ci/ is written by
+# godot-tests.yml's Klondike capture step. They are not committed
+# to the repository, so ignore the whole generated tree -- including
 # the editor import sidecars Godot writes next to the PNGs.
 # The capture script recreates screenshots/mobile-<size>/ with
 # `mkdir -p` on every run, so no placeholder file is needed.

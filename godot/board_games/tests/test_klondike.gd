@@ -219,6 +219,36 @@ func _run() -> void:
 	_check(core.is_won(), "auto check sweeps the forced endgame to a win")
 	_check(won_flag[0] == true, "forced endgame win fires game_over")
 
+	# Touch UI (phone): _apply_touch_ui grows the top-bar and
+	# overlay controls — bigger fonts plus a finger-sized minimum
+	# height — and the top bar is an HFlowContainer so the grown
+	# controls wrap onto a second row instead of clipping. The
+	# headless host isn't a touchscreen, so it is applied
+	# explicitly here.
+	var top_bar: Control = main.get_node("VBox/TopBar")
+	_check(top_bar is HFlowContainer, "top bar is an HFlowContainer so it wraps")
+	var new_game_btn: Button = main.get_node("VBox/TopBar/NewGameButton")
+	var moves_lbl: Label = main.get_node("VBox/TopBar/MovesLabel")
+	var deal_btn: Button = main.get_node("SeedPanel/Center/VBox/Buttons/DealButton")
+	var seed_edit: LineEdit = main.get_node("SeedPanel/Center/VBox/SeedInput")
+	var card_back_picker: OptionButton = main.get_node("SettingsPanel/Center/VBox/CardBackOption")
+	var drag_tgl: CheckButton = main.get_node("SettingsPanel/Center/VBox/DragToggle")
+	_check(new_game_btn.get_theme_font_size("font_size") == 20, "desktop top-bar buttons stay small")
+	main._apply_touch_ui()
+	var tap_min: float = main.TOUCH_TAP_MIN
+	var grown_font: int = roundi(20 * main.TOUCH_FONT_SCALE)
+	_check(new_game_btn.custom_minimum_size.y >= tap_min, "touch UI gives the button a finger-sized height")
+	_check(new_game_btn.get_theme_font_size("font_size") == grown_font, "touch UI grows the button font")
+	_check(moves_lbl.get_theme_font_size("font_size") == grown_font, "touch UI grows the top-bar labels")
+	_check(deal_btn.custom_minimum_size.y >= tap_min, "touch UI grows the seed popup buttons")
+	_check(card_back_picker.custom_minimum_size.y >= tap_min, "touch UI grows the settings option picker")
+	_check(drag_tgl.custom_minimum_size.y >= tap_min, "touch UI grows the settings toggles")
+	_check(seed_edit.custom_minimum_size.y >= tap_min, "touch UI grows the seed input")
+	_check(seed_edit.custom_minimum_size.x == 320.0, "seed input keeps its width")
+	var grown_size: int = new_game_btn.get_theme_font_size("font_size")
+	main._apply_touch_ui()
+	_check(new_game_btn.get_theme_font_size("font_size") == grown_size, "re-applying the touch UI is a no-op")
+
 	if failures == 0:
 		print("ok - all klondike checks passed")
 		quit(0)

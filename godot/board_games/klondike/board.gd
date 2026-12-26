@@ -27,6 +27,12 @@ extends Control
 ## The script is @tool: in the editor (no bound core) it renders a
 ## static sample deal so the layout and card art can be reviewed
 ## without running the game; all input is inert there.
+##
+## Phone UI: the top bar is an HFlowContainer, and on Android/iOS
+## (or any touchscreen host) _setup_ui() calls _apply_touch_ui() to
+## grow the menu fonts and give every tappable control a
+## finger-sized minimum height; controls that outgrow the 1280px
+## row wrap onto a second row instead of clipping.
 
 const CARD_ASPECT := 1.4 ## card height / width
 const DOUBLE_CLICK_MS := 800.0 ## custom double-click window; the engine's own flag is ~500 ms
@@ -45,6 +51,13 @@ const CARD_BACKS := [
 ## Settings persistence: one ConfigFile section holding every
 ## Settings-panel option so choices survive restarts.
 const SETTINGS_PATH := "user://klondike_settings.cfg"
+## Touch UI (Android/iOS): _apply_touch_ui() multiplies the top-bar
+## and overlay fonts by TOUCH_FONT_SCALE and gives buttons,
+## toggles, the option picker and the seed field at least
+## TOUCH_TAP_MIN px of height — the compact desktop controls are
+## too small to hit with a finger.
+const TOUCH_FONT_SCALE := 2.0
+const TOUCH_TAP_MIN := 120.0
 
 const CARD_SCENE := preload("res://klondike/card.tscn")
 
@@ -56,6 +69,7 @@ var core: Node = null
 @onready var foundations: Control = $VBox/BoardArea/Foundations
 @onready var tableau: Control = $VBox/BoardArea/Tableau
 @onready var stock_waste: Control = $VBox/BoardArea/StockWaste
+@onready var top_bar: HFlowContainer = $VBox/TopBar
 @onready var new_game_button: Button = $VBox/TopBar/NewGameButton
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
 @onready var debug_button: Button = $VBox/TopBar/DebugButton
@@ -158,6 +172,9 @@ var _auto_reveal := true
 ## card (stock pile, tableau) renders with. Restored from
 ## SETTINGS_PATH in _ready; defaults to Back01.svg.
 var _card_back := "Back01.svg"
+## Set once _apply_touch_ui() has grown the menu controls so a
+## second call doesn't compound the font scale.
+var _touch_ui_scaled := false
 
 ## Editor preview deal (see _build_preview_data): populated only
 ## when running under @tool with no bound core.
@@ -338,6 +355,47 @@ func _safe_area_insets() -> Vector4:
 		maxf(0.0, full.end.x - viewport_safe.end.x),
 		maxf(0.0, full.end.y - viewport_safe.end.y),
 	)
+
+
+## Touch UI detection: handheld OSes plus any host with a
+## touchscreen get the grown menu controls (the OS-name check
+## mirrors _apply_safe_area).
+func _is_touch_ui() -> bool:
+	var os_name := OS.get_name()
+	return os_name == "Android" or os_name == "iOS" \
+		or DisplayServer.is_touchscreen_available()
+
+
+## Grow the menu controls — the top bar and every overlay panel —
+## for finger-sized taps: fonts get TOUCH_FONT_SCALE bigger and
+## buttons/toggles/pickers/fields get a TOUCH_TAP_MIN-tall target.
+## The top bar is an HFlowContainer, so controls that outgrow the
+## row wrap onto a second row instead of clipping. Idempotent;
+## _setup_ui() calls it once on touch devices.
+func _apply_touch_ui() -> void:
+	if _touch_ui_scaled:
+		return
+	_touch_ui_scaled = true
+	var ui_roots: Array[Control] = [
+		top_bar, game_over_panel, seed_panel, settings_panel, debug_panel,
+	]
+	for ui_root in ui_roots:
+		if ui_root == null:
+			continue
+		for control in ui_root.find_children("*", "Control", true, false):
+			_grow_touch_control(control)
+
+
+func _grow_touch_control(control: Control) -> void:
+	var font_size := control.get_theme_font_size("font_size")
+	if font_size > 0:
+		control.add_theme_font_size_override(
+			"font_size", roundi(font_size * TOUCH_FONT_SCALE)
+		)
+	if control is BaseButton or control is LineEdit:
+		control.custom_minimum_size.y = maxf(
+			control.custom_minimum_size.y, TOUCH_TAP_MIN
+		)
 
 
 func _compute_layout() -> void:
@@ -949,6 +1007,8 @@ func _setup_ui() -> void:
 	autoplay_timer.timeout.connect(_on_autoplay_timeout)
 	again_button.pressed.connect(_on_new_game)
 	menu_button.pressed.connect(_on_menu)
+	if _is_touch_ui():
+		_apply_touch_ui()
 
 
 func _on_new_game() -> void:
