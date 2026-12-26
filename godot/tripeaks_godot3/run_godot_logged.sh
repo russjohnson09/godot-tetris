@@ -32,6 +32,7 @@ if [ -s "$perf_log" ]; then
 		summary_log="$LOG_DIR/summary-$timestamp.txt"
 		printf '%s\n' "$summary" > "$summary_log"
 		ln -sfn "$summary_log" "$LOG_DIR/summary-latest.txt"
+		ln -sfn "$summary_log" "$HOME/latest.txt"
 		printf '\n\n%s\n' "$summary" >&2
 		printf 'Performance summary file: %s\n\n' "$summary_log" >&2
 	fi
