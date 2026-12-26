@@ -361,7 +361,9 @@ ignored.
 Once the PR's checks go green the same check-wait step squash-merges
 the PR into `dev` — updating the branch from `dev` first when the
 strict-status-check ruleset rejects the merge, and arming auto-merge
-if a human gate is the blocker instead. `dev`'s ruleset requires no
+if a human gate is the blocker instead. Merging only runs when the
+repository variable `ALLOW_DEVIN_AUTOMERGE` is `true`; otherwise the
+green PR is left open for manual merge. `dev`'s ruleset requires no
 approving review, so merge-on-green ignores the reviewer app's
 verdict — an outstanding `CHANGES_REQUESTED` does not hold the merge.
 
