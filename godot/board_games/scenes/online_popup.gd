@@ -33,6 +33,13 @@ var core: Node = null
 ## the backend's rules then decide what is allowed.
 var auth: Node = null
 
+const SafeArea := preload("res://scenes/safe_area.gd")
+## Base margin around the panel (the .tscn's design-time value);
+## the safe-area insets (notch / gesture bar / rounded corners) are
+## added on top on Android/iOS so the header Close button and the
+## bottom Host/Join buttons never sit under system UI.
+const BASE_MARGIN := 12
+
 var last_games_version: int = -1
 ## Session code of the currently selected list row ("" = none).
 var selected_session: String = ""
@@ -45,6 +52,7 @@ var selected_session: String = ""
 @onready var status_label: Label = $Root/Panel/Margin/VBox/StatusLabel
 @onready var close_button: Button = $Root/Panel/Margin/VBox/HeaderRow/CloseButton
 @onready var scroll: ScrollContainer = $Root/Panel/Margin/VBox/Scroll
+@onready var root_margin: MarginContainer = $Root
 
 
 func _ready() -> void:
@@ -54,7 +62,21 @@ func _ready() -> void:
 	games_list.item_activated.connect(_on_game_activated)
 	host_button.pressed.connect(_on_host_pressed)
 	join_button.pressed.connect(_on_join_pressed)
+	get_viewport().size_changed.connect(_apply_safe_area)
+	_apply_safe_area()
 	visible = false
+
+
+## Widen the panel's margins by the mobile safe area (notch /
+## gesture bar / rounded corners) so the edge-anchored header and
+## footer controls stay clear of system UI. Recomputed on viewport
+## resize so rotation re-insets correctly. No-op on desktop.
+func _apply_safe_area() -> void:
+	var insets := SafeArea.insets(self)
+	root_margin.add_theme_constant_override("margin_left", BASE_MARGIN + int(insets.x))
+	root_margin.add_theme_constant_override("margin_top", BASE_MARGIN + int(insets.y))
+	root_margin.add_theme_constant_override("margin_right", BASE_MARGIN + int(insets.z))
+	root_margin.add_theme_constant_override("margin_bottom", BASE_MARGIN + int(insets.w))
 
 
 func bind_core(new_core: Node, auth_node: Node = null) -> void:

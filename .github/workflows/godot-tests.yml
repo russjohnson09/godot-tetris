@@ -132,6 +132,7 @@ jobs:
             tests/test_version_watermark.gd \
             tests/test_firebase_auth_wiring.gd \
             tests/test_game_select_layout.gd \
+            tests/test_android_ux.gd \
             spider/tests/test_spider.gd \
             spider/tests/test_spider_widgets.gd \
             tripeaks/tests/test_tripeaks.gd \

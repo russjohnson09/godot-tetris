@@ -53,9 +53,12 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 
-	# e2 = logical (4,6); unflipped display == logical; cell 80.
-	var e2 := view.position + Vector2(4 * 80 + 40, 6 * 80 + 40)
-	var e4 := view.position + Vector2(4 * 80 + 40, 4 * 80 + 40)
+	# e2 = logical (4,6); unflipped display == logical. Cell size is
+	# computed from the viewport by board.gd's layout pass, so derive
+	# the click positions from it instead of assuming a fixed 80px.
+	var cell: float = view.cell_size
+	var e2 := view.position + Vector2(4 * cell + cell / 2.0, 6 * cell + cell / 2.0)
+	var e4 := view.position + Vector2(4 * cell + cell / 2.0, 4 * cell + cell / 2.0)
 
 	_click(e2)
 	await process_frame

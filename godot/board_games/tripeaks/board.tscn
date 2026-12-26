@@ -40,9 +40,11 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="TopBar" type="HBoxContainer" parent="VBox" ]
+[node name="TopBar" type="HFlowContainer" parent="VBox" ]
 layout_mode = 2
 theme_override_constants/separation = 10
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
 
 [node name="TitleLabel" type="Label" parent="VBox/TopBar" ]
 layout_mode = 2

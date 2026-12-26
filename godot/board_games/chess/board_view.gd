@@ -189,6 +189,15 @@ func _on_promotion_cancelled() -> void:
 	promotion_popup.visible = false
 
 
+## Cancel the promotion popup if it is open — the same action as its
+## Cancel button / Esc. Called by the coordinator's Android back
+## handling so a back press during promotion leaves the popup
+## instead of skipping a screen.
+func cancel_promotion_if_open() -> void:
+	if promotion_popup.visible:
+		_on_promotion_cancelled()
+
+
 func refresh() -> void:
 	_sync_pieces()
 	queue_redraw()

@@ -33,6 +33,14 @@ extends Control
 @onready var checkers_core: Node = $CheckersCore
 @onready var firebase_auth: Node = $FirebaseAuth
 
+const SafeArea := preload("res://scenes/safe_area.gd")
+## Minimum gap between two handled back presses, in msec (guards
+## platforms that deliver one back press as both a ui_cancel key
+## event and a NOTIFICATION_WM_GO_BACK_REQUEST window event).
+const BACK_DEBOUNCE_MSEC := 500
+
+var last_back_msec: int = -1000000
+
 var core: Node = null
 var auth: Node = null
 ## Whether the signed-in line also prints the Firebase uid.
@@ -71,6 +79,23 @@ func _ready() -> void:
 	if auth != null:
 		auth.auth_changed.connect(_on_auth_changed)
 		_on_auth_changed()
+	get_viewport().size_changed.connect(_apply_safe_area)
+	_apply_safe_area()
+
+
+## Inset the centered columns by the mobile safe area so they never
+## slide under the notch/gesture bar (used on iOS/landscape where
+## this page still runs; Android redirects to game_select_android).
+## No-op on desktop, where the insets are zero.
+func _apply_safe_area() -> void:
+	var insets := SafeArea.insets(self)
+	var center := get_node_or_null("Center") as Control
+	if center == null:
+		return
+	center.offset_left = insets.x
+	center.offset_top = insets.y
+	center.offset_right = -insets.z
+	center.offset_bottom = -insets.w
 
 
 func _on_checkers_pressed() -> void:
@@ -199,3 +224,32 @@ func _unhandled_input(event: InputEvent) -> void:
 	match key_event.keycode:
 		KEY_ESCAPE, KEY_Q:
 			get_tree().quit()
+
+
+## Android delivers one back press as both a ui_cancel key event
+## (the popups' Esc handlers close themselves first) and a
+## NOTIFICATION_WM_GO_BACK_REQUEST window event; this consumes the
+## notification so it can't fall through to the OS and quit the app
+## while a popup is open. The debounce makes the second delivery a
+## no-op when the key event already took the step.
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
+		return
+	if _back_press_ready():
+		last_back_msec = Time.get_ticks_msec()
+		_handle_back()
+
+
+func _back_press_ready() -> bool:
+	return Time.get_ticks_msec() - last_back_msec >= BACK_DEBOUNCE_MSEC
+
+
+## One step back on the root page: an open popup closes first;
+## otherwise (no popup, nothing else to back out of) the app quits,
+## matching Esc/Q.
+func _handle_back() -> void:
+	for popup in [online_popup, link_popup, sign_in_popup, settings_popup]:
+		if popup != null and popup.visible:
+			popup.hide_popup()
+			return
+	get_tree().quit()

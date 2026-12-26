@@ -60,8 +60,15 @@ const TOUCH_FONT_SCALE := 2.0
 const TOUCH_TAP_MIN := 120.0
 
 const CARD_SCENE := preload("res://klondike/card.tscn")
+const SafeArea := preload("res://scenes/safe_area.gd")
+
+## Minimum gap between two handled back presses, in msec (guards
+## platforms that deliver one Android back press as both a ui_cancel
+## key event and a NOTIFICATION_WM_GO_BACK_REQUEST window event).
+const BACK_DEBOUNCE_MSEC := 500
 
 var core: Node = null
+var last_back_msec: int = -1000000
 
 @onready var sound_player: Node = $SoundPlayer
 @onready var content_vbox: VBoxContainer = $VBox
@@ -327,43 +334,18 @@ func _build_preview_data() -> void:
 func _apply_safe_area() -> void:
 	if content_vbox == null:
 		return
-	var insets := Vector4.ZERO
-	var os_name := OS.get_name()
-	if os_name == "Android" or os_name == "iOS":
-		insets = _safe_area_insets()
+	var insets := SafeArea.insets(self)
 	content_vbox.offset_left = insets.x
 	content_vbox.offset_top = insets.y
 	content_vbox.offset_right = -insets.z
 	content_vbox.offset_bottom = -insets.w
 	if seed_label != null:
-		# Keep the watermark above the bottom gesture area too.
+		# Keep the watermark above the bottom gesture area and clear
+		# of the right-side cutout in landscape too.
+		seed_label.offset_left = -160.0 - insets.z
+		seed_label.offset_right = -12.0 - insets.z
 		seed_label.offset_top = -32.0 - insets.w
 		seed_label.offset_bottom = -10.0 - insets.w
-
-
-## Safe-area margins in canvas units, derived from the display's
-## safe rect (screen px) through the viewport's final transform.
-func _safe_area_insets() -> Vector4:
-	var safe := Rect2(DisplayServer.get_display_safe_area())
-	if safe.size.x <= 0.0 or safe.size.y <= 0.0:
-		return Vector4.ZERO
-	var viewport_safe := safe * get_viewport().get_final_transform().affine_inverse()
-	var full := get_viewport().get_visible_rect()
-	return Vector4(
-		maxf(0.0, viewport_safe.position.x - full.position.x),
-		maxf(0.0, viewport_safe.position.y - full.position.y),
-		maxf(0.0, full.end.x - viewport_safe.end.x),
-		maxf(0.0, full.end.y - viewport_safe.end.y),
-	)
-
-
-## Touch UI detection: handheld OSes plus any host with a
-## touchscreen get the grown menu controls (the OS-name check
-## mirrors _apply_safe_area).
-func _is_touch_ui() -> bool:
-	var os_name := OS.get_name()
-	return os_name == "Android" or os_name == "iOS" \
-		or DisplayServer.is_touchscreen_available()
 
 
 ## Grow the menu controls — the top bar and every overlay panel —
@@ -1007,7 +989,7 @@ func _setup_ui() -> void:
 	autoplay_timer.timeout.connect(_on_autoplay_timeout)
 	again_button.pressed.connect(_on_new_game)
 	menu_button.pressed.connect(_on_menu)
-	if _is_touch_ui():
+	if SafeArea.is_touch_ui():
 		_apply_touch_ui()
 
 
@@ -1281,23 +1263,13 @@ func _on_game_over(won: bool) -> void:
 func _input(event: InputEvent) -> void:
 	if Engine.is_editor_hint() or core == null:
 		return
-	if event.is_action_pressed("ui_cancel"):
-		# Mark handled before any branch: change_scene_to_file
-		# removes this node from the tree, after which
-		# get_viewport() returns null.
+	if event.is_action_pressed("ui_cancel") and _back_press_ready():
+		# Claim the press before any other handler sees it (and
+		# before _handle_back(): a scene change there removes this
+		# node from the tree, after which get_viewport() returns null).
+		last_back_msec = Time.get_ticks_msec()
 		get_viewport().set_input_as_handled()
-		if _drag.get("active", false):
-			_cancel_drag()
-		elif settings_panel != null and settings_panel.visible:
-			settings_panel.visible = false
-		elif debug_panel != null and debug_panel.visible:
-			debug_panel.visible = false
-		elif seed_panel != null and seed_panel.visible:
-			seed_panel.visible = false
-		elif game_over_panel != null and game_over_panel.visible:
-			game_over_panel.visible = false
-		else:
-			get_tree().change_scene_to_file("res://game_select.tscn")
+		_handle_back()
 	elif event is InputEventMouseMotion:
 		var pos := get_global_mouse_position()
 		if _drag.get("active", false):
@@ -1323,3 +1295,39 @@ func _input(event: InputEvent) -> void:
 					_reset_double_click()
 					refresh()
 			_press = {}
+
+
+## Android delivers one back press as both a ui_cancel key event
+## (handled in _input) and a NOTIFICATION_WM_GO_BACK_REQUEST window
+## event; the debounce makes the second delivery a no-op instead of
+## skipping an extra screen (e.g. closing the settings panel and
+## then leaving the game).
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST or core == null:
+		return
+	if _back_press_ready():
+		last_back_msec = Time.get_ticks_msec()
+		_handle_back()
+
+
+func _back_press_ready() -> bool:
+	return Time.get_ticks_msec() - last_back_msec >= BACK_DEBOUNCE_MSEC
+
+
+## One step back, matching the old Esc behaviour per screen:
+## drag -> cancel it; panel open -> close it; else leave to the
+## game-select page. Shared by the ui_cancel key action and the
+## Android WM back notification.
+func _handle_back() -> void:
+	if _drag.get("active", false):
+		_cancel_drag()
+	elif settings_panel != null and settings_panel.visible:
+		settings_panel.visible = false
+	elif debug_panel != null and debug_panel.visible:
+		debug_panel.visible = false
+	elif seed_panel != null and seed_panel.visible:
+		seed_panel.visible = false
+	elif game_over_panel != null and game_over_panel.visible:
+		game_over_panel.visible = false
+	else:
+		get_tree().change_scene_to_file("res://game_select.tscn")

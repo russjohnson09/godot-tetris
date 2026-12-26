@@ -13,6 +13,15 @@ extends Control
 @export var signing_in_color: Color = Color(0.941, 0.863, 0.706)
 @export var idle_color: Color = Color(0.941, 0.863, 0.706)
 
+const SafeArea := preload("res://scenes/safe_area.gd")
+## Touch UI (Android/iOS): button fonts scale by TOUCH_FONT_SCALE and
+## buttons grow to TOUCH_TAP_MIN px tall — smaller than the HUD's
+## 120px targets because this menu stacks five buttons plus several
+## text rows, and a 120px-tall row would push the stack off a phone
+## screen. The 72px floor is still comfortably finger-sized.
+const TOUCH_FONT_SCALE := 1.6
+const TOUCH_TAP_MIN := 72.0
+
 var core: Node = null
 ## The shared FirebaseAuth extension node (firebase_auth_godot):
 ## owns sign-in state; the signed-in line reads it, not the core.
@@ -32,6 +41,21 @@ func _ready() -> void:
 	online_button.pressed.connect(_on_online_pressed)
 	start_button.pressed.connect(_on_start_pressed)
 	back_button.pressed.connect(_on_back_pressed)
+	if SafeArea.is_touch_ui():
+		_apply_touch_ui()
+
+
+## Grow the menu buttons for finger-sized taps (see the TOUCH_*
+## constants for why the scale is below the HUD's). Idempotent;
+## _ready() calls it once on touch devices.
+func _apply_touch_ui() -> void:
+	for button in [light_button, dark_button, online_button, start_button, back_button]:
+		var font_size: int = button.get_theme_font_size("font_size")
+		if font_size > 0:
+			button.add_theme_font_size_override(
+				"font_size", roundi(font_size * TOUCH_FONT_SCALE)
+			)
+		button.custom_minimum_size.y = maxf(button.custom_minimum_size.y, TOUCH_TAP_MIN)
 
 
 func bind_core(new_core: Node, auth_node: Node = null) -> void:

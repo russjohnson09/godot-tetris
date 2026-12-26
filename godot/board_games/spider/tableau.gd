@@ -46,6 +46,14 @@ func set_card_size(card: Vector2) -> void:
 	_layout_columns()
 
 
+## Card width that fits `available_width` with all ten columns and
+## the inter-column gaps inside the area. The board's layout pass
+## uses this so cards grow with the window instead of staying at a
+## fixed 72px desktop size.
+func fit_card_width(available_width: float) -> float:
+	return (available_width - EDGE_MARGIN * 2.0 - COL_GAP * 9.0) / 10.0
+
+
 ## Push a full tableau state: `piles[i]` is the array of card-info
 ## dictionaries for column i (bottom card first).
 func set_state(piles: Array) -> void:
