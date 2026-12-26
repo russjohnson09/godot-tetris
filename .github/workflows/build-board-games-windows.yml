@@ -34,6 +34,11 @@ jobs:
           # a pointer file and the board renders with a grey background.
           lfs: true
 
+      - name: Stamp build version
+        shell: bash
+        run: |
+          ./scripts/stamp-board-games-version.sh "${PROJECT_DIR}" "${GITHUB_RUN_NUMBER}" "${GITHUB_REF_NAME}"
+
       - uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           cache: false

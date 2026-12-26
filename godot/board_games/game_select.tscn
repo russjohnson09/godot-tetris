@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://game_select.gd" id="1_select"]
 [ext_resource type="FontFile" path="res://assets/fonts/IM_Fell_English.ttf" id="2_title_font"]
@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://scenes/link_account_popup.tscn" id="4_linkpopup"]
 [ext_resource type="PackedScene" path="res://scenes/sign_in_popup.tscn" id="5_signinpopup"]
 [ext_resource type="PackedScene" path="res://scenes/settings_popup.tscn" id="6_settingspopup"]
+[ext_resource type="PackedScene" path="res://version_watermark.tscn" id="7_version"]
 
 [node name="GameSelect" type="Control" ]
 layout_mode = 3
@@ -170,3 +171,5 @@ position = Vector2(0, 0)
 
 [node name="SettingsPopup" parent="." instance=ExtResource("6_settingspopup")]
 position = Vector2(0, 0)
+
+[node name="VersionWatermark" parent="." instance=ExtResource("7_version")]

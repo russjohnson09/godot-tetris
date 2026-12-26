@@ -216,6 +216,21 @@ visual result of the change without pulling the branch.
   that isn't there — and keep all input inert in the editor. See
   `godot/board_games/klondike/` (whole project) and
   `godot/board_games/chess/board_view.gd` for the pattern.
+- **All interactive UI must respect the mobile safe area.** On
+  Android (and iOS) the display has unsafe regions — camera cutouts
+  (notches), gesture navigation bars, rounded corners — and any UI
+  placed there is obscured or untappable. Every `board_games` screen
+  (game boards, menus, dialogs, HUD labels) must inset its content by
+  `DisplayServer.get_display_safe_area()` when running on Android/iOS,
+  and recompute the insets on resize/orientation change. Convert the
+  safe rect from screen pixels into canvas units through the
+  viewport's final transform before applying it as offsets/margins.
+  `godot/board_games/klondike/board.gd` (`_apply_safe_area` /
+  `_safe_area_insets`, wired to the root's `resized` signal) is the
+  reference implementation — copy that pattern when adding or
+  modifying any screen. When reviewing or writing UI code, treat
+  "nothing interactive sits in an unsafe region" as an acceptance
+  criterion, not an afterthought.
 - **Rust enums exposed to GDScript use `via = i64` + `#[constant]`s,
   not `via = GString`.** godot-rust cannot register real Godot enum
   types (upstream issue godot-rust/gdext#890), so a `#[func]` taking
@@ -281,9 +296,11 @@ orchestrator/reusable-workflow conventions this repo follows.
 This repo follows a simplified git flow (see `docs/technical/GIT_FLOW.MD`):
 `main` is the release branch, `dev` is the integration branch. Branch new
 work from `dev` and open PRs **into `dev`**; `main` only moves via
-`dev → main` release PRs. Both branches are protected by rulesets in
+`dev → main` release PRs. `main` is protected by rulesets in
 `github/rulesets/` requiring the `Rust tests and clippy` and
-`Godot headless tests` checks.
+`Godot headless tests` checks. `dev` retains deletion/non-fast-forward
+protection, but its PR/status-check ruleset is disabled so release-merge
+conflict resolutions can be pushed directly when needed.
 
 ## Repository rulesets
 

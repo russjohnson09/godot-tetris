@@ -1,0 +1,18 @@
+[package]
+name = "pi_lcd_hello"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+
+[dependencies]
+gpio-cdev = "0.6.0"
+
+[lints.rust]
+unsafe_code = "warn"
+
+[lints.clippy]
+all = "warn"
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
