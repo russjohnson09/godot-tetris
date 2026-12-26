@@ -3,9 +3,9 @@ extends Node2D
 ## (scenes/board.tscn): draws the 8x8 squares, last-move /
 ## destination / selection / hover highlights, and one CheckerPiece instance
 ## (scenes/piece.tscn) per occupied square. All colours and the
-## cell size are @exports; the board's position is set by the
-## parent scene (Main places it at (184, 96), as the old Rust
-## renderer did).
+## cell size are @exports; the board's position and cell size are
+## set at runtime by main.gd's layout, which scales the board to
+## fill the vertical space between the HUD's top/bottom bars.
 ##
 ## This scene owns board input: mouse clicks are converted from
 ## display squares to logical (file, rank) squares -- flipped

@@ -34,6 +34,23 @@ extends Node2D
 ## Minimum gap between two handled back presses, in msec.
 const BACK_DEBOUNCE_MSEC := 500
 
+## Playing-screen layout metrics (canvas units). The board fills
+## the vertical space between the top bar (turn label) and the
+## bottom bar (message/hint) and the horizontal space left of the
+## right sidebar, which holds the HUD's menu buttons. Touch hosts
+## grow the bars and sidebar so labels and buttons stay
+## finger-sized, mirroring klondike's touch UI scaling.
+const MARGIN := 16.0
+const TOP_BAR_HEIGHT := 44.0
+const BOTTOM_BAR_HEIGHT := 64.0
+const TOUCH_TOP_BAR_HEIGHT := 88.0
+const TOUCH_BOTTOM_BAR_HEIGHT := 128.0
+const SIDEBAR_WIDTH_RATIO := 0.22
+const SIDEBAR_MIN_WIDTH := 180.0
+const SIDEBAR_MAX_WIDTH := 320.0
+const TOUCH_SIDEBAR_MIN_WIDTH := 300.0
+const TOUCH_SIDEBAR_MAX_WIDTH := 480.0
+
 var core: Node = null
 var auth: Node = null
 var current_state: String = "menu"
@@ -67,13 +84,87 @@ func _ready() -> void:
 	sound_player.bind_core(core)
 	core.state_changed.connect(_on_state_changed)
 	# _draw captures the viewport size once; re-run it on window
-	# resizes so the background rect keeps covering the window.
+	# resizes so the background rect keeps covering the window,
+	# and recompute the board/HUD layout for the new size (which
+	# is also how Android rotation and safe-area changes arrive).
 	get_viewport().size_changed.connect(queue_redraw)
+	get_viewport().size_changed.connect(_compute_layout)
 	_on_state_changed(String(core.get_app_state()))
+	_compute_layout()
 
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, get_viewport_rect().size), background_color)
+
+
+## Lay out the playing screen for the current viewport: the board
+## scaled to fill the vertical space between the top and bottom
+## bars (capped by the width left of the sidebar, since it is
+## square), the HUD's labels in the bars and its menu buttons in
+## the right sidebar. Everything is inset by the mobile safe area
+## (notch / gesture bar / rounded corners) on Android/iOS so no
+## interactive element sits under system UI; on desktop the
+## get_display_safe_area fallback doesn't map to windowed clients,
+## so no inset is applied there. Runs once on ready and again on
+## every viewport resize, which covers rotation.
+func _compute_layout() -> void:
+	if board == null or hud == null:
+		return
+	var os_name := OS.get_name()
+	var touch: bool = os_name == "Android" or os_name == "iOS" \
+		or DisplayServer.is_touchscreen_available()
+	var insets := Vector4.ZERO
+	if os_name == "Android" or os_name == "iOS":
+		insets = _safe_area_insets()
+	var full := get_viewport().get_visible_rect()
+	var region := Rect2(
+		full.position + Vector2(insets.x, insets.y),
+		full.size - Vector2(insets.x + insets.z, insets.y + insets.w))
+
+	var top_height := TOUCH_TOP_BAR_HEIGHT if touch else TOP_BAR_HEIGHT
+	var bottom_height := TOUCH_BOTTOM_BAR_HEIGHT if touch else BOTTOM_BAR_HEIGHT
+	var sidebar_min := TOUCH_SIDEBAR_MIN_WIDTH if touch else SIDEBAR_MIN_WIDTH
+	var sidebar_max := TOUCH_SIDEBAR_MAX_WIDTH if touch else SIDEBAR_MAX_WIDTH
+	var sidebar_width: float = clampf(region.size.x * SIDEBAR_WIDTH_RATIO, sidebar_min, sidebar_max)
+
+	# Board area: everything between the bars, left of the sidebar.
+	var area_x := region.position.x + MARGIN
+	var area_y := region.position.y + top_height + MARGIN
+	var area_width := region.size.x - sidebar_width - MARGIN * 3.0
+	var area_height := region.size.y - top_height - bottom_height - MARGIN * 2.0
+	var board_pixels: float = maxf(0.0, minf(area_width, area_height))
+	board.cell_size = board_pixels / 8.0
+	board.position = Vector2(
+		area_x + (area_width - board_pixels) / 2.0,
+		area_y + (area_height - board_pixels) / 2.0)
+	# Piece positions and radii derive from cell_size when the
+	# pieces are (re)built, so a resize must rebuild them — plain
+	# redraws would leave the pieces at the old cell spacing.
+	board.refresh()
+
+	var top_rect := Rect2(area_x, region.position.y, area_width, top_height)
+	var bottom_rect := Rect2(area_x, region.end.y - bottom_height, area_width, bottom_height)
+	var sidebar_rect := Rect2(
+		region.end.x - MARGIN - sidebar_width, area_y, sidebar_width, area_height)
+	hud.apply_layout(top_rect, bottom_rect, sidebar_rect, touch)
+
+
+## Safe-area margins in canvas units, derived from the display's
+## safe rect (screen px) through the viewport's final transform —
+## the same conversion klondike's board.gd uses. Vector4 components
+## are left/top/right/bottom insets.
+func _safe_area_insets() -> Vector4:
+	var safe := Rect2(DisplayServer.get_display_safe_area())
+	if safe.size.x <= 0.0 or safe.size.y <= 0.0:
+		return Vector4.ZERO
+	var viewport_safe := safe * get_viewport().get_final_transform().affine_inverse()
+	var full := get_viewport().get_visible_rect()
+	return Vector4(
+		maxf(0.0, viewport_safe.position.x - full.position.x),
+		maxf(0.0, viewport_safe.position.y - full.position.y),
+		maxf(0.0, full.end.x - viewport_safe.end.x),
+		maxf(0.0, full.end.y - viewport_safe.end.y),
+	)
 
 
 func _input(event: InputEvent) -> void:
