@@ -37,7 +37,7 @@ runs:
 
     # Caches the ~100MB editor plus up to ~1GB of export templates so
     # repeat runs skip the GitHub-release download entirely. Keyed by
-    # version + template set + OS because the installed contents differ.
+    # version + template set + OS/architecture because the installed contents differ.
     - name: Cache Godot ${{ inputs.version }}
       id: godot-cache
       uses: actions/cache@v4
@@ -46,7 +46,7 @@ runs:
           ~/.local/bin/godot
           ~/.local/share/godot/export_templates
           ~/AppData/Roaming/Godot/export_templates
-        key: godot-${{ inputs.version }}-${{ inputs.templates }}-${{ runner.os }}
+        key: godot-${{ inputs.version }}-${{ inputs.templates }}-${{ runner.os }}-${{ runner.arch }}
 
     - name: Install Godot ${{ inputs.version }}
       if: steps.godot-cache.outputs.cache-hit != 'true'
@@ -67,9 +67,16 @@ runs:
           7z x -y "${tmp_dir}/godot.zip" -o"${tmp_dir}/godot"
           install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_win64.exe" "$HOME/.local/bin/godot"
         else
-          curl -fL -o "${tmp_dir}/godot.zip" "${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          case "$(uname -m)" in
+            x86_64) godot_arch="x86_64" ;;
+            aarch64|arm64) godot_arch="arm64" ;;
+            armv6l|armv7l) godot_arch="arm32" ;;
+            i386|i686) godot_arch="x86_32" ;;
+            *) echo "Unsupported Linux architecture: $(uname -m)" >&2; exit 1 ;;
+          esac
+          curl -fL -o "${tmp_dir}/godot.zip" "${base_url}/Godot_v${GODOT_VERSION}-stable_linux.${godot_arch}.zip"
           unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
-          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" "$HOME/.local/bin/godot"
+          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.${godot_arch}" "$HOME/.local/bin/godot"
         fi
 
         if [ "${TEMPLATES}" != "none" ]; then
@@ -90,22 +97,22 @@ runs:
             unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"
             case "${TEMPLATES}" in
               linux)
-                find "${tmp_dir}/templates" -name 'linux_debug.x86_64' -exec cp {} "$templates_dir/" \;
-                find "${tmp_dir}/templates" -name 'linux_release.x86_64' -exec cp {} "$templates_dir/" \;
+                find "${tmp_dir}/templates" -name "linux_debug.${godot_arch}" -exec cp {} "$templates_dir/" \;
+                find "${tmp_dir}/templates" -name "linux_release.${godot_arch}" -exec cp {} "$templates_dir/" \;
                 find "${tmp_dir}/templates" -name 'version.txt' -exec cp {} "$templates_dir/" \;
-                test -f "$templates_dir/linux_debug.x86_64"
-                test -f "$templates_dir/linux_release.x86_64"
+                test -f "$templates_dir/linux_debug.${godot_arch}"
+                test -f "$templates_dir/linux_release.${godot_arch}"
                 ;;
               android)
                 find "${tmp_dir}/templates" -name 'android_debug.apk' -exec cp {} "$templates_dir/" \;
                 find "${tmp_dir}/templates" -name 'android_release.apk' -exec cp {} "$templates_dir/" \;
-                find "${tmp_dir}/templates" -name 'linux_debug.x86_64' -exec cp {} "$templates_dir/" \;
-                find "${tmp_dir}/templates" -name 'linux_release.x86_64' -exec cp {} "$templates_dir/" \;
+                find "${tmp_dir}/templates" -name "linux_debug.${godot_arch}" -exec cp {} "$templates_dir/" \;
+                find "${tmp_dir}/templates" -name "linux_release.${godot_arch}" -exec cp {} "$templates_dir/" \;
                 find "${tmp_dir}/templates" -name 'version.txt' -exec cp {} "$templates_dir/" \;
                 test -f "$templates_dir/android_debug.apk"
                 test -f "$templates_dir/android_release.apk"
-                test -f "$templates_dir/linux_debug.x86_64"
-                test -f "$templates_dir/linux_release.x86_64"
+                test -f "$templates_dir/linux_debug.${godot_arch}"
+                test -f "$templates_dir/linux_release.${godot_arch}"
                 ;;
               all)
                 find "${tmp_dir}/templates" -type f -exec cp {} "$templates_dir/" \;
