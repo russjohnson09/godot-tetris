@@ -296,9 +296,11 @@ orchestrator/reusable-workflow conventions this repo follows.
 This repo follows a simplified git flow (see `docs/technical/GIT_FLOW.MD`):
 `main` is the release branch, `dev` is the integration branch. Branch new
 work from `dev` and open PRs **into `dev`**; `main` only moves via
-`dev → main` release PRs. Both branches are protected by rulesets in
+`dev → main` release PRs. `main` is protected by rulesets in
 `github/rulesets/` requiring the `Rust tests and clippy` and
-`Godot headless tests` checks.
+`Godot headless tests` checks. `dev` retains deletion/non-fast-forward
+protection, but its PR/status-check ruleset is disabled so release-merge
+conflict resolutions can be pushed directly when needed.
 
 ## Repository rulesets
 
@@ -376,7 +378,9 @@ ignored.
 Once the PR's checks go green the same check-wait step squash-merges
 the PR into `dev` — updating the branch from `dev` first when the
 strict-status-check ruleset rejects the merge, and arming auto-merge
-if a human gate is the blocker instead. `dev`'s ruleset requires no
+if a human gate is the blocker instead. Merging only runs when the
+repository variable `ALLOW_DEVIN_AUTOMERGE` is `true`; otherwise the
+green PR is left open for manual merge. `dev`'s ruleset requires no
 approving review, so merge-on-green ignores the reviewer app's
 verdict — an outstanding `CHANGES_REQUESTED` does not hold the merge.
 

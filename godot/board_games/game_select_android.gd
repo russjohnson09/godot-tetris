@@ -5,27 +5,38 @@ extends Control
 ## board can diverge (touch layout, branding, etc.) without
 ## touching the desktop page.
 ##
+## Like the desktop page, games sit in three columns —
+## single-player, multiplayer, and an account column holding the
+## Settings button plus the sign-in controls — so auth-state
+## changes only reflow the account column and never shift the
+## game buttons.
+##
 ## Esc/Q quits, game buttons launch their scenes.
 
-@onready var checkers_button: Button = $Center/VBox/CheckersButton
-@onready var klondike_button: Button = $Center/VBox/KlondikeButton
-@onready var spider_button: Button = $Center/VBox/SpiderButton
-@onready var chess_button: Button = $Center/VBox/ChessButton
-@onready var tripeaks_button: Button = $Center/VBox/TriPeaksButton
-@onready var golf_button: Button = $Center/VBox/GolfButton
-@onready var sign_in_temp_btn: Button = $Center/VBox/SignInTempBtn
-@onready var sign_in_email_btn: Button = $Center/VBox/SignInEmailBtn
-@onready var link_account_btn: Button = $Center/VBox/LinkAccountBtn
-@onready var sign_out_btn: Button = $Center/VBox/SignOutBtn
-@onready var signed_in_label: Label = $Center/VBox/SignedInLabel
+@onready var checkers_button: Button = $Center/VBox/Columns/MultiplayerColumn/CheckersButton
+@onready var klondike_button: Button = $Center/VBox/Columns/SinglePlayerColumn/KlondikeButton
+@onready var spider_button: Button = $Center/VBox/Columns/SinglePlayerColumn/SpiderButton
+@onready var chess_button: Button = $Center/VBox/Columns/MultiplayerColumn/ChessButton
+@onready var tripeaks_button: Button = $Center/VBox/Columns/SinglePlayerColumn/TriPeaksButton
+@onready var golf_button: Button = $Center/VBox/Columns/SinglePlayerColumn/GolfButton
+@onready var settings_button: Button = $Center/VBox/Columns/AccountColumn/SettingsButton
+@onready var sign_in_temp_btn: Button = $Center/VBox/Columns/AccountColumn/SignInTempBtn
+@onready var sign_in_email_btn: Button = $Center/VBox/Columns/AccountColumn/SignInEmailBtn
+@onready var link_account_btn: Button = $Center/VBox/Columns/AccountColumn/LinkAccountBtn
+@onready var sign_out_btn: Button = $Center/VBox/Columns/AccountColumn/SignOutBtn
+@onready var signed_in_label: Label = $Center/VBox/Columns/AccountColumn/SignedInLabel
 @onready var online_popup: CanvasLayer = $OnlinePopup
 @onready var link_popup: CanvasLayer = $LinkPopup
 @onready var sign_in_popup: CanvasLayer = $SignInPopup
+@onready var settings_popup: CanvasLayer = $SettingsPopup
 @onready var checkers_core: Node = $CheckersCore
 @onready var firebase_auth: Node = $FirebaseAuth
 
 var core: Node = null
 var auth: Node = null
+## Whether the signed-in line also prints the Firebase uid.
+## Off by default (toggled in the Settings dialog).
+var show_uid: bool = false
 
 
 func _ready() -> void:
@@ -35,6 +46,7 @@ func _ready() -> void:
 	chess_button.pressed.connect(_on_chess_pressed)
 	tripeaks_button.pressed.connect(_on_tripeaks_pressed)
 	golf_button.pressed.connect(_on_golf_pressed)
+	settings_button.pressed.connect(_on_settings_pressed)
 	sign_in_temp_btn.pressed.connect(_on_sign_in_temp_pressed)
 	sign_in_email_btn.pressed.connect(_on_sign_in_email_pressed)
 	link_account_btn.pressed.connect(_on_link_account_pressed)
@@ -44,6 +56,8 @@ func _ready() -> void:
 	if core != null and is_instance_valid(online_popup):
 		# bind_core wires open_online_popup/network_game_started.
 		online_popup.bind_core(core, auth)
+	if is_instance_valid(settings_popup):
+		settings_popup.show_uid_changed.connect(_on_show_uid_changed)
 	if auth != null:
 		auth.auth_changed.connect(_on_auth_changed)
 		_on_auth_changed()
@@ -71,6 +85,18 @@ func _on_tripeaks_pressed() -> void:
 
 func _on_golf_pressed() -> void:
 	get_tree().change_scene_to_file("res://golf/board.tscn")
+
+
+func _on_settings_pressed() -> void:
+	if is_instance_valid(settings_popup):
+		settings_popup.open(show_uid)
+
+
+func _on_show_uid_changed(show: bool) -> void:
+	show_uid = show
+	# Re-render the signed-in line so the uid appears/disappears
+	# immediately, without waiting for the next auth_changed.
+	_on_auth_changed()
 
 
 func _on_sign_in_temp_pressed() -> void:
@@ -104,24 +130,28 @@ func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 	var signing_in := false
 	var has_session := false
 	var status := ""
+	var uid := ""
 	if auth != null:
 		email = String(auth.get_signed_in_email())
 		signing_in = bool(auth.is_signing_in())
 		has_session = bool(auth.has_session())
 		status = String(auth.get_status())
+		if show_uid:
+			uid = String(auth.get_user_id())
 	if not email.is_empty():
 		signed_in_label.visible = true
 		signed_in_label.text = "Signed in as %s" % email
+		if not uid.is_empty():
+			signed_in_label.text += " (uid %s)" % uid
 		sign_in_temp_btn.visible = false
 		sign_in_email_btn.visible = false
 		link_account_btn.visible = false
 		sign_out_btn.visible = not signing_in
 	elif has_session:
 		# Anonymous/temp sessions carry no email but are a real
-		# signed-in session (refresh token held); show the Firebase
-		# uid once the session refresh has delivered it, plus the
-		# Link-account upgrade path.
-		var uid := String(auth.get_user_id()) if auth != null else ""
+		# signed-in session (refresh token held); show the
+		# Link-account upgrade path. The Firebase uid only appears
+		# when the Settings dialog's uid display is enabled.
 		signed_in_label.visible = true
 		signed_in_label.text = ("Signed in (anonymous, uid %s)" % uid) if not uid.is_empty() else "Signed in (anonymous)"
 		sign_in_temp_btn.visible = false

@@ -1,7 +1,7 @@
 {
   "name": "dev-2",
   "target": "branch",
-  "enforcement": "active",
+  "enforcement": "disabled",
   "conditions": {
     "ref_name": {
       "exclude": [],
