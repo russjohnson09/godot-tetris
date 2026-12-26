@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+    cat <<'USAGE'
+Usage: pi-test-sound [default|headphones|hdmi] [frequency-hz] [duration-seconds]
+
+Plays a stereo sine-wave test tone on both ears, then the left ear only,
+then the right ear only. Each phase lasts duration-seconds. Defaults:
+  output: default
+  frequency: 440 Hz
+  duration: 1 second
+
+Examples:
+  pi-test-sound
+  pi-test-sound headphones
+  pi-test-sound hdmi 880 2
+USAGE
+}
+
+output=${1:-default}
+frequency=${2:-440}
+duration=${3:-1}
+
+case "$output" in
+    -h|--help)
+        usage
+        exit 0
+        ;;
+    default)
+        device=default
+        ;;
+    headphones|jack|3.5mm)
+        device=plughw:Headphones,0
+        ;;
+    hdmi)
+        device=plughw:vc4hdmi,0
+        ;;
+    *)
+        printf 'Unknown output: %s\n\n' "$output" >&2
+        usage >&2
+        exit 2
+        ;;
+esac
+
+if [[ "$frequency" =~ ^-h$|^--help$ || "$duration" =~ ^-h$|^--help$ ]]; then
+    usage
+    exit 0
+fi
+
+wav_file=$(mktemp /tmp/pi-test-sound.XXXXXX.wav)
+trap 'rm -f "$wav_file"' EXIT
+
+python3 - "$wav_file" "$frequency" "$duration" <<'PY'
+import math
+import struct
+import sys
+import wave
+
+path, frequency_text, duration_text = sys.argv[1:4]
+try:
+    frequency = float(frequency_text)
+    duration = float(duration_text)
+except ValueError:
+    raise SystemExit('frequency and duration must be numbers')
+if frequency <= 0:
+    raise SystemExit('frequency must be greater than zero')
+if duration <= 0:
+    raise SystemExit('duration must be greater than zero')
+
+rate = 44100
+frames_per_phase = int(rate * duration)
+fade_frames = min(1000, frames_per_phase // 2)
+amplitude = 12000
+
+with wave.open(path, 'w') as wav:
+    wav.setnchannels(2)
+    wav.setsampwidth(2)
+    wav.setframerate(rate)
+    frames = bytearray()
+    for phase in range(3):
+        for index in range(frames_per_phase):
+            envelope = min(1.0, index / fade_frames if fade_frames else 1.0, (frames_per_phase - index) / fade_frames if fade_frames else 1.0)
+            sample = int(amplitude * envelope * math.sin(2 * math.pi * frequency * index / rate))
+            left = sample if phase != 2 else 0
+            right = sample if phase != 1 else 0
+            frames += struct.pack('<hh', left, right)
+    wav.writeframes(frames)
+PY
+
+printf 'Playing %.1f Hz through %s: both ears, then left, then right (%.1f s each)...\n' "$frequency" "$output" "$duration"
+aplay -q -D "$device" "$wav_file"

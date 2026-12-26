@@ -10,7 +10,9 @@ windows.debug.x86_64 = "res://../../rust/chess/chess_godot/target/debug/chess_go
 windows.release.x86_64 = "res://../../rust/chess/chess_godot/target/release/chess_godot.dll"
 
 linux.debug.x86_64 = "res://../../rust/chess/chess_godot/target/debug/libchess_godot.so"
+linux.debug.arm64 = "res://../../rust/chess/chess_godot/target/debug/libchess_godot.so"
 linux.release.x86_64 = "res://../../rust/chess/chess_godot/target/release/libchess_godot.so"
+linux.release.arm64 = "res://../../rust/chess/chess_godot/target/release/libchess_godot.so"
 
 ; Android library produced by godot/board_games/Dockerfile (cargo-ndk output
 ; lands at exactly these paths).

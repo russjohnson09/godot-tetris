@@ -10,7 +10,9 @@ windows.debug.x86_64 = "res://../../rust/klondike/klondike_godot/target/debug/kl
 windows.release.x86_64 = "res://../../rust/klondike/klondike_godot/target/release/klondike_godot.dll"
 
 linux.debug.x86_64 = "res://../../rust/klondike/klondike_godot/target/debug/libklondike_godot.so"
+linux.debug.arm64 = "res://../../rust/klondike/klondike_godot/target/debug/libklondike_godot.so"
 linux.release.x86_64 = "res://../../rust/klondike/klondike_godot/target/release/libklondike_godot.so"
+linux.release.arm64 = "res://../../rust/klondike/klondike_godot/target/release/libklondike_godot.so"
 
 ; Android libraries built by cargo-ndk in the APK workflow
 ; (.github/workflows/build-board-games-android.yml).

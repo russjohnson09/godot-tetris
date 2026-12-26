@@ -60,16 +60,14 @@ real hardware before promising it.
    - Rule of thumb: pick `arm64` only after confirming
      `uname -m` prints `aarch64` on the target.
 
-3. **GDExtensions must be cross-compiled.** The `.gdextension`
-   files load cdylibs from each crate's `target/<triple>/...` dir.
-   `tools/build_gdextensions.sh` currently only knows host builds and
-   `--android` (cargo-ndk). A Pi build needs an aarch64/armv7 Linux
-   cross toolchain (e.g. `cargo zigbuild` or a GCC cross prefix
-   producing `libcheckers_godot.so` etc. in
-   `target/aarch64-unknown-linux-gnu/<profile>/`), and the
-   `.gdextension` resource entries would need Linux `.so` paths added
-   (check what the Android variant does and mirror it). This is the
-   main engineering work — the export step itself is trivial.
+3. **GDExtensions.** The `.gdextension` files already declare Linux
+   arm64 cdylib paths, and `export_presets.cfg` includes a
+   **Linux ARM64** preset. GitHub Actions builds that preset on the
+   native `ubuntu-24.04-arm` runner and publishes
+   `BoardGamesLinuxARM64.zip`, so a Pi 3 does not need to compile the
+   Rust crates locally. For an on-device build,
+   `scripts/pi/build_board_games.sh` builds the crates natively and
+   exports the same preset.
 
 4. **Run environment.** Needs an X11 or Wayland session plus audio:
    - Raspberry Pi OS with desktop, or a lighter distro; run the
@@ -79,6 +77,45 @@ real hardware before promising it.
      generated Kenney card-drop WAVs in `assets/` will work, but
      verify `AudioServer.get_output_latency()` doesn't break
      gameplay-feel assumptions.
+
+## Handheld option: Waveshare Game HAT
+
+A candidate accessory for a self-contained console build is the
+**Waveshare Game HAT** (~$45 at PiShop.us, SKU 2149; 18650 battery
+sold separately). It stacks on the Pi 3's GPIO header and provides:
+
+- 3.5" IPS display, 480×320
+- GPIO buttons (d-pad + face buttons) — **not** USB HID
+- Onboard speaker + earphone jack, battery charge circuit
+
+The buttons land on the Pi's 40-pin GPIO header (J8). Useful
+references: the [official GPIO pinout
+diagram](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#gpio)
+and the [Waveshare Game HAT wiki](https://www.waveshare.com/wiki/Game_HAT)
+for its key mapping.
+
+Implications for `godot/board_games`:
+
+- **Input needs a bridge.** GPIO buttons are invisible to Godot
+  until a userspace daemon/GDExtension translates them into
+  `InputEventJoypadButton`/`InputEventKey` events. RetroPie/
+  EmulationStation solve the same problem; expect this to be the
+  main work item before the games are playable on the HAT.
+- **480×320 is far below the project's 1280×800 viewport.** With
+  `canvas_items`/`expand` stretch everything scales ~0.375× —
+  cards and text will be tiny. Plan a low-resolution export preset
+  or a UI-scale pass for handheld mode.
+- **Console-style input only** (no touchscreen). Fine for
+  checkers/chess/spider; Klondike's drag-and-drop needs either a
+  cursor mapping or a dpad-driven card selection scheme.
+- The HAT does not change the RAM/perf picture — it's a form-factor
+  accessory, not a performance upgrade.
+- **No heatsink included**, and the acrylic case restricts airflow.
+  Add stick-on heatsinks (~$5) — see [heatsinks/](heatsinks/)
+  for which chips to cool and how to verify temps.
+
+Sequencing: verify the plain export on a monitor + keyboard first,
+then take on the HAT's input bridge and UI scaling.
 
 ## Constraints and risks
 
@@ -121,6 +158,8 @@ real hardware before promising it.
 
 ## Related
 
+- [`setup/README.MD`](setup/README.MD) — flashing the SD card and
+  first boot (do this first)
 - `godot/board_games/README.md` — project layout and per-game notes
 - `godot/board_games/tools/build_gdextensions.sh` — extension build
   script to extend for Linux ARM targets
