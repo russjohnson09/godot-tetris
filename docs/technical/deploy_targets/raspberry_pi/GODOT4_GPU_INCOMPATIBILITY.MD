@@ -16,7 +16,7 @@ For the broader API-generation explanation, see
 | Native VideoCore IV / VC4 driver | **Fails** — no OpenGL 3.3 or OpenGL ES 3.0 context |
 | Mesa `llvmpipe` software rendering | **Starts** — GLES 3.2 is emulated on the Cortex-A53 CPU |
 | GPU-accelerated Godot 4 on Pi 3 | **Not possible** with current hardware/driver/API support |
-| Usable gameplay performance | **Unproven** — frame rate and memory use have not been measured |
+| Usable gameplay performance | **Partially measured** — unusable at 1280×800, borderline at 480×320; interactive/release performance still unproven |
 
 ## Graphics API facts
 
@@ -91,8 +91,9 @@ pi-smoke: video_adapter=llvmpipe (LLVM 19.1.7, 128 bits)
 ```
 
 That proves that the exported ARM64 binary and display plumbing are valid.
-It does **not** make the Pi 3 a viable GPU-accelerated Godot 4 target, and it
-does not establish acceptable frame rate, startup latency, or memory use.
+It does **not** make the Pi 3 a viable GPU-accelerated Godot 4 target. For
+actual board-game frame-rate, CPU, and memory numbers, see
+[GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD](GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD).
 
 ## Consequences for `godot/board_games`
 
@@ -115,12 +116,14 @@ Completed:
 1. Produced a simple Godot 4 Linux ARM64 test export.
 2. Ran it with the hardware driver first and recorded renderer failure.
 3. Ran it with software rendering forced and confirmed the scene starts.
+4. Ran a real exported Spider scene and recorded initial FPS/CPU/RAM numbers
+   in
+   [GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD](GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD).
 
 Still required before accepting or rejecting the Pi 3 for gameplay:
 
-1. Measure startup time, frame rate, and memory use in the software-rendered
-   configuration.
-2. Test one real `godot/board_games` scene, not only the empty smoke scene.
+1. Measure startup time and interactive card dragging in a release build.
+2. Test the real HDMI/Wayland path rather than only Xvfb.
 3. Test the menu → game → rematch flow and networked play if local play looks
    viable.
 

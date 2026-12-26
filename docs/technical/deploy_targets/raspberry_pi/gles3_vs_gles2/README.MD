@@ -75,9 +75,9 @@ pi-smoke: video_adapter=llvmpipe (LLVM 19.1.7, 128 bits)
 ```
 
 That is proof the exported ARM64 binary is correct, **not** proof that the
-Pi 3 GPU can run Godot 4. It also is not a usable-performance result: the
-CPU is doing all rasterization on a 1 GB, 1.2 GHz quad-core device. Frame
-rate, startup latency, and memory use still need direct measurement.
+Pi 3 GPU can run Godot 4. The CPU is doing all rasterization on a 1 GB,
+1.2 GHz quad-core device. Initial real-game FPS/CPU/RAM measurements are in
+[`../GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD`](../GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD).
 
 ## What "Godot 3 supports it" really means
 
@@ -105,13 +105,18 @@ Rust bindings and scene scripts would need a real port.
 
 ## Practical guidance
 
-- **Need Godot 4?** Use a Pi 4 / Pi 5 or another board with OpenGL ES 3.x
-  or Vulkan. The Pi 3 is below the API floor of every Godot 4 renderer.
+- **Need reliable Godot 4 performance?** Use a Pi 4 / Pi 5 or another
+  board with OpenGL ES 3.x or Vulkan. The Pi 3 is below the API floor of
+  every Godot 4 renderer.
 - **Need Pi 3 specifically?** Target **Godot 3 with the GLES2 backend**
   and treat it as a port, not a re-export.
+- **Want to evaluate Pi 3 without porting first?** A low-resolution,
+  software-rendered Godot 4 build is experimentally plausible for simple
+  turn-based 2D games, but measured CPU cost is high; see
+  [`../GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD`](../GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD).
 - **Need only a smoke test?** `godot/pi_hardware_smoke/` plus
   `LIBGL_ALWAYS_SOFTWARE=1` proves the ARM64 export and the display
-  pipeline, but says nothing about acceptable gameplay performance.
+  pipeline, but the benchmark document is the gameplay-relevant measurement.
 
 ## References
 

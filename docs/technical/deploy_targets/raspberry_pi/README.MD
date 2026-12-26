@@ -11,6 +11,7 @@ own folder.
 | [RASPBERRY_PI_3.MD](RASPBERRY_PI_3.MD) | Pi 3 Model B feasibility, export/build path, constraints, Game HAT handheld option |
 | [gles3_vs_gles2/](gles3_vs_gles2/) | Why Godot 3's GLES2 backend can use the Pi 3 GPU but no Godot 4 renderer can |
 | [GODOT4_GPU_INCOMPATIBILITY.MD](GODOT4_GPU_INCOMPATIBILITY.MD) | Measured Pi 3B GPU/API evidence and consequences for the Godot 4 port |
+| [GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD](GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD) | Real board-game FPS/CPU/RAM measurements under Mesa software rendering |
 | [setup/README.MD](setup/README.MD) | First boot overview: hardware checklist, OS choice, verification |
 | [os/](os/) | All OS options — Raspberry Pi OS, RetroPie, Lakka, Batocera, Recalbox |
 | [heatsinks/](heatsinks/) | Which chips to cool, attach/remove instructions, temp/throttle checks, video links |
