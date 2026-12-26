@@ -31,7 +31,7 @@ Defaults mostly work, but set these in
 
 | Setting | Value | Why |
 |---|---|---|
-| `video_driver` | `gl` | Pi 3 GPU is OpenGL ES; `gl` maps to it correctly under `gl_compatibility` |
+| `video_driver` | `gl` | Pi 3 exposes GL 2.1/GLES 2.0-era APIs, enough for RetroArch; this is unrelated to Godot 4's GLES3 requirement |
 | `audio_driver` | `alsa` | Lite has no PulseAudio by default |
 | `aspect_ratio` | `4:3` | Correct for most retro content; use `core` option to auto-fit |
 | `video_fullscreen` | `true` | Kiosk-style console use |

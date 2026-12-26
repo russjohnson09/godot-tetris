@@ -10,20 +10,31 @@ GDExtensions, with Firebase auth and WebRTC online play.
 
 ## Verdict
 
-**Feasible for local play.** A 2D `gl_compatibility` build should run
-at a usable framerate on the Pi 3, and the Rust game-logic crates are
-tiny relative to the budget. The main risks are **RAM** (1 GB shared
-with the OS, X/Wayland, and the game) and **online play** (WebRTC +
-Firebase on a 1 GB device, plus whether audio works under the Pi's
-audio stack). Treat networked play as the thing to verify first on
-real hardware before promising it.
+**Blocked for practical Godot 4 deployment.** A 2D `gl_compatibility`
+build was expected to be enough, but hardware testing shows that the Pi
+3's VideoCore IV GPU only exposes OpenGL ES 2.0 / OpenGL 2.1, while
+Godot 4's Compatibility renderer requires OpenGL ES 3.0 / OpenGL 3.3.
+The GPU therefore cannot initialize any Godot 4 renderer. A minimal
+ARM64 export can start through Mesa `llvmpipe` software rendering, but
+frame rate, startup cost, and memory use are unproven and the CPU is
+doing all rasterization.
 
-## Why this project is a good fit
+The Pi 3 remains a plausible target only if the project is ported back
+to **Godot 3's GLES2 backend**, or if the hardware target moves to Pi
+4/5-class hardware. Until one of those happens, do not promise local or
+online `godot/board_games` play on the Pi 3. The remaining risks —
+**RAM** (1 GB shared with the OS, compositor, and game) and **online
+play** (WebRTC + Firebase) — are secondary to this renderer blocker.
+See [gles3_vs_gles2/](gles3_vs_gles2/) for the detailed explanation.
 
-- **Rendering method already matches.** `project.godot` uses
-  `renderer/rendering_method="gl_compatibility"`, which maps to
-  OpenGL ES 3.x — the only GPU API the Pi 3's VideoCore IV supports.
-  No Vulkan path exists on this hardware, and none is needed.
+## Why the project shape is light, but the renderer blocks it
+
+- **Rendering method is the blocker.** `project.godot` uses
+  `renderer/rendering_method="gl_compatibility"`, but in Godot 4 that
+  requires OpenGL ES 3.x / OpenGL 3.3. The Pi 3's VideoCore IV supports
+  only GLES2-generation APIs and has no Vulkan path. Godot 3 avoided
+  this because it still had a real GLES2 backend; Godot 4 does not.
+  See [gles3_vs_gles2/](gles3_vs_gles2/).
 - **Games are 2D and lightweight.** Checkers, Klondike, Spider, and
   Chess are DOM-free 2D scenes with SVG card art; nothing here needs
   the Forward+/Mobile renderers or heavy 3D.
@@ -33,13 +44,17 @@ real hardware before promising it.
   (token refresh + secure-store persistence) and `checkers_network`
   (WebRTC threads) in `checkers_godot`, still modest but worth
   measuring.
-- **ARM support is built into Godot 4.2+.** The project targets
+- **ARM CPU support is built into Godot 4.2+.** The project targets
   Godot 4.8 (`config/features=PackedStringArray("4.8")`), well past
   4.2, when official Linux export templates started shipping both
-  `arm64` and `arm32` binaries (see the Godot docs, "Exporting for
-  Linux", and Calinou's note in godotengine/godot-proposals#988).
+  `arm64` and `arm32` binaries. This solves CPU packaging only; it does
+  not solve the Pi 3 GPU's missing GLES3/Vulkan support.
 
 ## Export / build path
+
+These steps remain useful for measuring the software-rendered fallback or
+moving to newer hardware; they do not make the Pi 3 GPU compatible with
+Godot 4.
 
 1. **Export template.** Use a stock Godot 4.8 export-template set —
    no custom template build needed. In the Linux/X11 export preset,
@@ -55,8 +70,8 @@ real hardware before promising it.
      work fine.
    - **`arm32`** — the safe choice for stock Raspberry Pi OS
      regardless of age. Godot's docs note ARM32 performance is
-     weaker and not the primary target, but for this 2D project it
-     should be adequate; measure before committing.
+     weaker and not the primary target. Given the renderer blocker,
+     do not assume adequacy without measuring a real scene.
    - Rule of thumb: pick `arm64` only after confirming
      `uname -m` prints `aarch64` on the target.
 
@@ -114,22 +129,22 @@ Implications for `godot/board_games`:
   Add stick-on heatsinks (~$5) — see [heatsinks/](heatsinks/)
   for which chips to cool and how to verify temps.
 
-Sequencing: verify the plain export on a monitor + keyboard first,
-then take on the HAT's input bridge and UI scaling.
+Sequencing: if the software-rendered fallback is still being considered,
+verify a real `godot/board_games` export on a monitor + keyboard first;
+only then take on the HAT's input bridge and UI scaling.
 
 ## Constraints and risks
 
-- **RAM is the hard limit.** 1 GB total. Godot 4's baseline cost is
-  higher than Godot 3's (per Calinou, upstream expects "Pi 4 or
-  similar"). Mitigations: `gl_compatibility` (already set), keep
-  textures uncompressed-at-runtime where possible, avoid the editor
-  on-device (editor alone can exhaust the Pi), close other apps.
-  Expect occasional OOM on the heaviest scene (game-select + all
-  loaded cards); test the full menu → game → rematch flow.
+- **RAM is the hard limit after the renderer blocker.** 1 GB total.
+  Godot 4's baseline cost is higher than Godot 3's (upstream expects
+  "Pi 4 or similar"). `gl_compatibility` is still the lightest Godot 4
+  renderer, but it does not solve the missing GLES3 API. If software
+  rendering is measured anyway, avoid the editor on-device, close
+  other apps, and test the full menu → game → rematch flow for OOMs.
 - **Performance.** Cortex-A53 @ 1.2 GHz is slow by desktop
-  standards. 2D card/board scenes should hold 60 fps for gameplay,
-  but don't promise it for menus with many animated elements. A
-  target of 30 fps is the realistic floor to aim for.
+  standards, and with Godot 4 it would also carry the full
+  rasterization load through `llvmpipe`. Do not assume even a 30 fps
+  floor until a real scene is measured in that configuration.
 - **Thermals/power.** Undervolted or poorly powered Pi 3s
   throttle; use a good 5 V/2.5 A supply. Not a software issue but
   will be blamed on the port if ignored.
@@ -143,6 +158,11 @@ then take on the HAT's input bridge and UI scaling.
   memory-heavy feature.
 
 ## What to verify on hardware
+
+Renderer smoke-test results are already recorded in
+[GODOT4_GPU_INCOMPATIBILITY.MD](GODOT4_GPU_INCOMPATIBILITY.MD). The
+remaining checks only matter if a software-rendered fallback is still
+being considered or if the project is ported to Godot 3/GLES2.
 
 - [ ] `uname -m` on the target; choose `arm64` vs `arm32` export
 - [ ] Both GDExtension `.so`s built for the right triple and loaded
@@ -158,6 +178,10 @@ then take on the HAT's input bridge and UI scaling.
 
 ## Related
 
+- [`gles3_vs_gles2/`](gles3_vs_gles2/) — why Godot 3/GLES2 can use
+  the Pi 3 GPU but Godot 4 cannot
+- [`GODOT4_GPU_INCOMPATIBILITY.MD`](GODOT4_GPU_INCOMPATIBILITY.MD) —
+  measured hardware evidence and smoke-test results
 - [`setup/README.MD`](setup/README.MD) — flashing the SD card and
   first boot (do this first)
 - `godot/board_games/README.md` — project layout and per-game notes

@@ -384,3 +384,7 @@ and forks are skipped.
 - **Git hygiene**: never rely on git log/commit history to infer requirements; always inspect the current checked-out code.
 - **Line endings**: on Linux `\n` is standard; some legacy files still carry `\r\n` — normalize if cross-platform matters.
 - *Line endings cleanup*: CRLF (`\r\n`) line endings have been normalized to LF (`\n`) across the repository using `scripts/clean_crlf.py` (Dec 2026).
+
+## Raspberry Pi 3B Godot hardware note
+
+On this repository's Raspberry Pi 3B (aarch64 Debian trixie, Mesa 26.2.8, VC4 V3D 2.1), the native GPU exposes only OpenGL ES 2.0 to EGL. Godot 4.8's compatibility renderer requires OpenGL ES 3.x, so native GPU initialization fails with `eglCreateContext` error `12293` (`EGL_BAD_ATTRIBUTE`). A minimal Godot 4.8 project can run on the HDMI/Wayland path only with Mesa's CPU renderer (`LIBGL_ALWAYS_SOFTWARE=1`, llvmpipe), which is useful for smoke tests but not representative of usable GPU-accelerated performance. See `godot/pi_hardware_smoke/` for the minimal test project and `docs/technical/deploy_targets/raspberry_pi/gles3_vs_gles2/` for the GLES2-vs-GLES3 explanation.

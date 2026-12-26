@@ -1,32 +1,46 @@
 # Pi 3 GPU incompatibility with Godot 4
 
-The Raspberry Pi 3 deploy notes must not assume that the Pi 3's VideoCore IV
-GPU can run this project's Godot 4 `gl_compatibility` renderer. Direct testing
-on a Pi 3 Model B shows that it cannot create the OpenGL/OpenGL ES versions
-Godot 4 requires using the hardware driver.
+**Status: confirmed hardware incompatibility.** The Raspberry Pi 3 Model B's
+VideoCore IV GPU cannot create the OpenGL/OpenGL ES context required by this
+project's Godot 4 `gl_compatibility` renderer. A minimal exported ARM64
+project fails against the hardware driver and only reaches its scene when
+Mesa's CPU software rasterizer is forced.
 
-## Facts
+For the broader API-generation explanation, see
+[gles3_vs_gles2/](gles3_vs_gles2/).
 
-Godot 4's published minimum graphics requirement is:
+## Result summary
 
-- **OpenGL 3.3**, or
-- **OpenGL ES 3.0**
+| Configuration | Result |
+|---|---|
+| Native VideoCore IV / VC4 driver | **Fails** — no OpenGL 3.3 or OpenGL ES 3.0 context |
+| Mesa `llvmpipe` software rendering | **Starts** — GLES 3.2 is emulated on the Cortex-A53 CPU |
+| GPU-accelerated Godot 4 on Pi 3 | **Not possible** with current hardware/driver/API support |
+| Usable gameplay performance | **Unproven** — frame rate and memory use have not been measured |
 
-on compatible hardware.
+## Graphics API facts
 
-The Pi 3 Model B's VideoCore IV hardware driver exposes only older APIs:
+Godot 4's Compatibility renderer requires one of:
+
+- desktop **OpenGL 3.3**, or
+- mobile **OpenGL ES 3.0**
+
+Forward+ and Mobile require Vulkan, Direct3D 12, or Metal instead. The Pi 3
+has no usable Vulkan support.
+
+The Pi 3 Model B's VideoCore IV hardware/driver exposes only older APIs:
 
 - desktop OpenGL: approximately **OpenGL 2.1**
 - OpenGL ES: **OpenGL ES 2.0**
 
 This is not the same thing as the `VC4 V3D 2.1` renderer string. `V3D 2.1` is
-the VideoCore 3D hardware block version; it does **not** mean the driver
-provides OpenGL ES 2.1 or any OpenGL ES 3.x feature set.
+the VideoCore 3D hardware block version; it does **not** mean OpenGL ES 2.1
+or any OpenGL ES 3.x support.
 
 ## Measured on the target Pi 3
 
 These results were produced on the actual Raspberry Pi 3 Model B target with
-Mesa and the VC4 driver:
+aarch64 Debian trixie, Mesa 26.2.8, and the VC4 driver:
 
 ```text
 --- hardware driver ---
@@ -36,7 +50,7 @@ GL 3.3 context: FAILED
 
 OpenGL ES 2.0 context: GL_VERSION=OpenGL ES 2.0 Mesa 26.2.8-1~bpo13+0~rpt1
                        GL_RENDERER=VC4 V3D 2.1
-OpenGL ES 3.0 context: FAILED
+OpenGL ES 3.x context: FAILED
 ```
 
 For comparison, forcing Mesa's software rasterizer exposes modern API levels,
@@ -44,67 +58,84 @@ but they are implemented on the CPU rather than by the VideoCore IV GPU:
 
 ```text
 --- llvmpipe software rendering ---
-GL 3.3 context: GL_VERSION=4.6 Mesa 26.2.8-1~bpo13+0~rpt1
-                GL_RENDERER=llvmpipe
-OpenGL ES 3.0 context: GL_VERSION=OpenGL ES 3.2 Mesa 26.2.8-1~bpo13+0~rpt1
-                       GL_RENDERER=llvmpipe
+GL context:      GL_VERSION=4.6 Mesa 26.2.8-1~bpo13+0~rpt1
+                 GL_RENDERER=llvmpipe
+OpenGL ES context: GL_VERSION=OpenGL ES 3.2 Mesa 26.2.8-1~bpo13+0~rpt1
+                 GL_RENDERER=llvmpipe
 ```
 
-Therefore statements such as "`gl_compatibility` maps to OpenGL ES 3.x, which
-the Pi 3 GPU supports" are incorrect. The Pi 3 hardware GPU does not satisfy
-Godot 4's minimum requirement.
+## Exported Godot smoke test
+
+The minimal test project in [`godot/pi_hardware_smoke/`](../../../../godot/pi_hardware_smoke/) was exported as a
+66 MiB Linux ARM64 executable using the official Godot 4.8 ARM64 export
+templates.
+
+With the native VC4 driver, renderer initialization fails:
+
+```text
+EGL driver name: vc4
+GL renderer: VC4 V3D 2.1
+ERROR: Can't create an EGL context. Error code: 12293
+ERROR: Could not initialize OpenGL ES.
+```
+
+With `LIBGL_ALWAYS_SOFTWARE=1`, the same export starts successfully on the
+real HDMI/Wayland display path under a user-local Cage compositor:
+
+```text
+OpenGL API OpenGL ES 3.2 Mesa 26.2.8 - Compatibility - Using Device: Mesa - llvmpipe
+pi-smoke: scene ready
+pi-smoke: display=Wayland
+pi-smoke: rendering_driver=opengl3_es
+pi-smoke: video_adapter=llvmpipe (LLVM 19.1.7, 128 bits)
+```
+
+That proves that the exported ARM64 binary and display plumbing are valid.
+It does **not** make the Pi 3 a viable GPU-accelerated Godot 4 target, and it
+does not establish acceptable frame rate, startup latency, or memory use.
 
 ## Consequences for `godot/board_games`
 
-The Pi 3 port should be treated as unproven until a real exported build is
-run on the device. In particular:
-
-- The project cannot rely on GPU acceleration from the VideoCore IV for a
-  normal Godot 4 compatibility-renderer build.
-- If the game starts at all, it will likely be through Mesa `llvmpipe`
-  software rendering, not the GPU.
+- The project cannot rely on GPU acceleration from VideoCore IV for a normal
+  Godot 4 compatibility-renderer build.
+- If a Godot 4 scene starts, it will be through Mesa `llvmpipe` software
+  rendering, not the GPU.
 - Software rendering consumes the same four Cortex-A53 CPU cores needed for
-  scene logic, audio, networking, WebRTC, Firebase, and Rust GDExtension code.
-- It also increases memory pressure on the already tight 1 GB RAM budget.
-- A 30 or 60 fps estimate based on GPU-accelerated 2D rendering is not valid
-  until measured in this configuration.
+  scene logic, audio, networking, WebRTC, Firebase, and Rust GDExtensions.
+- It also increases pressure on the already tight 1 GB RAM budget.
+- A 30 or 60 fps estimate based on GPU-accelerated 2D rendering is invalid;
+  only measurements from the actual software-rendered configuration count.
 - The Game HAT does not change this limitation; it is a display/input/battery
   accessory, not a GPU upgrade.
 
-## Required documentation correction
+## Remaining verification before more Pi 3 work
 
-The main deploy-target document currently says the rendering method is a good
-fit because the Pi 3 GPU supports the required API. That claim should be
-replaced with wording similar to:
+Completed:
 
-> Godot 4 requires OpenGL 3.3 or OpenGL ES 3.0-class support. The Pi 3's
-> VideoCore IV hardware exposes only OpenGL 2.1 / OpenGL ES 2.0, so Godot 4
-> cannot use the Pi GPU for the compatibility renderer. Any Pi 3 run is
-> expected to depend on Mesa software rendering (`llvmpipe`) and must be
-> benchmarked before the target is considered feasible.
+1. Produced a simple Godot 4 Linux ARM64 test export.
+2. Ran it with the hardware driver first and recorded renderer failure.
+3. Ran it with software rendering forced and confirmed the scene starts.
 
-## Verification path before more Pi 3 work
+Still required before accepting or rejecting the Pi 3 for gameplay:
 
-Before investing further in cross-compilation, Game HAT input, or UI scaling:
-
-1. Produce the simplest possible Godot 4 Linux ARM64 test export.
-2. Run it on the Pi 3 with the hardware driver first and record whether the
-   renderer initializes.
-3. If needed, repeat with software rendering forced, for example with
-   `LIBGL_ALWAYS_SOFTWARE=1`, and record startup cost, memory use, and frame
-   rate.
-4. Test one real `godot/board_games` scene, not only an empty project.
-5. Only then decide whether the Pi 3 remains a useful deploy target.
+1. Measure startup time, frame rate, and memory use in the software-rendered
+   configuration.
+2. Test one real `godot/board_games` scene, not only the empty smoke scene.
+3. Test the menu → game → rematch flow and networked play if local play looks
+   viable.
 
 If software rendering is too slow, the realistic hardware choices are a
 Raspberry Pi 4/5 or another small ARM/x86 device with OpenGL ES 3.0+ or
-Vulkan support. Moving the project back to Godot 3.x would be a separate,
-much larger compatibility decision and should not be assumed as a trivial
-fallback.
+Vulkan support. Moving the project back to Godot 3.x/GLES2 would be a
+separate port, not a trivial fallback.
 
 ## References
 
-- Godot Linux download requirements:
-  <https://godotengine.org/download/linux/>
-- Raspberry Pi BCM2837 processor documentation:
-  <https://www.raspberrypi.com/documentation/computers/processors.html>
+- Godot system requirements:
+  <https://docs.godotengine.org/en/stable/about/system_requirements.html>
+- Godot 4 renderer overview:
+  <https://docs.godotengine.org/en/4.8/tutorials/rendering/renderers.html>
+- Raspberry Pi VC4/V3D driver update:
+  <https://www.raspberrypi.com/news/vc4-and-v3d-opengl-drivers-for-raspberry-pi-an-update/>
+- Mesa VC4 documentation:
+  <https://docs.mesa3d.org/drivers/vc4.html>
