@@ -81,7 +81,7 @@ impl INode for KlondikeCore {
     fn init(base: Base<Node>) -> Self {
         Self {
             base,
-            game: KlondikeGame::empty(GameConfig::default()),
+            game: KlondikeGame::empty(Self::godot_config()),
             selection: None,
             ended: false,
             autoplay: Autoplay::new(),
@@ -90,6 +90,17 @@ impl INode for KlondikeCore {
 }
 
 impl KlondikeCore {
+    /// Rules the Godot front-end plays by: the casual defaults
+    /// (draw 1, unlimited stock passes) plus foundation retreat —
+    /// moving a foundation top card back to the tableau is a legal
+    /// Klondike move.
+    fn godot_config() -> GameConfig {
+        GameConfig {
+            allow_foundation_retreat: true,
+            ..GameConfig::default()
+        }
+    }
+
     fn emit(&mut self, signal_name: &str, args: &[Variant]) {
         let name = StringName::from(signal_name);
         self.base_mut().emit_signal(&name, args);
@@ -225,7 +236,7 @@ impl KlondikeCore {
         } else {
             seed as u64
         };
-        self.game = KlondikeGame::new_game(GameConfig::default(), seed);
+        self.game = KlondikeGame::new_game(Self::godot_config(), seed);
         self.selection = None;
         self.ended = false;
         self.autoplay = Autoplay::new();
@@ -284,6 +295,14 @@ impl KlondikeCore {
         moved as i64
     }
 
+    /// Whether the deal reached the fully open endgame — stock and
+    /// waste empty, no face-down tableau card — so an "Auto check"
+    /// button may be offered (see `KlondikeGame::can_auto_finish`).
+    #[func]
+    fn can_auto_finish(&self) -> bool {
+        self.game.can_auto_finish()
+    }
+
     /// Apply the greedy autoplay AI's next move (see
     /// `klondike_core::ai`). Returns whether a move was applied;
     /// false means the AI is finished — the game is won or every
@@ -329,8 +348,9 @@ impl KlondikeCore {
     }
 
     /// Pick up the top card of foundation `suit` — only possible
-    /// when the game config allows foundation retreat (off by
-    /// default). Returns whether the selection changed.
+    /// when the game config allows foundation retreat (this
+    /// front-end enables it; the core's own default is off).
+    /// Returns whether the selection changed.
     #[func]
     fn pick_foundation(&mut self, suit: i64) -> bool {
         let suit = suit as usize;

@@ -1,7 +1,8 @@
 extends SceneTree
 ## Headless smoke test for the Klondike front-end: instantiates the
 ## real klondike/board.tscn, drives the KlondikeCore extension through
-## a draw/pick/undo cycle, and checks the board queries the GDScript
+## a draw/pick/undo cycle plus a foundation-retreat move, and checks
+## the board queries the GDScript
 ## board relies on. Run:
 ##   godot --headless --path godot/board_games -s res://tests/test_klondike.gd
 
@@ -91,6 +92,61 @@ func _run() -> void:
 	_check(core.is_won(), "game is won after final move")
 	_check(won_flag[0] == true, "game_over signal fired with won=true")
 
+	# Foundation retreat: a foundation top card may move back to the
+	# tableau. In the debug position the hearts foundation is full
+	# (King on top) and tableau pile 1 is empty — a King fills an
+	# empty column.
+	core.debug_one_move_from_win()
+	_check(core.pick_foundation(1), "pick King of Hearts off its foundation")
+	_check(core.get_selection().get("kind") == "foundation", "selection kind is foundation")
+	_check(core.drop_on_tableau(1), "retreat King of Hearts onto empty tableau pile")
+	_check(not core.has_selection(), "selection cleared after the drop")
+	_check(core.foundation_len(1) == 12, "hearts foundation back to 12 cards")
+	_check(core.tableau_len(1) == 1, "retreated King sits on tableau pile 1")
+	_check(core.undo(), "undo reverses the retreat")
+	_check(core.foundation_len(1) == 13, "undo restores the hearts foundation")
+	_check(core.tableau_len(1) == 0, "undo clears the retreated card")
+
+	# Board input path in click mode: a press on the foundation slot
+	# showing hearts (slot 1) picks its top card, and a press on the
+	# empty tableau pile 1 slot drops it there — foundation retreat
+	# end-to-end through the scene's signal wiring.
+	main._drag_mode = false
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	main._on_foundation_input(press, 1)
+	_check(
+		core.get_selection().get("kind") == "foundation" \
+			and int(core.get_selection().get("pile", -1)) == 1,
+		"press on foundation slot picks its top card"
+	)
+	main._on_card_input(press, "slot", 1, -1)
+	_check(
+		core.foundation_len(1) == 12 and core.tableau_len(1) == 1,
+		"press on tableau slot drops the retreated card"
+	)
+	core.undo()
+
+	# A click on the picked foundation's own pile can never drop
+	# there, so the press falls through to the pick and toggles the
+	# selection off — the same click model the tableau uses.
+	main._on_foundation_input(press, 1)
+	main._on_foundation_input(press, 1)
+	_check(not core.has_selection(), "re-clicking the picked foundation clears the pick")
+
+	# A failed drop with a different selection up also falls through:
+	# picking the King of Spades then pressing the hearts foundation
+	# (wrong suit, drop fails) picks the hearts foundation top.
+	main._on_tableau_card_input(press, 0, 0)
+	main._on_foundation_input(press, 1)
+	_check(
+		core.get_selection().get("kind") == "foundation" \
+			and int(core.get_selection().get("pile", -1)) == 1,
+		"failed foundation drop falls through to the pick"
+	)
+	core.clear_selection()
+
 	# Autoplay: steps apply legal moves until the AI stops (won or
 	# stuck). The debug position is one move from a win, so a fresh
 	# deal's autoplay run should at least make progress without
@@ -103,6 +159,26 @@ func _run() -> void:
 	_check(steps >= 1, "autoplay_step applies at least one move")
 	_check(core.is_won(), "autoplay wins the debug position")
 	_check(not core.autoplay_step(), "autoplay_step returns false when done")
+
+	# Auto check: the top-bar button is offered only in the fully
+	# open endgame (stock and waste empty, nothing face-down) and
+	# finishes the deal by sweeping every card to the foundations.
+	var auto_button: Button = main.get_node("VBox/TopBar/AutoCheckButton")
+	_check(auto_button != null, "AutoCheckButton present in the top bar")
+	if auto_button == null:
+		quit(1)
+		return
+	core.new_game(7)
+	_check(not core.can_auto_finish(), "fresh deal cannot auto-finish")
+	_check(not auto_button.visible, "auto check hidden on a fresh deal")
+	won_flag[0] = false
+	core.debug_one_move_from_win()
+	_check(core.can_auto_finish(), "open endgame can auto-finish")
+	_check(auto_button.visible, "auto check offered in the open endgame")
+	auto_button.pressed.emit()
+	_check(core.is_won(), "auto check sweeps the last card to win")
+	_check(won_flag[0] == true, "auto check win fires game_over")
+	_check(not auto_button.visible, "auto check hides again once won")
 
 	if failures == 0:
 		print("ok - all klondike checks passed")

@@ -18,7 +18,9 @@ extends Control
 ## Click model: click a movable card to pick it up (highlighted),
 ## then click a destination pile/foundation to drop it. Clicking
 ## the stock draws; double-clicking the waste top or a tableau top
-## tries to send that card to its foundation. Drag mode (the
+## tries to send that card to its foundation. A foundation top card
+## is movable too — picking or dragging it back to the tableau is a
+## legal move (foundation retreat). Drag mode (the
 ## default; toggled under Settings) moves cards by
 ## press-drag-release instead of pick/drop.
 ##
@@ -57,6 +59,7 @@ var core: Node = null
 @onready var new_game_button: Button = $VBox/TopBar/NewGameButton
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
 @onready var autoplay_button: Button = $VBox/TopBar/AutoplayButton
+@onready var auto_check_button: Button = $VBox/TopBar/AutoCheckButton
 @onready var seed_button: Button = $VBox/TopBar/SeedButton
 @onready var settings_button: Button = $VBox/TopBar/SettingsButton
 @onready var settings_panel: ColorRect = $SettingsPanel
@@ -171,7 +174,7 @@ func _ready() -> void:
 		_load_settings()
 		_setup_ui()
 		if foundations != null:
-			foundations.pile_clicked.connect(_on_foundation_clicked)
+			foundations.pile_input.connect(_on_foundation_input)
 		if tableau != null:
 			tableau.card_input.connect(_on_tableau_card_input)
 			tableau.slot_input.connect(_on_tableau_slot_input)
@@ -210,6 +213,7 @@ func refresh() -> void:
 	_sync_foundations()
 	_sync_tableau()
 	_apply_highlight()
+	_update_auto_check_button()
 
 
 ## Board-state accessors: delegate to KlondikeCore at runtime, or
@@ -420,13 +424,12 @@ func _sync_foundations() -> void:
 
 
 ## Foundation piles are self-contained scenes (foundation.tscn via
-## foundations.tscn): they emit `clicked` for taps on the slot or
-## the top card alike. `pile` is a visual slot index — the suit it
-## displays lives in `_foundation_slots`.
-func _on_foundation_clicked(pile: int) -> void:
-	if _preview or core == null:
-		return
-	_click_foundation(pile)
+## foundations.tscn): they forward raw presses on the slot or the
+## top card alike, routed through the shared _on_card_input path.
+## `pile` is a visual slot index — the suit it displays lives in
+## `_foundation_slots`.
+func _on_foundation_input(event: InputEvent, pile: int) -> void:
+	_on_card_input(event, "foundation", pile, -1)
 
 
 ## Push the current tableau state into the static Tableau scene
@@ -562,6 +565,11 @@ func _begin_drag() -> void:
 	var picked := false
 	if kind == "waste":
 		picked = core.pick_waste()
+	elif kind == "foundation":
+		# The press names a visual slot; the pick needs the suit
+		# that slot currently shows (unclaimed slots have none).
+		var suit: int = _foundation_slots[pile]
+		picked = suit >= 0 and core.pick_foundation(suit)
 	elif kind == "tableau":
 		picked = core.pick_tableau(pile, index)
 	if not picked:
@@ -573,8 +581,8 @@ func _begin_drag() -> void:
 	var hidden: Array = []
 	var grab_node = null
 	# The fan keeps the spacing the run had in its pile (the tableau
-	# row step shrinks for tall piles); a lone waste card has no
-	# spacing to preserve.
+	# row step shrinks for tall piles); a lone waste or foundation
+	# card has no spacing to preserve.
 	var fan_step := card_h * DRAG_STACK
 	if sel_kind == "waste":
 		var waste_len: int = core.waste_len()
@@ -584,6 +592,19 @@ func _begin_drag() -> void:
 		if node != null:
 			hidden.append(node)
 		grab_node = node
+	elif sel_kind == "foundation":
+		# The selection names the suit; its visual slot holds the
+		# card node to hide while the ghost stands in for it.
+		var suit := int(sel.get("pile", -1))
+		var count: int = core.foundation_len(suit)
+		if count > 0:
+			infos.append(core.foundation_card(suit, count - 1))
+		var slot := _foundation_slots.find(suit)
+		var pile_node = _pick_nodes.get("foundation_%d" % slot) if slot >= 0 else null
+		var card_node = pile_node.top_card() if pile_node != null else null
+		if card_node != null:
+			hidden.append(card_node)
+			grab_node = card_node
 	elif sel_kind == "tableau" \
 			and int(sel.get("pile", -1)) == pile \
 			and int(sel.get("start", -1)) == index:
@@ -727,7 +748,7 @@ func _on_card_input(event: InputEvent, kind: String, pile: int, index: int) -> v
 			# (_begin_drag picks once the mouse travels). Drawing
 			# from the stock is a board action, not a card move,
 			# so it stays clickable in both modes.
-			if kind == "waste" or kind == "tableau":
+			if kind == "waste" or kind == "tableau" or kind == "foundation":
 				_press = {
 					"kind": kind, "pile": pile, "index": index,
 					"pos": get_global_mouse_position(),
@@ -747,6 +768,8 @@ func _activate(kind: String, pile: int, index: int) -> void:
 			core.pick_waste()
 		"tableau":
 			_click_tableau(pile, index)
+		"foundation":
+			_click_foundation(pile)
 		"slot":
 			_click_slot(pile)
 
@@ -765,24 +788,27 @@ func _click_tableau(pile: int, index: int) -> void:
 	core.pick_tableau(pile, index)
 
 
+## Click-mode foundation press: with a selection up the pile is a
+## drop target first; a failed drop falls through to the pick below,
+## matching _click_tableau — so re-clicking the picked foundation's
+## own pile toggles the selection off (the core's pick toggles a
+## same-source pick, and a foundation card can never drop back onto
+## its own pile). `pile` is the visual slot; the pick needs the
+## suit it shows.
 func _click_foundation(pile: int) -> void:
-	# Drag mode moves cards only via drag-release; foundation taps
-	# are inert (retreat is off anyway).
-	if _drag_mode:
+	if core.has_selection() and _drop_on_foundation_slot(pile, _selected_card_info()):
+		sound_player.play_place()
 		return
-	if core.has_selection():
-		if _drop_on_foundation_slot(pile, _selected_card_info()):
-			sound_player.play_place()
-	else:
-		# Foundation retreat picks by suit; an unclaimed slot has
-		# nothing to pick up.
-		var suit: int = _foundation_slots[pile]
-		if suit >= 0:
-			core.pick_foundation(suit)
+	# Foundation retreat picks by suit; an unclaimed slot has
+	# nothing to pick up.
+	var suit: int = _foundation_slots[pile]
+	if suit >= 0:
+		core.pick_foundation(suit)
 
 
-## Card info for the current pickup — waste top or the bottom card
-## of a picked tableau run — or {} when nothing is selected.
+## Card info for the current pickup — waste top, the bottom card
+## of a picked tableau run, or a picked foundation top — or {} when
+## nothing is selected.
 func _selected_card_info() -> Dictionary:
 	var sel: Dictionary = core.get_selection()
 	match str(sel.get("kind", "")):
@@ -795,6 +821,11 @@ func _selected_card_info() -> Dictionary:
 			var start := int(sel.get("start", -1))
 			if pile >= 0 and start >= 0:
 				return core.tableau_card(pile, start)
+		"foundation":
+			var suit := int(sel.get("pile", -1))
+			var count: int = core.foundation_len(suit)
+			if count > 0:
+				return core.foundation_card(suit, count - 1)
 	return {}
 
 
@@ -887,6 +918,7 @@ func _setup_ui() -> void:
 	new_game_button.pressed.connect(_on_new_game)
 	undo_button.pressed.connect(_on_undo)
 	autoplay_button.pressed.connect(_on_autoplay_toggle)
+	auto_check_button.pressed.connect(_on_auto_check)
 	seed_button.pressed.connect(_on_seed_button)
 	settings_button.pressed.connect(_on_settings_button)
 	settings_panel.gui_input.connect(_on_settings_panel_input)
@@ -1072,6 +1104,34 @@ func _on_autoplay_timeout() -> void:
 		sound_player.play_place()
 	else:
 		_set_autoplay(false)
+
+
+## "Auto check" button: only offered once the round is a guaranteed
+## win (see _update_auto_check_button); clicking it sweeps every
+## remaining card to the foundations in one go.
+func _on_auto_check() -> void:
+	if core == null or _preview:
+		return
+	_set_autoplay(false)
+	var moved: int = core.auto_to_foundations()
+	if moved > 0:
+		sound_player.play_place()
+
+
+## Show the auto-check button only in the fully open endgame — stock
+## and waste empty, no tableau card face-down (KlondikeCore's
+## can_auto_finish). Pending reveals still render face-down, so the
+## board isn't fully visible until the player clicks them: the
+## button waits for that too.
+func _update_auto_check_button() -> void:
+	if auto_check_button == null:
+		return
+	auto_check_button.visible = (
+		core != null
+		and not _preview
+		and core.can_auto_finish()
+		and _pending_reveal.is_empty()
+	)
 
 
 func _on_menu() -> void:
