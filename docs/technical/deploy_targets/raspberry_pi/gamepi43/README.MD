@@ -56,6 +56,40 @@ the full kit bundles another Raspberry Pi.
 - **Thermals still matter.** Install a low-profile heatsink before
   closing the acrylic case; see [../heatsinks/](../heatsinks/).
 
+## Can true analog input be added?
+
+Not directly. Raspberry Pi GPIO pins are **digital-only** — they read
+high/low states and have no built-in analog-to-digital converter (ADC).
+The GamePi43 also does not include an ADC or an analog stick, so both
+the Pi and the accessory board would need additional hardware for real
+analog axes.
+
+Practical options, easiest first:
+
+1. **Use a small USB controller or encoder.** A compact gamepad, or a
+   microcontroller board such as an RP2040/Arduino/Teensy reading two
+   potentiometers and presenting itself as a USB HID gamepad, is the
+   most reliable option. Linux and Godot see ordinary analog axes with
+   no custom kernel work.
+2. **Add an ADC chip.** An MCP3008-style SPI ADC can read the
+   X/Y potentiometer wipers, after which a userspace daemon can expose
+   them through Linux `uinput`. This is compact but custom: the
+   GamePi43 already uses several of the Pi's normal SPI/I2C-capable
+   pins for buttons, so wiring/driver work must be planned against its
+   pinout rather than assuming the stock SPI or I2C buses are free.
+3. **Use the Game HAT's stick as a parts donor only with caution.** Its
+   thumbstick is electrically exposed as digital directions. Even if
+   the physical stick mechanism has usable potentiometers, recovering
+   analog values would require reverse engineering/cutting into the
+   board plus an ADC — not a plug-in upgrade.
+
+There is also a mechanical problem: the stock GamePi43 shell has no
+analog-stick opening or mounting provision. A true analog version means
+case modification or a replacement 3D-printed front panel in addition
+to the electronics. Since analog input is optional for this project,
+the practical recommendation is to keep the stock digital controls
+first and revisit analog only if a game actually needs it.
+
 ## GamePi43 vs Game HAT
 
 | | GamePi43 | Game HAT |
