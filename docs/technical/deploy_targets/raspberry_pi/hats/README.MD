@@ -25,13 +25,24 @@ Key facts:
 
 ## HATs that work on Pi 3 Model B
 
-### Waveshare Game HAT — handheld console (primary candidate)
+### Waveshare GamePi43 — PSP-style handheld (best match)
+
+4.3" 800×480 IPS display over HDMI, onboard speaker/earphone jack
+fed from the HDMI display path, digital GPIO controls, and charging
+for two 18650 cells. ~$60 at
+[Waveshare](https://www.waveshare.com/gamepi43-acce-us.htm) (Pi, SD
+card, and batteries not included). This is the closest practical match
+to a PSP-like handheld for the Pi 3B, but it has **no true analog
+stick**. Full notes: [../gamepi43/](../gamepi43/).
+
+### Waveshare Game HAT — smaller/cheaper handheld alternative
 
 3.5" 480×320 IPS display (HDMI ribbon), GPIO buttons, speaker,
 18650 battery charging. ~$45 at
 [PiShop.us](https://www.pishop.us/product/game-hat-for-raspberry-pi)
-(battery not included). See [../RASPBERRY_PI_3.MD](../RASPBERRY_PI_3.MD)
-— the main work is the GPIO→input bridge and a 480×320 UI mode.
+(battery not included). Its thumbstick-shaped control is digital, not
+true analog. See [../RASPBERRY_PI_3.MD](../RASPBERRY_PI_3.MD)
+— the main work is the GPIO→input bridge and a low-resolution UI mode.
 Full parts list: [../game_hat/](../game_hat/).
 
 ### Raspberry Pi Sense HAT — official sensor board
@@ -171,6 +182,7 @@ of PoE.
 
 | HAT | Pi 3B (non-plus) |
 |---|---|
+| Waveshare GamePi43 | Yes (officially listed) |
 | Waveshare Game HAT | Yes (officially listed) |
 | Sense HAT | Yes (any 40-pin Pi) |
 | DC & Stepper Motor HAT | Yes (2×20 header) |
@@ -184,5 +196,6 @@ of PoE.
 
 - [Official GPIO pinout diagram](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#gpio)
 - [HAT+ specification (PDF)](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-008281-DS-1-hat-plus-specification.pdf)
+- [Waveshare GamePi43 wiki](https://www.waveshare.com/wiki/GamePi43)
 - [Waveshare Game HAT wiki](https://www.waveshare.com/wiki/Game_HAT)
 - [DigiKey — Top 10 HATs and pHATs](https://www.digikey.com/en/maker/blogs/2018/the-top-10-hats-and-phats-for-raspberry-pi)
