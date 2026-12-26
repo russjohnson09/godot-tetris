@@ -172,6 +172,24 @@ Conventions for new tests:
 - If a project outgrows this, GUT or gdUnit4 are the standard
   frameworks — but don't add them without being asked.
 
+### UI screenshots in PRs
+
+The `Godot headless tests` job (`godot-tests.yml`) captures
+deterministic screenshots of the `godot/board_games` UI — currently
+Klondike (`tools/capture_klondike_screenshots.tscn`) — publishes the
+PNGs to the `ci-screenshots` branch under
+`runs/<run_id>/board-games/`, embeds them in the job's GitHub
+summary, and uploads them as the `godot-board-games-screenshots`
+artifact.
+
+When a change touches `godot/board_games` UI (klondike, checkers,
+spider, chess, tripeaks, golf, or shared scenes/themes), include
+the run's screenshots as additional comments on the PR: embed the
+`https://raw.githubusercontent.com/<owner>/<repo>/ci-screenshots/runs/<run_id>/board-games/<name>.png`
+URLs from the job summary (they render inline in PR comments), or
+download the artifact PNGs and attach them, so reviewers see the
+visual result of the change without pulling the branch.
+
 ### GDScript conventions
 
 - Do **not** use `:=` type inference in `.gd` files. It is a parse
