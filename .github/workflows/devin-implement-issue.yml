@@ -384,10 +384,21 @@ jobs:
           wait_for_checks() {
             local deadline=$((SECONDS + CHECK_WAIT_SECONDS))
             while :; do
-              local json pending failed total
-              json=$(gh pr checks "$PR_NUMBER" --json bucket,name 2>/dev/null) || json='[]'
-              pending=$(jq '[.[] | select(.bucket == "pending")] | length' <<<"$json")
-              failed=$(jq '[.[] | select(.bucket == "fail" or .bucket == "cancel")] | length' <<<"$json")
+              # Count check runs on the commit this job actually pushed
+              # (local HEAD == remote head after every push/reset above).
+              # `gh pr checks`' rollup can lag a `git push` and briefly
+              # report the previous head's runs -- a failed run on the old
+              # head (e.g. a devin-pr-review-changes implement job that
+              # died) then looks like a fresh failure and spawns a
+              # pointless devin fix round.
+              local head_sha json pending failed total
+              head_sha=$(git rev-parse HEAD)
+              json=$(gh api "repos/${{ github.repository }}/commits/${head_sha}/check-runs?per_page=100" \
+                --jq '.check_runs' 2>/dev/null || echo '[]')
+              pending=$(jq '[.[] | select(.status != "completed" or .conclusion == "stale")] | length' <<<"$json")
+              failed=$(jq '[.[] | select(.conclusion == "failure" or .conclusion == "cancelled"
+                or .conclusion == "timed_out" or .conclusion == "action_required"
+                or .conclusion == "startup_failure")] | length' <<<"$json")
               total=$(jq 'length' <<<"$json")
               echo "PR checks: total=${total} pending=${pending} failed=${failed}"
               # total==0 means checks haven't registered yet (PR was just
