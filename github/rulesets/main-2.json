@@ -39,6 +39,9 @@
           },
           {
             "context": "Godot headless tests"
+          },
+          {
+            "context": "main only accepts PRs from dev"
           }
         ]
       }

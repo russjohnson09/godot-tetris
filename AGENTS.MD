@@ -297,8 +297,11 @@ This repo follows a simplified git flow (see `docs/technical/GIT_FLOW.MD`):
 `main` is the release branch, `dev` is the integration branch. Branch new
 work from `dev` and open PRs **into `dev`**; `main` only moves via
 `dev → main` release PRs. `main` is protected by rulesets in
-`github/rulesets/` requiring the `Rust tests and clippy` and
-`Godot headless tests` checks. `dev` retains deletion/non-fast-forward
+`github/rulesets/` requiring the `Rust tests and clippy`,
+`Godot headless tests`, and `main only accepts PRs from dev` checks —
+the last is a fast gate (`require-dev-to-main.yml`, `pull_request_target`)
+that fails PRs into `main` whose head branch isn't this repo's `dev`,
+since rulesets can't restrict head branches. `dev` retains deletion/non-fast-forward
 protection, but its PR/status-check ruleset is disabled so release-merge
 conflict resolutions can be pushed directly when needed.
 
@@ -316,8 +319,9 @@ Branch rulesets for `main` and `dev` are tracked as code in
 Merging a ruleset JSON change does **not** activate it — the script must
 be run manually with an admin-authenticated `gh` CLI. The required status
 check contexts in `github/rulesets/main-2.json` must match the job `name:`
-values in `.github/workflows/rust-checks.yml` and
-`.github/workflows/godot-tests.yml`; renaming a job without
+values in `.github/workflows/rust-checks.yml`,
+`.github/workflows/godot-tests.yml`, and
+`.github/workflows/require-dev-to-main.yml`; renaming a job without
 updating the ruleset will block merges.
 
 ## Commits

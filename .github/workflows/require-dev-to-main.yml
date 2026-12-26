@@ -1,0 +1,50 @@
+name: Require dev head for main PRs
+
+# Git flow gate for main: release PRs are dev -> main, so a PR into
+# main is only valid when its head branch is this repo's dev. GitHub
+# branch rulesets cannot restrict which head branches may target a
+# base branch, so this job enforces it mechanically -- it runs in
+# seconds and fails with instructions to retarget the PR at dev.
+# Runs on `edited` because a PR's base/head can change after opening.
+#
+# `pull_request_target` (not `pull_request`) is deliberate: the
+# workflow runs the copy on `main`, so a PR cannot weaken the gate by
+# editing this file -- under `pull_request` the head commit's copy
+# would run and could just `exit 0`. It is safe here only because the
+# job never checks out or executes PR code and keeps
+# `permissions: contents: read`. PR-controlled values (head_ref, repo
+# name) are passed through `env:` rather than interpolated into the
+# script, so a crafted branch name cannot inject shell code.
+#
+# The job name "main only accepts PRs from dev" is a required status
+# check in github/rulesets/main-2.json -- renaming it blocks merges.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+    branches: [main]
+
+jobs:
+  require-dev-head:
+    name: main only accepts PRs from dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Check PR head branch
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ "$HEAD_REF" != "dev" || "$HEAD_REPO" != "$BASE_REPO" ]]; then
+            echo "::error::PRs into 'main' must come from this repo's 'dev' branch, but this PR's head is '${HEAD_REPO}:${HEAD_REF}'."
+            echo "This repo uses a simplified git flow (docs/technical/GIT_FLOW.MD):"
+            echo "'main' is the release branch and only moves via dev -> main release PRs."
+            echo "Retarget this PR at 'dev' (edit the PR and change its base branch);"
+            echo "the change will reach 'main' through the next dev -> main release PR."
+            exit 1
+          fi
+          echo "ok - head branch is 'dev'; release PRs into 'main' may proceed."
