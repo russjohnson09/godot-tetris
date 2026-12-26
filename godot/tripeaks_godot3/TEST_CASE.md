@@ -27,6 +27,23 @@ remain yellow-highlighted. The same controls are shown at the bottom of
 the game window, and the game-over panel repeats the new-game and quit
 keys.
 
+## Audio
+
+Successful tableau-to-waste moves and stock draws play one of four
+card-placement WAV variants. The sounds are Kenney Casino Audio samples
+licensed CC0 and reused from the repository's board-games asset set.
+Undo, new-game, and invalid actions do not play a placement sound.
+
+The normal launcher uses Godot's ALSA audio driver instead of the dummy
+driver. It prefers the Pi's HDMI output when that ALSA device is present.
+Override these defaults when needed:
+
+```sh
+TRIPEAKS_AUDIO_DRIVER=Dummy ./run.sh       # no audio
+TRIPEAKS_AUDIO_DEVICE=Default ./run.sh     # system default output
+TRIPEAKS_AUDIO_DRIVER=PulseAudio ./run.sh  # PulseAudio output
+```
+
 ## Recorded test environment
 
 | Item | Value |
@@ -67,7 +84,7 @@ ok - all tripeaks godot3 checks passed
 
 ## Covered behavior
 
-The integration test performs 44 individual checks:
+The integration test performs 50 individual checks:
 
 - `main.tscn` loads successfully.
 - The `TriPeaksCore` GDNative node is present.
@@ -76,6 +93,7 @@ The integration test performs 44 individual checks:
 - Stock and waste cards are visible after the initial deal.
 - The seed label is hidden at the Pi-oriented 480 px width.
 - The mouse cursor is hidden.
+- The card sound player is created and ready.
 - A deterministic game with seed 42 deals:
   - 18 peak cards,
   - 10 base-row cards,
@@ -98,8 +116,10 @@ The integration test performs 44 individual checks:
 - Right and left arrow key events advance and reverse keyboard
   selection.
 - Enter activates the selected keyboard action.
+- A successful keyboard action assigns a pre-generated WAV card sound
+  from the placement-variant set and starts playback.
 - U undoes that keyboard action.
-- S draws from the stock.
+- S draws from the stock and starts card-sound playback.
 - Backspace undoes the keyboard stock draw.
 - Seed 42 has at least one legal tableau move.
 - Every legal tableau move removes exactly one tableau card and is
@@ -128,6 +148,7 @@ ok - stock card is visible after deal
 ok - waste card is visible after deal
 ok - seed label is hidden at 480 px
 ok - mouse cursor is hidden
+ok - card sound player is ready
 ok - peaks have 18 cards after deal
 ok - base row has 10 cards after deal
 ok - stock has 23 cards after deal
@@ -156,8 +177,13 @@ ok - selected tableau card is visibly marked
 ok - right arrow advances keyboard selection
 ok - left arrow reverses keyboard selection
 ok - Enter activates the selected action
+ok - successful action assigns a card sound
+ok - card sound is an imported WAV sample
+ok - card sound uses a place variant
+ok - successful action plays a card sound
 ok - U undoes the keyboard action
 ok - S draws from the stock
+ok - stock draw plays a card sound
 ok - Backspace undoes the stock draw
 ok - at least one legal tableau move for seed 42
 ok - each move removes a tableau card

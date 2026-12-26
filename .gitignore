@@ -28,6 +28,7 @@ out
 # board_games sound effects are intentionally committed
 # (godot/board_games/assets/audio/README.md)
 !godot/board_games/assets/audio/*.wav
+!godot/tripeaks_godot3/assets/audio/*.wav
 *.db
 *.log
 pi.jsonl
