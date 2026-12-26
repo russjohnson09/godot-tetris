@@ -306,14 +306,14 @@ func _test_foundation() -> void:
 	_check(not card.visible, "clear_card hides the card")
 
 	var clicks := [0]
-	pile.clicked.connect(func() -> void: clicks[0] += 1)
+	pile.card_input.connect(func(_e: InputEvent) -> void: clicks[0] += 1)
 	pile._gui_input(_left_click())
-	_check(clicks[0] == 1, "left click on the pile emits clicked")
+	_check(clicks[0] == 1, "left click on the pile emits card_input")
 	var right := InputEventMouseButton.new()
 	right.button_index = MOUSE_BUTTON_RIGHT
 	right.pressed = true
 	pile._gui_input(right)
-	_check(clicks[0] == 1, "non-left click does not emit clicked")
+	_check(clicks[0] == 1, "non-left click does not emit card_input")
 	pile.queue_free()
 
 
@@ -336,9 +336,9 @@ func _test_foundations() -> void:
 	_check(row.get_pile(0).size == Vector2(100.0, 140.0), "pile gets the card size")
 
 	var piles := []
-	row.pile_clicked.connect(func(p: int) -> void: piles.append(p))
-	row.get_pile(2).clicked.emit()
-	_check(piles == [2], "pile click re-emits with the pile index")
+	row.pile_input.connect(func(_e: InputEvent, p: int) -> void: piles.append(p))
+	row.get_pile(2).card_input.emit(_left_click())
+	_check(piles == [2], "pile press re-emits with the pile index")
 
 	row.show_card(1, _card_info("Ace_of_Hearts.svg"))
 	var hearts_card: TextureRect = row.get_pile(1).get_node("Card")

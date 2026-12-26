@@ -6,13 +6,13 @@ extends Control
 ## foundation.tscn instance. The piles are interchangeable display
 ## slots — the board decides which suit each one shows. This script
 ## lays them out, pushes card state down from the board, and
-## re-emits pile clicks with the slot index.
+## re-emits pile presses with the slot index.
 ##
 ## The board owns the rules: it calls set_card_size() from its layout
 ## pass and show_card()/clear_card() whenever the deal changes.
 ## @tool so the board's editor preview renders foundations too.
 
-signal pile_clicked(pile: int)
+signal pile_input(event: InputEvent, pile: int)
 
 ## Left margin matches the board's (board.gd MARGIN); column pitch
 ## arrives via set_column_pitch() so the foundations share the
@@ -28,7 +28,7 @@ func _ready() -> void:
 	resized.connect(_layout_piles)
 	for i in mini(4, get_child_count()):
 		var pile = get_child(i)
-		pile.clicked.connect(_on_pile_clicked.bind(i))
+		pile.card_input.connect(_on_pile_input.bind(i))
 	_layout_piles()
 
 
@@ -84,5 +84,5 @@ func reset_highlights() -> void:
 		pile.set_highlighted(false)
 
 
-func _on_pile_clicked(pile: int) -> void:
-	pile_clicked.emit(pile)
+func _on_pile_input(event: InputEvent, pile: int) -> void:
+	pile_input.emit(event, pile)

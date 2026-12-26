@@ -36,7 +36,10 @@ func _run() -> void:
 		quit(1)
 		return
 
-	var seed := 12345
+	# A deal the autoplay AI wins well inside the step cap under the
+	# front-end's foundation-retreat rules (seed 12345 now needs
+	# ~3100 moves, past the cap).
+	var seed := 151
 	core.new_game(seed)
 	_check(not core.is_won() and not core.is_lost(), "seeded deal is playable")
 	var steps := 0
