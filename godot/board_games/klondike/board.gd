@@ -57,6 +57,7 @@ var core: Node = null
 @onready var new_game_button: Button = $VBox/TopBar/NewGameButton
 @onready var undo_button: Button = $VBox/TopBar/UndoButton
 @onready var autoplay_button: Button = $VBox/TopBar/AutoplayButton
+@onready var auto_check_button: Button = $VBox/TopBar/AutoCheckButton
 @onready var seed_button: Button = $VBox/TopBar/SeedButton
 @onready var settings_button: Button = $VBox/TopBar/SettingsButton
 @onready var settings_panel: ColorRect = $SettingsPanel
@@ -210,6 +211,7 @@ func refresh() -> void:
 	_sync_foundations()
 	_sync_tableau()
 	_apply_highlight()
+	_update_auto_check_button()
 
 
 ## Board-state accessors: delegate to KlondikeCore at runtime, or
@@ -887,6 +889,7 @@ func _setup_ui() -> void:
 	new_game_button.pressed.connect(_on_new_game)
 	undo_button.pressed.connect(_on_undo)
 	autoplay_button.pressed.connect(_on_autoplay_toggle)
+	auto_check_button.pressed.connect(_on_auto_check)
 	seed_button.pressed.connect(_on_seed_button)
 	settings_button.pressed.connect(_on_settings_button)
 	settings_panel.gui_input.connect(_on_settings_panel_input)
@@ -1072,6 +1075,34 @@ func _on_autoplay_timeout() -> void:
 		sound_player.play_place()
 	else:
 		_set_autoplay(false)
+
+
+## "Auto check" button: only offered once the round is a guaranteed
+## win (see _update_auto_check_button); clicking it sweeps every
+## remaining card to the foundations in one go.
+func _on_auto_check() -> void:
+	if core == null or _preview:
+		return
+	_set_autoplay(false)
+	var moved: int = core.auto_to_foundations()
+	if moved > 0:
+		sound_player.play_place()
+
+
+## Show the auto-check button only in the fully open endgame — stock
+## and waste empty, no tableau card face-down (KlondikeCore's
+## can_auto_finish). Pending reveals still render face-down, so the
+## board isn't fully visible until the player clicks them: the
+## button waits for that too.
+func _update_auto_check_button() -> void:
+	if auto_check_button == null:
+		return
+	auto_check_button.visible = (
+		core != null
+		and not _preview
+		and core.can_auto_finish()
+		and _pending_reveal.is_empty()
+	)
 
 
 func _on_menu() -> void:

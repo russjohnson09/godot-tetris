@@ -69,6 +69,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Autoplay"
 
+[node name="AutoCheckButton" type="Button" parent="VBox/TopBar"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Auto check"
+tooltip_text = "Finish the round: move every remaining card to the foundations"
+
 [node name="SeedButton" type="Button" parent="VBox/TopBar" unique_id=834604555]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
