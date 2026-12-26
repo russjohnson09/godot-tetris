@@ -27,6 +27,13 @@ set -e
 wait "$monitor_pid" 2>/dev/null || true
 
 if [ -s "$perf_log" ]; then
-	awk -F, 'NR > 1 { count++; sum_cpu += $4 + 0; if (($4 + 0) > max_cpu) max_cpu = $4 + 0; if (($5 + 0) > max_rss) max_rss = $5 + 0; if ($7 != "") last_fps = $7; if (($8 + 0) > max_temp) max_temp = $8 + 0; if (($9 + 0) > 0 && (min_arm_mhz == 0 || ($9 + 0) < min_arm_mhz)) min_arm_mhz = $9 + 0; if (($12 + 0) || ($13 + 0) || ($14 + 0) || ($15 + 0)) throttle_samples++; if ($11 != "") last_throttled = $11 } END { if (count) printf("Performance summary: samples=%d avg_cpu=%.1f%% max_cpu=%.1f%% max_godot_rss=%.1fMiB last_fps=%s max_temp=%.1fC min_arm_mhz=%d throttle_samples=%d/%d last_throttled=%s\n", count, sum_cpu / count, max_cpu, max_rss, last_fps, max_temp, min_arm_mhz, throttle_samples, count, last_throttled) }' "$perf_log" >&2
+	summary=$(awk -F, 'NR > 1 { count++; sum_cpu += $4 + 0; if (($4 + 0) > max_cpu) max_cpu = $4 + 0; if (($5 + 0) > max_rss) max_rss = $5 + 0; if ($7 != "") last_fps = $7; if (($8 + 0) > max_temp) max_temp = $8 + 0; if (($9 + 0) > 0 && (min_arm_mhz == 0 || ($9 + 0) < min_arm_mhz)) min_arm_mhz = $9 + 0; if (($12 + 0) || ($13 + 0) || ($14 + 0) || ($15 + 0)) throttle_samples++; if ($11 != "") last_throttled = $11 } END { if (count) printf("Performance summary: samples=%d avg_cpu=%.1f%% max_cpu=%.1f%% max_godot_rss=%.1fMiB last_fps=%s max_temp=%.1fC min_arm_mhz=%d throttle_samples=%d/%d last_throttled=%s", count, sum_cpu / count, max_cpu, max_rss, last_fps, max_temp, min_arm_mhz, throttle_samples, count, last_throttled) }' "$perf_log")
+	if [ -n "$summary" ]; then
+		summary_log="$LOG_DIR/summary-$timestamp.txt"
+		printf '%s\n' "$summary" > "$summary_log"
+		ln -sfn "$summary_log" "$LOG_DIR/summary-latest.txt"
+		printf '\n\n%s\n' "$summary" >&2
+		printf 'Performance summary file: %s\n\n' "$summary_log" >&2
+	fi
 fi
 exit "$rc"
