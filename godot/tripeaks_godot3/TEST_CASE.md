@@ -1,0 +1,139 @@
+# TriPeaks Godot 3 headless integration test case
+
+## Purpose
+
+Verify that the Godot 3.6 TriPeaks proof of concept can load its main
+scene, initialize the Rust GDNative rules library, build the card UI,
+and exercise representative game behavior on a Raspberry Pi 3 without
+crashing.
+
+## Recorded test environment
+
+| Item | Value |
+| --- | --- |
+| Date | 2026-12-26 |
+| Hardware | Raspberry Pi 3 Model B, 1 GB RAM |
+| OS | Debian GNU/Linux 13 (trixie), aarch64 |
+| Kernel | `6.18.65+rpt-rpi-v8` |
+| Godot | `3.6.stable.official.de2f0f147`, Linux arm64 |
+| Renderer | GLES2 through Xvfb, `llvmpipe (LLVM 19.1.7, 128 bits)` |
+| Rust | `rustc 1.101.0 (4fe83d837 2026-12-22)` |
+| Cargo | `cargo 1.101.0 (6b5fa4792 2026-12-16)` |
+| Commit under test | `0c7b5c8 feat: validate Godot 3 TriPeaks on Pi 3` |
+
+## How to run
+
+From the repository root:
+
+```sh
+cd godot/tripeaks_godot3
+./test.sh
+```
+
+`test.sh` performs three setup steps before running the test scene:
+
+1. builds `rust/target/debug/libtripeaks_godot3.so` and copies it into
+   `bin/` if the GDNative library is missing;
+2. imports the SVG/PNG textures into Godot 3's `.import/` cache if the
+   expected imported textures are missing;
+3. launches `tests/test_runner.tscn` under `xvfb-run` with the GLES2
+   video driver and dummy audio driver.
+
+The test passes only if the process exits with status `0` and prints:
+
+```text
+ok - all tripeaks godot3 checks passed
+```
+
+## Covered behavior
+
+The integration test performs 35 individual checks:
+
+- `main.tscn` loads successfully.
+- The `TriPeaksCore` GDNative node is present.
+- The main scene builds its tableau UI after entering the scene tree.
+- The tableau UI contains 28 cards.
+- Stock and waste cards are visible after the initial deal.
+- The seed label is hidden at the Pi-oriented 480 px width.
+- A deterministic game with seed 42 deals:
+  - 18 peak cards,
+  - 10 base-row cards,
+  - 23 stock cards,
+  - 28 remaining tableau cards.
+- A fresh deal starts with zero moves, is neither won nor lost, can draw
+  stock, and cannot undo before a move.
+- `get_seed()` reports the seed passed to `new_game()`.
+- The initial waste card exists, includes an SVG filename, and is face
+  up.
+- The first peak card starts covered and renders face-down.
+- The first base-row card starts face-up.
+- Clicking a covered peak card fails.
+- Clicking stock succeeds, reduces the stock from 23 to 22, and
+  increments the move counter.
+- Undo after a stock draw succeeds, restores the stock to 23, and
+  restores the move counter to zero.
+- Seed 42 has at least one legal tableau move.
+- Every legal tableau move removes exactly one tableau card and is
+  reflected in the move counter.
+- Starting a new game with seed 77 updates `get_seed()`.
+- Repeating seed 77 deals the same initial waste card.
+- The main scene is freed and the test runner exits without a shutdown
+  crash.
+
+## Recorded result
+
+The test was run after building the GDNative library and importing the
+textures. It exited with status `0`.
+
+Relevant output:
+
+```text
+Godot Engine v3.6.stable.official.de2f0f147 - https://godotengine.org
+OpenGL ES 2.0 Renderer: llvmpipe (LLVM 19.1.7, 128 bits)
+
+ok - main.tscn loads
+ok - TriPeaksCore node present
+ok - main scene builds tableau UI
+ok - tableau UI contains 28 cards
+ok - stock card is visible after deal
+ok - waste card is visible after deal
+ok - seed label is hidden at 480 px
+ok - peaks have 18 cards after deal
+ok - base row has 10 cards after deal
+ok - stock has 23 cards after deal
+ok - 28 tableau cards remain
+ok - move counter starts at 0
+ok - fresh deal is playable
+ok - stock can draw after deal
+ok - cannot undo before any move
+ok - get_seed reports the dealt seed
+ok - waste top card present after deal
+ok - waste card dictionary has SVG filename
+ok - waste card is face up
+ok - peak top starts covered
+ok - covered peak renders face-down
+ok - base card is face up
+ok - click_peak on covered card fails
+ok - click_stock draws a card
+ok - stock shrinks on draw
+ok - move counter increments on draw
+ok - can undo after draw
+ok - undo reverses the draw
+ok - stock restored after undo
+ok - move counter restored after undo
+ok - at least one legal tableau move for seed 42
+ok - each move removes a tableau card
+ok - move counter tracks tableau moves
+ok - get_seed updates on new game
+ok - same seed deals same waste top
+ok - all tripeaks godot3 checks passed
+```
+
+## Scope and limitations
+
+This is a headless integration test. It verifies scene loading,
+GDNative interop, deterministic rules behavior, basic UI construction,
+and clean shutdown. Because it runs through Xvfb, rendering uses
+`llvmpipe` rather than the Raspberry Pi 3's VideoCore IV GLES2 GPU. It
+therefore does not validate physical-display performance, touch or
+mouse input, audio output, or thermal behavior.
