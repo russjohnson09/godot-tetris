@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+GODOT3="${GODOT3:-$HOME/.local/opt/godot3/Godot_v3.6-stable_linux.arm64}"
+LOG_DIR="${TRIPEAKS_LOG_DIR:-/tmp/tripeaks-godot3-performance}"
+INTERVAL="${TRIPEAKS_SAMPLE_INTERVAL:-1.0}"
+mkdir -p "$LOG_DIR"
+timestamp=$(date +%Y%m%d-%H%M%S)
+engine_log="$LOG_DIR/engine-$timestamp.log"
+perf_log="$LOG_DIR/performance-$timestamp.csv"
+: > "$engine_log"
+ln -sfn "$engine_log" "$LOG_DIR/engine-latest.log"
+ln -sfn "$perf_log" "$LOG_DIR/performance-latest.csv"
+
+echo "Godot engine log: $engine_log" >&2
+echo "Performance log: $perf_log" >&2
+
+"$GODOT3" --path . --video-driver GLES2 --audio-driver Dummy --print-fps "$@" >"$engine_log" 2>&1 &
+godot_pid=$!
+python3 "$(pwd)/perf_monitor.py" "$godot_pid" "$perf_log" "$engine_log" "$INTERVAL" &
+monitor_pid=$!
+
+set +e
+wait "$godot_pid"
+rc=$?
+set -e
+wait "$monitor_pid" 2>/dev/null || true
+
+if [ -s "$perf_log" ]; then
+	awk -F, 'NR > 1 { count++; sum_cpu += $4 + 0; if (($4 + 0) > max_cpu) max_cpu = $4 + 0; if (($5 + 0) > max_rss) max_rss = $5 + 0; if ($7 != "") last_fps = $7 } END { if (count) printf("Performance summary: samples=%d avg_cpu=%.1f%% max_cpu=%.1f%% max_godot_rss=%.1fMiB last_fps=%s\n", count, sum_cpu / count, max_cpu, max_rss, last_fps) }' "$perf_log" >&2
+fi
+exit "$rc"
