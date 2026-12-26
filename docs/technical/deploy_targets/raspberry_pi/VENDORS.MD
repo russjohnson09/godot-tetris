@@ -13,9 +13,10 @@ ordering.
 | 5 V / 2.5 A micro-USB PSU | Underpowered supplies cause throttling/reboots |
 | HDMI cable + monitor | For first boot and development |
 | USB keyboard/mouse | Development input; a USB gamepad works too |
-| Heatsinks | Stick-on aluminum kit; see [HEATSINKS.MD](HEATSINKS.MD) |
-| 18650 Li-ion battery + holder | **Required for the Game HAT** — not included |
-| Waveshare Game HAT | Optional handheld display/input accessory |
+| Heatsinks | Stick-on aluminum kit; see [heatsinks/](heatsinks/) |
+| 2× matched 18650 Li-ion cells | **Required for the GamePi43** — not included; cells must fit the <67 mm holders |
+| Waveshare GamePi43 Accessories Kit | Recommended PSP-style handheld display/input accessory |
+| Waveshare Game HAT | Smaller/cheaper handheld alternative; uses one 18650 cell |
 | Half-size solderless breadboard | 400 tie points; DFRobot FIT0096 $4.65 |
 | GPIO ribbon cable (40-pin IDC) | Adafruit 1988, `1528-2235-ND`, $4.38 |
 | Jumper wire kit | Digilent 310-001 (~$7) or DigiKey Standard kits |
@@ -57,7 +58,7 @@ still lifts sustained clocks ~6% over a bare SoC (vs ~14% for the
 
 - **#3083 Aluminum Heat Sink for Raspberry Pi 3 — $1.50**
   (14.0 × 13.8 × 8.2 mm, thermal adhesive pre-applied). This is the
-  sizing reference documented in [HEATSINKS.MD](HEATSINKS.MD).
+  sizing reference documented in [heatsinks/](heatsinks/).
 - Free shipping on orders **$75+**; below that, USPS Ground is
   roughly $4–6 — fine if you're already ordering Pi accessories,
   poor value for a $1.50 part alone.
@@ -78,6 +79,16 @@ still lifts sustained clocks ~6% over a bare SoC (vs ~14% for the
 - Listings churn fast; search `raspberry pi 3 heatsink kit adhesive`
   and filter to US shipping. Avoid no-name China shipments unless
   you don't mind a 2–4 week wait.
+
+### Waveshare — GamePi43 handheld kit
+
+- **GamePi43 Accessories Kit — $59.99**: 4.3" 800×480 HDMI IPS,
+  onboard speaker/earphone jack, digital GPIO controls, acrylic case,
+  charge circuit for two 18650 cells. Pi, SD card, and batteries are
+  not included. Full recommendation/caveats: [gamepi43/](gamepi43/).
+- Buy the **Accessories Kit**, not the full GamePi43 kit, because the
+  full kit bundles another Raspberry Pi.
+- <https://www.waveshare.com/gamepi43-acce-us.htm>
 
 ### PiShop.us — Game HAT and Pi accessories
 
@@ -100,8 +111,9 @@ still lifts sustained clocks ~6% over a bare SoC (vs ~14% for the
    shipping) — heatsink, 18650 + holder, SD card, standoffs, plus
    the prototyping kit (breadboard, ribbon, jumpers) if starting
    GPIO work — see [hats/](hats/).
-2. **PiShop or Amazon** for the Game HAT and any bulky items where
-   their shipping beats DigiKey's flat rate.
+2. **Waveshare direct or RobotShop** for the GamePi43 Accessories
+   Kit; use **PiShop or Amazon** for the Game HAT alternative and any
+   bulky items where their shipping beats DigiKey's flat rate.
 3. Keep the Adafruit #3083 link as the *spec reference* for heatsink
    footprint even if you buy generic — the dimension justification
    is documented in [heatsinks/](heatsinks/).

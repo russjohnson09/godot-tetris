@@ -95,6 +95,9 @@ vcgencmd measure_temp    # SoC temperature
 sudo raspi-config        # audio, interfaces, etc.
 ```
 
+To power the Pi off or reboot it once you're connected, see
+[`SHUTDOWN.MD`](SHUTDOWN.MD).
+
 ## Troubleshooting
 
 - **`ssh: connect to host ... port 22: timed out`** — wrong IP, or
