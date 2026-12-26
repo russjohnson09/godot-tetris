@@ -1,164 +1,238 @@
-# SNES emulation on the Raspberry Pi 3B — technical notes
+# Emulation on the Raspberry Pi 3B — technical notes
 
-Low-level notes on how SNES emulation is wired up on this machine (Raspberry
-Pi 3B, aarch64, Debian 13-based Raspberry Pi OS), why the graphics stack is
-configured the way it is, and what was measured while setting it up.
+Complete notes on the emulation setup on this machine: what is installed,
+how the pieces relate, why the graphics and audio stacks are configured
+the way they are, and what other systems this hardware can and cannot
+emulate.
 
 For the BizHawk `.bk2` recording setup specifically, see
 `docs/pi/emulation_setup/README.MD`. For the user-facing launcher, see
 `scripts/pi-play-snes` in this repository.
 
-## Component overview
-
-There are two independent emulation paths installed:
-
-| | BizHawk path | RetroArch path |
-| --- | --- | --- |
-| Frontend | BizHawk 2.11.1 under Mono | RetroArch 1.20 (native ARM64) |
-| Core | `snes9x_libretro` via experimental Libretro bridge | `snes9x_libretro` directly |
-| Display | X11 (needs an X server) | KMS/DRM directly, no X server |
-| Input | SDL2 | udev/evdev |
-| Measured speed | ~30-45 fps (half speed) | full 60 fps |
-| Measured RSS | ~330 MB | ~150 MB |
-| Use case | `.bk2` input movie recording | interactive play |
-
-Both use the exact same emulator core binary, Debian's
-`/usr/lib/aarch64-linux-gnu/libretro/snes9x_libretro.so` from the
-`libretro-snes9x` package. The large performance difference is entirely in
-the frontend: BizHawk is a .NET application running under the Mono runtime
-with a C#-to-C interop layer in front of the core, while RetroArch is a
-native C application.
-
-## How RetroArch was installed on this machine
-
-RetroArch was never installed explicitly. The apt history shows:
+## Hardware in use
 
 ```text
-2026-12-25 21:00  apt-get install -y -qq mono-complete libopenal1 lua5.4 lsb-release unzip tar curl ca-certificates
-2026-12-25 21:05  apt-get install -y -qq libretro-snes9x libsdl2-dev zip
-2026-12-25 21:11  apt-get install -y -qq xvfb x11-utils
+Raspberry Pi 3 Model B Rev 1.2
+  SoC:     Broadcom BCM2837, 4x Cortex-A53 @ 1.2 GHz (single-thread perf is weak by modern standards)
+  RAM:     1 GiB LPDDR2 total, 948 MiB usable by ARM (rest is GPU carve-out), shared memory architecture
+  GPU:     VideoCore IV, OpenGL ES 2.0, accessed through Mesa's vc4 driver
+  Storage: 29 GB SD card, ~21 GB free at time of setup
+  OS:      Debian 13-based Raspberry Pi OS, aarch64 (64-bit), kernel 6.x
+  Swap:    904 MB zram (compressed RAM, costs CPU)
+  Audio:   bcm2835 Headphones (3.5 mm jack) + vc4-hdmi, plain kernel ALSA, no sound server
 ```
 
-These were part of the BizHawk recording setup. The `libretro-snes9x`
-package pulls in `retroarch` (1.20.0+dfsg-2+b1), `retroarch-assets`, and
-`libretro-core-info` automatically as dependencies. RetroArch therefore
-already existed on the system when interactive play became a requirement;
-only its configuration needed fixing.
+Two hardware facts dominate every decision below:
+
+1. **Single-core CPU throughput is the binding constraint.** Emulation is
+   mostly single-threaded. Anything that adds host-side overhead (Mono
+   runtime, compositors, software rendering, zram compression) directly
+   subtracts from emulation speed.
+2. **RAM is tight.** 948 MiB usable minus OS, and zram swap costs CPU when
+   it activates, compounding problem 1.
+
+## How RetroArch relates to libretro cores
+
+RetroArch is only a **frontend** — it contains no emulation logic itself.
+The actual emulators are **libretro cores**: shared libraries
+(`*_libretro.so`) implementing the small libretro API
+(`retro_init`, `retro_run`, `retro_load_game`, …, API version 1).
+
+The division of labor:
+
+- **Core** (e.g. snes9x): emulates the console — CPU, PPU/GPU, audio
+  processors. Produces raw video frames and audio samples per emulated
+  frame. Knows nothing about the host machine.
+- **RetroArch frontend**: loads the core `.so` at runtime, feeds it input,
+  and presents its output — video through a display driver (KMS/GL here),
+  audio through an audio driver (ALSA here), input through an input driver
+  (udev/evdev here). Also provides the menu (XMB), savestates, shaders,
+  playlists, and core-specific options.
+
+Practical consequences on this machine:
+
+- Any core conforming to libretro API v1 drops into the same setup. The
+  SNES and PSX setups share everything except the core file.
+- Core files live in the directory named by `libretro_directory` in
+  `~/.config/retroarch/retroarch.cfg`. This machine uses
+  `~/.config/retroarch/cores/` (user-writable, no root needed), with the
+  Debian-packaged snes9x core symlinked in so both origins appear in one
+  menu.
+- BIOS/firmware files, when a core needs them, go in
+  `~/.config/retroarch/system/`. Memory card / save RAM goes to
+  `~/.config/retroarch/saves/<CoreName>/` automatically.
+- The same core `.so` can also be hosted by *other* libretro frontends —
+  which is exactly how the BizHawk path works (BizHawk's experimental
+  Libretro bridge hosts `snes9x_libretro.so` inside a .NET application).
+
+## What was set up, in order
+
+1. **BizHawk recording path** (pre-existing, documented in
+   `docs/pi/emulation_setup/`): BizHawk 2.11.1 under Mono,
+   `libLibretroBridge.so` rebuilt for aarch64, hosting Debian's
+   `snes9x_libretro.so`. Purpose: frame-accurate `.bk2` input movie
+   recording. Works, but BizHawk/Mono measures ~330 MB RSS and maxes CPU
+   at ~30-45 fps — half speed. Acceptable for recording (input is recorded
+   per emulated frame regardless of wall-clock speed), unacceptable for
+   playing.
+2. **X11 experiment**: `xserver-xorg-core xserver-xorg-input-libinput
+   xinit` installed, Xorg + openbox started manually. Proved BizHawk could
+   display, but Mesa reported `DRI3 error: Could not get DRI3 device` —
+   no GPU acceleration, llvmpipe software rendering, RetroArch-in-X burned
+   250%+ CPU. X11 is now understood as a BizHawk-only requirement, not a
+   general solution.
+3. **RetroArch interactive path** (the keeper): RetroArch was already on
+   the system — never installed explicitly, it arrived 2026-12-25 21:05 as
+   an automatic dependency of `libretro-snes9x` (visible in
+   `/var/log/apt/history.log`). Configuration fixes in
+   `~/.config/retroarch/retroarch.cfg`:
+
+   ```text
+   audio_driver = "alsathread"   # was "pulse" — no PulseAudio/PipeWire server runs on this machine
+   input_driver = "udev"         # was "x"    — X input only works inside an X session
+   video_driver = "gl"           # unchanged  — auto-selects the kms GL context outside X/Wayland
+   libretro_directory = "~/.config/retroarch/cores/"
+   ```
+
+   Result: full-speed SNES at ~55% CPU / 150 MB RSS, rendering directly
+   through KMS/DRM with no X server at all.
+4. **PSX added**: `pcsx_rearmed_libretro.so` (aarch64) downloaded from the
+   official libretro buildbot into `~/.config/retroarch/cores/`. BIOS
+   images `scph5500/5501/5502.bin` (JP/US/EU, CRC32-verified genuine)
+   placed in `~/.config/retroarch/system/`. Verified booting Crash
+   Bandicoot at 34% CPU / 163 MB RSS.
+5. **Launcher**: `scripts/pi-play-snes` — bare invocation opens the full
+   RetroArch XMB menu (Load Content browses the filesystem and handles
+   zip decompression in the frontend); with a ROM argument it loads
+   directly, extracting zips to `/tmp/pi-play-snes-rom/` first because
+   direct core loading bypasses the frontend's archive handling.
+
+## Cores in use, and whether they required building
+
+Per-core details — SNES, PSX, NES, Nintendo DS, Game Boy Advance, and
+Mega Drive — are documented under [cores/](cores/README.MD), including
+the research on cores that were rejected for this hardware.
+
+| Core | Console | Origin | Built locally? |
+| --- | --- | --- | --- |
+| `snes9x_libretro.so` (1.63+dfsg-1) | SNES | Debian package `libretro-snes9x` | No — apt binary |
+| `pcsx_rearmed_libretro.so` (r26) | PSX | libretro buildbot nightly, linux/aarch64 | No — prebuilt download |
+| (BizHawk host libs, not a core) | — | x86-64 release cannot run on arm64 | Yes — `libLibretroBridge.so` rebuilt from BizHawk source for aarch64; the only local build in the whole setup |
+
+Note the pattern: **no emulator core had to be compiled on the Pi.**
+Debian packages several more usable cores that are not yet installed:
+`libretro-nestopia` (NES), `libretro-gambatte` (Game Boy/Color),
+`libretro-genesisplusgx` (Mega Drive/Genesis), `libretro-bsnes-mercury-*`
+(heavier SNES alternative — pointless on this hardware).
+
+Buildbot cores are nightlies; if a buildbot core ever misbehaves, pin the
+working `.so` by copying it aside — the cores directory is user-owned, so
+nothing will overwrite it.
 
 ## X server vs KMS/DRM direct rendering
 
-### X11 path (not used for playing, but relevant to BizHawk)
+### X11 path (BizHawk only)
 
-An X server (`xserver-xorg-core`, `xserver-xorg-input-libinput`, `xinit`)
-was installed experimentally and started with:
+An X server was installed experimentally and started with
+`Xorg :0 vt7 -noreset` plus openbox. Two problems for emulation:
 
-```bash
-Xorg :0 vt7 -noreset
-```
+1. **No GPU acceleration inside X** — `DRI3 error: Could not get DRI3
+   device`, everything fell back to llvmpipe software rendering.
+2. **Memory pressure** — Xorg + openbox + Mono pushed the 948 MiB RAM
+   into active zram swapping, and zram compression steals CPU.
 
-plus `openbox` as a minimal window manager. This works — BizHawk is a
-Windows Forms application and needs a traditional X11 display — but two
-problems appeared for emulation:
-
-1. **No GPU acceleration inside X.** MESA/EGL reported
-   `DRI3 error: Could not get DRI3 device` and everything fell back to
-   llvmpipe software rendering. RetroArch inside X burned over 250% CPU
-   just compositing frames in software.
-2. **Extra memory.** Xorg + openbox + BizHawk's Mono runtime together
-   pressured the Pi's 904 MB of RAM into active zram swapping, which costs
-   additional CPU on compression.
-
-BizHawk has no alternative to X11 (it is a WinForms app), so this path
-remains necessary for recording, but it is part of why interactive play
-under BizHawk is hopeless on this hardware.
+BizHawk is a WinForms application and cannot run without X11 (or Xvfb),
+so this path remains necessary for recording only.
 
 ### DRM, KMS, and direct rendering (the RetroArch path)
 
-The kernel driver stack on the Pi:
+- **DRM (Direct Rendering Manager)** is the kernel subsystem arbitrating
+  GPU/display access. Devices: `/dev/dri/card0` (display controller, group
+  `video`) and `/dev/dri/renderD128` (render node, group `render`). The
+  `pi` user is in `video`, `render`, and `input` groups — no root needed.
+- **KMS (Kernel Mode Setting)** is the DRM facility that owns display
+  modes and scanout framebuffers. A program can open the device, become
+  DRM master, and scan out frames directly — no X, no compositor, no copies.
+- **EGL + GBM** sit on top: RetroArch creates an OpenGL ES context
+  (VideoCore IV via Mesa vc4) and GBM allocates scanout-capable buffers.
+  Frames go GPU → scanout directly.
 
-- **DRM (Direct Rendering Manager)** is the Linux kernel subsystem that
-  arbitrates access to the GPU/display hardware. Devices appear as
-  `/dev/dri/card0` (the display controller, group `video`) and
-  `/dev/dri/renderD128` (the render node, group `render`). The `pi` user
-  is in both groups, plus `input`, so no root or extra permission setup is
-  needed.
-- **KMS (Kernel Mode Setting)** is the part of DRM that controls display
-  modes — resolution, timings, framebuffers. A userspace program can open
-  `/dev/dri/card0`, become DRM master, allocate a framebuffer-backed scanout
-  buffer, and display it directly with zero intermediaries.
-- **EGL + GBM** sit on top: RetroArch creates an EGL context (OpenGL ES on
-  the Pi's VideoCore IV, via Mesa's vc4 driver) with GBM allocating buffers
-  that KMS can scan out. Frames go GPU → scanout with no copying and no
-  compositor.
+Debian's RetroArch build has KMS/EGL/OpenGLES compiled in
+(`retroarch --features`). Outside any X/Wayland session it logs
+`[GL]: Found GL context: "kms"` and takes over the display. Measured:
+~55-65% of one core / 150 MB for SNES, 34% / 163 MB for PSX — versus
+120%+ / 330 MB for BizHawk through X11. That gap is exactly the difference
+between full speed and half speed on a Pi 3B.
 
-RetroArch's Debian build has KMS/EGL/OpenGLES support compiled in
-(verifiable with `retroarch --features`). When it starts outside an X or
-Wayland session it logs:
-
-```text
-[GL]: Found GL context: "kms".
-[EGL]: EGL version: 1.5
-[KMS]: New FB: 2048x1152 (stride: 8192).
-```
-
-and takes over the screen directly. Measured in this mode: ~55-65% of one
-CPU core and ~150 MB RSS while emulating, versus ~120% CPU and ~330 MB RSS
-for BizHawk/Mono displaying through X11 — the difference between full 60 fps
-and half speed on a Pi 3B. Emulation is single-threaded enough that CPU
-headroom is what determines whether 60 fps is sustainable.
-
-VT switching details: only one process can be DRM master at a time, and
-master is bound to the active virtual terminal. RetroArch must run with
-its own console active (e.g. started from tty2 while tty2 is displayed).
-An X server squatting on vt7 does not prevent RetroArch from using KMS on
-tty2, because X relinquishes DRM master while its VT is inactive — but the
-cleanest setup is to not run X at all.
+Only one process can be DRM master at a time, and mastership follows the
+active virtual terminal. RetroArch must run with its console active
+(e.g. started on tty2 while tty2 is displayed). An X server on vt7 does
+not block it — X drops DRM master while its VT is inactive — but the
+cleanest setup is no X at all.
 
 ### Input at the same low level
 
-KMS bypass means there is no X server to deliver keyboard events either.
-RetroArch's `udev` input driver reads evdev devices (`/dev/input/event*`)
-directly, which is why the `pi` user needs the `input` group (already
-present). Side effect: the kernel console *also* receives the keystrokes,
-so anything typed during play lands in the foreground tty session and
-"replays" when RetroArch exits. Press Ctrl+C once after quitting before
-typing real commands.
+With no X server there is nothing to deliver keyboard events either, so
+RetroArch's `udev` input driver reads evdev (`/dev/input/event*`) directly
+(group `input` required — already present). Side effect: the kernel
+console *also* receives the keystrokes, so keys pressed during play are
+buffered into the foreground tty and "replay" when RetroArch exits.
+Press Ctrl+C once after quitting before typing real commands.
 
 ## PulseAudio (not) in the picture
 
-The default `~/.config/retroarch/retroarch.cfg` shipped with
-`audio_driver = "pulse"` and `input_driver = "x"`, both wrong for this
-machine:
+RetroArch's default configuration shipped `audio_driver = "pulse"`, wrong
+for this machine: no PulseAudio or PipeWire server process runs here — the
+PipeWire libraries are installed only as package dependencies, and the
+`[ALSOFT]/[PulseAudio]: Connection failed` errors in early logs were
+exactly that. Running a sound server for a single application would waste
+RAM and CPU this machine cannot spare.
 
-- There is no desktop session, so there is no PulseAudio or PipeWire
-  daemon running. PipeWire libraries are installed (pulled in as
-  dependencies), but no `pipewire`/`pulseaudio` server process exists, and
-  the `[ALSOFT]/[PulseAudio]: Connection failed` errors in early logs were
-  exactly that. PipeWire could in principle be run as a user service, but
-  there is no reason to add a sound server for a single application.
-- The correct setting is `audio_driver = "alsathread"` (threaded ALSA),
-  which talks straight to the kernel ALSA devices visible in
-  `aplay -l` — on this Pi `card 0: Headphones [bcm2835 Headphones]` for the
-  3.5 mm jack and the vc4-hdmi device for HDMI audio.
-- `input_driver = "x"` only works inside an X session; it was changed to
-  `udev` for the KMS console path (see above).
+The correct setting is `audio_driver = "alsathread"` (threaded ALSA),
+talking straight to the kernel devices shown by `aplay -l`:
+`card 0: Headphones [bcm2835 Headphones]` (3.5 mm jack) and vc4-hdmi
+(HDMI audio).
 
-Final configuration diff in `~/.config/retroarch/retroarch.cfg`:
+## What else can this hardware emulate?
 
-```text
-audio_driver = "alsathread"   # was "pulse"
-input_driver = "udev"         # was "x"
-video_driver = "gl"           # unchanged; picks the kms GL context automatically
-```
+General rule: the Pi 3B's ceiling is roughly the 32-bit/64-bit console
+generation, and only with ARM-optimized emulators. Accuracy-first
+emulators are out regardless of system.
+
+| System | Verdict | Details |
+| --- | --- | --- |
+| NES | **Yes, trivially** | `libretro-nestopia` is one `apt install` away; NES emulation ran full speed even on the original Pi 1. Also fceumm/QuickNES via buildbot. No BIOS needed. |
+| SNES | **Yes** (proven here) | snes9x at full speed. bsnes/higan-class accuracy cores would *not* be full speed. |
+| Game Boy / Color | **Yes, trivially** | `libretro-gambatte` in Debian; far lighter than SNES. |
+| Mega Drive/Genesis | **Yes** | `libretro-genesisplusgx` in Debian; similar weight to snes9x. |
+| PSX | **Yes** (proven here) | pcsx_rearmed only. It has an ARM dynamic recompiler (`ari64`) and NEON GPU rasterizer — this is why it flies on ARM. Measured 34% CPU. Do *not* use BeetlePSX/Mednafen or DuckStation — accuracy-oriented, x86-optimized, far too heavy. |
+| Nintendo 64 | **Marginal** | mupen64plus with ARM dynarec + rice video plugin runs some games on Pi 3 in RetroPie, but compatibility/speed is game-by-game. Not recommended as a first choice. |
+| Nintendo DS | **Barely, with caveats** | Only DraStic performs well on Pi hardware (near-perfect even on 3B) — but it is proprietary, closed-source, distributed as a **32-bit armhf binary**. This machine runs a 64-bit OS, so DraStic needs multiarch (`dpkg --add-architecture armhf` plus armhf SDL2/alsa/zlib libraries) — doable, documented in RetroPie issue trackers, but fiddly and outside the libretro/RetroArch setup. The libretro alternatives are not viable here: lr-desmume lags badly even on a Pi 4, and melonDS's ARM64 JIT exists but is too heavy for a Pi 3B. The `.nds` file in `~/Downloads` therefore has no good local home yet. |
+| GameCube / Wii | **No** | Correct instinct — impossible. Dolphin's AArch64 JIT exists but needs roughly Pi 5-class hardware even for lightweight games at 1x internal resolution; a Pi 4 already struggles badly. The 3B's Cortex-A53 at 1.2 GHz is several times too slow, full stop. Same applies to PS2 (PCSX2) and anything newer. |
+| PSP | **Mostly no** | PPSSPP has an ARM JIT and a few light 2D games can reach playable speed on Pi 3 with frameskip, but it is the exception, not the rule. Not worth the setup time here. |
+
+Requirements for cores to run well on this hardware, distilled:
+
+1. **An ARM dynamic recompiler** (pcsx_rearmed's ari64, DraStic's) —
+   interpretive or x86-optimized dynarecs are hopeless at 1.2 GHz A53.
+2. **Lightweight accuracy trade-offs** — speed-oriented emulators
+   (snes9x, pcsx_rearmed) yes; accuracy-oriented (bsnes, Beetle,
+   DuckStation, melonDS) no.
+3. **No host-side overhead** — KMS direct rendering, udev input, ALSA
+   audio, nothing else running. Every compositor, runtime (Mono), or
+   sound server comes directly out of the emulation budget.
+4. **Small memory footprint** — under ~200 MB RSS keeps zram quiet; once
+   swapping activates, compression CPU cost compounds the slowdown.
 
 ## Practical summary
 
-- Play: `pi-play-snes [rom]` from a text console — RetroArch + snes9x over
-  KMS/DRM, full speed, no X server involved. Quit with Esc.
+- Play: `pi-play-snes` (menu) or `pi-play-snes <rom>` from a text
+  console — full speed, no X server. Quit with Esc.
 - Record `.bk2` input movies: `snes-record` (BizHawk path, X11 required).
-  BizHawk records input per emulated frame, so the recording is
-  frame-accurate even though the Pi cannot run it at full wall-clock
-  speed. The movie files play back at full speed on faster machines.
-- Zipped ROMs (`.zip` containing `.smc`/`.sfc`) must be extracted before
-  loading: the snes9x libretro core reads raw ROM images only. Both
-  launchers handle this by extracting to `/tmp/pi-play-snes-rom/`.
+  Frame-accurate recordings despite slow wall-clock playback; movies play
+  back at full speed on faster machines.
+- Zipped ROMs: fine through the RetroArch menu (frontend decompresses).
+  Direct `pi-play-snes <zip>` extracts to `/tmp/pi-play-snes-rom/` first
+  because direct core loading bypasses the frontend's archive handling.
+- Adding a new system usually means dropping one more `*_libretro.so`
+  into `~/.config/retroarch/cores/` — no other integration needed.

@@ -5,10 +5,13 @@ usage() {
     cat <<'USAGE'
 Usage: pi-play-snes [ROM]
 
-Plays a SNES ROM interactively with RetroArch and the snes9x core,
-rendering directly on the Pi console via KMS (no X server needed).
-If ROM is omitted, ~/Downloads/default.zip is used. Zipped ROMs are
-extracted to /tmp/pi-play-snes-rom/ first.
+Without arguments, starts the full RetroArch menu (XMB) on the Pi
+console via KMS - no X server needed. Use "Load Content" in the menu
+to browse for a game (e.g. under ~/Downloads); RetroArch picks the
+right core automatically and handles zipped ROMs itself.
+
+With a ROM argument, loads that game directly with the snes9x core.
+Zipped ROMs are extracted to /tmp/pi-play-snes-rom/ first.
 
 Run it from a text console (e.g. tty2); it takes over the display.
 Quit RetroArch with the Escape key to return to the console.
@@ -16,8 +19,8 @@ Quit RetroArch with the Escape key to return to the console.
 Controls (RetroArch defaults):
   SNES pad: arrows=D-pad, Z=B, X=A, A=Y, S=X, W=L, E=R,
             RightShift=Select, Enter=Start
-  Esc:      quit RetroArch
-  F1:       RetroArch menu
+  Esc:      quit RetroArch / go back in the menu
+  F1:       RetroArch menu (while in-game)
 
 For BizHawk-compatible .bk2 input recordings, use snes-record from
 ~/snes-emulation instead; see ~/snes-emulation/AGENTS.md.
@@ -39,7 +42,9 @@ case "${1:-}" in
 esac
 
 if [ $# -eq 0 ]; then
-    set -- "$HOME/Downloads/default.zip"
+    echo "Starting RetroArch menu. Use Load Content to pick a game."
+    echo "Controls: arrows=navigate, Z=back, X=select, Esc=quit"
+    exec retroarch
 fi
 
 if [ $# -ne 1 ]; then
