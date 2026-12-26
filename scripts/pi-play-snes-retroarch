@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
     cat <<'USAGE'
-Usage: pi-play-snes [ROM]
+Usage: pi-play-snes-retroarch [ROM]
 
 Without arguments, starts the full RetroArch menu (XMB) on the Pi
 console via KMS - no X server needed. Use "Load Content" in the menu
@@ -11,7 +11,7 @@ to browse for a game (e.g. under ~/Downloads); RetroArch picks the
 right core automatically and handles zipped ROMs itself.
 
 With a ROM argument, loads that game directly with the snes9x core.
-Zipped ROMs are extracted to /tmp/pi-play-snes-rom/ first.
+Zipped ROMs are extracted to /tmp/pi-play-snes-retroarch-rom/ first.
 
 Run it from a text console (e.g. tty2); it takes over the display.
 Quit RetroArch with the Escape key to return to the console.
@@ -24,22 +24,22 @@ Controls (RetroArch defaults):
 
 Performance overlays:
   FPS and RetroArch technical statistics are enabled by default through
-  ~/.config/retroarch/pi-play-snes-performance.cfg. Edit that file to
-  change these launcher-specific overlay settings.
+  ~/.config/retroarch/pi-play-snes-retroarch-performance.cfg. Edit that
+  file to change these launcher-specific overlay settings.
 
 For BizHawk-compatible .bk2 input recordings, use snes-record from
 ~/snes-emulation instead; see ~/snes-emulation/AGENTS.md.
 
 Examples:
-  pi-play-snes
-  pi-play-snes game.sfc
-  pi-play-snes "~/Downloads/Tetris & Dr Mario (E) [!].zip"
+  pi-play-snes-retroarch
+  pi-play-snes-retroarch game.sfc
+  pi-play-snes-retroarch "~/Downloads/Tetris & Dr Mario (E) [!].zip"
 USAGE
 }
 
 CORE=/usr/lib/aarch64-linux-gnu/libretro/snes9x_libretro.so
 PERF_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/retroarch"
-PERF_CONFIG="$PERF_CONFIG_DIR/pi-play-snes-performance.cfg"
+PERF_CONFIG="$PERF_CONFIG_DIR/pi-play-snes-retroarch-performance.cfg"
 
 case "${1:-}" in
     -h|--help)
@@ -93,7 +93,7 @@ if zipfile.is_zipfile(rom_path):
         if not members:
             raise SystemExit("zip archive contains no SNES ROM image: " + rom_path)
         member = members[0]
-        scratch = "/tmp/pi-play-snes-rom"
+        scratch = "/tmp/pi-play-snes-retroarch-rom"
         shutil.rmtree(scratch, ignore_errors=True)
         os.makedirs(scratch, exist_ok=True)
         out_path = os.path.join(scratch, os.path.basename(member.filename))
