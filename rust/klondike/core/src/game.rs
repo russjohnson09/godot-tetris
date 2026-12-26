@@ -219,6 +219,70 @@ impl KlondikeGame {
         *self = KlondikeGame::debug_one_move_from_win(self.config);
     }
 
+    /// A debug position one move away from the fully open endgame that
+    /// [`can_auto_finish`](Self::can_auto_finish) gates: every card is
+    /// face-up, the stock is empty, and the only waste card — the 5 of
+    /// Hearts — still has to land on a tableau pile (it fits under the
+    /// 6 of Spades topping pile 0, while its own foundation wants the
+    /// 4 of Hearts first, so it cannot go straight up). After that one
+    /// [`move_to_tableau`](Self::move_to_tableau) the stock and waste
+    /// are empty with nothing left to reveal, and
+    /// [`auto_to_foundations`](Self::auto_to_foundations) sweeps the
+    /// interleaved hearts/spades runs to a win.
+    ///
+    /// Intended for exercising an "auto-finish" button without playing
+    /// a whole deal first. The move/pass counters and undo history
+    /// start cleared.
+    pub fn debug_one_move_from_auto_finish(config: GameConfig) -> KlondikeGame {
+        let mut game = KlondikeGame::empty(config);
+        game.foundations[Suit::Spades.index()] = (1..=5)
+            .map(|rank| Card::new(Suit::Spades, rank, true))
+            .collect();
+        game.foundations[Suit::Hearts.index()] = (1..=3)
+            .map(|rank| Card::new(Suit::Hearts, rank, true))
+            .collect();
+        for suit in [Suit::Diamonds, Suit::Clubs] {
+            game.foundations[suit.index()] = (1..=CARDS_PER_FOUNDATION as u8)
+                .map(|rank| Card::new(suit, rank, true))
+                .collect();
+        }
+        // Two interleaved face-up runs; their tops peel to the
+        // foundations in alternation, so the auto-finish sweep never
+        // stalls. The 5 of Hearts lands on pile 0's 6 of Spades.
+        game.tableau[0] = vec![
+            Card::new(Suit::Hearts, 13, true),
+            Card::new(Suit::Spades, 12, true),
+            Card::new(Suit::Hearts, 11, true),
+            Card::new(Suit::Spades, 10, true),
+            Card::new(Suit::Hearts, 9, true),
+            Card::new(Suit::Spades, 8, true),
+            Card::new(Suit::Hearts, 7, true),
+            Card::new(Suit::Spades, 6, true),
+        ];
+        game.tableau[1] = vec![
+            Card::new(Suit::Spades, 13, true),
+            Card::new(Suit::Hearts, 12, true),
+            Card::new(Suit::Spades, 11, true),
+            Card::new(Suit::Hearts, 10, true),
+            Card::new(Suit::Spades, 9, true),
+            Card::new(Suit::Hearts, 8, true),
+            Card::new(Suit::Spades, 7, true),
+            Card::new(Suit::Hearts, 6, true),
+        ];
+        game.tableau[2] = vec![Card::new(Suit::Hearts, 4, true)];
+        game.waste = vec![Card::new(Suit::Hearts, 5, true)];
+        game
+    }
+
+    /// Replaces this game's position with the
+    /// [`debug_one_move_from_auto_finish`](Self::debug_one_move_from_auto_finish)
+    /// layout, preserving the current [`GameConfig`](GameConfig) (draw
+    /// count, pass limit, foundation-retreat setting). Counters and
+    /// undo history are reset, as in a fresh game.
+    pub fn set_debug_one_move_from_auto_finish(&mut self) {
+        *self = KlondikeGame::debug_one_move_from_auto_finish(self.config);
+    }
+
     /// Foundation pile for `suit`.
     pub fn foundation_for(&self, suit: Suit) -> &Vec<Card> {
         &self.foundations[suit.index()]

@@ -256,6 +256,20 @@ impl KlondikeCore {
         self.after_change();
     }
 
+    /// Install the debug position one waste-to-tableau move away from
+    /// the fully open endgame (`can_auto_finish`): every card face-up,
+    /// stock empty, and a lone waste card that must first land on a
+    /// tableau pile. For exercising the "Auto check" button — see
+    /// `KlondikeGame::set_debug_one_move_from_auto_finish`.
+    #[func]
+    fn debug_one_move_from_auto_finish(&mut self) {
+        self.game.set_debug_one_move_from_auto_finish();
+        self.selection = None;
+        self.ended = false;
+        self.autoplay = Autoplay::new();
+        self.after_change();
+    }
+
     /// Draw from the stock (or redeal the waste when the stock is
     /// empty). Returns whether a card turned.
     #[func]

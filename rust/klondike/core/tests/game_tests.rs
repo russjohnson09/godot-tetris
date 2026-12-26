@@ -462,3 +462,70 @@ fn setting_debug_position_preserves_config_and_resets_state() {
     assert_eq!(game.passes_used, 0);
     assert!(!game.undo(), "history from the previous deal is discarded");
 }
+
+#[test]
+fn auto_finish_debug_position_needs_one_waste_to_tableau_move() {
+    let mut game = KlondikeGame::debug_one_move_from_auto_finish(GameConfig::default());
+    assert!(!game.is_won());
+    assert!(!game.is_lost());
+    assert!(game.has_legal_moves());
+    // Everything off the foundations is face-up; the stock is empty
+    // and the waste holds the single card still to be placed.
+    assert_eq!(game.foundation_count(), 34);
+    assert!(game.stock.is_empty());
+    assert_eq!(game.waste, vec![card(Suit::Hearts, 5)]);
+    assert_eq!(game.face_down_count(), 0);
+    assert_eq!(game.moves_made, 0);
+    assert_eq!(game.passes_used, 0);
+    // The 5 of Hearts cannot go straight to its foundation (the 4 is
+    // still on the tableau) and lands only on pile 0's 6 of Spades —
+    // pile 1's top is the wrong-colour 6 of Hearts.
+    assert!(!game.move_to_foundation(Source::Waste));
+    assert!(!game.move_to_tableau(Source::Waste, 1));
+    assert!(!game.can_auto_finish());
+    assert!(game.move_to_tableau(Source::Waste, 0));
+    assert!(game.waste.is_empty());
+    assert!(game.can_auto_finish(), "the open endgame is reached");
+    // The finish sweeps every remaining card to the foundations.
+    assert_eq!(game.auto_to_foundations(), 18);
+    assert!(game.is_won());
+}
+
+#[test]
+fn auto_finish_debug_position_contains_each_card_exactly_once() {
+    let game = KlondikeGame::debug_one_move_from_auto_finish(GameConfig::default());
+    let mut cards: Vec<(Suit, u8)> = game
+        .foundations
+        .iter()
+        .chain(game.tableau.iter())
+        .chain([&game.stock, &game.waste])
+        .flat_map(|pile| pile.iter())
+        .map(|card| (card.suit, card.rank))
+        .collect();
+    cards.sort_by_key(|(suit, rank)| (suit.index(), *rank));
+    let expected: Vec<(Suit, u8)> = Suit::ALL
+        .iter()
+        .flat_map(|suit| (1..=13).map(move |rank| (*suit, rank)))
+        .collect();
+    assert_eq!(cards, expected);
+}
+
+#[test]
+fn setting_auto_finish_debug_position_preserves_config_and_resets_state() {
+    let config = GameConfig {
+        draw_count: 3,
+        pass_limit: Some(2),
+        allow_foundation_retreat: true,
+    };
+    let mut game = KlondikeGame::new_game(config, 42);
+    assert!(game.draw_from_stock(), "game is under way before the reset");
+    game.set_debug_one_move_from_auto_finish();
+    assert_eq!(
+        game.config, config,
+        "rules configuration survives the reset"
+    );
+    assert_eq!(game.foundation_count(), 34);
+    assert_eq!(game.moves_made, 0);
+    assert_eq!(game.passes_used, 0);
+    assert!(!game.undo(), "history from the previous deal is discarded");
+}

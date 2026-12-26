@@ -24,6 +24,8 @@ impl core::marker::Unpin for klondike_core::ai::AutoplayMove
 impl core::marker::UnsafeUnpin for klondike_core::ai::AutoplayMove
 impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::ai::AutoplayMove
 impl core::panic::unwind_safe::UnwindSafe for klondike_core::ai::AutoplayMove
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::ai::AutoplayMove where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayMove::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for klondike_core::ai::AutoplayMove where U: core::convert::From<T>
 pub fn klondike_core::ai::AutoplayMove::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for klondike_core::ai::AutoplayMove where U: core::convert::Into<T>
@@ -110,6 +112,8 @@ impl core::marker::Unpin for klondike_core::ai::AutoplayReport
 impl core::marker::UnsafeUnpin for klondike_core::ai::AutoplayReport
 impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::ai::AutoplayReport
 impl core::panic::unwind_safe::UnwindSafe for klondike_core::ai::AutoplayReport
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::ai::AutoplayReport where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayReport::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for klondike_core::ai::AutoplayReport where U: core::convert::From<T>
 pub fn klondike_core::ai::AutoplayReport::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for klondike_core::ai::AutoplayReport where U: core::convert::Into<T>
@@ -168,6 +172,8 @@ impl core::marker::Unpin for klondike_core::card::Suit
 impl core::marker::UnsafeUnpin for klondike_core::card::Suit
 impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::card::Suit
 impl core::panic::unwind_safe::UnwindSafe for klondike_core::card::Suit
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::card::Suit where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::card::Suit::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for klondike_core::card::Suit where U: core::convert::From<T>
 pub fn klondike_core::card::Suit::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for klondike_core::card::Suit where U: core::convert::Into<T>
@@ -220,6 +226,8 @@ impl core::marker::Unpin for klondike_core::card::Card
 impl core::marker::UnsafeUnpin for klondike_core::card::Card
 impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::card::Card
 impl core::panic::unwind_safe::UnwindSafe for klondike_core::card::Card
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::card::Card where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::card::Card::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for klondike_core::card::Card where U: core::convert::From<T>
 pub fn klondike_core::card::Card::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for klondike_core::card::Card where U: core::convert::Into<T>
@@ -270,6 +278,8 @@ impl core::marker::Unpin for klondike_core::game::Source
 impl core::marker::UnsafeUnpin for klondike_core::game::Source
 impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::game::Source
 impl core::panic::unwind_safe::UnwindSafe for klondike_core::game::Source
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::game::Source where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::game::Source::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for klondike_core::game::Source where U: core::convert::From<T>
 pub fn klondike_core::game::Source::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for klondike_core::game::Source where U: core::convert::Into<T>
@@ -316,6 +326,8 @@ impl core::marker::Unpin for klondike_core::game::GameConfig
 impl core::marker::UnsafeUnpin for klondike_core::game::GameConfig
 impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::game::GameConfig
 impl core::panic::unwind_safe::UnwindSafe for klondike_core::game::GameConfig
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::game::GameConfig where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::game::GameConfig::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for klondike_core::game::GameConfig where U: core::convert::From<T>
 pub fn klondike_core::game::GameConfig::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for klondike_core::game::GameConfig where U: core::convert::Into<T>
@@ -343,12 +355,16 @@ pub klondike_core::game::KlondikeGame::config: klondike_core::game::GameConfig
 pub klondike_core::game::KlondikeGame::foundations: [alloc::vec::Vec<klondike_core::card::Card>; 4]
 pub klondike_core::game::KlondikeGame::moves_made: usize
 pub klondike_core::game::KlondikeGame::passes_used: usize
+pub klondike_core::game::KlondikeGame::seed: core::option::Option<u64>
 pub klondike_core::game::KlondikeGame::stock: alloc::vec::Vec<klondike_core::card::Card>
 pub klondike_core::game::KlondikeGame::tableau: [alloc::vec::Vec<klondike_core::card::Card>; 7]
 pub klondike_core::game::KlondikeGame::waste: alloc::vec::Vec<klondike_core::card::Card>
 impl klondike_core::game::KlondikeGame
 pub fn klondike_core::game::KlondikeGame::auto_to_foundations(&mut self) -> usize
+pub fn klondike_core::game::KlondikeGame::can_auto_finish(&self) -> bool
 pub fn klondike_core::game::KlondikeGame::can_redeal(&self) -> bool
+pub fn klondike_core::game::KlondikeGame::can_undo(&self) -> bool
+pub fn klondike_core::game::KlondikeGame::debug_one_move_from_auto_finish(klondike_core::game::GameConfig) -> klondike_core::game::KlondikeGame
 pub fn klondike_core::game::KlondikeGame::debug_one_move_from_win(klondike_core::game::GameConfig) -> klondike_core::game::KlondikeGame
 pub fn klondike_core::game::KlondikeGame::draw_from_stock(&mut self) -> bool
 pub fn klondike_core::game::KlondikeGame::empty(klondike_core::game::GameConfig) -> klondike_core::game::KlondikeGame
@@ -363,6 +379,7 @@ pub fn klondike_core::game::KlondikeGame::move_to_tableau(&mut self, klondike_co
 pub fn klondike_core::game::KlondikeGame::new_from_deck(klondike_core::game::GameConfig, alloc::vec::Vec<klondike_core::card::Card>) -> klondike_core::game::KlondikeGame
 pub fn klondike_core::game::KlondikeGame::new_game(klondike_core::game::GameConfig, u64) -> klondike_core::game::KlondikeGame
 pub fn klondike_core::game::KlondikeGame::redeal(&mut self) -> bool
+pub fn klondike_core::game::KlondikeGame::set_debug_one_move_from_auto_finish(&mut self)
 pub fn klondike_core::game::KlondikeGame::set_debug_one_move_from_win(&mut self)
 pub fn klondike_core::game::KlondikeGame::undo(&mut self) -> bool
 impl core::clone::Clone for klondike_core::game::KlondikeGame
@@ -408,6 +425,57 @@ pub fn klondike_core::game::can_place_on_tableau(klondike_core::card::Card, &[kl
 pub fn klondike_core::game::is_valid_sequence(&[klondike_core::card::Card]) -> bool
 pub type klondike_core::game::FoundationIndex = usize
 pub type klondike_core::game::TableauIndex = usize
+pub mod klondike_core::seeds
+pub struct klondike_core::seeds::SeedRating
+pub klondike_core::seeds::SeedRating::face_down_at_deal: usize
+pub klondike_core::seeds::SeedRating::hit_step_limit: bool
+pub klondike_core::seeds::SeedRating::moves: usize
+pub klondike_core::seeds::SeedRating::score: usize
+pub klondike_core::seeds::SeedRating::seed: u64
+pub klondike_core::seeds::SeedRating::won: bool
+impl core::clone::Clone for klondike_core::seeds::SeedRating
+pub fn klondike_core::seeds::SeedRating::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::seeds::SeedRating
+impl core::cmp::PartialEq for klondike_core::seeds::SeedRating
+pub fn klondike_core::seeds::SeedRating::eq(&self, &Self) -> bool
+impl core::fmt::Debug for klondike_core::seeds::SeedRating
+pub fn klondike_core::seeds::SeedRating::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for klondike_core::seeds::SeedRating
+impl core::marker::StructuralPartialEq for klondike_core::seeds::SeedRating
+impl core::marker::Forget for klondike_core::seeds::SeedRating
+impl core::marker::Freeze for klondike_core::seeds::SeedRating
+impl core::marker::Move for klondike_core::seeds::SeedRating
+impl core::marker::Send for klondike_core::seeds::SeedRating
+impl core::marker::Sync for klondike_core::seeds::SeedRating
+impl core::marker::Unpin for klondike_core::seeds::SeedRating
+impl core::marker::UnsafeUnpin for klondike_core::seeds::SeedRating
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::seeds::SeedRating
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::seeds::SeedRating
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::seeds::SeedRating where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::seeds::SeedRating::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for klondike_core::seeds::SeedRating where U: core::convert::From<T>
+pub fn klondike_core::seeds::SeedRating::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::seeds::SeedRating where U: core::convert::Into<T>
+pub type klondike_core::seeds::SeedRating::Error = never
+pub fn klondike_core::seeds::SeedRating::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::seeds::SeedRating where U: core::convert::TryFrom<T>
+pub type klondike_core::seeds::SeedRating::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::seeds::SeedRating::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::seeds::SeedRating where T: core::clone::Clone
+pub type klondike_core::seeds::SeedRating::Owned = T
+pub fn klondike_core::seeds::SeedRating::clone_into(&self, &mut T)
+pub fn klondike_core::seeds::SeedRating::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::seeds::SeedRating where T: 'static + ?core::marker::Sized
+pub fn klondike_core::seeds::SeedRating::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::seeds::SeedRating where T: ?core::marker::Sized
+pub fn klondike_core::seeds::SeedRating::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::seeds::SeedRating where T: ?core::marker::Sized
+pub fn klondike_core::seeds::SeedRating::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::seeds::SeedRating where T: core::clone::Clone
+pub unsafe fn klondike_core::seeds::SeedRating::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::seeds::SeedRating
+pub fn klondike_core::seeds::SeedRating::from(T) -> T
+pub fn klondike_core::seeds::rate_seed(klondike_core::game::GameConfig, u64, usize) -> klondike_core::seeds::SeedRating
 pub mod klondike_core::shuffle
 pub struct klondike_core::shuffle::SmallRng
 impl klondike_core::shuffle::SmallRng
@@ -440,6 +508,96 @@ impl<T> core::convert::From<T> for klondike_core::shuffle::SmallRng
 pub fn klondike_core::shuffle::SmallRng::from(T) -> T
 pub fn klondike_core::shuffle::new_deck() -> alloc::vec::Vec<klondike_core::card::Card>
 pub fn klondike_core::shuffle::shuffle_deck(&mut [klondike_core::card::Card], u64)
+pub mod klondike_core::solver
+pub enum klondike_core::solver::SolveStatus
+pub klondike_core::solver::SolveStatus::Diverged
+pub klondike_core::solver::SolveStatus::Solved
+pub klondike_core::solver::SolveStatus::Terminated
+pub klondike_core::solver::SolveStatus::Unsolvable
+pub klondike_core::solver::SolveStatus::Unsupported
+impl core::clone::Clone for klondike_core::solver::SolveStatus
+pub fn klondike_core::solver::SolveStatus::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::solver::SolveStatus
+impl core::cmp::PartialEq for klondike_core::solver::SolveStatus
+pub fn klondike_core::solver::SolveStatus::eq(&self, &Self) -> bool
+impl core::fmt::Debug for klondike_core::solver::SolveStatus
+pub fn klondike_core::solver::SolveStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for klondike_core::solver::SolveStatus
+impl core::marker::StructuralPartialEq for klondike_core::solver::SolveStatus
+impl core::marker::Forget for klondike_core::solver::SolveStatus
+impl core::marker::Freeze for klondike_core::solver::SolveStatus
+impl core::marker::Move for klondike_core::solver::SolveStatus
+impl core::marker::Send for klondike_core::solver::SolveStatus
+impl core::marker::Sync for klondike_core::solver::SolveStatus
+impl core::marker::Unpin for klondike_core::solver::SolveStatus
+impl core::marker::UnsafeUnpin for klondike_core::solver::SolveStatus
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::solver::SolveStatus
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::solver::SolveStatus
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::solver::SolveStatus where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::solver::SolveStatus::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for klondike_core::solver::SolveStatus where U: core::convert::From<T>
+pub fn klondike_core::solver::SolveStatus::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::solver::SolveStatus where U: core::convert::Into<T>
+pub type klondike_core::solver::SolveStatus::Error = never
+pub fn klondike_core::solver::SolveStatus::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::solver::SolveStatus where U: core::convert::TryFrom<T>
+pub type klondike_core::solver::SolveStatus::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::solver::SolveStatus::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::solver::SolveStatus where T: core::clone::Clone
+pub type klondike_core::solver::SolveStatus::Owned = T
+pub fn klondike_core::solver::SolveStatus::clone_into(&self, &mut T)
+pub fn klondike_core::solver::SolveStatus::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::solver::SolveStatus where T: 'static + ?core::marker::Sized
+pub fn klondike_core::solver::SolveStatus::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::solver::SolveStatus where T: ?core::marker::Sized
+pub fn klondike_core::solver::SolveStatus::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::solver::SolveStatus where T: ?core::marker::Sized
+pub fn klondike_core::solver::SolveStatus::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::solver::SolveStatus where T: core::clone::Clone
+pub unsafe fn klondike_core::solver::SolveStatus::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::solver::SolveStatus
+pub fn klondike_core::solver::SolveStatus::from(T) -> T
+pub struct klondike_core::solver::SolveLine
+pub klondike_core::solver::SolveLine::moves: alloc::vec::Vec<klondike_core::ai::AutoplayMove>
+pub klondike_core::solver::SolveLine::status: klondike_core::solver::SolveStatus
+impl core::clone::Clone for klondike_core::solver::SolveLine
+pub fn klondike_core::solver::SolveLine::clone(&self) -> Self
+impl core::fmt::Debug for klondike_core::solver::SolveLine
+pub fn klondike_core::solver::SolveLine::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for klondike_core::solver::SolveLine
+impl core::marker::Freeze for klondike_core::solver::SolveLine
+impl core::marker::Move for klondike_core::solver::SolveLine
+impl core::marker::Send for klondike_core::solver::SolveLine
+impl core::marker::Sync for klondike_core::solver::SolveLine
+impl core::marker::Unpin for klondike_core::solver::SolveLine
+impl core::marker::UnsafeUnpin for klondike_core::solver::SolveLine
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::solver::SolveLine
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::solver::SolveLine
+impl<T, U> core::convert::Into<U> for klondike_core::solver::SolveLine where U: core::convert::From<T>
+pub fn klondike_core::solver::SolveLine::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::solver::SolveLine where U: core::convert::Into<T>
+pub type klondike_core::solver::SolveLine::Error = never
+pub fn klondike_core::solver::SolveLine::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::solver::SolveLine where U: core::convert::TryFrom<T>
+pub type klondike_core::solver::SolveLine::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::solver::SolveLine::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::solver::SolveLine where T: core::clone::Clone
+pub type klondike_core::solver::SolveLine::Owned = T
+pub fn klondike_core::solver::SolveLine::clone_into(&self, &mut T)
+pub fn klondike_core::solver::SolveLine::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::solver::SolveLine where T: 'static + ?core::marker::Sized
+pub fn klondike_core::solver::SolveLine::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::solver::SolveLine where T: ?core::marker::Sized
+pub fn klondike_core::solver::SolveLine::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::solver::SolveLine where T: ?core::marker::Sized
+pub fn klondike_core::solver::SolveLine::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::solver::SolveLine where T: core::clone::Clone
+pub unsafe fn klondike_core::solver::SolveLine::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::solver::SolveLine
+pub fn klondike_core::solver::SolveLine::from(T) -> T
+pub const klondike_core::solver::DEFAULT_SOLVE_BUDGET: usize
+pub fn klondike_core::solver::solve_line(&klondike_core::game::KlondikeGame) -> klondike_core::solver::SolveLine
+pub fn klondike_core::solver::solve_line_with_budget(&klondike_core::game::KlondikeGame, usize) -> klondike_core::solver::SolveLine
 pub enum klondike_core::AutoplayMove
 pub klondike_core::AutoplayMove::DrawStock
 pub klondike_core::AutoplayMove::ToFoundation(klondike_core::game::Source)
@@ -464,6 +622,8 @@ impl core::marker::Unpin for klondike_core::ai::AutoplayMove
 impl core::marker::UnsafeUnpin for klondike_core::ai::AutoplayMove
 impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::ai::AutoplayMove
 impl core::panic::unwind_safe::UnwindSafe for klondike_core::ai::AutoplayMove
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::ai::AutoplayMove where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayMove::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for klondike_core::ai::AutoplayMove where U: core::convert::From<T>
 pub fn klondike_core::ai::AutoplayMove::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for klondike_core::ai::AutoplayMove where U: core::convert::Into<T>
@@ -486,6 +646,54 @@ impl<T> core::clone::CloneToUninit for klondike_core::ai::AutoplayMove where T: 
 pub unsafe fn klondike_core::ai::AutoplayMove::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for klondike_core::ai::AutoplayMove
 pub fn klondike_core::ai::AutoplayMove::from(T) -> T
+pub enum klondike_core::SolveStatus
+pub klondike_core::SolveStatus::Diverged
+pub klondike_core::SolveStatus::Solved
+pub klondike_core::SolveStatus::Terminated
+pub klondike_core::SolveStatus::Unsolvable
+pub klondike_core::SolveStatus::Unsupported
+impl core::clone::Clone for klondike_core::solver::SolveStatus
+pub fn klondike_core::solver::SolveStatus::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::solver::SolveStatus
+impl core::cmp::PartialEq for klondike_core::solver::SolveStatus
+pub fn klondike_core::solver::SolveStatus::eq(&self, &Self) -> bool
+impl core::fmt::Debug for klondike_core::solver::SolveStatus
+pub fn klondike_core::solver::SolveStatus::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for klondike_core::solver::SolveStatus
+impl core::marker::StructuralPartialEq for klondike_core::solver::SolveStatus
+impl core::marker::Forget for klondike_core::solver::SolveStatus
+impl core::marker::Freeze for klondike_core::solver::SolveStatus
+impl core::marker::Move for klondike_core::solver::SolveStatus
+impl core::marker::Send for klondike_core::solver::SolveStatus
+impl core::marker::Sync for klondike_core::solver::SolveStatus
+impl core::marker::Unpin for klondike_core::solver::SolveStatus
+impl core::marker::UnsafeUnpin for klondike_core::solver::SolveStatus
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::solver::SolveStatus
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::solver::SolveStatus
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::solver::SolveStatus where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::solver::SolveStatus::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for klondike_core::solver::SolveStatus where U: core::convert::From<T>
+pub fn klondike_core::solver::SolveStatus::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::solver::SolveStatus where U: core::convert::Into<T>
+pub type klondike_core::solver::SolveStatus::Error = never
+pub fn klondike_core::solver::SolveStatus::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::solver::SolveStatus where U: core::convert::TryFrom<T>
+pub type klondike_core::solver::SolveStatus::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::solver::SolveStatus::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::solver::SolveStatus where T: core::clone::Clone
+pub type klondike_core::solver::SolveStatus::Owned = T
+pub fn klondike_core::solver::SolveStatus::clone_into(&self, &mut T)
+pub fn klondike_core::solver::SolveStatus::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::solver::SolveStatus where T: 'static + ?core::marker::Sized
+pub fn klondike_core::solver::SolveStatus::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::solver::SolveStatus where T: ?core::marker::Sized
+pub fn klondike_core::solver::SolveStatus::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::solver::SolveStatus where T: ?core::marker::Sized
+pub fn klondike_core::solver::SolveStatus::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::solver::SolveStatus where T: core::clone::Clone
+pub unsafe fn klondike_core::solver::SolveStatus::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::solver::SolveStatus
+pub fn klondike_core::solver::SolveStatus::from(T) -> T
 pub enum klondike_core::Source
 pub klondike_core::Source::Foundation(klondike_core::game::FoundationIndex)
 pub klondike_core::Source::Tableau
@@ -510,6 +718,8 @@ impl core::marker::Unpin for klondike_core::game::Source
 impl core::marker::UnsafeUnpin for klondike_core::game::Source
 impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::game::Source
 impl core::panic::unwind_safe::UnwindSafe for klondike_core::game::Source
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::game::Source where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::game::Source::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for klondike_core::game::Source where U: core::convert::From<T>
 pub fn klondike_core::game::Source::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for klondike_core::game::Source where U: core::convert::Into<T>
@@ -563,6 +773,8 @@ impl core::marker::Unpin for klondike_core::card::Suit
 impl core::marker::UnsafeUnpin for klondike_core::card::Suit
 impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::card::Suit
 impl core::panic::unwind_safe::UnwindSafe for klondike_core::card::Suit
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::card::Suit where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::card::Suit::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for klondike_core::card::Suit where U: core::convert::From<T>
 pub fn klondike_core::card::Suit::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for klondike_core::card::Suit where U: core::convert::Into<T>
@@ -649,6 +861,8 @@ impl core::marker::Unpin for klondike_core::ai::AutoplayReport
 impl core::marker::UnsafeUnpin for klondike_core::ai::AutoplayReport
 impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::ai::AutoplayReport
 impl core::panic::unwind_safe::UnwindSafe for klondike_core::ai::AutoplayReport
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::ai::AutoplayReport where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::ai::AutoplayReport::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for klondike_core::ai::AutoplayReport where U: core::convert::From<T>
 pub fn klondike_core::ai::AutoplayReport::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for klondike_core::ai::AutoplayReport where U: core::convert::Into<T>
@@ -701,6 +915,8 @@ impl core::marker::Unpin for klondike_core::card::Card
 impl core::marker::UnsafeUnpin for klondike_core::card::Card
 impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::card::Card
 impl core::panic::unwind_safe::UnwindSafe for klondike_core::card::Card
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::card::Card where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::card::Card::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for klondike_core::card::Card where U: core::convert::From<T>
 pub fn klondike_core::card::Card::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for klondike_core::card::Card where U: core::convert::Into<T>
@@ -747,6 +963,8 @@ impl core::marker::Unpin for klondike_core::game::GameConfig
 impl core::marker::UnsafeUnpin for klondike_core::game::GameConfig
 impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::game::GameConfig
 impl core::panic::unwind_safe::UnwindSafe for klondike_core::game::GameConfig
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::game::GameConfig where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::game::GameConfig::equivalent(&self, &K) -> bool
 impl<T, U> core::convert::Into<U> for klondike_core::game::GameConfig where U: core::convert::From<T>
 pub fn klondike_core::game::GameConfig::into(self) -> U
 impl<T, U> core::convert::TryFrom<U> for klondike_core::game::GameConfig where U: core::convert::Into<T>
@@ -774,12 +992,16 @@ pub klondike_core::KlondikeGame::config: klondike_core::game::GameConfig
 pub klondike_core::KlondikeGame::foundations: [alloc::vec::Vec<klondike_core::card::Card>; 4]
 pub klondike_core::KlondikeGame::moves_made: usize
 pub klondike_core::KlondikeGame::passes_used: usize
+pub klondike_core::KlondikeGame::seed: core::option::Option<u64>
 pub klondike_core::KlondikeGame::stock: alloc::vec::Vec<klondike_core::card::Card>
 pub klondike_core::KlondikeGame::tableau: [alloc::vec::Vec<klondike_core::card::Card>; 7]
 pub klondike_core::KlondikeGame::waste: alloc::vec::Vec<klondike_core::card::Card>
 impl klondike_core::game::KlondikeGame
 pub fn klondike_core::game::KlondikeGame::auto_to_foundations(&mut self) -> usize
+pub fn klondike_core::game::KlondikeGame::can_auto_finish(&self) -> bool
 pub fn klondike_core::game::KlondikeGame::can_redeal(&self) -> bool
+pub fn klondike_core::game::KlondikeGame::can_undo(&self) -> bool
+pub fn klondike_core::game::KlondikeGame::debug_one_move_from_auto_finish(klondike_core::game::GameConfig) -> klondike_core::game::KlondikeGame
 pub fn klondike_core::game::KlondikeGame::debug_one_move_from_win(klondike_core::game::GameConfig) -> klondike_core::game::KlondikeGame
 pub fn klondike_core::game::KlondikeGame::draw_from_stock(&mut self) -> bool
 pub fn klondike_core::game::KlondikeGame::empty(klondike_core::game::GameConfig) -> klondike_core::game::KlondikeGame
@@ -794,6 +1016,7 @@ pub fn klondike_core::game::KlondikeGame::move_to_tableau(&mut self, klondike_co
 pub fn klondike_core::game::KlondikeGame::new_from_deck(klondike_core::game::GameConfig, alloc::vec::Vec<klondike_core::card::Card>) -> klondike_core::game::KlondikeGame
 pub fn klondike_core::game::KlondikeGame::new_game(klondike_core::game::GameConfig, u64) -> klondike_core::game::KlondikeGame
 pub fn klondike_core::game::KlondikeGame::redeal(&mut self) -> bool
+pub fn klondike_core::game::KlondikeGame::set_debug_one_move_from_auto_finish(&mut self)
 pub fn klondike_core::game::KlondikeGame::set_debug_one_move_from_win(&mut self)
 pub fn klondike_core::game::KlondikeGame::undo(&mut self) -> bool
 impl core::clone::Clone for klondike_core::game::KlondikeGame
@@ -831,6 +1054,94 @@ impl<T> core::clone::CloneToUninit for klondike_core::game::KlondikeGame where T
 pub unsafe fn klondike_core::game::KlondikeGame::clone_to_uninit(&self, *mut u8)
 impl<T> core::convert::From<T> for klondike_core::game::KlondikeGame
 pub fn klondike_core::game::KlondikeGame::from(T) -> T
+pub struct klondike_core::SeedRating
+pub klondike_core::SeedRating::face_down_at_deal: usize
+pub klondike_core::SeedRating::hit_step_limit: bool
+pub klondike_core::SeedRating::moves: usize
+pub klondike_core::SeedRating::score: usize
+pub klondike_core::SeedRating::seed: u64
+pub klondike_core::SeedRating::won: bool
+impl core::clone::Clone for klondike_core::seeds::SeedRating
+pub fn klondike_core::seeds::SeedRating::clone(&self) -> Self
+impl core::cmp::Eq for klondike_core::seeds::SeedRating
+impl core::cmp::PartialEq for klondike_core::seeds::SeedRating
+pub fn klondike_core::seeds::SeedRating::eq(&self, &Self) -> bool
+impl core::fmt::Debug for klondike_core::seeds::SeedRating
+pub fn klondike_core::seeds::SeedRating::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for klondike_core::seeds::SeedRating
+impl core::marker::StructuralPartialEq for klondike_core::seeds::SeedRating
+impl core::marker::Forget for klondike_core::seeds::SeedRating
+impl core::marker::Freeze for klondike_core::seeds::SeedRating
+impl core::marker::Move for klondike_core::seeds::SeedRating
+impl core::marker::Send for klondike_core::seeds::SeedRating
+impl core::marker::Sync for klondike_core::seeds::SeedRating
+impl core::marker::Unpin for klondike_core::seeds::SeedRating
+impl core::marker::UnsafeUnpin for klondike_core::seeds::SeedRating
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::seeds::SeedRating
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::seeds::SeedRating
+impl<Q, K> hashbrown::Equivalent<K> for klondike_core::seeds::SeedRating where Q: core::cmp::Eq + ?core::marker::Sized, K: core::borrow::Borrow<Q> + ?core::marker::Sized
+pub fn klondike_core::seeds::SeedRating::equivalent(&self, &K) -> bool
+impl<T, U> core::convert::Into<U> for klondike_core::seeds::SeedRating where U: core::convert::From<T>
+pub fn klondike_core::seeds::SeedRating::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::seeds::SeedRating where U: core::convert::Into<T>
+pub type klondike_core::seeds::SeedRating::Error = never
+pub fn klondike_core::seeds::SeedRating::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::seeds::SeedRating where U: core::convert::TryFrom<T>
+pub type klondike_core::seeds::SeedRating::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::seeds::SeedRating::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::seeds::SeedRating where T: core::clone::Clone
+pub type klondike_core::seeds::SeedRating::Owned = T
+pub fn klondike_core::seeds::SeedRating::clone_into(&self, &mut T)
+pub fn klondike_core::seeds::SeedRating::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::seeds::SeedRating where T: 'static + ?core::marker::Sized
+pub fn klondike_core::seeds::SeedRating::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::seeds::SeedRating where T: ?core::marker::Sized
+pub fn klondike_core::seeds::SeedRating::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::seeds::SeedRating where T: ?core::marker::Sized
+pub fn klondike_core::seeds::SeedRating::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::seeds::SeedRating where T: core::clone::Clone
+pub unsafe fn klondike_core::seeds::SeedRating::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::seeds::SeedRating
+pub fn klondike_core::seeds::SeedRating::from(T) -> T
+pub struct klondike_core::SolveLine
+pub klondike_core::SolveLine::moves: alloc::vec::Vec<klondike_core::ai::AutoplayMove>
+pub klondike_core::SolveLine::status: klondike_core::solver::SolveStatus
+impl core::clone::Clone for klondike_core::solver::SolveLine
+pub fn klondike_core::solver::SolveLine::clone(&self) -> Self
+impl core::fmt::Debug for klondike_core::solver::SolveLine
+pub fn klondike_core::solver::SolveLine::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Forget for klondike_core::solver::SolveLine
+impl core::marker::Freeze for klondike_core::solver::SolveLine
+impl core::marker::Move for klondike_core::solver::SolveLine
+impl core::marker::Send for klondike_core::solver::SolveLine
+impl core::marker::Sync for klondike_core::solver::SolveLine
+impl core::marker::Unpin for klondike_core::solver::SolveLine
+impl core::marker::UnsafeUnpin for klondike_core::solver::SolveLine
+impl core::panic::unwind_safe::RefUnwindSafe for klondike_core::solver::SolveLine
+impl core::panic::unwind_safe::UnwindSafe for klondike_core::solver::SolveLine
+impl<T, U> core::convert::Into<U> for klondike_core::solver::SolveLine where U: core::convert::From<T>
+pub fn klondike_core::solver::SolveLine::into(self) -> U
+impl<T, U> core::convert::TryFrom<U> for klondike_core::solver::SolveLine where U: core::convert::Into<T>
+pub type klondike_core::solver::SolveLine::Error = never
+pub fn klondike_core::solver::SolveLine::try_from(U) -> core::result::Result<T, never>
+impl<T, U> core::convert::TryInto<U> for klondike_core::solver::SolveLine where U: core::convert::TryFrom<T>
+pub type klondike_core::solver::SolveLine::Error = <U as core::convert::TryFrom<T>>::Error
+pub fn klondike_core::solver::SolveLine::try_into(self) -> core::result::Result<U, <U as core::convert::TryFrom<T>>::Error>
+impl<T> alloc::borrow::ToOwned for klondike_core::solver::SolveLine where T: core::clone::Clone
+pub type klondike_core::solver::SolveLine::Owned = T
+pub fn klondike_core::solver::SolveLine::clone_into(&self, &mut T)
+pub fn klondike_core::solver::SolveLine::to_owned(&self) -> T
+impl<T> core::any::Any for klondike_core::solver::SolveLine where T: 'static + ?core::marker::Sized
+pub fn klondike_core::solver::SolveLine::type_id(&self) -> core::any::TypeId
+impl<T> core::borrow::Borrow<T> for klondike_core::solver::SolveLine where T: ?core::marker::Sized
+pub fn klondike_core::solver::SolveLine::borrow(&self) -> &T
+impl<T> core::borrow::BorrowMut<T> for klondike_core::solver::SolveLine where T: ?core::marker::Sized
+pub fn klondike_core::solver::SolveLine::borrow_mut(&mut self) -> &mut T
+impl<T> core::clone::CloneToUninit for klondike_core::solver::SolveLine where T: core::clone::Clone
+pub unsafe fn klondike_core::solver::SolveLine::clone_to_uninit(&self, *mut u8)
+impl<T> core::convert::From<T> for klondike_core::solver::SolveLine
+pub fn klondike_core::solver::SolveLine::from(T) -> T
+pub const klondike_core::DEFAULT_SOLVE_BUDGET: usize
 pub const klondike_core::FUN_FACTS: &[&str]
 pub fn klondike_core::apply_move(&mut klondike_core::game::KlondikeGame, klondike_core::ai::AutoplayMove) -> bool
 pub fn klondike_core::autoplay(&mut klondike_core::game::KlondikeGame, usize) -> klondike_core::ai::AutoplayReport
@@ -840,5 +1151,8 @@ pub fn klondike_core::is_valid_sequence(&[klondike_core::card::Card]) -> bool
 pub fn klondike_core::is_winnable(&klondike_core::game::KlondikeGame) -> bool
 pub fn klondike_core::new_deck() -> alloc::vec::Vec<klondike_core::card::Card>
 pub fn klondike_core::random_fun_fact(u64) -> &'static str
+pub fn klondike_core::rate_seed(klondike_core::game::GameConfig, u64, usize) -> klondike_core::seeds::SeedRating
+pub fn klondike_core::solve_line(&klondike_core::game::KlondikeGame) -> klondike_core::solver::SolveLine
+pub fn klondike_core::solve_line_with_budget(&klondike_core::game::KlondikeGame, usize) -> klondike_core::solver::SolveLine
 pub type klondike_core::FoundationIndex = usize
 pub type klondike_core::TableauIndex = usize
