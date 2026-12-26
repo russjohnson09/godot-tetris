@@ -343,7 +343,9 @@ ignored.
 Once the PR's checks go green the same check-wait step squash-merges
 the PR into `dev` — updating the branch from `dev` first when the
 strict-status-check ruleset rejects the merge, and arming auto-merge
-if a human gate (e.g. a required review) is the blocker instead.
+if a human gate is the blocker instead. `dev`'s ruleset requires no
+approving review, so merge-on-green ignores the reviewer app's
+verdict — an outstanding `CHANGES_REQUESTED` does not hold the merge.
 
 PR review is a separate app so author and approver identities stay
 distinct (GitHub rejects self-approvals): `devin-review-pr.yml` runs a

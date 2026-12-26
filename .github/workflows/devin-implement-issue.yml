@@ -179,6 +179,14 @@ jobs:
       # Prompt = issue title/body (via gh api) + fixed agent instructions
       # (scope limits: no git/PR, follow AGENTS.MD) + optional extra_instructions.
       - name: Build prompt from issue
+        env:
+          # extra_instructions is free-form text (review bodies, /devin
+          # comments) carried through workflow outputs. Passing it via the
+          # environment keeps embedded quotes/backticks out of the script
+          # text -- an inline ${{ }} here is both an injection hole and a
+          # syntax-error hazard ("syntax error in conditional expression"
+          # killed a run on a review containing `"merge on green"`).
+          EXTRA_INSTRUCTIONS: ${{ inputs.extra_instructions }}
         run: |
           gh api "repos/${{ github.repository }}/issues/${ISSUE_NUMBER}" \
             --jq '"# Issue #\(.number): \(.title)\n\n\(.body)"' > /tmp/issue.md
@@ -204,8 +212,8 @@ jobs:
             printf '\n## Issue comments (most recent last)\n' >> /tmp/issue.md
             cat /tmp/comments.md >> /tmp/issue.md
           fi
-          if [[ -n "${{ inputs.extra_instructions }}" ]]; then
-            printf '\n## Extra instructions\n\n%s\n' "${{ inputs.extra_instructions }}" >> /tmp/issue.md
+          if [[ -n "$EXTRA_INSTRUCTIONS" ]]; then
+            printf '\n## Extra instructions\n\n%s\n' "$EXTRA_INSTRUCTIONS" >> /tmp/issue.md
           fi
           wc -l /tmp/issue.md
 
@@ -469,15 +477,35 @@ jobs:
               echo "All PR checks passed; merging PR #${PR_NUMBER} into dev."
               # The wait above can outlast a minted token.
               refresh_app_token
-              # Right after the last check flips green GitHub can still
-              # be computing mergeability, and `gh pr merge` races it.
-              sleep 15
+              # Right after the last check flips green GitHub is still
+              # computing mergeability, and `gh pr merge` races it -- poll
+              # mergeStateStatus until it resolves instead of sleeping a
+              # fixed delay.
+              for _ in 1 2 3 4 5 6; do
+                merge_state=$(gh pr view "$PR_NUMBER" --json mergeStateStatus \
+                  --jq '.mergeStateStatus' 2>/dev/null || true)
+                [[ -n "$merge_state" && "$merge_state" != "UNKNOWN" ]] && break
+                sleep 10
+              done
+              # dev's ruleset (dev-2.json) has
+              # required_approving_review_count: 0, so mergeStateStatus is
+              # CLEAN even with an outstanding CHANGES_REQUESTED review --
+              # merge-on-green deliberately ignores the advisory verdict.
+              # A devin-pr-review-changes fix round that loses this race
+              # pushes to a merged/deleted branch and fails its own run;
+              # its route job also skips non-open PRs, so the review can
+              # never re-block a merged PR. Accepted trade-off.
               # Squash: dev history lands each devin PR as one "(#NNN)"
               # commit, and the devin/issue-N-* branch is throwaway once
               # merged. --match-head-commit guards against merging a head
-              # this loop never saw checks for.
+              # this loop never saw checks for; only pass it when the
+              # head-sha lookup succeeded (an empty value errors oddly).
               head_sha=$(gh pr view "$PR_NUMBER" --json headRefOid --jq .headRefOid 2>/dev/null || true)
-              if gh pr merge "$PR_NUMBER" --squash --delete-branch --match-head-commit "$head_sha"; then
+              merge_args=(--squash --delete-branch)
+              if [[ -n "$head_sha" ]]; then
+                merge_args+=(--match-head-commit "$head_sha")
+              fi
+              if gh pr merge "$PR_NUMBER" "${merge_args[@]}"; then
                 echo "Merged PR #${PR_NUMBER} into dev."
                 exit 0
               fi
@@ -493,6 +521,11 @@ jobs:
                 echo "Updating ${BRANCH_NAME} from dev (update ${branch_updates}/${MAX_BRANCH_UPDATES})"
                 gh pr update-branch "$PR_NUMBER" \
                   || { echo "Branch update failed (conflict with dev?); leaving PR #${PR_NUMBER} open."; exit 1; }
+                # update-branch merges dev into the head server-side;
+                # without this sync a later fix round edits a stale tree
+                # and its `git push` is rejected non-fast-forward.
+                git fetch origin "$BRANCH_NAME"
+                git reset --hard "origin/$BRANCH_NAME"
                 continue
               fi
               # Anything else (reviews, hooks, permissions) is a human
