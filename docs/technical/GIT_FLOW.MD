@@ -72,10 +72,13 @@ The required status-check context names in `main-2.json` must match the job
 updating the ruleset will block merges to `main`.
 
 `require-dev-to-main.yml` exists because rulesets cannot restrict which
-head branches may target a base branch: it runs on `pull_request` events
-targeting `main` (including `edited`, since a PR's base can change) and
-fails in seconds unless the head branch is `dev`, so only `dev → main`
-release PRs can land.
+head branches may target a base branch: it runs on `pull_request_target`
+events targeting `main` (including `edited`, since a PR's base can change)
+and fails in seconds unless the head branch is this repo's `dev`, so only
+`dev → main` release PRs can land. `pull_request_target` is used on
+purpose — the workflow runs the copy on `main`, so a PR cannot weaken the
+gate by editing the file (safe because the job never checks out or runs
+PR code).
 
 ## CI coverage
 

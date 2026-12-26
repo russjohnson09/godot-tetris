@@ -299,9 +299,9 @@ work from `dev` and open PRs **into `dev`**; `main` only moves via
 `dev → main` release PRs. `main` is protected by rulesets in
 `github/rulesets/` requiring the `Rust tests and clippy`,
 `Godot headless tests`, and `main only accepts PRs from dev` checks —
-the last is a fast gate (`require-dev-to-main.yml`) that fails PRs into
-`main` whose head branch isn't `dev`, since rulesets can't restrict
-head branches. `dev` retains deletion/non-fast-forward
+the last is a fast gate (`require-dev-to-main.yml`, `pull_request_target`)
+that fails PRs into `main` whose head branch isn't this repo's `dev`,
+since rulesets can't restrict head branches. `dev` retains deletion/non-fast-forward
 protection, but its PR/status-check ruleset is disabled so release-merge
 conflict resolutions can be pushed directly when needed.
 
