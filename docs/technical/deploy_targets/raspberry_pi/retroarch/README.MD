@@ -31,12 +31,21 @@ Defaults mostly work, but set these in
 
 | Setting | Value | Why |
 |---|---|---|
-| `video_driver` | `gl` | Pi 3 GPU is OpenGL ES; `gl` maps to it correctly under `gl_compatibility` |
-| `audio_driver` | `alsa` | Lite has no PulseAudio by default |
+| `video_driver` | `gl` | Pi 3 exposes GL 2.1/GLES 2.0-era APIs, enough for RetroArch; this is unrelated to Godot 4's GLES3 requirement |
+| `audio_driver` | `alsathread` | Lite has no PulseAudio/PipeWire server by default; threaded ALSA avoids RetroArch audio stutter |
+| `audio_device` | `plughw:CARD=vc4hdmi,DEV=0` | Select HDMI audio explicitly instead of the default headphone output |
 | `aspect_ratio` | `4:3` | Correct for most retro content; use `core` option to auto-fit |
 | `video_fullscreen` | `true` | Kiosk-style console use |
 | `video_threaded` | `true` | Helps on the quad-core A53 |
 | `runahead` | `1` or `2` | Frame-delay trade for input latency; optional |
+
+The HDMI audio settings are tracked as the small overlay
+[`hdmi-audio.cfg`](hdmi-audio.cfg). Apply them without copying the whole
+mutable `retroarch.cfg` into the repo:
+
+```bash
+retroarch --appendconfig /home/pi/godot-tetris/docs/technical/deploy_targets/raspberry_pi/retroarch/hdmi-audio.cfg
+```
 
 On-screen keyboard / menu navigation: arrow keys + Enter +
 Space/Shift work out of the box. For gamepad support plug in any

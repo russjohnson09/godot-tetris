@@ -53,6 +53,14 @@ All Klondike card SVGs are CC0 public domain:
 
 See `rust/klondike/docs/ASSETS_USED.MD` for the full list of individual card SVGs and card backs (Back01–Back08 adopted; Back09–Back10 available upstream).
 
+### TriPeaks Pi proof-of-concept copies
+
+`godot/tripeaks_godot3/assets/` and `godot/tripeaks_godot4/assets/` contain
+standalone-project copies of the same CC0 card SVGs, Kenney card-placement
+WAVs, and LivePBR table felt. The felt copy is reduced to 512×512 for the
+Pi-oriented A/B renderer comparison; no upstream asset or license changed.
+Per-project usage is itemized in `godot/tripeaks_godot4/assets/ASSETS_USED.md`.
+
 ## Checkers Board & Pieces
 
 CC0 pack "Checkers (CC0)" by VerzatileDev — see

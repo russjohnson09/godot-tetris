@@ -7,7 +7,7 @@ emulate.
 
 For the BizHawk `.bk2` recording setup specifically, see
 `docs/pi/emulation_setup/README.MD`. For the user-facing launcher, see
-`scripts/pi-play-snes` in this repository.
+`scripts/pi-play-snes-retroarch` in this repository.
 
 ## Hardware in use
 
@@ -107,13 +107,14 @@ Practical consequences on this machine:
    images `scph5500/5501/5502.bin` (JP/US/EU, CRC32-verified genuine)
    placed in `~/.config/retroarch/system/`. Verified booting Crash
    Bandicoot at 34% CPU / 163 MB RSS.
-5. **Launcher**: `scripts/pi-play-snes` — bare invocation opens the full
-   RetroArch XMB menu (Load Content browses the filesystem and handles
-   zip decompression in the frontend); with a ROM argument it loads
-   directly. The launcher extracts zips to `/tmp/pi-play-snes-rom/` first
-   so it can select the first SNES ROM deterministically and avoid multi-file
-   archive ambiguity. RetroArch 1.20 can itself load a zip member in direct
-   core-loading mode.
+5. **Launcher**: `scripts/pi-play-snes-retroarch` — bare invocation
+   opens the full RetroArch XMB menu (Load Content browses the
+   filesystem and handles zip decompression in the frontend); with a ROM
+   argument it loads directly. The launcher extracts zips to
+   `/tmp/pi-play-snes-retroarch-rom/` first so it can select the first
+   SNES ROM deterministically and avoid multi-file archive ambiguity.
+   RetroArch 1.20 can itself load a zip member in direct core-loading
+   mode.
 
 ## Cores in use, and whether they required building
 
@@ -245,14 +246,16 @@ Requirements for cores to run well on this hardware, distilled:
 
 ## Practical summary
 
-- Play: `pi-play-snes` (menu) or `pi-play-snes <rom>` from a text
-  console — full speed, no X server. Quit with Esc.
+- Play: `pi-play-snes-retroarch` (menu) or
+  `pi-play-snes-retroarch <rom>` from a text console — full speed, no
+  X server. Quit with Esc.
 - Record `.bk2` input movies: `snes-record` (BizHawk path, X11 required).
   Frame-accurate recordings despite slow wall-clock playback; movies play
   back at full speed on faster machines.
 - Zipped ROMs: fine through the RetroArch menu (frontend decompresses).
-  Direct `pi-play-snes <zip>` extracts to `/tmp/pi-play-snes-rom/` first
-  so the launcher can deterministically choose a SNES ROM member; RetroArch
-  1.20 can also load zip members directly in simple single-ROM cases.
+  Direct `pi-play-snes-retroarch <zip>` extracts to
+  `/tmp/pi-play-snes-retroarch-rom/` first so the launcher can
+  deterministically choose a SNES ROM member; RetroArch 1.20 can also
+  load zip members directly in simple single-ROM cases.
 - Adding a new system usually means dropping one more `*_libretro.so`
   into `~/.config/retroarch/cores/` — no other integration needed.

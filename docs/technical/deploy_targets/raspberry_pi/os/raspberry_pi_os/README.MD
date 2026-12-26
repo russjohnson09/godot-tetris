@@ -96,8 +96,9 @@ sudo apt update && sudo apt full-upgrade -y
       `sudo raspi-config` → Interface Options (I2C/SPI/UART for
       HATs and the GPIO input bridge)
 - [ ] Optional RAM trim: `gpu_mem=128` in `/boot/firmware/config.txt`
-      frees memory for the CPU (2D `gl_compatibility` doesn't need
-      much GPU)
+      frees memory for the CPU. This is especially relevant if testing
+      Mesa software rendering, but it does not make the Pi 3 GPU
+      compatible with Godot 4.
 
 ## Troubleshooting
 

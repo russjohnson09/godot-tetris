@@ -1,0 +1,24 @@
+[package]
+name = "tripeaks_godot3"
+version = "0.1.0"
+edition = "2021"
+description = "Godot 3 GDNative proof-of-concept binding for the reusable tripeaks_core rules crate."
+publish = false
+
+[workspace]
+members = ["."]
+resolver = "2"
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["custom-godot"]
+custom-godot = ["gdnative/custom-godot"]
+
+[dependencies]
+gdnative = "0.11.3"
+tripeaks_core = { path = "../../../rust/tripeaks/core" }
+
+[patch.crates-io]
+gdnative-core = { path = "vendor/gdnative-core" }

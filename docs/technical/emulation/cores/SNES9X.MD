@@ -19,7 +19,8 @@
 - The core reads raw ROM images only — it cannot open zip archives itself.
   Through the RetroArch menu the frontend decompresses transparently;
   direct `retroarch -L core game.zip` or BizHawk bridge loading does not,
-  so `pi-play-snes` extracts zips to `/tmp/pi-play-snes-rom/` first.
+  so `pi-play-snes-retroarch` extracts zips to
+  `/tmp/pi-play-snes-retroarch-rom/` first.
   Copier headers (512-byte) are tolerated by the core.
 - Same core serves both emulation paths on this machine: RetroArch for
   playing and BizHawk's Libretro bridge for `.bk2` input recording. The
