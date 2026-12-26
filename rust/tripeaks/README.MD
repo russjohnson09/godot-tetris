@@ -3,8 +3,9 @@
 A display-independent core implementing **TriPeaks** solitaire,
 mirroring `rust/klondike`'s `core` + front-end layout. The rules
 state lives in `tripeaks_core` (`rust/tripeaks/core/`) and is driven
-by the ggez GUI in `tripeaks_app` (`rust/tripeaks/app/`); either can
-be used independently.
+by the ggez GUI in `tripeaks_app` (`rust/tripeaks/app/`) or the
+macroquad GUI in `tripeaks_macroquad`
+(`rust/tripeaks/macroquad_app/`); each can be used independently.
 
 ## Screenshot
 
@@ -42,18 +43,23 @@ Rules follow Pagat — "Tri-Peaks"
 
 ```
 rust/tripeaks/
-├── Cargo.toml          workspace (core, app)
+├── Cargo.toml          workspace (core, app, macroquad_app)
 ├── core/               tripeaks_core — pure game logic, no dependencies
 │   ├── src/card.rs       Card, Suit (incl. shared Klondike SVG file names)
 │   ├── src/shuffle.rs    ordered deck + seeded SplitMix64 shuffle
 │   └── src/game.rs       TriPeaksGame, TriPeaksConfig, Location, exposure rules, undo
 │   └── tests/
 │       └── game_tests.rs integration tests over hand-built positions
-└── app/                tripeaks_app — ggez GUI (bin `tripeaks`)
+├── app/                tripeaks_app — ggez GUI (bin `tripeaks`)
+│   └── src/
+│       ├── main.rs       click/key handling, screenshot capture
+│       ├── layout.rs     card geometry, hit tests (unit-tested)
+│       └── render.rs     drawing: peaks, base row, stock/waste, status, win/loss panel
+└── macroquad_app/      tripeaks_macroquad — macroquad GUI (bin `tripeaks-macroquad`)
     └── src/
-        ├── main.rs       click/key handling, screenshot capture
-        ├── layout.rs     card geometry, hit tests (unit-tested)
-        └── render.rs     drawing: peaks, base row, stock/waste, status, win/loss panel
+        ├── main.rs       event loop, camera fit, mouse/touch/keys, screenshot capture
+        ├── layout.rs     card geometry, hit tests (same as the ggez app)
+        └── render.rs     macroquad drawing, SVG card textures + drawn fallback
 ```
 
 Card faces use the same SVG art as Klondike, Pyramid, and Golf
@@ -68,6 +74,7 @@ Execute cargo commands from the repository root:
 ```bash
 cargo test --manifest-path rust/Cargo.toml -p tripeaks_core
 cargo test --manifest-path rust/Cargo.toml -p tripeaks_app
+cargo test --manifest-path rust/Cargo.toml -p tripeaks_macroquad
 ```
 
 ## Run the GUI
@@ -84,6 +91,25 @@ stock is empty and redeals remain). Keys: `Space`/`D` draw, `U`
 undo, `N` new game, `Esc`/`Q` quit. Setting
 `GGEZ_SCREENSHOT=/path/to/out.png` renders one frame off-screen, saves
 it as a PNG, and quits, like the other ggez games in this repo.
+
+## Run the macroquad GUI (Raspberry Pi 3B)
+
+`tripeaks-macroquad` targets the Raspberry Pi 3B: macroquad's
+miniquad backend speaks OpenGL ES 2.0, which the Pi 3's VideoCore IV
+GPU supports (Godot 4's GLES3 requirement rules it out — see
+`docs/technical/deploy_targets/raspberry_pi/RASPBERRY_PI_3.MD`).
+
+```bash
+cargo run --manifest-path rust/tripeaks/Cargo.toml -p tripeaks_macroquad
+```
+
+The virtual 900×660 layout is letterboxed to any framebuffer, so it
+fits small Pi panels and resizable desktop windows alike. Mouse,
+touch, and the same key bindings as the ggez app are supported.
+Environment knobs: `TRIPEAKS_SEED=<u64>` for a deterministic deal,
+`TRIPEAKS_WINDOW_SIZE=WxH` (e.g. `480x320`), `TRIPEAKS_FULLSCREEN=1`,
+and `MACROQUAD_SCREENSHOT=/path/to/out.png` to capture the
+framebuffer and quit — the analogue of `GGEZ_SCREENSHOT`.
 
 ## Core API sketch
 

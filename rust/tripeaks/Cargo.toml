@@ -1,10 +1,11 @@
 [workspace]
 resolver = "2"
-members = ["app", "core"]
+members = ["app", "core", "macroquad_app"]
 exclude = ["tripeaks_godot"]
 
 [workspace.dependencies]
 ggez = "0.10.0"
+macroquad = "0.4.16"
 resvg = "0.51.0"
 
 [workspace.lints.rust]
