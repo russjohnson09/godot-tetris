@@ -335,13 +335,16 @@ jobs:
       # commit, and push to the same branch; repeat up to MAX_FIX_ATTEMPTS.
       # Once a round comes back green, squash-merge the PR into dev --
       # updating the branch from dev first when the strict-status-check
-      # ruleset requires it.
+      # ruleset requires it. The merge only runs when the repository
+      # variable ALLOW_DEVIN_AUTOMERGE is "true"; anything else leaves
+      # the green PR open for manual merge.
       - name: Wait for PR checks, fix failures, and merge
         if: success()
         env:
           MAX_FIX_ATTEMPTS: "3"
           MAX_BRANCH_UPDATES: "3"
           CHECK_WAIT_SECONDS: "5400"
+          ALLOW_DEVIN_AUTOMERGE: ${{ vars.ALLOW_DEVIN_AUTOMERGE }}
           APP_CLIENT_ID: ${{ secrets.DEVIN_APP_CLIENT_ID }}
           APP_PRIVATE_KEY: ${{ secrets.DEVIN_APP_PRIVATE_KEY }}
         run: |
@@ -485,6 +488,10 @@ jobs:
           while :; do
             wait_for_checks || exit 1
             if [[ "$CHECKS_FAILED" -eq 0 ]]; then
+              if [[ "${ALLOW_DEVIN_AUTOMERGE:-}" != "true" ]]; then
+                echo "All PR checks passed, but ALLOW_DEVIN_AUTOMERGE is \"${ALLOW_DEVIN_AUTOMERGE:-<unset>}\" (not \"true\"); leaving PR #${PR_NUMBER} open for manual merge."
+                exit 0
+              fi
               echo "All PR checks passed; merging PR #${PR_NUMBER} into dev."
               # The wait above can outlast a minted token.
               refresh_app_token
