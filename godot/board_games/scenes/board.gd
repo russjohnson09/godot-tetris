@@ -17,7 +17,7 @@ extends Node2D
 ## so the scene stays self-contained and restylable.
 ##
 ## Keyboard shortcuts of the playing state also live here:
-## Space = new local game, U = undo, Esc/Q = menu (quit when
+## Space = new local game, Esc/Q = menu (quit when
 ## networked), matching the previous Rust input handling.
 
 @export var cell_size: float = 64.0:
@@ -281,8 +281,6 @@ func _handle_key(key_event: InputEventKey) -> void:
 		KEY_SPACE:
 			if not bool(core.is_network_game()):
 				core.start_local_game()
-		KEY_U:
-			core.undo_move()
 
 
 func _show_return_error() -> void:

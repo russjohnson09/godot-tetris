@@ -1,11 +1,12 @@
 extends SceneTree
 ## Headless tests for the checkers playing-screen layout: the
-## board must fill the vertical space between the HUD's top and
-## bottom bars, the menu buttons must sit in a sidebar fully to
-## the right of the board, every control must stay inside the
-## viewport, the layout must recompute on resize, and the Game
-## select button must end the session and switch to
-## game_select.tscn. Run:
+## board must fill the full vertical space left of the right
+## sidebar, the sidebar must hold the turn details, the menu
+## buttons and the instructions fully to the right of the board
+## and inside the viewport, the layout must recompute on resize,
+## the New game button must reset a local game, the U key must
+## not undo, and the Game select button must end the session and
+## switch to game_select.tscn. Run:
 ##   godot --headless --audio-driver Dummy --path godot/board_games \
 ##     -s res://tests/test_checkers_layout.gd
 
@@ -32,14 +33,33 @@ func _expected_board_pixels(inst: Node, viewport_size: Vector2) -> float:
 	var touch: bool = os_name == "Android" or os_name == "iOS" \
 		or DisplayServer.is_touchscreen_available()
 	var margin: float = inst.MARGIN
-	var top_height: float = inst.TOUCH_TOP_BAR_HEIGHT if touch else inst.TOP_BAR_HEIGHT
-	var bottom_height: float = inst.TOUCH_BOTTOM_BAR_HEIGHT if touch else inst.BOTTOM_BAR_HEIGHT
 	var sidebar_min: float = inst.TOUCH_SIDEBAR_MIN_WIDTH if touch else inst.SIDEBAR_MIN_WIDTH
 	var sidebar_max: float = inst.TOUCH_SIDEBAR_MAX_WIDTH if touch else inst.SIDEBAR_MAX_WIDTH
 	var sidebar_width: float = clampf(viewport_size.x * inst.SIDEBAR_WIDTH_RATIO, sidebar_min, sidebar_max)
 	var area_width := viewport_size.x - sidebar_width - margin * 3.0
-	var area_height := viewport_size.y - top_height - bottom_height - margin * 2.0
+	var area_height := viewport_size.y - margin * 2.0
 	return maxf(0.0, minf(area_width, area_height))
+
+
+## Play one legal move without knowing the checkers orientation:
+## click each piece of the side to move until the core offers
+## destinations, then click the first of them. Returns true once
+## a move was applied.
+func _play_one_move(core: Node) -> bool:
+	var current := String(core.get_current_color())
+	for file in range(8):
+		for rank in range(8):
+			var code: int = core.get_piece_code(file, rank)
+			var role := "light" if code == 1 or code == 2 else "dark"
+			if code == 0 or role != current:
+				continue
+			core.click_square(file, rank)
+			if int(core.get_destination_count()) <= 0:
+				continue
+			var dest: Dictionary = core.get_destination(0)
+			core.click_square(int(dest.get("file", -1)), int(dest.get("rank", -1)))
+			return true
+	return false
 
 
 func _run() -> void:
@@ -89,42 +109,72 @@ func _run() -> void:
 	_check(absf(board_pixels - expected_pixels) < 0.5,
 		"board fills the available space (board %.2f, expected %.2f)" % [board_pixels, expected_pixels])
 	# In landscape the vertical space is the binding constraint:
-	# the board must span the full height between the bars.
-	var touch: bool = OS.get_name() == "Android" or OS.get_name() == "iOS" \
-		or DisplayServer.is_touchscreen_available()
-	var top_height: float = inst.TOUCH_TOP_BAR_HEIGHT if touch else inst.TOP_BAR_HEIGHT
-	var bottom_height: float = inst.TOUCH_BOTTOM_BAR_HEIGHT if touch else inst.BOTTOM_BAR_HEIGHT
+	# the board must span the full safe height (margins only).
 	var margin: float = inst.MARGIN
-	var expected_vertical: float = viewport_size.y - top_height - bottom_height - margin * 2.0
+	var expected_vertical: float = viewport_size.y - margin * 2.0
 	_check(absf(board_pixels - expected_vertical) < 0.5,
-		"board height fills the vertical space between the bars (%.2f of %.2f)" % [board_pixels, expected_vertical])
+		"board height fills the full vertical space (%.2f of %.2f)" % [board_pixels, expected_vertical])
 	# The old fixed layout drew a 512px board regardless of window
 	# size; at 1280x800 the board must now be larger.
 	_check(board_pixels > 512.0, "board grew past the old fixed 512px size")
 
-	var menu_button: Button = hud.get_node("MenuButton")
-	var game_select_button: Button = hud.get_node("GameSelectButton")
-	var turn_label: Label = hud.get_node("TurnLabel")
-	var message_label: Label = hud.get_node("MessageLabel")
-	var hint_label: Label = hud.get_node("HintLabel")
+	var sidebar: VBoxContainer = hud.get_node("Sidebar")
+	var turn_label: Label = hud.get_node("Sidebar/TurnLabel")
+	var message_label: Label = hud.get_node("Sidebar/MessageLabel")
+	var hint_label: Label = hud.get_node("Sidebar/HintLabel")
+	var new_game_button: Button = hud.get_node("Sidebar/NewGameButton")
+	var menu_button: Button = hud.get_node("Sidebar/MenuButton")
+	var game_select_button: Button = hud.get_node("Sidebar/GameSelectButton")
 
-	_check(menu_button.position.x >= board_right - 0.5,
-		"menu button fully right of the board")
-	_check(game_select_button.position.x >= board_right - 0.5,
-		"game select button fully right of the board")
-	_check(menu_button.position.x + menu_button.size.x <= viewport_size.x + 0.5,
-		"menu button inside viewport")
-	_check(game_select_button.position.x + game_select_button.size.x <= viewport_size.x + 0.5,
-		"game select button inside viewport")
-	_check(game_select_button.position.y >= menu_button.position.y + menu_button.size.y - 0.5,
+	# Everything in the sidebar — turn details, buttons,
+	# instructions — must sit fully right of the board and inside
+	# the viewport. VBox children position relative to the
+	# container, so compare global rects.
+	for control in [turn_label, new_game_button, menu_button, game_select_button, hint_label]:
+		var rect: Rect2 = control.get_global_rect()
+		_check(rect.position.x >= board_right - 0.5,
+			"%s fully right of the board" % control.name)
+		_check(rect.end.x <= viewport_size.x + 0.5 and rect.end.y <= viewport_size.y + 0.5,
+			"%s inside viewport" % control.name)
+	_check(message_label.get_global_rect().position.x >= board_right - 0.5,
+		"message label fully right of the board")
+	_check(menu_button.get_global_rect().position.y > new_game_button.get_global_rect().position.y,
+		"menu button below new game button")
+	_check(game_select_button.get_global_rect().position.y > menu_button.get_global_rect().position.y,
 		"game select button below menu button")
-	_check(turn_label.position.y + turn_label.size.y <= board.position.y + 0.5,
-		"turn label above the board")
-	_check(message_label.position.y >= board_bottom - 0.5,
-		"message label below the board")
-	_check(hint_label.position.y + hint_label.size.y <= viewport_size.y + 0.5,
-		"hint label inside viewport")
+	_check(hint_label.get_global_rect().position.y > game_select_button.get_global_rect().position.y,
+		"instructions below the buttons")
+	_check(turn_label.get_global_rect().position.y < new_game_button.get_global_rect().position.y,
+		"turn details above the buttons")
 	_check(game_select_button.text == "Game select", "game select button labelled")
+	_check(new_game_button.text == "New game", "new game button labelled")
+
+	# The instructions must not advertise keyboard shortcuts:
+	# new game is the button, undo is not a feature here, and the
+	# Main menu button covers Esc.
+	_check(not hint_label.text.contains("[") and not hint_label.text.contains("Esc")
+		and not hint_label.text.contains("undo"),
+		"instructions free of keyboard shortcuts")
+
+	# New game button: after a real move, pressing it resets the
+	# move count and keeps playing.
+	_check(_play_one_move(core), "played a legal move for the reset checks")
+	await process_frame
+	var moves_after_play: int = core.get_moves_made()
+	_check(moves_after_play == 1, "move registered (moves=%d)" % moves_after_play)
+
+	# U must not undo: undo is no longer a feature of this screen.
+	var u_key := InputEventKey.new()
+	u_key.keycode = KEY_U
+	u_key.pressed = true
+	board._handle_key(u_key)
+	await process_frame
+	_check(int(core.get_moves_made()) == 1, "U key does not undo")
+
+	hud.request_new_game()
+	await process_frame
+	_check(int(core.get_moves_made()) == 0 and String(core.get_app_state()) == "playing",
+		"new game button resets the game")
 
 	# Resize (rotation analogue): the layout must recompute. In
 	# portrait the width binds instead of the height.
@@ -136,7 +186,7 @@ func _run() -> void:
 	var portrait_expected := _expected_board_pixels(inst, portrait_size)
 	_check(absf(portrait_pixels - portrait_expected) < 0.5,
 		"layout recomputed on resize (board %.2f, expected %.2f)" % [portrait_pixels, portrait_expected])
-	_check(menu_button.position.x >= board.position.x + portrait_pixels - 0.5,
+	_check(menu_button.get_global_rect().position.x >= board.position.x + portrait_pixels - 0.5,
 		"menu button still right of the board after resize")
 
 	# Game select: ends the local game and switches scenes. The

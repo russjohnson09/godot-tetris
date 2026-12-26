@@ -1,35 +1,34 @@
 extends Control
-## In-game status text and menu buttons (scenes/hud.tscn). The
-## turn label (with AI / jump-again suffixes and piece/move
-## counts) sits in a bar above the board; the transient move
-## message ("Light captured!") and the network status line or
-## default controls hint sit in a bar below it. A sidebar on the
-## right holds the menu buttons: "Main menu" back to the checkers
-## start menu and "Game select" straight back to the board-games
-## picker. main.gd sizes the board to fill the vertical space
-## between the bars and the horizontal space left of the sidebar,
-## and calls apply_layout() with the three regions whenever the
+## In-game status text and menu buttons (scenes/hud.tscn), all in
+## a VBoxContainer sidebar on the right of the board: the turn
+## details (with AI / jump-again suffixes and piece/move counts),
+## the transient move message ("Light captured!"), the New game /
+## Main menu / Game select buttons, and the instructions line
+## (replaced by the network status while online). main.gd sizes
+## the board to fill the vertical space left of the sidebar and
+## calls apply_layout() with the sidebar region whenever the
 ## viewport size or safe-area insets change, so nothing here is
 ## positioned by the scene's design-time offsets. Labels ignore
 ## the mouse so board clicks pass through to the board scene.
 ##
-## The Main menu button is the touch/desktop way back to the
-## start menu during a game (previously only the Esc/Q keys on
-## the board scene did this, which touch devices cannot press).
-## It deliberately mirrors Esc: a local game returns to the menu,
-## while a networked game quits instead of stranding the peer
-## mid-game, so its label switches to "Quit game" then. The Game
-## select button instead ends the session in place — dropping a
-## live networked connection is the same peer-facing outcome as
-## quitting (the peer sees a disconnect either way) — and then
-## switches straight to res://game_select.tscn. Android's back
-## button reaches the same handler via main.gd.
+## New game starts a fresh local game (mirroring the Space key);
+## it is disabled during networked games, where starting over
+## would drop the peer — online rematches are the game-over
+## scene's job. The Main menu button mirrors Esc: a local game
+## returns to the menu, while a networked game quits instead of
+## stranding the peer mid-game, so its label switches to "Quit
+## game" then. The Game select button instead ends the session
+## in place — dropping a live networked connection is the same
+## peer-facing outcome as quitting (the peer sees a disconnect
+## either way) — and then switches straight to
+## res://game_select.tscn. Android's back button reaches the same
+## handler via main.gd.
 ##
 ## Refreshes from the core's query funcs on its
 ## board_changed / state_changed / message_changed /
 ## net_status_changed signals.
 
-@export var hint_text: String = "Click a piece, then a highlighted square.    [Space] new game    [U] undo    [Esc / Main menu button] menu"
+@export var hint_text: String = "Click a piece, then a highlighted square."
 
 ## Touch UI (Android/iOS or any touchscreen host): fonts scale by
 ## TOUCH_FONT_SCALE and sidebar buttons grow to TOUCH_BUTTON_HEIGHT
@@ -37,8 +36,8 @@ extends Control
 const TOUCH_FONT_SCALE := 2.0
 const BUTTON_HEIGHT := 48.0
 const TOUCH_BUTTON_HEIGHT := 120.0
-const BUTTON_GAP := 12.0
-const TOUCH_BUTTON_GAP := 24.0
+const SEPARATION := 12
+const TOUCH_SEPARATION := 24
 
 ## Design-time font sizes from hud.tscn; apply_layout() multiplies
 ## them by the touch scale on touch hosts.
@@ -49,14 +48,17 @@ const BUTTON_FONT_SIZE := 20
 
 var core: Node = null
 
-@onready var turn_label: Label = $TurnLabel
-@onready var message_label: Label = $MessageLabel
-@onready var hint_label: Label = $HintLabel
-@onready var menu_button: Button = $MenuButton
-@onready var game_select_button: Button = $GameSelectButton
+@onready var sidebar: VBoxContainer = $Sidebar
+@onready var turn_label: Label = $Sidebar/TurnLabel
+@onready var message_label: Label = $Sidebar/MessageLabel
+@onready var hint_label: Label = $Sidebar/HintLabel
+@onready var new_game_button: Button = $Sidebar/NewGameButton
+@onready var menu_button: Button = $Sidebar/MenuButton
+@onready var game_select_button: Button = $Sidebar/GameSelectButton
 
 
 func _ready() -> void:
+	new_game_button.pressed.connect(request_new_game)
 	menu_button.pressed.connect(request_exit_to_menu)
 	game_select_button.pressed.connect(request_exit_to_game_select)
 
@@ -70,34 +72,38 @@ func bind_core(new_core: Node) -> void:
 	refresh()
 
 
-## Position every control into the regions main.gd computes for
-## the current viewport size and safe-area insets: the turn label
-## across the top bar, message and hint stacked in the bottom bar,
-## and the menu buttons stacked at the top of the right sidebar.
-## On touch hosts the fonts and button heights scale up so the
+## Position the sidebar into the region main.gd computes for the
+## current viewport size and safe-area insets. The VBoxContainer
+## stacks the labels and buttons from its top; this only scales
+## the fonts, button heights and separation on touch hosts so the
 ## buttons stay tappable.
-func apply_layout(top_rect: Rect2, bottom_rect: Rect2, sidebar_rect: Rect2, touch: bool) -> void:
+func apply_layout(sidebar_rect: Rect2, touch: bool) -> void:
 	var font_scale := TOUCH_FONT_SCALE if touch else 1.0
 	turn_label.add_theme_font_size_override("font_size", int(TURN_FONT_SIZE * font_scale))
 	message_label.add_theme_font_size_override("font_size", int(MESSAGE_FONT_SIZE * font_scale))
 	hint_label.add_theme_font_size_override("font_size", int(HINT_FONT_SIZE * font_scale))
+	new_game_button.add_theme_font_size_override("font_size", int(BUTTON_FONT_SIZE * font_scale))
 	menu_button.add_theme_font_size_override("font_size", int(BUTTON_FONT_SIZE * font_scale))
 	game_select_button.add_theme_font_size_override("font_size", int(BUTTON_FONT_SIZE * font_scale))
 
-	turn_label.position = top_rect.position
-	turn_label.size = top_rect.size
-	var half_bottom := bottom_rect.size.y / 2.0
-	message_label.position = bottom_rect.position
-	message_label.size = Vector2(bottom_rect.size.x, half_bottom)
-	hint_label.position = bottom_rect.position + Vector2(0.0, half_bottom)
-	hint_label.size = Vector2(bottom_rect.size.x, half_bottom)
-
 	var button_height := TOUCH_BUTTON_HEIGHT if touch else BUTTON_HEIGHT
-	var button_gap := TOUCH_BUTTON_GAP if touch else BUTTON_GAP
-	menu_button.position = sidebar_rect.position
-	menu_button.size = Vector2(sidebar_rect.size.x, button_height)
-	game_select_button.position = sidebar_rect.position + Vector2(0.0, button_height + button_gap)
-	game_select_button.size = Vector2(sidebar_rect.size.x, button_height)
+	new_game_button.custom_minimum_size.y = button_height
+	menu_button.custom_minimum_size.y = button_height
+	game_select_button.custom_minimum_size.y = button_height
+	sidebar.add_theme_constant_override("separation", TOUCH_SEPARATION if touch else SEPARATION)
+
+	sidebar.position = sidebar_rect.position
+	sidebar.size = sidebar_rect.size
+
+
+## Start a fresh local game, mirroring the Space key on the board
+## scene. Networked games refuse (the button is disabled then):
+## starting over would silently drop the peer, and online rematches
+## belong to the game-over scene's rematch flow.
+func request_new_game() -> void:
+	if core == null or bool(core.is_network_game()):
+		return
+	core.start_local_game()
 
 
 ## Leave the current game for the start menu (local games) or
@@ -163,6 +169,16 @@ func refresh() -> void:
 	_refresh_message_label()
 	_refresh_hint_label()
 	_refresh_menu_button()
+	_refresh_new_game_button()
+
+
+func _refresh_new_game_button() -> void:
+	# Starting over mid-network-game would drop the peer without
+	# even a quit's finality, so the button disables there (the
+	# same cases the board scene's Space key ignores).
+	var networked := bool(core.is_network_game())
+	new_game_button.disabled = networked
+	new_game_button.tooltip_text = "Unavailable in online games" if networked else "Start a fresh local game (Space)"
 
 
 func _refresh_menu_button() -> void:
@@ -186,9 +202,10 @@ func _refresh_turn_label() -> void:
 	var light_count: int = core.get_piece_count("light")
 	var dark_count: int = core.get_piece_count("dark")
 	var moves: int = core.get_moves_made()
-	# Compact wording: the full "Light pieces:" phrasing overflowed
-	# the label's box and drew underneath the sidebar buttons.
-	turn_label.text = "Turn: %s%s%s    Light: %d    Dark: %d    Moves: %d" % [current.capitalize(), suffix, middle, light_count, dark_count, moves]
+	# Stacked lines: the sidebar is far narrower than the old
+	# full-width top bar, so the single-line phrasing wrapped
+	# mid-count and read badly.
+	turn_label.text = "Turn: %s%s%s\nLight: %d  Dark: %d\nMoves: %d" % [current.capitalize(), suffix, middle, light_count, dark_count, moves]
 
 
 func _refresh_message_label() -> void:

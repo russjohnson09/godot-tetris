@@ -35,16 +35,12 @@ extends Node2D
 const BACK_DEBOUNCE_MSEC := 500
 
 ## Playing-screen layout metrics (canvas units). The board fills
-## the vertical space between the top bar (turn label) and the
-## bottom bar (message/hint) and the horizontal space left of the
-## right sidebar, which holds the HUD's menu buttons. Touch hosts
-## grow the bars and sidebar so labels and buttons stay
-## finger-sized, mirroring klondike's touch UI scaling.
+## the full safe-area height and the horizontal space left of the
+## right sidebar, which holds everything else (turn details, move
+## message, menu buttons, instructions). Touch hosts widen the
+## sidebar so its labels and buttons stay finger-sized, mirroring
+## klondike's touch UI scaling.
 const MARGIN := 16.0
-const TOP_BAR_HEIGHT := 44.0
-const BOTTOM_BAR_HEIGHT := 64.0
-const TOUCH_TOP_BAR_HEIGHT := 88.0
-const TOUCH_BOTTOM_BAR_HEIGHT := 128.0
 const SIDEBAR_WIDTH_RATIO := 0.22
 const SIDEBAR_MIN_WIDTH := 180.0
 const SIDEBAR_MAX_WIDTH := 320.0
@@ -98,12 +94,11 @@ func _draw() -> void:
 
 
 ## Lay out the playing screen for the current viewport: the board
-## scaled to fill the vertical space between the top and bottom
-## bars (capped by the width left of the sidebar, since it is
-## square), the HUD's labels in the bars and its menu buttons in
-## the right sidebar. Everything is inset by the mobile safe area
-## (notch / gesture bar / rounded corners) on Android/iOS so no
-## interactive element sits under system UI; on desktop the
+## scaled to fill the full height (capped by the width left of the
+## sidebar, since it is square) and the HUD's sidebar column on
+## the right. Everything is inset by the mobile safe area (notch /
+## gesture bar / rounded corners) on Android/iOS so no interactive
+## element sits under system UI; on desktop the
 ## get_display_safe_area fallback doesn't map to windowed clients,
 ## so no inset is applied there. Runs once on ready and again on
 ## every viewport resize, which covers rotation.
@@ -121,32 +116,29 @@ func _compute_layout() -> void:
 		full.position + Vector2(insets.x, insets.y),
 		full.size - Vector2(insets.x + insets.z, insets.y + insets.w))
 
-	var top_height := TOUCH_TOP_BAR_HEIGHT if touch else TOP_BAR_HEIGHT
-	var bottom_height := TOUCH_BOTTOM_BAR_HEIGHT if touch else BOTTOM_BAR_HEIGHT
 	var sidebar_min := TOUCH_SIDEBAR_MIN_WIDTH if touch else SIDEBAR_MIN_WIDTH
 	var sidebar_max := TOUCH_SIDEBAR_MAX_WIDTH if touch else SIDEBAR_MAX_WIDTH
 	var sidebar_width: float = clampf(region.size.x * SIDEBAR_WIDTH_RATIO, sidebar_min, sidebar_max)
 
-	# Board area: everything between the bars, left of the sidebar.
-	var area_x := region.position.x + MARGIN
-	var area_y := region.position.y + top_height + MARGIN
+	# Board area: the full-height column left of the sidebar.
 	var area_width := region.size.x - sidebar_width - MARGIN * 3.0
-	var area_height := region.size.y - top_height - bottom_height - MARGIN * 2.0
+	var area_height := region.size.y - MARGIN * 2.0
 	var board_pixels: float = maxf(0.0, minf(area_width, area_height))
 	board.cell_size = board_pixels / 8.0
 	board.position = Vector2(
-		area_x + (area_width - board_pixels) / 2.0,
-		area_y + (area_height - board_pixels) / 2.0)
+		region.position.x + MARGIN + (area_width - board_pixels) / 2.0,
+		region.position.y + MARGIN + (area_height - board_pixels) / 2.0)
 	# Piece positions and radii derive from cell_size when the
 	# pieces are (re)built, so a resize must rebuild them — plain
 	# redraws would leave the pieces at the old cell spacing.
 	board.refresh()
 
-	var top_rect := Rect2(area_x, region.position.y, area_width, top_height)
-	var bottom_rect := Rect2(area_x, region.end.y - bottom_height, area_width, bottom_height)
 	var sidebar_rect := Rect2(
-		region.end.x - MARGIN - sidebar_width, area_y, sidebar_width, area_height)
-	hud.apply_layout(top_rect, bottom_rect, sidebar_rect, touch)
+		region.end.x - MARGIN - sidebar_width,
+		region.position.y + MARGIN,
+		sidebar_width,
+		area_height)
+	hud.apply_layout(sidebar_rect, touch)
 
 
 ## Safe-area margins in canvas units, derived from the display's
