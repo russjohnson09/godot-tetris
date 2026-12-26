@@ -13,6 +13,7 @@ const PEAK_CARDS = 18
 const BASE_CARDS = 10
 const CARD_BACK = "Back01.svg"
 const CardScript = preload("res://card.gd")
+const SoundPlayerScript = preload("res://sound_player.gd")
 
 var core = null
 var felt = null
@@ -28,8 +29,10 @@ var seed_label = null
 var game_over_panel = null
 var result_label = null
 var help_label = null
+var sound_player = null
 var selection_actions = []
 var selected_action_index = 0
+var selection_seed = -2
 
 var card_w = 42.0
 var card_h = card_w * CARD_ASPECT
@@ -37,6 +40,7 @@ var card_h = card_w * CARD_ASPECT
 
 func _ready():
 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
+	_configure_audio_output()
 	core = get_node("TriPeaksCore")
 	_build_ui()
 	core.connect("board_changed", self, "_on_board_changed")
@@ -53,6 +57,9 @@ func _build_ui():
 	felt.stretch_mode = TextureRect.STRETCH_SCALE
 	felt.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(felt)
+
+	sound_player = SoundPlayerScript.new()
+	add_child(sound_player)
 
 	topbar = HBoxContainer.new()
 	topbar.add_constant_override("separation", 6)
@@ -240,6 +247,17 @@ func _sync_stock_waste():
 		waste_card.setup(top, CARD_BACK)
 
 
+func _configure_audio_output():
+	var requested = OS.get_environment("TRIPEAKS_AUDIO_DEVICE")
+	if requested == "":
+		return
+	for device in AudioServer.get_device_list():
+		var device_name = str(device)
+		if device_name == requested or device_name.begins_with(requested):
+			AudioServer.set_device(device_name)
+			return
+
+
 func _same_action(a, b):
 	if a.empty() or b.empty():
 		return false
@@ -253,7 +271,9 @@ func _current_action():
 
 
 func _refresh_selection_actions():
-	var previous = _current_action()
+	var deal_seed = core.get_seed()
+	var previous = _current_action() if selection_seed == deal_seed else {}
+	selection_seed = deal_seed
 	selection_actions.clear()
 	for index in range(BASE_CARDS):
 		if core.base_playable(index):
@@ -291,11 +311,11 @@ func _activate_selection():
 	var action_type = str(action.get("type", ""))
 	var index = int(action.get("index", -1))
 	if action_type == "stock":
-		core.click_stock()
+		_try_stock()
 	elif action_type == "base":
-		core.click_base(index)
+		_try_base(index)
 	elif action_type == "peak":
-		core.click_peak(index)
+		_try_peak(index)
 
 
 func _input(event):
@@ -313,7 +333,7 @@ func _input(event):
 	elif key == KEY_ENTER or key == KEY_KP_ENTER or key == KEY_SPACE:
 		_activate_selection()
 	elif key == KEY_S:
-		core.click_stock()
+		_try_stock()
 	elif key == KEY_U or key == KEY_BACKSPACE:
 		core.undo()
 	elif key == KEY_N:
@@ -333,19 +353,45 @@ func _is_click(event):
 	return event.pressed and event.button_index == BUTTON_LEFT and not event.doubleclick
 
 
+func _play_place_sound():
+	if sound_player != null:
+		sound_player.play_place()
+
+
+func _try_peak(index):
+	if core != null and core.click_peak(index):
+		_play_place_sound()
+		return true
+	return false
+
+
+func _try_base(index):
+	if core != null and core.click_base(index):
+		_play_place_sound()
+		return true
+	return false
+
+
+func _try_stock():
+	if core != null and core.click_stock():
+		_play_place_sound()
+		return true
+	return false
+
+
 func _on_peak_card_input(event, index):
-	if core != null and _is_click(event):
-		core.click_peak(index)
+	if _is_click(event):
+		_try_peak(index)
 
 
 func _on_base_card_input(event, index):
-	if core != null and _is_click(event):
-		core.click_base(index)
+	if _is_click(event):
+		_try_base(index)
 
 
 func _on_stock_input(event):
-	if core != null and _is_click(event):
-		core.click_stock()
+	if _is_click(event):
+		_try_stock()
 
 
 func _on_new_game():

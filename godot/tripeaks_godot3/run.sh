@@ -63,6 +63,10 @@ if [ -n "$display" ]; then
 	./run_godot_logged.sh "$@"
 	rc=$?
 else
+	if [ -z "${TRIPEAKS_AUDIO_DRIVER+x}" ]; then
+		TRIPEAKS_AUDIO_DRIVER=Dummy
+		export TRIPEAKS_AUDIO_DRIVER
+	fi
 	xvfb-run -a ./run_godot_logged.sh "$@"
 	rc=$?
 fi

@@ -5,6 +5,10 @@ GODOT3="${GODOT3:-$HOME/.local/opt/godot3/Godot_v3.6-stable_linux.arm64}"
 LOG_DIR="${TRIPEAKS_LOG_DIR:-/tmp/tripeaks-godot3-performance}"
 INTERVAL="${TRIPEAKS_SAMPLE_INTERVAL:-1.0}"
 mkdir -p "$LOG_DIR"
+if [ -z "${TRIPEAKS_AUDIO_DEVICE:-}" ]; then
+	TRIPEAKS_AUDIO_DEVICE="plughw:CARD=vc4hdmi,DEV=0"
+	export TRIPEAKS_AUDIO_DEVICE
+fi
 timestamp=$(date +%Y%m%d-%H%M%S)
 engine_log="$LOG_DIR/engine-$timestamp.log"
 perf_log="$LOG_DIR/performance-$timestamp.csv"
@@ -15,9 +19,9 @@ ln -sfn "$perf_log" "$LOG_DIR/performance-latest.csv"
 echo "Godot engine log: $engine_log" >&2
 echo "Performance log: $perf_log" >&2
 
-"$GODOT3" --path . --video-driver GLES2 --audio-driver Dummy --print-fps "$@" >"$engine_log" 2>&1 &
+"$GODOT3" --path . --video-driver GLES2 --audio-driver "${TRIPEAKS_AUDIO_DRIVER:-ALSA}" --print-fps "$@" >"$engine_log" 2>&1 &
 godot_pid=$!
-python3 "$(pwd)/perf_monitor.py" "$godot_pid" "$perf_log" "$engine_log" "$INTERVAL" &
+python3 "$(pwd)/pi/perf_monitor.py" "$godot_pid" "$perf_log" "$engine_log" "$INTERVAL" &
 monitor_pid=$!
 
 set +e

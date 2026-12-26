@@ -42,6 +42,7 @@ func _ready():
 	_check(main.waste_card.visible, "waste card is visible after deal")
 	_check(not main.seed_label.visible, "seed label is hidden at 480 px")
 	_check(Input.get_mouse_mode() == Input.MOUSE_MODE_HIDDEN, "mouse cursor is hidden")
+	_check(main.sound_player != null and main.sound_player.place_player != null, "card sound player is ready")
 
 	core.new_game(42)
 	var peak_count = 0
@@ -96,10 +97,17 @@ func _ready():
 	var moves_before_enter = core.get_moves_made()
 	main._input(_key(KEY_ENTER))
 	_check(core.get_moves_made() == moves_before_enter + 1, "Enter activates the selected action")
+	var place_audio = main.sound_player.place_player
+	_check(place_audio.stream != null, "successful action assigns a card sound")
+	_check(place_audio.stream is AudioStreamSample, "card sound is an imported WAV sample")
+	_check(main.sound_player.PLACE_SOUNDS.find(place_audio.stream) >= 0, "card sound uses a place variant")
+	_check(place_audio.playing, "successful action plays a card sound")
 	main._input(_key(KEY_U))
 	_check(core.get_moves_made() == moves_before_enter, "U undoes the keyboard action")
+	place_audio.stop()
 	main._input(_key(KEY_S))
 	_check(core.get_moves_made() == moves_before_enter + 1, "S draws from the stock")
+	_check(place_audio.playing, "stock draw plays a card sound")
 	main._input(_key(KEY_BACKSPACE))
 	_check(core.get_moves_made() == moves_before_enter, "Backspace undoes the stock draw")
 
