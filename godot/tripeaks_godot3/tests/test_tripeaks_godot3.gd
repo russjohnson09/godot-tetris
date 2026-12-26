@@ -11,6 +11,14 @@ func _check(cond, label):
 		print("FAIL - ", label)
 
 
+func _key(scancode):
+	var event = InputEventKey.new()
+	event.pressed = true
+	event.echo = false
+	event.scancode = scancode
+	return event
+
+
 func _ready():
 	yield(get_tree(), "idle_frame")
 	var packed = load("res://main.tscn")
@@ -33,6 +41,7 @@ func _ready():
 	_check(main.stock_card.visible, "stock card is visible after deal")
 	_check(main.waste_card.visible, "waste card is visible after deal")
 	_check(not main.seed_label.visible, "seed label is hidden at 480 px")
+	_check(Input.get_mouse_mode() == Input.MOUSE_MODE_HIDDEN, "mouse cursor is hidden")
 
 	core.new_game(42)
 	var peak_count = 0
@@ -70,6 +79,29 @@ func _ready():
 	_check(core.undo(), "undo reverses the draw")
 	_check(core.stock_count() == 23, "stock restored after undo")
 	_check(core.get_moves_made() == 0, "move counter restored after undo")
+
+	main.refresh()
+	_check(not main.selection_actions.empty(), "keyboard selection actions available")
+	var selected_tableau_card = false
+	for child in main.tableau.get_children():
+		if child.selected:
+			selected_tableau_card = true
+	_check(selected_tableau_card, "selected tableau card is visibly marked")
+	var action_count = main.selection_actions.size()
+	var initial_index = main.selected_action_index
+	main._input(_key(KEY_RIGHT))
+	_check(main.selected_action_index == (initial_index + 1) % action_count, "right arrow advances keyboard selection")
+	main._input(_key(KEY_LEFT))
+	_check(main.selected_action_index == initial_index, "left arrow reverses keyboard selection")
+	var moves_before_enter = core.get_moves_made()
+	main._input(_key(KEY_ENTER))
+	_check(core.get_moves_made() == moves_before_enter + 1, "Enter activates the selected action")
+	main._input(_key(KEY_U))
+	_check(core.get_moves_made() == moves_before_enter, "U undoes the keyboard action")
+	main._input(_key(KEY_S))
+	_check(core.get_moves_made() == moves_before_enter + 1, "S draws from the stock")
+	main._input(_key(KEY_BACKSPACE))
+	_check(core.get_moves_made() == moves_before_enter, "Backspace undoes the stock draw")
 
 	var moves = 0
 	var guard = 0

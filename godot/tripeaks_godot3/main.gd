@@ -7,6 +7,7 @@ const STOCK_GAP_RATIO = 36.0 / 135.0
 const MARGIN = 10.0
 const TOP_MARGIN = 6.0
 const SEED_LABEL_MIN_WIDTH = 640.0
+const HELP_HEIGHT = 24.0
 const BOARD_WIDTH_IN_CARDS = 11.0
 const PEAK_CARDS = 18
 const BASE_CARDS = 10
@@ -26,12 +27,16 @@ var stock_label = null
 var seed_label = null
 var game_over_panel = null
 var result_label = null
+var help_label = null
+var selection_actions = []
+var selected_action_index = 0
 
 var card_w = 42.0
 var card_h = card_w * CARD_ASPECT
 
 
 func _ready():
+	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 	core = get_node("TriPeaksCore")
 	_build_ui()
 	core.connect("board_changed", self, "_on_board_changed")
@@ -85,6 +90,13 @@ func _build_ui():
 	seed_label.valign = Label.VALIGN_CENTER
 	topbar.add_child(seed_label)
 
+	help_label = Label.new()
+	help_label.text = "<-/-> select   Enter play   S stock   U undo   N new   Esc quit"
+	help_label.align = Label.ALIGN_CENTER
+	help_label.valign = Label.VALIGN_CENTER
+	help_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(help_label)
+
 	board_area = Control.new()
 	add_child(board_area)
 
@@ -127,13 +139,15 @@ func _layout_chrome():
 	topbar.rect_position = Vector2(4, 2)
 	topbar.rect_size = Vector2(width - 8, 32)
 	board_area.rect_position = Vector2(0, 36)
-	board_area.rect_size = Vector2(width, max(40, height - 36))
+	board_area.rect_size = Vector2(width, max(40, height - 36 - HELP_HEIGHT))
+	help_label.rect_position = Vector2(0, max(0, height - HELP_HEIGHT))
+	help_label.rect_size = Vector2(width, HELP_HEIGHT)
 	tableau.rect_position = Vector2.ZERO
 	tableau.rect_size = board_area.rect_size
 	game_over_panel.rect_position = Vector2.ZERO
 	game_over_panel.rect_size = Vector2(width, height)
-	result_label.rect_position = Vector2(0, height * 0.4)
-	result_label.rect_size = Vector2(width, 40)
+	result_label.rect_position = Vector2(0, height * 0.34)
+	result_label.rect_size = Vector2(width, 90)
 
 
 func _on_resized():
@@ -150,6 +164,7 @@ func refresh():
 	var deal_seed = core.get_seed()
 	seed_label.text = "Seed: %d" % deal_seed if deal_seed >= 0 else ""
 	_compute_layout()
+	_refresh_selection_actions()
 	_rebuild_tableau()
 	_sync_stock_waste()
 
@@ -185,18 +200,19 @@ func _rebuild_tableau():
 		tableau.remove_child(child)
 		child.queue_free()
 	for index in range(PEAK_CARDS):
-		_add_tableau_card(core.peak_card(index), _peak_position(index), core.peak_playable(index), "_on_peak_card_input", index)
+		_add_tableau_card(core.peak_card(index), _peak_position(index), core.peak_playable(index), "_on_peak_card_input", index, "peak")
 	for index in range(BASE_CARDS):
-		_add_tableau_card(core.base_card(index), _base_position(index), core.base_playable(index), "_on_base_card_input", index)
+		_add_tableau_card(core.base_card(index), _base_position(index), core.base_playable(index), "_on_base_card_input", index, "base")
 
 
-func _add_tableau_card(info, pos, playable, handler, index):
+func _add_tableau_card(info, pos, playable, handler, index, action_type):
 	if info.empty():
 		return
 	var card = CardScript.new()
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.setup(info, CARD_BACK)
 	card.set_highlighted(playable)
+	card.set_selected(_is_selected_action(action_type, index))
 	card.connect("gui_input", self, handler, [index])
 	tableau.add_child(card)
 	card.rect_position = pos
@@ -214,6 +230,7 @@ func _sync_stock_waste():
 	stock_card.rect_size = Vector2(card_w, card_h)
 	if stock_card.visible:
 		stock_card.setup({"face_up": false, "svg": CARD_BACK}, CARD_BACK)
+	stock_card.set_selected(_is_selected_action("stock", -1))
 
 	var top = core.waste_top()
 	waste_card.visible = not top.empty()
@@ -221,6 +238,93 @@ func _sync_stock_waste():
 	waste_card.rect_size = Vector2(card_w, card_h)
 	if not top.empty():
 		waste_card.setup(top, CARD_BACK)
+
+
+func _same_action(a, b):
+	if a.empty() or b.empty():
+		return false
+	return str(a.get("type", "")) == str(b.get("type", "")) and int(a.get("index", -1)) == int(b.get("index", -1))
+
+
+func _current_action():
+	if selected_action_index >= 0 and selected_action_index < selection_actions.size():
+		return selection_actions[selected_action_index]
+	return {}
+
+
+func _refresh_selection_actions():
+	var previous = _current_action()
+	selection_actions.clear()
+	for index in range(BASE_CARDS):
+		if core.base_playable(index):
+			selection_actions.append({"type": "base", "index": index})
+	for index in range(PEAK_CARDS):
+		if core.peak_playable(index):
+			selection_actions.append({"type": "peak", "index": index})
+	if core.can_draw_stock():
+		selection_actions.append({"type": "stock", "index": -1})
+
+	selected_action_index = 0
+	if selection_actions.empty() or previous.empty():
+		return
+	for index in range(selection_actions.size()):
+		if _same_action(selection_actions[index], previous):
+			selected_action_index = index
+			return
+
+
+func _is_selected_action(action_type, index):
+	return _same_action(_current_action(), {"type": action_type, "index": index})
+
+
+func _cycle_selection(direction):
+	if selection_actions.empty():
+		return
+	selected_action_index = wrapi(selected_action_index + direction, 0, selection_actions.size())
+	refresh()
+
+
+func _activate_selection():
+	var action = _current_action()
+	if core == null or action.empty():
+		return
+	var action_type = str(action.get("type", ""))
+	var index = int(action.get("index", -1))
+	if action_type == "stock":
+		core.click_stock()
+	elif action_type == "base":
+		core.click_base(index)
+	elif action_type == "peak":
+		core.click_peak(index)
+
+
+func _input(event):
+	if core == null or not (event is InputEventKey):
+		return
+	if not event.pressed or event.echo:
+		return
+
+	var key = event.scancode
+	var handled = true
+	if key == KEY_LEFT or key == KEY_UP:
+		_cycle_selection(-1)
+	elif key == KEY_RIGHT or key == KEY_DOWN or key == KEY_TAB:
+		_cycle_selection(1)
+	elif key == KEY_ENTER or key == KEY_KP_ENTER or key == KEY_SPACE:
+		_activate_selection()
+	elif key == KEY_S:
+		core.click_stock()
+	elif key == KEY_U or key == KEY_BACKSPACE:
+		core.undo()
+	elif key == KEY_N:
+		_on_new_game()
+	elif key == KEY_ESCAPE:
+		get_tree().quit()
+	else:
+		handled = false
+
+	if handled:
+		accept_event()
 
 
 func _is_click(event):
@@ -256,5 +360,6 @@ func _on_undo():
 
 
 func _on_game_over(won):
-	result_label.text = "You win!" if won else "No more moves."
+	var message = "You win!" if won else "No more moves."
+	result_label.text = "%s\n\nN new game   Esc quit" % message
 	game_over_panel.visible = true

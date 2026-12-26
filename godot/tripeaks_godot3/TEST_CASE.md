@@ -4,8 +4,28 @@
 
 Verify that the Godot 3.6 TriPeaks proof of concept can load its main
 scene, initialize the Rust GDNative rules library, build the card UI,
-and exercise representative game behavior on a Raspberry Pi 3 without
-crashing.
+and exercise representative game and keyboard-control behavior on a
+Raspberry Pi 3 without crashing.
+
+## Keyboard controls
+
+The game is playable without a mouse. The mouse cursor is hidden when
+the main scene starts.
+
+| Key | Action |
+| --- | --- |
+| Left/Right or Up/Down | Cycle through the currently legal tableau moves and the stock |
+| Tab | Cycle forward through the same actions |
+| Enter, keypad Enter, or Space | Play the selected card or draw the selected stock card |
+| S | Draw from the stock directly |
+| U or Backspace | Undo the previous move |
+| N | Start a new randomly seeded game |
+| Escape | Quit |
+
+The selected action has a cyan border. Other playable tableau cards
+remain yellow-highlighted. The same controls are shown at the bottom of
+the game window, and the game-over panel repeats the new-game and quit
+keys.
 
 ## Recorded test environment
 
@@ -19,7 +39,7 @@ crashing.
 | Renderer | GLES2 through Xvfb, `llvmpipe (LLVM 19.1.7, 128 bits)` |
 | Rust | `rustc 1.101.0 (4fe83d837 2026-12-22)` |
 | Cargo | `cargo 1.101.0 (6b5fa4792 2026-12-16)` |
-| Commit under test | `0c7b5c8 feat: validate Godot 3 TriPeaks on Pi 3` |
+| Branch under test | `feat/raspberry-pi-godot-example` |
 
 ## How to run
 
@@ -47,7 +67,7 @@ ok - all tripeaks godot3 checks passed
 
 ## Covered behavior
 
-The integration test performs 35 individual checks:
+The integration test performs 44 individual checks:
 
 - `main.tscn` loads successfully.
 - The `TriPeaksCore` GDNative node is present.
@@ -55,6 +75,7 @@ The integration test performs 35 individual checks:
 - The tableau UI contains 28 cards.
 - Stock and waste cards are visible after the initial deal.
 - The seed label is hidden at the Pi-oriented 480 px width.
+- The mouse cursor is hidden.
 - A deterministic game with seed 42 deals:
   - 18 peak cards,
   - 10 base-row cards,
@@ -72,6 +93,14 @@ The integration test performs 35 individual checks:
   increments the move counter.
 - Undo after a stock draw succeeds, restores the stock to 23, and
   restores the move counter to zero.
+- Keyboard selection actions are available after a fresh deal.
+- The initially selected tableau card is visibly marked.
+- Right and left arrow key events advance and reverse keyboard
+  selection.
+- Enter activates the selected keyboard action.
+- U undoes that keyboard action.
+- S draws from the stock.
+- Backspace undoes the keyboard stock draw.
 - Seed 42 has at least one legal tableau move.
 - Every legal tableau move removes exactly one tableau card and is
   reflected in the move counter.
@@ -98,6 +127,7 @@ ok - tableau UI contains 28 cards
 ok - stock card is visible after deal
 ok - waste card is visible after deal
 ok - seed label is hidden at 480 px
+ok - mouse cursor is hidden
 ok - peaks have 18 cards after deal
 ok - base row has 10 cards after deal
 ok - stock has 23 cards after deal
@@ -121,6 +151,14 @@ ok - can undo after draw
 ok - undo reverses the draw
 ok - stock restored after undo
 ok - move counter restored after undo
+ok - keyboard selection actions available
+ok - selected tableau card is visibly marked
+ok - right arrow advances keyboard selection
+ok - left arrow reverses keyboard selection
+ok - Enter activates the selected action
+ok - U undoes the keyboard action
+ok - S draws from the stock
+ok - Backspace undoes the stock draw
 ok - at least one legal tableau move for seed 42
 ok - each move removes a tableau card
 ok - move counter tracks tableau moves
@@ -133,7 +171,8 @@ ok - all tripeaks godot3 checks passed
 
 This is a headless integration test. It verifies scene loading,
 GDNative interop, deterministic rules behavior, basic UI construction,
-and clean shutdown. Because it runs through Xvfb, rendering uses
-`llvmpipe` rather than the Raspberry Pi 3's VideoCore IV GLES2 GPU. It
-therefore does not validate physical-display performance, touch or
-mouse input, audio output, or thermal behavior.
+keyboard-control logic, and clean shutdown. Because it runs through
+Xvfb, rendering uses `llvmpipe` rather than the Raspberry Pi 3's
+VideoCore IV GLES2 GPU. It therefore does not validate physical-display
+performance, physical keyboard latency or key repeat behavior, audio
+output, or thermal behavior.
