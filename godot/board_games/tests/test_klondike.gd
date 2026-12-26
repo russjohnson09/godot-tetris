@@ -180,6 +180,45 @@ func _run() -> void:
 	_check(won_flag[0] == true, "auto check win fires game_over")
 	_check(not auto_button.visible, "auto check hides again once won")
 
+	# Debug menu: the top bar's Debug button opens a popup holding the
+	# moved Autoplay toggle and "Force end game", which installs the
+	# fully revealed endgame the auto check test above needs — one
+	# waste card still to place on the tableau.
+	var debug_button: Button = main.get_node("VBox/TopBar/DebugButton")
+	_check(debug_button != null, "DebugButton present in the top bar")
+	var debug_panel: Control = main.get_node("DebugPanel")
+	_check(debug_panel != null and not debug_panel.visible, "debug popup starts hidden")
+	if debug_button == null or debug_panel == null:
+		quit(1)
+		return
+	_check(
+		main.get_node_or_null("VBox/TopBar/AutoplayButton") == null,
+		"autoplay no longer sits in the top bar"
+	)
+	var debug_autoplay: Button = debug_panel.get_node("Center/VBox/AutoplayButton")
+	_check(debug_autoplay != null, "autoplay moved into the debug popup")
+	var endgame_button: Button = debug_panel.get_node("Center/VBox/ForceEndgameButton")
+	_check(endgame_button != null, "Force end game present in the debug popup")
+	debug_button.pressed.emit()
+	_check(debug_panel.visible, "debug popup opens from the top bar")
+	won_flag[0] = false
+	endgame_button.pressed.emit()
+	_check(not debug_panel.visible, "forcing the endgame closes the debug popup")
+	_check(not core.is_won() and not core.is_lost(), "debug endgame is playable")
+	_check(core.waste_len() == 1, "debug endgame leaves one card on the waste")
+	_check(not core.can_auto_finish(), "auto check not yet offered")
+	_check(not auto_button.visible, "auto check hidden while the waste card waits")
+	# The waste 5H lands only on tableau pile 0's 6S; placing it opens
+	# the endgame so the auto check sweep can finish the deal.
+	core.pick_waste()
+	_check(not core.drop_on_tableau(1), "waste card rejected by the wrong-colour pile")
+	_check(core.drop_on_tableau(0), "waste card lands on the tableau")
+	_check(core.can_auto_finish(), "endgame opens once the waste is empty")
+	_check(auto_button.visible, "auto check offered after the forced endgame")
+	auto_button.pressed.emit()
+	_check(core.is_won(), "auto check sweeps the forced endgame to a win")
+	_check(won_flag[0] == true, "forced endgame win fires game_over")
+
 	if failures == 0:
 		print("ok - all klondike checks passed")
 		quit(0)

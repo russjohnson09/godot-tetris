@@ -64,10 +64,11 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "Undo"
 
-[node name="AutoplayButton" type="Button" parent="VBox/TopBar" unique_id=2066033982]
+[node name="DebugButton" type="Button" parent="VBox/TopBar" unique_id=2066033982]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
-text = "Autoplay"
+text = "Debug"
+tooltip_text = "Open the debug menu (autoplay, forced endgame)"
 
 [node name="AutoCheckButton" type="Button" parent="VBox/TopBar"]
 visible = false
@@ -304,6 +305,53 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 24
 
 [node name="CloseButton" type="Button" parent="SettingsPanel/Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Close"
+
+[node name="DebugPanel" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.72)
+
+[node name="Center" type="CenterContainer" parent="DebugPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="DebugPanel/Center"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="TitleLabel" type="Label" parent="DebugPanel/Center/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+theme_override_fonts/font = ExtResource("4_font")
+theme_override_font_sizes/font_size = 36
+text = "Debug"
+horizontal_alignment = 1
+
+[node name="AutoplayButton" type="Button" parent="DebugPanel/Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Autoplay"
+tooltip_text = "Let the built-in AI play the game out"
+
+[node name="ForceEndgameButton" type="Button" parent="DebugPanel/Center/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Force end game"
+tooltip_text = "Load a fully revealed endgame: one waste card left to place on the tableau, then Auto check can finish"
+
+[node name="CloseButton" type="Button" parent="DebugPanel/Center/VBox"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Close"
