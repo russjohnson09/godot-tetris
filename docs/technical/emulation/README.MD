@@ -14,7 +14,7 @@ For the BizHawk `.bk2` recording setup specifically, see
 ```text
 Raspberry Pi 3 Model B Rev 1.2
   SoC:     Broadcom BCM2837, 4x Cortex-A53 @ 1.2 GHz (single-thread perf is weak by modern standards)
-  RAM:     1 GiB LPDDR2 total, 948 MiB usable by ARM (rest is GPU carve-out), shared memory architecture
+  RAM:     1 GiB LPDDR2 total; firmware split assigns 948 MiB to ARM (~904 MiB visible to Linux), rest to GPU
   GPU:     VideoCore IV, OpenGL ES 2.0, accessed through Mesa's vc4 driver
   Storage: 29 GB SD card, ~21 GB free at time of setup
   OS:      Debian 13-based Raspberry Pi OS, aarch64 (64-bit), kernel 6.x
@@ -28,8 +28,9 @@ Two hardware facts dominate every decision below:
    mostly single-threaded. Anything that adds host-side overhead (Mono
    runtime, compositors, software rendering, zram compression) directly
    subtracts from emulation speed.
-2. **RAM is tight.** 948 MiB usable minus OS, and zram swap costs CPU when
-   it activates, compounding problem 1.
+2. **RAM is tight.** Linux sees only ~904 MiB after the firmware split and
+   kernel reservations, and zram swap costs CPU when it activates,
+   compounding problem 1.
 
 ## How RetroArch relates to libretro cores
 
@@ -42,7 +43,8 @@ The division of labor:
 
 - **Core** (e.g. snes9x): emulates the console — CPU, PPU/GPU, audio
   processors. Produces raw video frames and audio samples per emulated
-  frame. Knows nothing about the host machine.
+  frame. It does not directly drive host display, audio, or input devices,
+  though it can query frontend-mediated environment settings.
 - **RetroArch frontend**: loads the core `.so` at runtime, feeds it input,
   and presents its output — video through a display driver (KMS/GL here),
   audio through an audio driver (ALSA here), input through an input driver
@@ -51,8 +53,10 @@ The division of labor:
 
 Practical consequences on this machine:
 
-- Any core conforming to libretro API v1 drops into the same setup. The
-  SNES and PSX setups share everything except the core file.
+- A core conforming to libretro API v1 can usually drop into the same
+  frontend setup, but firmware, supported content formats, core options, and
+  hardware requirements remain core-specific. The SNES and PSX setups share
+  the frontend configuration, while PSX additionally requires BIOS images.
 - Core files live in the directory named by `libretro_directory` in
   `~/.config/retroarch/retroarch.cfg`. This machine uses
   `~/.config/retroarch/cores/` (user-writable, no root needed), with the
@@ -77,10 +81,12 @@ Practical consequences on this machine:
    playing.
 2. **X11 experiment**: `xserver-xorg-core xserver-xorg-input-libinput
    xinit` installed, Xorg + openbox started manually. Proved BizHawk could
-   display, but Mesa reported `DRI3 error: Could not get DRI3 device` —
-   no GPU acceleration, llvmpipe software rendering, RetroArch-in-X burned
-   250%+ CPU. X11 is now understood as a BizHawk-only requirement, not a
-   general solution.
+   display. The X server itself initialized VC4 acceleration (glamor, DRI3,
+   and AIGLX in `Xorg.0.log`), but RetroArch's EGL client path reported
+   `DRI3 error: Could not get DRI3 device`, apparently fell back to software
+   rendering, and burned 250%+ CPU. That was a client/EGL-path failure rather
+   than proof that X11 cannot use the GPU. X11 is now understood as a
+   BizHawk-only requirement, not the preferred general solution.
 3. **RetroArch interactive path** (the keeper): RetroArch was already on
    the system — never installed explicitly, it arrived 2026-12-25 21:05 as
    an automatic dependency of `libretro-snes9x` (visible in
@@ -104,8 +110,10 @@ Practical consequences on this machine:
 5. **Launcher**: `scripts/pi-play-snes` — bare invocation opens the full
    RetroArch XMB menu (Load Content browses the filesystem and handles
    zip decompression in the frontend); with a ROM argument it loads
-   directly, extracting zips to `/tmp/pi-play-snes-rom/` first because
-   direct core loading bypasses the frontend's archive handling.
+   directly. The launcher extracts zips to `/tmp/pi-play-snes-rom/` first
+   so it can select the first SNES ROM deterministically and avoid multi-file
+   archive ambiguity. RetroArch 1.20 can itself load a zip member in direct
+   core-loading mode.
 
 ## Cores in use, and whether they required building
 
@@ -117,13 +125,18 @@ the research on cores that were rejected for this hardware.
 | --- | --- | --- | --- |
 | `snes9x_libretro.so` (1.63+dfsg-1) | SNES | Debian package `libretro-snes9x` | No — apt binary |
 | `pcsx_rearmed_libretro.so` (r26) | PSX | libretro buildbot nightly, linux/aarch64 | No — prebuilt download |
+| `nestopia_libretro.so` | NES | libretro buildbot nightly, linux/aarch64 | No — prebuilt download |
+| `desmume_libretro.so` | Nintendo DS | libretro buildbot nightly, linux/aarch64 | No — prebuilt download |
+| `mgba_libretro.so` | GBA / GB / GBC | libretro buildbot nightly, linux/aarch64 | No — prebuilt download |
+| `genesis_plus_gx_libretro.so` | Mega Drive/Genesis, Master System, Game Gear, Sega CD | libretro buildbot nightly, linux/aarch64 | No — prebuilt download |
 | (BizHawk host libs, not a core) | — | x86-64 release cannot run on arm64 | Yes — `libLibretroBridge.so` rebuilt from BizHawk source for aarch64; the only local build in the whole setup |
 
 Note the pattern: **no emulator core had to be compiled on the Pi.**
-Debian packages several more usable cores that are not yet installed:
-`libretro-nestopia` (NES), `libretro-gambatte` (Game Boy/Color),
-`libretro-genesisplusgx` (Mega Drive/Genesis), `libretro-bsnes-mercury-*`
-(heavier SNES alternative — pointless on this hardware).
+Debian also packages several usable cores (`libretro-nestopia`,
+`libretro-gambatte`, `libretro-genesisplusgx`, `libretro-mgba`, and
+`libretro-desmume`), but the additional cores installed here came from the
+libretro buildbot. Debian's `libretro-bsnes-mercury-*` packages are a
+heavier SNES alternative — pointless on this hardware.
 
 Buildbot cores are nightlies; if a buildbot core ever misbehaves, pin the
 working `.so` by copying it aside — the cores directory is user-owned, so
@@ -136,10 +149,13 @@ nothing will overwrite it.
 An X server was installed experimentally and started with
 `Xorg :0 vt7 -noreset` plus openbox. Two problems for emulation:
 
-1. **No GPU acceleration inside X** — `DRI3 error: Could not get DRI3
-   device`, everything fell back to llvmpipe software rendering.
-2. **Memory pressure** — Xorg + openbox + Mono pushed the 948 MiB RAM
-   into active zram swapping, and zram compression steals CPU.
+1. **RetroArch's EGL path failed inside X** — although Xorg initialized
+   VC4 acceleration (glamor, DRI3, and AIGLX), RetroArch reported
+   `DRI3 error: Could not get DRI3 device` and apparently fell back to
+   software rendering.
+2. **Memory pressure** — Xorg + openbox + Mono pushed the ~904 MiB of
+   Linux-visible RAM into active zram swapping, and zram compression steals
+   CPU.
 
 BizHawk is a WinForms application and cannot run without X11 (or Xvfb),
 so this path remains necessary for recording only.
@@ -152,10 +168,12 @@ so this path remains necessary for recording only.
   `pi` user is in `video`, `render`, and `input` groups — no root needed.
 - **KMS (Kernel Mode Setting)** is the DRM facility that owns display
   modes and scanout framebuffers. A program can open the device, become
-  DRM master, and scan out frames directly — no X, no compositor, no copies.
+  DRM master, and scan out frames directly — no X server, compositor, or
+  intermediate compositor copies.
 - **EGL + GBM** sit on top: RetroArch creates an OpenGL ES context
   (VideoCore IV via Mesa vc4) and GBM allocates scanout-capable buffers.
-  Frames go GPU → scanout directly.
+  Core-produced frames are uploaded to those buffers and scanned out without
+  an X/compositor stage.
 
 Debian's RetroArch build has KMS/EGL/OpenGLES compiled in
 (`retroarch --features`). Outside any X/Wayland session it logs
@@ -201,14 +219,15 @@ emulators are out regardless of system.
 
 | System | Verdict | Details |
 | --- | --- | --- |
-| NES | **Yes, trivially** | `libretro-nestopia` is one `apt install` away; NES emulation ran full speed even on the original Pi 1. Also fceumm/QuickNES via buildbot. No BIOS needed. |
+| NES | **Yes, trivially** | `nestopia_libretro` is installed from the buildbot (also packaged in Debian as `libretro-nestopia`). NES emulation ran full speed even on the original Pi 1. No BIOS needed. |
 | SNES | **Yes** (proven here) | snes9x at full speed. bsnes/higan-class accuracy cores would *not* be full speed. |
-| Game Boy / Color | **Yes, trivially** | `libretro-gambatte` in Debian; far lighter than SNES. |
-| Mega Drive/Genesis | **Yes** | `libretro-genesisplusgx` in Debian; similar weight to snes9x. |
+| Game Boy / Color | **Yes, trivially** | Covered by the installed `mgba_libretro`; Debian's `libretro-gambatte` is an even lighter GB/GBC specialist if ever needed. |
+| Game Boy Advance | **Yes, expected** | `mgba_libretro` is installed from the buildbot. Not yet benchmarked here, but mGBA is fast by design and GBA is lighter than the already-working PSX core. |
+| Mega Drive/Genesis | **Yes** | `genesis_plus_gx_libretro` is installed from the buildbot (also packaged in Debian as `libretro-genesisplusgx`); similar weight class to snes9x. |
 | PSX | **Yes** (proven here) | pcsx_rearmed only. It has an ARM dynamic recompiler (`ari64`) and NEON GPU rasterizer — this is why it flies on ARM. Measured 34% CPU. Do *not* use BeetlePSX/Mednafen or DuckStation — accuracy-oriented, x86-optimized, far too heavy. |
 | Nintendo 64 | **Marginal** | mupen64plus with ARM dynarec + rice video plugin runs some games on Pi 3 in RetroPie, but compatibility/speed is game-by-game. Not recommended as a first choice. |
-| Nintendo DS | **Barely, with caveats** | Only DraStic performs well on Pi hardware (near-perfect even on 3B) — but it is proprietary, closed-source, distributed as a **32-bit armhf binary**. This machine runs a 64-bit OS, so DraStic needs multiarch (`dpkg --add-architecture armhf` plus armhf SDL2/alsa/zlib libraries) — doable, documented in RetroPie issue trackers, but fiddly and outside the libretro/RetroArch setup. The libretro alternatives are not viable here: lr-desmume lags badly even on a Pi 4, and melonDS's ARM64 JIT exists but is too heavy for a Pi 3B. The `.nds` file in `~/Downloads` therefore has no good local home yet. |
-| GameCube / Wii | **No** | Correct instinct — impossible. Dolphin's AArch64 JIT exists but needs roughly Pi 5-class hardware even for lightweight games at 1x internal resolution; a Pi 4 already struggles badly. The 3B's Cortex-A53 at 1.2 GHz is several times too slow, full stop. Same applies to PS2 (PCSX2) and anything newer. |
+| Nintendo DS | **Experimental / borderline** | `desmume_libretro` is installed and boots Rockman ZX Advent, but hands-on testing confirmed it runs very slowly even in this 2D game — not playable. The measured ~74.5% CPU / 196 MB RSS left headroom, so the bottleneck is inside the core, not raw host throughput. DraStic performs much better on Pi hardware but is proprietary, closed-source, distributed as a **32-bit armhf binary**, and needs multiarch on this 64-bit OS. melonDS has an ARM64 JIT but is too heavy for a Pi 3B. Touch-heavy games are impractical with keyboard-only input regardless of speed. |
+| GameCube / Wii | **No** | Not practical. Dolphin's AArch64 JIT exists but needs roughly Pi 5-class hardware even for lightweight games at 1x internal resolution; a Pi 4 already struggles badly. The 3B's Cortex-A53 at 1.2 GHz is several times too slow for playable emulation. The same practical verdict applies to PS2 (PCSX2) and later systems of comparable or greater complexity. |
 | PSP | **Mostly no** | PPSSPP has an ARM JIT and a few light 2D games can reach playable speed on Pi 3 with frameskip, but it is the exception, not the rule. Not worth the setup time here. |
 
 Requirements for cores to run well on this hardware, distilled:
@@ -233,6 +252,7 @@ Requirements for cores to run well on this hardware, distilled:
   back at full speed on faster machines.
 - Zipped ROMs: fine through the RetroArch menu (frontend decompresses).
   Direct `pi-play-snes <zip>` extracts to `/tmp/pi-play-snes-rom/` first
-  because direct core loading bypasses the frontend's archive handling.
+  so the launcher can deterministically choose a SNES ROM member; RetroArch
+  1.20 can also load zip members directly in simple single-ROM cases.
 - Adding a new system usually means dropping one more `*_libretro.so`
   into `~/.config/retroarch/cores/` — no other integration needed.

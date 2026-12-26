@@ -10,14 +10,16 @@
 | ROM formats | `.nds` |
 | Measured | ~74.5% CPU / 196 MB RSS booting Rockman ZX Advent (Japan) — boots and runs, but this is the heaviest core in the setup |
 
-## Honest assessment
+## Honest assessment — confirmed too slow
 
-lr-desmume is installed and functional for testing — it boots real games
-without BIOS files. But it is the weakest-performing core in this setup,
-and the RetroPie community data point is that it "lags quite a bit even
-with an overclocked Pi 4". The measured 74.5% CPU average (including
-startup, on a 2D-heavy game) suggests it may sustain near-full speed in
-2D games with luck, but 3D-heavy games will not. Treat it as experimental.
+lr-desmume is installed and boots real games without BIOS files, but
+hands-on testing on this machine settled the question: **even a 2D game
+(Rockman ZX Advent) runs very, very slowly.** The measured 74.5% CPU
+average was misleading — CPU headroom existed, yet frame rate did not
+follow, meaning the bottleneck is inside the core's emulation pipeline
+rather than raw host throughput. This matches the RetroPie community data
+point that lr-desmume "lags quite a bit even with an overclocked Pi 4".
+It remains installed for curiosity/testing but is not a playable option.
 
 ## Why DraStic is the real answer — and why it is awkward here
 
@@ -44,10 +46,9 @@ for the Pi 3B regardless.
 
 ## Practical advice
 
-- 2D or mostly-2D games: try lr-desmume first — it is already installed
-  and may be adequate.
-- 3D games or anything that stutters: not happening on this machine
-  without DraStic multiarch work.
+- Nothing is playable via lr-desmume — confirmed too slow even for 2D.
+- Any real DS gaming on this machine requires the DraStic multiarch work
+  described above, and even that is unverified on this OS.
 - Input caveat: DS games are designed around a touchscreen. Keyboard-only
   play works for games that use buttons exclusively; touch-heavy games
   are impractical regardless of speed.
