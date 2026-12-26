@@ -15,3 +15,8 @@ There are free tiers for google gemini and groq but those are pretty limited and
 
 For model capability notes (e.g. SWE-2 is text-only — no image input),
 see `models/SWE_2.MD`.
+
+For non-Anthropic/non-OpenAI OpenCode model selection, especially the
+environmental-impact and cost-first DeepSeek/GLM comparison, see
+`OPENCODE_MODEL_SELECTION.MD`. Current default recommendation there:
+DeepSeek V4.1 Flash with reasoning off or low for routine programming.

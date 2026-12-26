@@ -36,3 +36,46 @@ a new foundation model; they took Kimi's and shaped it into a coding
 agent via outcome-based training. The value is in the RL-tuned agent
 behavior inside Devin's harness, not the raw model — which is also why
 it has no independent API and is text-only.
+
+## Is SWE-2 trained specifically for the Devin CLI harness?
+
+Only partly. Public Cognition material says SWE-2 and SWE-2.1 are
+post-trained from Kimi K3 using reinforcement learning across many
+internal software-engineering and long-horizon task environments. It
+does **not** say training is limited to, or narrowly overfit to, the
+Devin CLI harness.
+
+Devin CLI is, however, the reference deployment/evaluation harness for
+SWE models in several Cognition benchmarks. Training is clearly aligned
+with Devin-like tool use: reading repositories, editing files, running
+tests, recovering from command failures, following instructions, and
+finishing tasks economically. That alignment helps explain why SWE
+models often feel better inside Devin CLI than general-purpose chat
+models.
+
+SWE-2 also uses cost-aware RL rewards: success is balanced against the
+compute/time cost of the rollout. SWE-2.1 broadens the task mix across
+short and long horizons, including areas such as performance engineering
+and cybersecurity.
+
+## Related public training recipes
+
+These are not identical to SWE, but are useful comparison points:
+
+- **Kimi K3.1 Pro** — post-trained from Kimi K3 with large-scale joint
+  RL across hundreds of downstream domains. Closest in lineage to
+  SWE-2.x, but broader and less coding-specialized.
+- **DeepSeek V4.1 Flash** — SFT followed by RL and on-policy
+  distillation, with large-scale synthesized agent tasks/environments.
+  Efficient architecture; reasoning can be disabled for cheap routine
+  coding.
+- **GLM-5.3** — same base model as GLM-5.2, with gains attributed
+  primarily to scaled post-training in executable, verifiable,
+  long-horizon environments. Conceptually close to SWE-style environment
+  RL, though implemented by Z.AI rather than Cognition.
+- **GLM-5.4** — newer flagship using a Loop Transformer architecture;
+  architectural innovation is a larger part of the story than in the
+  GLM-5.3 post-training example.
+
+See `OPENCODE_MODEL_SELECTION.MD` for the practical cost/environmental
+tradeoffs of using these models through OpenCode.
