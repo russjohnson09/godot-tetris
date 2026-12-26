@@ -295,6 +295,14 @@ impl KlondikeCore {
         moved as i64
     }
 
+    /// Whether the deal reached the fully open endgame — stock and
+    /// waste empty, no face-down tableau card — so an "Auto check"
+    /// button may be offered (see `KlondikeGame::can_auto_finish`).
+    #[func]
+    fn can_auto_finish(&self) -> bool {
+        self.game.can_auto_finish()
+    }
+
     /// Apply the greedy autoplay AI's next move (see
     /// `klondike_core::ai`). Returns whether a move was applied;
     /// false means the AI is finished — the game is won or every

@@ -51,3 +51,5 @@ artifacts/
 # committed (Git LFS via *.png), videos stay local-only
 /docs/screenshots/*.mp4
 *.pem
+# Generated from OpenSCAD sources
+*.stl

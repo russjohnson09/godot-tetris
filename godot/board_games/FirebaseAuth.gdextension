@@ -10,7 +10,9 @@ windows.debug.x86_64 = "res://../../rust/firebase/auth_godot/target/debug/fireba
 windows.release.x86_64 = "res://../../rust/firebase/auth_godot/target/release/firebase_auth_godot.dll"
 
 linux.debug.x86_64 = "res://../../rust/firebase/auth_godot/target/debug/libfirebase_auth_godot.so"
+linux.debug.arm64 = "res://../../rust/firebase/auth_godot/target/debug/libfirebase_auth_godot.so"
 linux.release.x86_64 = "res://../../rust/firebase/auth_godot/target/release/libfirebase_auth_godot.so"
+linux.release.arm64 = "res://../../rust/firebase/auth_godot/target/release/libfirebase_auth_godot.so"
 
 ; Android library produced by godot/board_games/Dockerfile (cargo-ndk output
 ; lands at exactly these paths).

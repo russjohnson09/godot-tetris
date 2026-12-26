@@ -55,13 +55,22 @@ jobs:
 
       # Each artifact downloads into its own directory; basenames inside
       # are already distinct (BoardGames.apk / BoardGamesLinux.zip /
-      # BoardGamesWindows.zip / BoardGamesSetup.exe), so they flatten
+      # BoardGamesLinuxARM64.zip / BoardGamesWindows.zip /
+      # BoardGamesSetup.exe), so they flatten
       # cleanly into release-files/.
       - name: Download Linux build
         uses: actions/download-artifact@v4
         with:
           name: godot-board-games-linux-debug
           path: dist/linux
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download Linux arm64 build
+        uses: actions/download-artifact@v4
+        with:
+          name: godot-board-games-linux-arm64-debug
+          path: dist/linux-arm64
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
 
