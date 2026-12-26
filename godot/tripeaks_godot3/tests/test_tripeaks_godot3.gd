@@ -1,0 +1,98 @@
+extends Node
+
+var failures = 0
+
+
+func _check(cond, label):
+	if cond:
+		print("ok - ", label)
+	else:
+		failures += 1
+		print("FAIL - ", label)
+
+
+func _ready():
+	var packed = load("res://main.tscn")
+	_check(packed != null, "main.tscn loads")
+	if packed == null:
+		get_tree().quit(1)
+		return
+
+	var main = packed.instance()
+	get_tree().root.add_child(main)
+	var core = main.get_node("TriPeaksCore")
+	_check(core != null, "TriPeaksCore node present")
+	if core == null:
+		get_tree().quit(1)
+		return
+
+	core.new_game(42)
+	var peak_count = 0
+	for index in range(18):
+		if not core.peak_card(index).empty():
+			peak_count += 1
+	_check(peak_count == 18, "peaks have 18 cards after deal")
+
+	var base_count = 0
+	for index in range(10):
+		if not core.base_card(index).empty():
+			base_count += 1
+	_check(base_count == 10, "base row has 10 cards after deal")
+	_check(core.stock_count() == 23, "stock has 23 cards after deal")
+	_check(core.remaining() == 28, "28 tableau cards remain")
+	_check(core.get_moves_made() == 0, "move counter starts at 0")
+	_check(not core.is_won() and not core.is_lost(), "fresh deal is playable")
+	_check(core.can_draw_stock(), "stock can draw after deal")
+	_check(not core.can_undo(), "cannot undo before any move")
+	_check(core.get_seed() == 42, "get_seed reports the dealt seed")
+
+	var top = core.waste_top()
+	_check(not top.empty(), "waste top card present after deal")
+	_check(str(top.get("svg", "")).ends_with(".svg"), "waste card dictionary has SVG filename")
+	_check(top.get("face_up", false) == true, "waste card is face up")
+	_check(core.peak_exposed(0) == false, "peak top starts covered")
+	_check(core.peak_card(0).get("face_up", true) == false, "covered peak renders face-down")
+	_check(core.base_card(0).get("face_up", false) == true, "base card is face up")
+	_check(not core.click_peak(0), "click_peak on covered card fails")
+
+	_check(core.click_stock(), "click_stock draws a card")
+	_check(core.stock_count() == 22, "stock shrinks on draw")
+	_check(core.get_moves_made() == 1, "move counter increments on draw")
+	_check(core.can_undo(), "can undo after draw")
+	_check(core.undo(), "undo reverses the draw")
+	_check(core.stock_count() == 23, "stock restored after undo")
+	_check(core.get_moves_made() == 0, "move counter restored after undo")
+
+	var moves = 0
+	var guard = 0
+	while guard < 30:
+		guard += 1
+		var moved = false
+		for index in range(10):
+			if core.base_playable(index) and core.click_base(index):
+				moved = true
+				break
+		if not moved:
+			for index in range(18):
+				if core.peak_playable(index) and core.click_peak(index):
+					moved = true
+					break
+		if not moved:
+			break
+		moves += 1
+	_check(moves > 0, "at least one legal tableau move for seed 42")
+	_check(core.remaining() == 28 - moves, "each move removes a tableau card")
+	_check(core.get_moves_made() == moves, "move counter tracks tableau moves")
+
+	core.new_game(77)
+	_check(core.get_seed() == 77, "get_seed updates on new game")
+	var first_waste = str(core.waste_top().get("svg", ""))
+	core.new_game(77)
+	_check(str(core.waste_top().get("svg", "")) == first_waste, "same seed deals same waste top")
+
+	if failures == 0:
+		print("ok - all tripeaks godot3 checks passed")
+		get_tree().quit(0)
+	else:
+		print("FAIL - %d check(s) failed" % failures)
+		get_tree().quit(1)
