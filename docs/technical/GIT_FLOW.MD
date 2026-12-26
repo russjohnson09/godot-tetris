@@ -58,17 +58,24 @@ Branch rulesets are tracked as code in `github/rulesets/` and applied with
 does **not** activate it). Current files:
 
 - `main-1.json` — no deletion, no force-push on `main`.
-- `main-2.json` — PR required; required checks `Rust tests and clippy` and
-  `Godot headless tests`; **strict** up-to-date policy so a PR can't merge
-  on stale results.
+- `main-2.json` — PR required; required checks `Rust tests and clippy`,
+  `Godot headless tests`, and `main only accepts PRs from dev`;
+  **strict** up-to-date policy so a PR can't merge on stale results.
 - `dev-1.json` — no deletion, no force-push on `dev`.
 - `dev-2.json` — PR/check requirements for `dev`, currently **disabled** so
   merge-conflict resolution commits can be pushed directly to `dev`.
 
 The required status-check context names in `main-2.json` must match the job
-`name:` values in `.github/workflows/rust-checks.yml` and
-`.github/workflows/godot-tests.yml` — renaming a job without updating the
-ruleset will block merges to `main`.
+`name:` values in `.github/workflows/rust-checks.yml`,
+`.github/workflows/godot-tests.yml`, and
+`.github/workflows/require-dev-to-main.yml` — renaming a job without
+updating the ruleset will block merges to `main`.
+
+`require-dev-to-main.yml` exists because rulesets cannot restrict which
+head branches may target a base branch: it runs on `pull_request` events
+targeting `main` (including `edited`, since a PR's base can change) and
+fails in seconds unless the head branch is `dev`, so only `dev → main`
+release PRs can land.
 
 ## CI coverage
 

@@ -1,0 +1,44 @@
+name: Require dev head for main PRs
+
+# Git flow gate for main: release PRs are dev -> main, so a PR into
+# main is only valid when its head branch is dev. GitHub branch
+# rulesets cannot restrict which head branches may target a base
+# branch, so this job enforces it mechanically -- it runs in seconds
+# and fails with instructions to retarget the PR at dev. Runs on
+# `edited` because a PR's base/head can change after opening.
+#
+# The job name "main only accepts PRs from dev" is a required status
+# check in github/rulesets/main-2.json -- renaming it blocks merges.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  require-dev-head:
+    name: main only accepts PRs from dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    steps:
+      - name: Check PR head branch
+        run: |
+          set -euo pipefail
+          head_ref="${{ github.head_ref }}"
+          if [[ -z "$head_ref" ]]; then
+            # workflow_dispatch has no PR context; nothing to check.
+            echo "No pull_request context; nothing to check."
+            exit 0
+          fi
+          if [[ "$head_ref" != "dev" ]]; then
+            echo "::error::PRs into 'main' must come from 'dev', but this PR's head branch is '${head_ref}'."
+            echo "This repo uses a simplified git flow (docs/technical/GIT_FLOW.MD):"
+            echo "'main' is the release branch and only moves via dev -> main release PRs."
+            echo "Retarget this PR at 'dev' (edit the PR and change its base branch);"
+            echo "the change will reach 'main' through the next dev -> main release PR."
+            exit 1
+          fi
+          echo "ok - head branch is 'dev'; release PRs into 'main' may proceed."
