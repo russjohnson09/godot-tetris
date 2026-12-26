@@ -182,8 +182,10 @@ throttling; see
 
 - `scripts/pi/health-check.sh` — quick local CPU, memory, temperature,
   power, storage, process, and service check
-- `godot/tripeaks_godot3/run-with-health-checks.sh` — TriPeaks run
-  launcher that records power/thermal health every second by default
+- `godot/tripeaks_godot3/run-with-health-checks.sh` and
+  `godot/tripeaks_godot4/run-with-health-checks.sh` — scene-matched
+  TriPeaks launchers that record power/thermal health every second by
+  default for the GLES2-versus-software-rendered comparison
 - [../electric_diagrams/](../electric_diagrams/) — safe power
   distribution for Pi peripherals
 - [../../technical/deploy_targets/raspberry_pi/RASPBERRY_PI_3.MD](../../technical/deploy_targets/raspberry_pi/RASPBERRY_PI_3.MD)

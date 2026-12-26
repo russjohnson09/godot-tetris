@@ -68,6 +68,31 @@ iterations rather than continuous redraws, so it is not a rendering
 benchmark. The remaining performance question must be answered on the
 physical Pi display path, where Godot 3/GLES2 can use VideoCore IV.
 
+## Godot 4 TriPeaks A/B counterpart
+
+`godot/tripeaks_godot4/` is a scene-matched Godot 4.8 copy of the proof of
+concept. It uses the production `rust/tripeaks/tripeaks_godot` GDExtension
+rather than the Godot 3 GDNative shim, keeps the same 480×320 layout,
+keyboard controls, 90×126 card rasterization scale, 512×512 felt, WAV
+placement sounds, low-processor mode, and Pi performance-logging scripts.
+Its headless integration test passes 50 checks under Godot 4.8.
+
+The copy exists to make the engine decision measurable instead of
+theoretical. Compare like for like with:
+
+```sh
+(cd godot/tripeaks_godot3 && ./run-with-health-checks.sh)
+(cd godot/tripeaks_godot4 && ./run-with-health-checks.sh)
+```
+
+or use each project's `benchmark_xvfb.sh` for a controlled 480×320 Xvfb
+run. Xvfb is only a CPU-rendering control: it cannot exercise VideoCore IV.
+The decisive comparison is the physical display path, where the Godot 3
+project can use GLES2 hardware acceleration while the Godot 4 project is
+forced onto Mesa llvmpipe (`LIBGL_ALWAYS_SOFTWARE=1`). No Pi result for the
+Godot 4 copy has been recorded yet; update
+`GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD` before using it as evidence.
+
 ## Why the project shape is light, but the renderer blocks it
 
 - **Rendering method is the blocker.** `project.godot` uses

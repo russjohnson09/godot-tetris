@@ -183,14 +183,17 @@ hardware path for Godot 4.
 Before deciding between software-rendered Godot 4, a Godot 3 port, or newer
 hardware:
 
-1. Build a release-profile ARM64 export rather than using the current debug
+1. Run the scene-matched A/B projects (`godot/tripeaks_godot3/` and
+   `godot/tripeaks_godot4/`) on the physical display path and compare FPS,
+   CPU, RSS, temperature, frequency, and throttling logs.
+2. Build a release-profile ARM64 export rather than using the current debug
    artifact.
-2. Add a real low-resolution Pi/handheld mode instead of forcing 1280×800.
-3. Measure actual card dragging and menu interaction at 480×320.
-4. Measure on the real HDMI/Wayland path, not only Xvfb.
-5. Record temperature, throttling, memory, and CPU during a full game.
-6. Test online play only after local interactive play is acceptable.
-7. Investigate texture-size reduction for the SVG card assets if CPU or
+3. Add a real low-resolution Pi/handheld mode instead of forcing 1280×800.
+4. Measure actual card dragging and menu interaction at 480×320.
+5. Measure on the real HDMI/Wayland path, not only Xvfb.
+6. Record temperature, throttling, memory, and CPU during a full game.
+7. Test online play only after local interactive play is acceptable.
+8. Investigate texture-size reduction for the SVG card assets if CPU or
    memory remains a bottleneck.
 
 ## Related
