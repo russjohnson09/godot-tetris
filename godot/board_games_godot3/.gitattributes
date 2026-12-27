@@ -1,0 +1,7 @@
+# The godot3 board-game audio is small (~300KB total); store the wavs as
+# regular files, not Git LFS. The root *.wav LFS rule (used by the Godot
+# 4 board_games audio) breaks the Docker build context: checkout's LFS
+# smudge can leave pointers in the context, and the exported APK then
+# ships no loadable wav ("No loader found for res://assets/audio/...").
+# Regular files are always materialized in any checkout/context.
+assets/audio/*.wav -filter -diff -merge
