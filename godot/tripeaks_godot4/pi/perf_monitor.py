@@ -71,7 +71,9 @@ def read_latest_fps(engine_log):
     try:
         with open(engine_log, "r", encoding="utf-8", errors="replace") as log_file:
             for line in log_file:
-                match = re.search(r"Project FPS:\s+(\d+)", line)
+                # Godot 4.8 prints "Editor FPS:" for editor builds and
+                # "Project FPS:" for exported games.
+                match = re.search(r"(?:Project|Editor) FPS:\s+(\d+)", line)
                 if match:
                     fps = match.group(1)
     except OSError:

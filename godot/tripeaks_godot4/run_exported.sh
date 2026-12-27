@@ -24,23 +24,30 @@ if [ ! -f "$(dirname "$GAME")/libtripeaks_godot.so" ]; then
 	exit 1
 fi
 
-# The exported game bakes low_processor_mode from the PCK. An override.cfg
-# next to the executable (the main-pack location Godot reads) disables it,
-# so --print-fps logs every rendered frame.
-if [ "${TRIPEAKS_CONTINUOUS_RENDERING:-0}" = "1" ]; then
-	game_dir=$(dirname "$GAME")
-	if [ ! -w "$game_dir" ]; then
-		echo "run_exported.sh cannot force continuous rendering: $game_dir is not writable (needs override.cfg next to the binary)" >&2
-		exit 1
+# The exported game bakes settings from the PCK, but two must be overridden
+# via override.cfg next to the executable (the main-pack location Godot
+# reads):
+#   * run/flush_stdout_on_print=true — REQUIRED for FPS capture: release
+#     templates default to false, so --print-fps output stays buffered and
+#     never reaches the engine log / perf_monitor.py.
+#   * run/low_processor_mode=false — optional (TRIPEAKS_CONTINUOUS_RENDERING):
+#     makes --print-fps log every rendered frame instead of only on redraws.
+if [ ! -w "$(dirname "$GAME")" ]; then
+	echo "run_exported.sh cannot write override.cfg next to the game binary: $(dirname "$GAME") is not writable" >&2
+	exit 1
+fi
+{
+	printf '[application]\n'
+	printf 'run/flush_stdout_on_print=true\n'
+	if [ "${TRIPEAKS_CONTINUOUS_RENDERING:-0}" = "1" ]; then
+		printf 'run/low_processor_mode=false\n'
 	fi
-	cat > "$game_dir/override.cfg" <<'OVERRIDE'
-[application]
-run/low_processor_mode=false
-OVERRIDE
-	cleanup_override() {
-		rm -f "$game_dir/override.cfg"
-	}
-	trap cleanup_override EXIT
+} > "$(dirname "$GAME")/override.cfg"
+cleanup_override() {
+	rm -f "$(dirname "$GAME")/override.cfg"
+}
+trap cleanup_override EXIT
+if [ "${TRIPEAKS_CONTINUOUS_RENDERING:-0}" = "1" ]; then
 	echo "Continuous rendering enabled for this run; FPS counts continuous redraws."
 else
 	echo "Low processor mode is active; FPS is only logged when frames are rendered."

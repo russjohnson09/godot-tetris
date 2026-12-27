@@ -432,10 +432,14 @@ Pi — build on a bigger machine instead:
   Godot symbols resolve at dlopen time.
 - Exported games must NOT be given `--path` (templates compile with
   `disable_path_overrides` and abort); `override.cfg` IS read from next to
-  the executable (main-pack location), so
-  `TRIPEAKS_CONTINUOUS_RENDERING=1` still works. Launch with
-  `godot/tripeaks_godot4/run_exported.sh` (same perf/CSV/summary harness
-  as `run.sh`, but no build/import steps).
+  the executable (main-pack location). Release templates also default
+  `application/run/flush_stdout_on_print=false`, so `--print-fps` output
+  stays buffered and never reaches the log — `run_exported.sh` writes
+  `run/flush_stdout_on_print=true` (plus `run/low_processor_mode=false` for
+  `TRIPEAKS_CONTINUOUS_RENDERING`) next to the binary. Godot 4.8 prints
+  `Editor FPS:` (editor) vs `Project FPS:` (exported); pi/perf_monitor.py
+  matches both. Launch with `godot/tripeaks_godot4/run_exported.sh` (same
+  perf/CSV/summary harness as `run.sh`, but no build/import steps).
 - After copying the `.so`, do NOT run `godot/tripeaks_godot4/run.sh` on
   the Pi: it re-invokes `cargo build`, whose rustc fingerprint differs
   from the build machine's, triggering a godot-core rebuild and the OOM

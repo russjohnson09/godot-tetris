@@ -54,8 +54,11 @@
 #   * It ABORTS on --path: standard export templates are compiled with
 #     disable_path_overrides, so run_exported_logged.sh omits it.
 #   * override.cfg IS read from next to the executable (the main-pack
-#     location), so run_exported.sh's TRIPEAKS_CONTINUOUS_RENDERING still
-#     works (run/low_processor_mode=false -> --print-fps logs every frame).
+#     location). Two settings matter there: run/flush_stdout_on_print=true
+#     (release templates buffer stdout, so --print-fps would never reach
+#     the log otherwise — run_exported.sh writes it unconditionally) and
+#     run/low_processor_mode=false (TRIPEAKS_CONTINUOUS_RENDERING, so
+#     --print-fps logs every frame).
 #   * --print-fps and the perf harness (pi/perf_monitor.py) work exactly
 #     as with the editor; FPS numbers will differ (release template, no
 #     editor overhead).

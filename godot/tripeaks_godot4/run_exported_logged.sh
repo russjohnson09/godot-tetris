@@ -35,8 +35,18 @@ ln -sfn "$perf_log" "$LOG_DIR/performance-latest.csv"
 echo "Godot engine log: $engine_log" >&2
 echo "Performance log: $perf_log" >&2
 
+# Fullscreen by default: the project's 480x320 window is tiny on a monitor;
+# with window/stretch/mode=canvas_items the engine scales the canvas to the
+# display. Disable with TRIPEAKS_FULLSCREEN=0 (e.g. for windowed runs).
+if [ "${TRIPEAKS_FULLSCREEN:-1}" = "1" ]; then
+	fullscreen_flag="--fullscreen"
+else
+	fullscreen_flag=""
+fi
+
 "$GAME" --rendering-driver "${TRIPEAKS_RENDERING_DRIVER:-opengl3_es}" \
 	--audio-driver "${TRIPEAKS_AUDIO_DRIVER:-ALSA}" \
+	${fullscreen_flag} \
 	--print-fps "$@" >"$engine_log" 2>&1 &
 godot_pid=$!
 python3 "$(pwd)/pi/perf_monitor.py" "$godot_pid" "$perf_log" "$engine_log" "$INTERVAL" &
