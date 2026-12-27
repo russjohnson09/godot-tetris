@@ -28,6 +28,12 @@ func set_state(can_draw: bool, count: int) -> void:
 	_apply()
 
 
+## Forward the keyboard/gamepad selection ring to the inner card.
+func set_selected(on: bool) -> void:
+	if card != null and card.has_method("set_selected"):
+		card.set_selected(on)
+
+
 func _apply() -> void:
 	if card == null:
 		return
