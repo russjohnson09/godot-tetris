@@ -23,6 +23,7 @@ everything else is CC0 with no tip mechanism found (verified
 | FreeGameUI / Yu-Rin-Chi Game Studio | `crown_icon.svg` king overlay (checkers) | Free CC0 asset library; no tip page found. |
 | Sirrob01 (OpenClipart) | `assets/github-app-avatar-russjohnson-devin-bot.png` — russjohnson-devin-bot GitHub App avatar — `docs/assets/used/OPENCLIPART_CARTOON_ROBOT.MD` | OpenClipart profile lists no donation channel; asset is CC0. |
 | BA / Benjamin Adams (OpenClipart) | `assets/github-app-avatar-russjohnson-devin-bot-reviewer.png` — russjohnson-devin-bot-reviewer GitHub App avatar — `docs/assets/used/OPENCLIPART_ANGRY_ROBOT.MD` | OpenClipart profile lists no donation channel; asset is CC0. |
+| tyPoland / Łukasz Dziedzic | Lato fonts (`godot/board_games/assets/fonts/Lato-*.ttf`, `godot/launcher_godot3/assets/fonts/Lato-*.ttf`) — `docs/assets/used/LATO_TYPOLAND.MD` | Free download via latofonts.com / google/fonts; no tip/donation channel found. |
 
 ## Adding new assets
 
