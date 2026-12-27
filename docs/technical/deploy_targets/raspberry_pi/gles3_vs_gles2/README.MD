@@ -77,7 +77,10 @@ pi-smoke: video_adapter=llvmpipe (LLVM 19.1.7, 128 bits)
 That is proof the exported ARM64 binary is correct, **not** proof that the
 Pi 3 GPU can run Godot 4. The CPU is doing all rasterization on a 1 GB,
 1.2 GHz quad-core device. Initial real-game FPS/CPU/RAM measurements are in
-[`../GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD`](../GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD).
+[`../GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD`](../GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD),
+and the scene-matched Godot 3 vs Godot 4 comparison that decided the
+engine choice for the board-game build is in
+[`../GODOT3_VS_GODOT4_TRIPEAKS_BENCHMARK.MD`](../GODOT3_VS_GODOT4_TRIPEAKS_BENCHMARK.MD).
 
 ## What "Godot 3 supports it" really means
 

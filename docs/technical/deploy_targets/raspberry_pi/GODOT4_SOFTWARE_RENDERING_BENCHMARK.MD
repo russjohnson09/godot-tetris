@@ -183,9 +183,13 @@ hardware path for Godot 4.
 Before deciding between software-rendered Godot 4, a Godot 3 port, or newer
 hardware:
 
-1. Run the scene-matched A/B projects (`godot/tripeaks_godot3/` and
+1. ~~Run the scene-matched A/B projects (`godot/tripeaks_godot3/` and
    `godot/tripeaks_godot4/`) on the physical display path and compare FPS,
-   CPU, RSS, temperature, frequency, and throttling logs.
+   CPU, RSS, temperature, frequency, and throttling logs.~~
+   **Done** — see
+   [`GODOT3_VS_GODOT4_TRIPEAKS_BENCHMARK.MD`](GODOT3_VS_GODOT4_TRIPEAKS_BENCHMARK.MD):
+   Godot 3/GLES2 (native GPU) won decisively; the repository is
+   standardizing on Godot 3 for the Pi 3B board-game build.
 2. Build a release-profile ARM64 export rather than using the current debug
    artifact.
 3. Add a real low-resolution Pi/handheld mode instead of forcing 1280×800.
