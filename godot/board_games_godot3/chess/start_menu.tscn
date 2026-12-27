@@ -1,0 +1,73 @@
+[gd_scene load_steps=2 format=2]
+[ext_resource path="res://fonts/imfell_72.tres" type="DynamicFont" id=1]
+[ext_resource path="res://fonts/lato_regular_24.tres" type="DynamicFont" id=2]
+[ext_resource path="res://fonts/lato_regular_22.tres" type="DynamicFont" id=3]
+[ext_resource path="res://fonts/lato_bold_22.tres" type="DynamicFont" id=4]
+[ext_resource path="res://fonts/lato_bold_30.tres" type="DynamicFont" id=5]
+[ext_resource path="res://fonts/lato_bold_26.tres" type="DynamicFont" id=6]
+[ext_resource path="res://fonts/lato_regular_18.tres" type="DynamicFont" id=7]
+
+
+[node name="StartMenu" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Dim" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.55)
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="VBox" type="VBoxContainer" parent="Center"]
+custom_constants/separation = 12
+
+[node name="TitleLabel" type="Label" parent="Center/VBox"]
+custom_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+custom_fonts/font = ExtResource( 1 )
+text = "CHESS"
+align = 1
+
+[node name="SubtitleLabel" type="Label" parent="Center/VBox"]
+custom_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+custom_fonts/font = ExtResource( 2 )
+text = "Standard chess — play the AI or a friend"
+align = 1
+
+[node name="SideLabel" type="Label" parent="Center/VBox"]
+custom_fonts/font = ExtResource( 3 )
+text = "Your side:"
+align = 1
+
+[node name="SideOption" type="OptionButton" parent="Center/VBox"]
+custom_fonts/font = ExtResource( 4 )
+
+[node name="DifficultyLabel" type="Label" parent="Center/VBox"]
+custom_fonts/font = ExtResource( 3 )
+text = "AI strength:"
+align = 1
+
+[node name="DifficultyOption" type="OptionButton" parent="Center/VBox"]
+custom_fonts/font = ExtResource( 4 )
+
+[node name="AiButton" type="Button" parent="Center/VBox"]
+custom_fonts/font = ExtResource( 5 )
+text = "Play vs AI"
+
+[node name="HumanButton" type="Button" parent="Center/VBox"]
+custom_fonts/font = ExtResource( 6 )
+text = "Two players (same keyboard)"
+
+[node name="BackButton" type="Button" parent="Center/VBox"]
+custom_fonts/font = ExtResource( 4 )
+text = "Back to games"
+tooltip_text = "Return to the game-select page (Esc)"
+
+[node name="HintLabel" type="Label" parent="Center/VBox"]
+custom_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+custom_fonts/font = ExtResource( 7 )
+text = "Click a piece, then a highlighted square. U undoes, Esc leaves."
+align = 1
+autowrap = true

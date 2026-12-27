@@ -13,6 +13,14 @@ Android toolchain, and the emulator test loop for `godot/board_games`.
   - `~/bin/godot.cmd` — same target for cmd.exe/PowerShell
 - The `_console.exe` variant is deliberate: it keeps stdout/stderr
   attached so `--export-debug` / `--import` output is visible.
+- Godot **3.6.stable** (for the `godot/*_godot3` GDNative ports) lives at
+  `C:\Godot_v3.6-stable_win64.exe\`, exposed as `godot-3` via the same
+  two-file shim pattern:
+  - `~/bin/godot-3` — bash script: `exec "/c/Godot_v3.6-stable_win64.exe/Godot_v3.6-stable_win64.exe" "$@"`
+  - `~/bin/godot-3.cmd` — same target for cmd.exe/PowerShell
+- The `*_godot3` smoke tests default to a `godot3` command for their
+  `GODOT3` env var; point `GODOT3` at the shim (`GODOT3=godot-3`) or
+  rename/alias as desired.
 - Editor settings live in `%APPDATA%\Godot\` (`editor_settings-4.8.tres`,
   `keystores/`, `export_templates/`). Android SDK/JDK/keystore paths
   for exports are configured there — `godot --export-debug Android`

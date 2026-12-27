@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=2]
+
+[ext_resource type="Script" path="res://spider/sound_player.gd" id=1]
+
+[node name="SoundPlayer" type="Node"]
+script = ExtResource( 1 )
+
+[node name="PlacePlayer" type="AudioStreamPlayer" parent="."]

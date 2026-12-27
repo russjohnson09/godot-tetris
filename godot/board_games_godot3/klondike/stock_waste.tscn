@@ -1,0 +1,14 @@
+[gd_scene format=2]
+
+[ext_resource type="Script" path="res://klondike/stock_waste.gd" id=1]
+[ext_resource type="PackedScene" path="res://klondike/stock.tscn" id=2]
+[ext_resource type="PackedScene" path="res://klondike/waste.tscn" id=3]
+
+[node name="StockWaste" type="Control"]
+rect_min_size = Vector2(1280, 200)
+mouse_filter = 2
+script = ExtResource( 1 )
+
+[node name="Stock" parent="." instance=ExtResource( 2 )]
+
+[node name="Waste" parent="." instance=ExtResource( 3 )]

@@ -23,9 +23,37 @@ Shared setup lives in composite actions under `.github/actions/`:
   board_games crates baked in (local `uses: ./...` action references
   aren't supported inside composite actions, so it duplicates the small
   parallel build loop).
+- `build-board-games-godot3-gdextensions` — same for the Godot 3
+  project: builds the seven `godot/<name>_godot3/rust` workspaces with
+  `--no-default-features` (vendored gdnative API JSON, so no Godot 3
+  binary needed), then copies the host `.so`/`.dll` (or `cargo ndk`
+  Android `.so`) into `godot/board_games_godot3/bin/` where the
+  `*.gdnlib` entries point.
 - `setup-godot` also caches the editor + export templates via
   `actions/cache` keyed on version/templates/OS, so repeat runs skip
   the ~1GB release download.
+
+## Godot 3 board_games build (`build-board-games-godot3*.yml`)
+
+`godot/board_games_godot3` (Godot 3.6, GLES2, GDNative `*_godot3`
+crates) is built by its own orchestrator + three legs:
+`build-board-games-godot3.yml` chains linux -> android -> windows on
+push to **main and dev** (the Godot 4 `build-board-games.yml` only runs
+on dev now). Legs share the Godot 4 structure but differ in:
+
+- `GODOT_VERSION: "3.6"` via `setup-godot` (the action's download URL
+  pattern is the same; the binary is named `godot`).
+- Import is `--editor --quit` (Godot 3 has no `--import` flag), under
+  Xvfb with `--video-driver GLES2`.
+- Rust crates come from `godot/<name>_godot3/rust`, built with
+  `--no-default-features` by `build-board-games-godot3-gdextensions`.
+- Exports use `export_presets.cfg` (Linux / Linux ARM64 / Windows /
+  Android presets) and the Windows leg also builds an Inno Setup
+  installer from `godot/board_games_godot3/installer.iss`.
+
+`release.yml` keys off the **Godot3** build workflow now and attaches
+its artifacts (BoardGamesGodot3.*), since the Godot 4 build no longer
+runs on main.
 
 ## Rust caching
 
@@ -144,6 +172,15 @@ Keystore fields would also work but store the password in plaintext in
 Note: the v1.0.0 release APK was signed with a throwaway debug key, so
 the first release-signed APK still requires one manual uninstall before
 updates work from then on.
+
+## Passing prompts to the Devin CLI
+
+Never interpolate a prompt file into the `devin` command line —
+`devin -p "$(cat /tmp/prompt.md)"` puts the whole file in argv, and a
+prompt that embeds a large PR diff or failed-job log tails exceeds the
+kernel's per-argument limit (~128 KiB), failing with `Argument list too
+long` before devin starts. Always pass the file with
+`devin -p --prompt-file /tmp/prompt.md` instead.
 
 ## GitHub App token expiry in long-running jobs
 

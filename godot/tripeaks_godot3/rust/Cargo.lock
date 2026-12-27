@@ -198,8 +198,6 @@ dependencies = [
 [[package]]
 name = "gdnative-sys"
 version = "0.11.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0f3b65cf3c2470004fd839135fb98d19d8a893633a21aa3070b4b56d27084d7c"
 dependencies = [
  "bindgen",
  "libc",
