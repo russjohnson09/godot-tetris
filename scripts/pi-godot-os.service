@@ -6,8 +6,7 @@ After=systemd-user-sessions.service
 Type=simple
 ExecStart=/home/pi/godot-tetris/scripts/pi-godot-os
 ExecStop=/home/pi/godot-tetris/scripts/pi-stop-display
-Restart=on-failure
-RestartSec=3
+Restart=no
 
 [Install]
 WantedBy=multi-user.target
