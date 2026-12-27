@@ -2,14 +2,14 @@
 
 Windows.64="res://bin/spider_godot3.dll"
 X11.64="res://bin/libspider_godot3.so"
-Android.64="res://bin/android/libspider_godot3.so"
+Android.arm64-v8a="res://bin/android/libspider_godot3.so"
 Server.64="res://bin/libspider_godot3.so"
 
 [dependencies]
 
 Windows.64=[  ]
 X11.64=[  ]
-Android.64=[  ]
+Android.arm64-v8a=[  ]
 Server.64=[  ]
 
 [general]
