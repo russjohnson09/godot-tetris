@@ -98,7 +98,7 @@ func refresh() -> void:
 	if stock != null:
 		stock.rect_position = Vector2(16.0, 10.0)
 		stock.rect_size = Vector2(card_w, card_h)
-		stock.set_state(core.can_draw_stock(), core.stock_count())
+		stock.set_state(_core_bool(core.can_draw_stock()), _core_int(core.stock_count()))
 
 
 func _apply_selection_highlight() -> void:

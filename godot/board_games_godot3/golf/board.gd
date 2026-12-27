@@ -205,7 +205,7 @@ func _sync_stock_waste() -> void:
 	if stock != null:
 		stock.rect_position = Vector2(center_x - card_w - gap, row_y)
 		stock.rect_size = Vector2(card_w, card_h)
-		stock.set_state(core.can_draw_stock(), core.stock_count())
+		stock.set_state(_core_bool(core.can_draw_stock()), _core_int(core.stock_count()))
 	if waste_card != null:
 		var top = core.waste_top()
 		waste_card.visible = top != null and not top.empty()
