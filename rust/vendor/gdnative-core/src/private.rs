@@ -21,7 +21,11 @@ pub unsafe fn bind_api(options: *mut sys::godot_gdnative_init_options) -> bool {
         return false;
     }
 
-    let api = match sys::GodotApi::from_raw((*options).api_struct) {
+    // `api_struct` is bound as `*const c_void` in the vendored sys bindings;
+    // see the gdnative.h comment above `godot_gdnative_init_options`.
+    let api = match sys::GodotApi::from_raw(
+        (*options).api_struct as *const sys::godot_gdnative_core_api_struct,
+    ) {
         Ok(api) => api,
         Err(e) => {
             report_init_error(options, e);

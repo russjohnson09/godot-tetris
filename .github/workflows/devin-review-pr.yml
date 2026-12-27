@@ -108,7 +108,10 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -o pipefail
-          devin -p "$(cat /tmp/review-prompt.md)" \
+          # --prompt-file, not -p "$(cat ...)": a large PR diff can push
+          # the prompt past the kernel's per-argument limit (E2BIG,
+          # "Argument list too long") before devin even starts.
+          devin -p --prompt-file /tmp/review-prompt.md \
             --export "devin-review-${PR_NUMBER}.atif.json" \
             --respect-workspace-trust false \
             --permission-mode dangerous \

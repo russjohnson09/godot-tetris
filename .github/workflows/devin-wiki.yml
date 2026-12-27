@@ -117,7 +117,9 @@ jobs:
         run: |
           set -o pipefail
           # Per-line timestamps make the last action time obvious.
-          stdbuf -oL -eL devin -p "$(cat /tmp/issue.md)" \
+          # --prompt-file, not -p "$(cat ...)": large prompts exceed the
+          # kernel's per-argument limit (E2BIG, "Argument list too long").
+          stdbuf -oL -eL devin -p --prompt-file /tmp/issue.md \
             --export devin-session.atif.json \
             --respect-workspace-trust false \
             --permission-mode dangerous \

@@ -1,6 +1,7 @@
 [entry]
 
 X11.64="res://bin/libtripeaks_godot3.so"
+Server.64="res://bin/libtripeaks_godot3.so"
 
 [dependencies]
 

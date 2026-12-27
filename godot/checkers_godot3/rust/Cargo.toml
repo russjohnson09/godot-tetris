@@ -1,0 +1,45 @@
+[package]
+name = "checkers_godot3"
+version = "0.1.0"
+edition = "2021"
+description = "Godot 3 GDNative logic node (CheckersCore) driving checkers_core for godot/board_games, with WebRTC/Firebase online play from checkers_network (all presentation lives in that project's Godot scenes)."
+publish = false
+
+# Standalone workspace, like godot/tripeaks_godot3/rust: it is outside
+# the rust/checkers workspace so the `gdnative` cdylib does not enter
+# the ggez crates' builds. This crate still path-depends on the
+# checkers_core / checkers_network crates.
+[workspace]
+members = ["."]
+resolver = "2"
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["custom-godot"]
+custom-godot = ["gdnative/custom-godot"]
+
+[dependencies]
+gdnative = "0.11.3"
+checkers_core = { path = "../../../rust/checkers/core" }
+
+# The real checkers_network (webrtc/rustls/tokio) cannot compile for
+# wasm32, so on wasm targets the `checkers_network_wasm` stub crate
+# (same API surface, "unavailable on web" errors for host/join/list)
+# is linked instead and aliased to `checkers_network` by a cfg'd `use`
+# in src/lib.rs — the `checkers_network::` paths work unchanged on
+# every target.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+checkers_network = { path = "../../../rust/checkers/network" }
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+checkers_network_wasm = { path = "../../../rust/checkers/checkers_godot/wasm_stubs/checkers_network" }
+
+[patch.crates-io]
+# Shared patched copies (see rust/vendor/README.md): gdnative-core
+# fixes zero-argument calls with a null args pointer on newer rustc;
+# gdnative-sys fixes opaque bindings under newer libclang and
+# allowlists `native_call_cb`.
+gdnative-core = { path = "../../../rust/vendor/gdnative-core" }
+gdnative-sys = { path = "../../../rust/vendor/gdnative-sys" }

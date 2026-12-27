@@ -21,4 +21,9 @@ gdnative = "0.11.3"
 tripeaks_core = { path = "../../../rust/tripeaks/core" }
 
 [patch.crates-io]
-gdnative-core = { path = "vendor/gdnative-core" }
+# Shared patched copies (see rust/vendor/): gdnative-core fixes
+# zero-argument calls with a null args pointer on newer rustc;
+# gdnative-sys allowlists `native_call_cb`, which newer libclang
+# versions otherwise drop from the generated bindings.
+gdnative-core = { path = "../../../rust/vendor/gdnative-core" }
+gdnative-sys = { path = "../../../rust/vendor/gdnative-sys" }

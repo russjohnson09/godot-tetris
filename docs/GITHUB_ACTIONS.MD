@@ -145,6 +145,15 @@ Note: the v1.0.0 release APK was signed with a throwaway debug key, so
 the first release-signed APK still requires one manual uninstall before
 updates work from then on.
 
+## Passing prompts to the Devin CLI
+
+Never interpolate a prompt file into the `devin` command line —
+`devin -p "$(cat /tmp/prompt.md)"` puts the whole file in argv, and a
+prompt that embeds a large PR diff or failed-job log tails exceeds the
+kernel's per-argument limit (~128 KiB), failing with `Argument list too
+long` before devin starts. Always pass the file with
+`devin -p --prompt-file /tmp/prompt.md` instead.
+
 ## GitHub App token expiry in long-running jobs
 
 GitHub App installation tokens expire **1 hour** after minting, but the
