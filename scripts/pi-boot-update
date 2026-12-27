@@ -9,15 +9,17 @@ if [ "$(id -u)" != "0" ]; then
 	exit 1
 fi
 
-if [ -f /etc/systemd/system/pi-godot-os.service ]; then
-	systemctl disable --now pi-godot-os.service 2>/dev/null || true
-	rm -f /etc/systemd/system/pi-godot-os.service
-	echo "Removed superseded pi-godot-os.service."
-fi
+for old in pi-godot-os pi-board-games; do
+	if [ -f "/etc/systemd/system/$old.service" ]; then
+		systemctl disable --now "$old.service" 2>/dev/null || true
+		rm -f "/etc/systemd/system/$old.service"
+		echo "Removed superseded $old.service."
+	fi
+done
 
-install -m 644 pi-board-games.service /etc/systemd/system/pi-board-games.service
+install -m 644 pi-boot.service /etc/systemd/system/pi-boot.service
 systemctl daemon-reload
-systemctl enable pi-board-games.service
-systemctl restart pi-board-games.service
+systemctl enable pi-boot.service
+systemctl restart pi-boot.service
 
-echo "pi-board-games.service installed, enabled at boot, and running."
+echo "pi-boot.service installed, enabled at boot, and running."

@@ -1,5 +1,5 @@
 [Unit]
-Description=Godot 3 board-games collection (pi-board-games X kiosk)
+Description=Pi boot display (X kiosk)
 After=systemd-user-sessions.service
 
 [Service]

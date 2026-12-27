@@ -1,12 +1,12 @@
 # Bootup services
 
 Running things automatically at boot on the Pi — focused on the
-`pi-board-games` display service shipped in `scripts/`. Last verified:
+`pi-boot` display service shipped in `scripts/`. Last verified:
 December 2026, Debian 13 (Trixie), Linux 6.18, Raspberry Pi 3B.
 
 ## The display service
 
-`scripts/pi-board-games.service` is a systemd unit that starts the Godot 3
+`scripts/pi-boot.service` is a systemd unit that starts the Godot 3
 board-games collection on a free VT at boot, with no login required. It runs as root
 because allocating/activating a VT and opening `/dev/tty0` are privileged
 (see `docs/pi/VIRTUAL_TERMINALS.MD`).
@@ -35,16 +35,16 @@ sudo pi-boot-update
 
 Copies the unit into `/etc/systemd/system/`, runs `daemon-reload`, enables it
 for `multi-user.target`, and (re)starts it. Idempotent — re-run after editing
-`pi-board-games.service` or the scripts.
+`pi-boot.service` or the scripts.
 
 ## Everyday commands
 
 ```bash
-systemctl status pi-board-games          # is it running?
-sudo systemctl stop pi-board-games       # stop now (returns to tty1 login)
-sudo systemctl start pi-board-games      # start again without rebooting
-sudo systemctl disable pi-board-games    # remove from boot
-journalctl -u pi-board-games -b          # this boot's logs
+systemctl status pi-boot            # is it running?
+sudo systemctl stop pi-boot         # stop now (returns to tty1 login)
+sudo systemctl start pi-boot        # start again without rebooting
+sudo systemctl disable pi-boot      # remove from boot
+journalctl -u pi-boot -b            # this boot's logs
 ```
 
 ## Boot-time behavior
@@ -63,14 +63,14 @@ journalctl -u pi-board-games -b          # this boot's logs
 
 You cannot be locked out by the service:
 
-- **Another VT:** `Ctrl`+`Alt`+`F2` → login → `sudo systemctl stop pi-board-games`.
+- **Another VT:** `Ctrl`+`Alt`+`F2` → login → `sudo systemctl stop pi-boot`.
   During a crash loop the screen flips back to the X VT each cycle, but the
   stop command still lands.
-- **SSH:** `sudo systemctl stop pi-board-games` — unaffected by the display.
+- **SSH:** `sudo systemctl stop pi-boot` — unaffected by the display.
 - **SD card:** on any other machine, delete
-  `etc/systemd/system/multi-user.target.wants/pi-board-games.service`
+  `etc/systemd/system/multi-user.target.wants/pi-boot.service`
   (a symlink) to un-enable it.
-- **Prevent without uninstalling:** `sudo systemctl mask pi-board-games`
+- **Prevent without uninstalling:** `sudo systemctl mask pi-boot`
   (`unmask` to undo).
 
 ## Restart policy trade-offs
