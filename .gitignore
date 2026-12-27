@@ -22,6 +22,7 @@ build
 out
 
 *.exe
+*.so
 *.wav
 # CHiAKi sample render is intentionally committed (chiaki/README.MD)
 !chiaki/*.wav
@@ -30,7 +31,6 @@ out
 !godot/board_games/assets/audio/*.wav
 !godot/board_games_godot3/assets/audio/*.wav
 !godot/tripeaks_godot3/assets/audio/*.wav
-!godot/tripeaks_godot4/assets/audio/*.wav
 *.db
 *.log
 pi.jsonl
