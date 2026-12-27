@@ -177,6 +177,7 @@ jobs:
         uses: ./.github/actions/build-board-games-godot3-gdextensions
         with:
           android_abi: ${{ env.ANDROID_ABI }}
+          android_target: ${{ env.ANDROID_TARGET }}
           android_profile: ${{ steps.android_signing.outputs.profile }}
           android_ndk_version: ${{ env.NDK_VERSION }}
 

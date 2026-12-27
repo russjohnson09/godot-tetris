@@ -17,6 +17,14 @@ inputs:
     description: Android ABI for cargo ndk (e.g. "arm64-v8a"); empty = host build
     required: false
     default: ""
+  android_target:
+    description: >-
+      Rust target triple matching android_abi (e.g.
+      "aarch64-linux-android"). cargo ndk writes the .so under
+      target/<triple>/<profile>/; required when android_abi is set so
+      the staging step can find it.
+    required: false
+    default: ""
   android_profile:
     description: Cargo profile for Android .so's ("debug" or "release")
     required: false
@@ -39,6 +47,7 @@ runs:
       shell: bash
       env:
         ANDROID_ABI: ${{ inputs.android_abi }}
+        ANDROID_TARGET: ${{ inputs.android_target }}
         ANDROID_PROFILE: ${{ inputs.android_profile }}
         ANDROID_NDK_VERSION: ${{ inputs.android_ndk_version }}
       run: |
@@ -63,7 +72,7 @@ runs:
           fi
         }
         export -f build_one
-        export ANDROID_ABI ANDROID_PROFILE
+        export ANDROID_ABI ANDROID_TARGET ANDROID_PROFILE ANDROID_NDK_VERSION
 
         # xargs exits 123 if any build fails, which fails the step.
         printf '%s\n' ${names} | \
@@ -78,7 +87,7 @@ runs:
           pkg="${name}_godot3"
           if [ -n "${ANDROID_ABI}" ]; then
             profile_dir="${ANDROID_PROFILE}"
-            lib="godot/${name}_godot3/rust/target/${ANDROID_ABI}/${profile_dir}/lib${pkg}.so"
+            lib="godot/${name}_godot3/rust/target/${ANDROID_TARGET}/${profile_dir}/lib${pkg}.so"
             [ -s "${lib}" ] || { echo "::error::missing Android lib ${lib}" >&2; exit 1; }
             cp "${lib}" "godot/board_games_godot3/bin/lib${pkg}.so"
           else
