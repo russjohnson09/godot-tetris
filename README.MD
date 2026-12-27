@@ -231,6 +231,7 @@ open/run the project with Godot.
 | `godot_tv_static_shader/` | Demo for the `TvStaticRect` node: animated TV static with configurable intensity and three variations | [godot_tv_static_shader/README.MD](godot_tv_static_shader/README.MD), [rust/tv_static_shader/README.MD](rust/tv_static_shader/README.MD) |
 | `godot_example_extension/` | Minimal host project for the bare-minimum example extension (`ExampleGreeter` node) — a starting point for new extensions | [godot_example_extension/README.MD](godot_example_extension/README.MD), [rust/example_godot_extension/README.MD](rust/example_godot_extension/README.MD) |
 | `godot/bpm/` | BPM tapper: a single TAP button (or Space) whose taps in the last 5 seconds × 12 are shown as BPM on screen; pure GDScript with a headless-tested `BeatTracker`, no GDExtension | [godot/bpm/README.MD](godot/bpm/README.MD) |
+| `godot/os_info_godot3/` | Godot 3.6 (GLES2) project that displays the current OS details on screen: distro, kernel, hostname, engine, renderer, GPU, CPU, screen, locale and clock; pure GDScript, no GDNative — runnable on the Raspberry Pi | [godot/os_info_godot3/](godot/os_info_godot3/) |
 
 ## Rust libraries & experiments
 

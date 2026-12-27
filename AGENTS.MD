@@ -224,6 +224,26 @@ ported to Godot 3.6 and wired to the `*_godot3` GDNative libraries.
   LineEdit signal is `text_entered`; SceneTree yields use
   `idle_frame`.
 
+## OS info display project (`godot/os_info_godot3/`)
+
+`godot/os_info_godot3/` is a pure-GDScript (no GDNative, no Rust)
+Godot 3.6 GLES2 project that displays the current OS details on
+screen: distro (via `/etc/os-release` `PRETTY_NAME`), kernel/arch
+(`uname -srm`), hostname, engine version, renderer driver, GPU name
+(`VisualServer.get_video_adapter_name()`), CPU model
+(`/proc/cpuinfo`), core count, screen size/DPI/refresh rate, locale,
+user-data dir, time zone, and a live clock line refreshed every second.
+
+- Headless check: `./test.sh` runs `tests/smoke.tscn`; it uses
+  `xvfb-run` automatically when `DISPLAY` is unset (the Pi often has
+  no X display, and Godot 3.6 has no `--headless` flag).
+- Platform notes learned while writing it: `OS.get_processor_name()`
+  logs an engine error and returns `""` on X11 machines whose
+  `/proc/cpuinfo` lacks a `model name` line (e.g. ARM), so the project
+  parses the file directly on X11; `OS.get_screen_refresh_rate()` can
+  be `nan` under xvfb (guard with `is_nan()`); `String.join` needs a
+  `PoolStringArray` in Godot 3.
+
 ## Testing Godot projects
 
 House style is dependency-free headless checks: a script that

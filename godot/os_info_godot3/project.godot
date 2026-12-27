@@ -1,0 +1,16 @@
+config_version=4
+
+[application]
+
+config/name="OS Info Godot 3"
+run/main_scene="res://main.tscn"
+run/low_processor_mode=true
+
+[display]
+
+window/size/width=800
+window/size/height=480
+
+[rendering]
+
+quality/driver/driver_name="GLES2"
