@@ -76,7 +76,8 @@ func _refresh_signed_in() -> void:
 	# the board-games menu (this page has no sign-in UI); the
 	# button only appears once one exists.
 	online_button.visible = _auth_bool(auth.has_session())
-	var email := str(auth.get_signed_in_email())
+	var email_val = auth.get_signed_in_email()
+	var email := str(email_val) if email_val != null else ""
 	if not email.empty():
 		_set_signed_in_text("Signed in as %s — online play unlocked" % email, signed_in_color)
 	elif _auth_bool(auth.has_session()):

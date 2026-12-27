@@ -71,7 +71,8 @@ func _process(_delta: float) -> void:
 	# A successful link makes the session carry an email; close
 	# the dialog once that lands (only after our own submit —
 	# the anonymous session has no email to begin with).
-	if link_attempted and not busy and not str(auth.get_signed_in_email()).empty():
+	var signed_email = auth.get_signed_in_email()
+	if link_attempted and not busy and signed_email != null and not str(signed_email).empty():
 		hide_popup()
 
 

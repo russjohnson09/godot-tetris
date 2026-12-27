@@ -91,7 +91,8 @@ func _process(_delta: float) -> void:
 ## open. A session with an email means sign-in (or the sign-up
 ## fallback) succeeded; anything else means the request failed.
 func _on_auth_idle() -> void:
-	if not str(auth.get_signed_in_email()).empty():
+	var signed_email = auth.get_signed_in_email()
+	if signed_email != null and not str(signed_email).empty():
 		attempted = false
 		hide_popup()
 		return
