@@ -148,6 +148,40 @@ reference extension classes directly in GDScript type annotations (e.g.
 `var core: ChessCore`) and call their `#[func]`s with normal static
 typing; don't add fallback paths for a missing extension.
 
+## Godot 3 GDNative ports (`godot/*_godot3/`)
+
+The board-game GDExtensions have Godot 3 (GDNative, GLES2 — for
+Raspberry Pi 3B) siblings under `godot/<name>_godot3/`:
+`tripeaks_godot3` (the original PoC), `klondike_godot3`,
+`spider_godot3`, `golf_godot3`, `chess_godot3`, `checkers_godot3`,
+`firebase_auth_godot3`. Each is a minimal Godot 3 project: a
+`rust/` crate (`gdnative = "0.11.3"`, own workspace +
+`[patch.crates-io]` to `rust/vendor/`), a `*.gdnlib`, a
+`project.godot`, and asset-free `tests/smoke.{gd,tscn}`.
+
+- `rust/vendor/` holds patched `gdnative-core`/`gdnative-sys`
+  copies — see `rust/vendor/README.md` for the three patches
+  (null-args fix, bindgen opaque-struct workaround,
+  `native_call_cb` allowlist). Every `*_godot3` crate must patch
+  to these, not to crates.io.
+- `build.sh` runs `cargo build` and copies the `.so` into `bin/`.
+  The default `custom-godot` feature regenerates the GDNative API
+  JSON at build time and needs `GODOT_BIN` (or `GODOT3`) pointing
+  at a Godot 3.x binary; `cargo build --no-default-features`
+  builds against the vendored `gdnative_api.json` instead (what
+  `rust-checks.yml` uses — no Godot 3 binary in CI).
+- The `.gdnlib` needs `Server.64=` in addition to `X11.64=` — the
+  Linux headless binary reports platform "Server".
+- Smoke tests are `NativeScript` sub-resource scenes with no
+  imported assets; run them directly on a headless Godot 3.6
+  binary: `godot3 --path godot/<name>_godot3 tests/smoke.tscn`.
+- API deltas vs. the Godot 4 `#[godot_api]` sources: constants are
+  exposed as methods (gdnative has no constants), signals via
+  `register_with`/`ClassBuilder::signal`, `#[method]` args are
+  Rust primitives (`String`, `i64`, `bool`), returns use
+  `Dictionary`/`Variant`, and virtuals are `_ready`/`_process`
+  with `#[base] owner: &Node`.
+
 ## Testing Godot projects
 
 House style is dependency-free headless checks: a script that

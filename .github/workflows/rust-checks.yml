@@ -34,13 +34,15 @@ jobs:
         if: github.event_name == 'pull_request'
         with:
           # rust is true when ANY changed file can affect the cargo
-          # test/clippy results: the workspaces under rust/, or the
-          # check machinery itself (this workflow and the actions the
-          # job uses). PRs that only touch godot/, docs/, etc. skip
-          # the gate entirely.
+          # test/clippy results: the workspaces under rust/, the Godot 3
+          # GDNative ports under godot/*_godot3/rust, or the check
+          # machinery itself (this workflow and the actions the job
+          # uses). PRs that only touch other godot/ assets, docs/, etc.
+          # skip the gate entirely.
           filters: |
             rust:
               - 'rust/**'
+              - 'godot/*_godot3/rust/**'
               - '.github/workflows/rust-checks.yml'
               - '.github/actions/setup-native-deps/**'
               - '.github/actions/build-gdextensions/**'
@@ -78,17 +80,17 @@ jobs:
           echo "per-crate logs in $logdir"
 
           run_one() {
-            local dir="$1" pkg="${2:-}"
+            local dir="$1" pkg="${2:-}" flags="${3:-}"
             local safe
             safe="$(printf '%s' "$dir" | tr '/ ' '__')"
             (
               cd "$dir" || exit 1
               if [ -n "$pkg" ]; then
-                cargo test -p "$pkg" &&
-                  cargo clippy -p "$pkg" --all-targets -- -D warnings
+                cargo test -p "$pkg" $flags &&
+                  cargo clippy -p "$pkg" --all-targets $flags -- -D warnings
               else
-                cargo test --workspace &&
-                  cargo clippy --workspace -- -D warnings
+                cargo test --workspace $flags &&
+                  cargo clippy --workspace $flags -- -D warnings
               fi
             ) >"$logdir/$safe.log" 2>&1
             echo "$?" >"$logdir/$safe.status"
@@ -96,9 +98,15 @@ jobs:
           export -f run_one
           export logdir
 
-          # "<crate dir> <package>" pairs; an empty package means the
-          # crate is its own single-target workspace. Same spec list
-          # as .github/actions/build-gdextensions.
+          # "<crate dir> <package> [extra cargo flags]" triples; an
+          # empty package means the crate is its own single-target
+          # workspace. The Godot 4 spec list matches
+          # .github/actions/build-gdextensions. The godot/*_godot3
+          # GDNative ports are added with --no-default-features: their
+          # default `custom-godot` feature regenerates the GDNative API
+          # JSON from a Godot 3 binary (GODOT_BIN), which CI does not
+          # provide; without it they build against the vendored
+          # gdnative_api.json and still exercise compile + clippy.
           specs="rust/checkers/checkers_godot checkers_godot
           rust/firebase/auth_godot firebase_auth_godot
           rust/klondike/klondike_godot klondike_godot
@@ -113,7 +121,14 @@ jobs:
           rust/othello othello_godot
           rust/secure_password_store secure_password_store_godot
           rust/tetris tetris_godot
-          rust/platformer platformer_godot"
+          rust/platformer platformer_godot
+          godot/tripeaks_godot3/rust tripeaks_godot3 --no-default-features
+          godot/klondike_godot3/rust klondike_godot3 --no-default-features
+          godot/spider_godot3/rust spider_godot3 --no-default-features
+          godot/golf_godot3/rust golf_godot3 --no-default-features
+          godot/chess_godot3/rust chess_godot3 --no-default-features
+          godot/checkers_godot3/rust checkers_godot3 --no-default-features
+          godot/firebase_auth_godot3/rust firebase_auth_godot3 --no-default-features"
 
           # Each crate dir is its own cargo workspace with its own
           # target/, so builds run in parallel without a lock. Status
