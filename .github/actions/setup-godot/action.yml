@@ -35,11 +35,17 @@ runs:
       run: |
         mkdir -p "$HOME/.local/bin" \
           "$HOME/.local/share/godot/export_templates" \
-          "$HOME/AppData/Roaming/Godot/export_templates"
+          "$HOME/.local/share/godot/templates" \
+          "$HOME/AppData/Roaming/Godot/export_templates" \
+          "$HOME/AppData/Roaming/Godot/templates"
 
     # Caches the ~100MB editor plus up to ~1GB of export templates so
     # repeat runs skip the GitHub-release download entirely. Keyed by
-    # version + template set + OS/architecture because the installed contents differ.
+    # version + template set + OS/architecture because the installed
+    # contents differ. Godot 4 keeps templates under export_templates/,
+    # Godot 3 under templates/ -- cache both so a cache hit (which
+    # skips the install step) still leaves the templates in the dir the
+    # engine looks in.
     - name: Cache Godot ${{ inputs.version }}
       id: godot-cache
       uses: actions/cache@v4
@@ -47,7 +53,9 @@ runs:
         path: |
           ~/.local/bin/godot
           ~/.local/share/godot/export_templates
+          ~/.local/share/godot/templates
           ~/AppData/Roaming/Godot/export_templates
+          ~/AppData/Roaming/Godot/templates
         key: godot-${{ inputs.version }}-${{ inputs.templates }}-${{ runner.os }}-${{ runner.arch }}
 
     - name: Install Godot ${{ inputs.version }}
