@@ -147,10 +147,13 @@ fn fit_view(screen_w: f32, screen_h: f32) -> (Vec2, Vec2) {
     let view_w = screen_w / scale;
     let view_h = screen_h / scale;
     (
-        // zoom is world-to-NDC: a view `view_w` world units wide maps
-        // to clip space [-1, 1]. Negative y puts +y downwards, as in
-        // the ggez layout.
-        vec2(2.0 / view_w, -2.0 / view_h),
+        // zoom maps world units to NDC: a view `view_w` world units
+        // wide maps to clip space [-1, 1]. `Camera2D::matrix`
+        // negates zoom.y when rendering to the screen, so a positive
+        // zoom.y sends NDC +y (the top of the screen) to the
+        // layout's y = 0 and keeps the y-down ggez-style layout
+        // upright.
+        vec2(2.0 / view_w, 2.0 / view_h),
         vec2(layout::WINDOW_WIDTH / 2.0, layout::WINDOW_HEIGHT / 2.0),
     )
 }
@@ -270,16 +273,10 @@ impl TriPeaksApp {
         {
             eprintln!("failed to create {}: {err}", parent.display());
         }
-        // `get_screen_data` already returns rows top-down, and
-        // `Image::export_png` flips rows again on save, so pre-flip
-        // the buffer to cancel it out and keep the PNG upright.
-        let mut frame = get_screen_data();
-        let stride = usize::from(frame.width) * 4;
-        let mut rows: Vec<u8> = Vec::with_capacity(frame.bytes.len());
-        for y in (0..usize::from(frame.height)).rev() {
-            rows.extend_from_slice(&frame.bytes[y * stride..(y + 1) * stride]);
-        }
-        frame.bytes = rows;
+        // `get_screen_data` reads the framebuffer bottom-up (raw GL
+        // readback) and `Image::export_png` flips rows on save, so
+        // the PNG comes out upright with no extra work here.
+        let frame = get_screen_data();
         frame.export_png(&destination.to_string_lossy());
         println!("Screenshot saved to {}", destination.display());
         self.screenshot_path = None;
@@ -413,7 +410,7 @@ mod tests {
         // wider felt margins left and right.
         let (zoom, target) = fit_view(480.0, 320.0);
         let view_w = 2.0 / zoom.x;
-        let view_h = 2.0 / -zoom.y;
+        let view_h = 2.0 / zoom.y;
         assert!((view_h - layout::WINDOW_HEIGHT).abs() < 1e-3);
         assert!(view_w > layout::WINDOW_WIDTH);
         assert_eq!(
@@ -426,7 +423,7 @@ mod tests {
     fn fit_view_matches_window_at_native_size() {
         let (zoom, target) = fit_view(layout::WINDOW_WIDTH, layout::WINDOW_HEIGHT);
         assert!((2.0 / zoom.x - layout::WINDOW_WIDTH).abs() < 1e-3);
-        assert!((2.0 / -zoom.y - layout::WINDOW_HEIGHT).abs() < 1e-3);
+        assert!((2.0 / zoom.y - layout::WINDOW_HEIGHT).abs() < 1e-3);
         assert_eq!(
             target,
             vec2(layout::WINDOW_WIDTH / 2.0, layout::WINDOW_HEIGHT / 2.0)
@@ -437,5 +434,31 @@ mod tests {
     fn fit_view_survives_zero_height() {
         let (zoom, _) = fit_view(480.0, 0.0);
         assert!(zoom.x.is_finite() && zoom.y.is_finite());
+    }
+
+    #[test]
+    fn fit_view_keeps_layout_upright_on_screen() {
+        // macroquad's `Camera2D::matrix` (screen render, no render
+        // target) negates zoom.y, so the fit camera must use a
+        // positive zoom.y for the y-down virtual layout to come out
+        // upright: layout y = 0 must land at the top of the screen
+        // (NDC +y) and y = WINDOW_HEIGHT at the bottom (NDC -y).
+        let (zoom, target) = fit_view(layout::WINDOW_WIDTH, layout::WINDOW_HEIGHT);
+        let camera = Camera2D {
+            zoom,
+            target,
+            ..Default::default()
+        };
+        let matrix = camera.matrix();
+        let top_left = matrix.transform_point3(vec3(0.0, 0.0, 0.0));
+        let bottom_right = matrix.transform_point3(vec3(
+            layout::WINDOW_WIDTH,
+            layout::WINDOW_HEIGHT,
+            0.0,
+        ));
+        assert!((top_left.x + 1.0).abs() < 1e-4);
+        assert!((top_left.y - 1.0).abs() < 1e-4);
+        assert!((bottom_right.x - 1.0).abs() < 1e-4);
+        assert!((bottom_right.y + 1.0).abs() < 1e-4);
     }
 }
