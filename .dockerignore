@@ -3,6 +3,11 @@
 .git
 **/.godot
 **/target
+godot/board_games_godot3/.import
+godot/board_games_godot3/**/.import
+godot/board_games_godot3/**/*.import
+**/board_games_godot3/bin/*.dll
+**/board_games_godot3/bin/*.so
 node_modules
 .env
 local

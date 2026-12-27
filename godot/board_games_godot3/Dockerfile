@@ -188,6 +188,7 @@ RUN set -eux; \
         '' \
         '[resource]' \
         "export/android/debug_keystore = \"${keystore_dir}/debug.keystore\"" \
+        'export/android/debug_keystore_user = "androiddebugkey"' \
         'export/android/debug_keystore_pass = "android"' \
         "export/android/java_sdk_path = \"${JAVA_HOME}\"" \
         "export/android/android_sdk_path = \"${ANDROID_SDK_ROOT}\"" \
