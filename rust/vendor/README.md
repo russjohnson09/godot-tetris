@@ -1,7 +1,13 @@
 # Vendored Godot 3 GDNative crates
 
 Patched copies of `gdnative-core`/`gdnative-sys` (godot-rust 0.11.3) used by the
-`*_godot3` crates via `[patch.crates-io]`. Three changes vs. upstream:
+`*_godot3` crates via `[patch.crates-io]`. The unpatched source these were
+vendored from is the published 0.11.3 release on crates.io —
+[`gdnative-core`](https://crates.io/crates/gdnative-core/0.11.3) and
+[`gdnative-sys`](https://crates.io/crates/gdnative-sys/0.11.3) (upstream
+repository: <https://github.com/godot-rust/godot-rust>). Everything here is
+byte-identical to that release except the four changes below (plus the
+`Cargo.toml` normalization `cargo vendor` applies). Four changes vs. upstream:
 
 1. **`gdnative-core/src/export/method.rs`** — zero-argument `#[method]` calls
    arrive from Godot 3 with a null `args` pointer under newer rustc;
