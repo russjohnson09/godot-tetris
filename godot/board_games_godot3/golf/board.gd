@@ -167,7 +167,7 @@ func _rebuild_tableau() -> void:
 	for child in tableau.get_children():
 		tableau.remove_child(child)
 		child.queue_free()
-	for index in core.num_piles():
+	for index in _core_int(core.num_piles()):
 		var pile_len: int = _core_int(core.pile_len(index))
 		var playable: bool = _core_bool(core.pile_playable(index))
 		for depth in pile_len:
