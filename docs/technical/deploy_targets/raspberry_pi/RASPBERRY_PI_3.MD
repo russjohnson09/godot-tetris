@@ -26,12 +26,14 @@ yet something to promise: the measurement used a debug export and a
 mostly static scene. See
 [GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD](GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD).
 
-The Pi 3 therefore has three possible paths: an experimental
+The Pi 3 therefore has four possible paths: an experimental
 low-resolution Godot 4 software-rendered build, a real port back to
-**Godot 3's GLES2 backend**, or a move to Pi 4/5-class hardware. The
-remaining risks — **RAM** (1 GB shared with the OS, compositor, and
-game), sustained CPU/thermals, and **online play** (WebRTC + Firebase)
-— still need interactive validation. See
+**Godot 3's GLES2 backend**, a lightweight non-Godot renderer that
+still targets GLES2 (see the macroquad section below), or a move to
+Pi 4/5-class hardware. The remaining risks — **RAM** (1 GB shared
+with the OS, compositor, and game), sustained CPU/thermals, and
+**online play** (WebRTC + Firebase) — still need interactive
+validation. See
 [gles3_vs_gles2/](gles3_vs_gles2/) for the API-generation explanation.
 
 ## Godot 3 TriPeaks proof-of-concept
@@ -92,6 +94,31 @@ project can use GLES2 hardware acceleration while the Godot 4 project is
 forced onto Mesa llvmpipe (`LIBGL_ALWAYS_SOFTWARE=1`). No Pi result for the
 Godot 4 copy has been recorded yet; update
 `GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD` before using it as evidence.
+
+## Macroquad TriPeaks front-end (GLES2-native)
+
+`rust/tripeaks/macroquad_app/` (`tripeaks-macroquad`) is a
+[macroquad](https://github.com/not-fl3/macroquad) front-end over the
+same `tripeaks_core` rules crate used by the ggez app and both Godot
+ports. Its miniquad backend targets **OpenGL ES 2.0 / OpenGL 2.1** —
+the newest GL the VideoCore IV exposes — so it is the only front-end
+in this repo that can render on the Pi 3's GPU at all (ggez needs a
+GL3-class context; Godot 4 needs GLES3).
+
+The app keeps the ggez app's 900×660 virtual layout and letterboxes
+it through a `Camera2D`, so it fits the 480×320-class panels on Pi
+handheld builds as well as HDMI windows. Card faces are the shared
+SVG art rasterized at 184×248 (2× card size ≈ 9 MiB of texture
+memory); input is mouse or touch plus the same key bindings
+(Space/D draw, U undo, N new, Esc/Q quit). Useful env vars:
+`TRIPEAKS_SEED` (deterministic deal), `TRIPEAKS_WINDOW_SIZE=WxH`,
+`TRIPEAKS_FULLSCREEN=1`, and `MACROQUAD_SCREENSHOT=path.png`
+(writes the framebuffer and quits, for smoke tests).
+
+Verified under Xvfb (llvmpipe): renders correctly at 900×660 and
+letterboxed at 480×320. **Not yet run on physical Pi hardware** —
+the open question is miniquad's windowing path on Raspberry Pi OS
+(X11/GLX vs EGL on the console), which needs a hardware test.
 
 ## Why the project shape is light, but the renderer blocks it
 
