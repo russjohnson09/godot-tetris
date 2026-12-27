@@ -631,8 +631,8 @@ func _begin_drag() -> void:
 	var kind := str(_press.get("kind", ""))
 	var pile := int(_press.get("pile", -1))
 	var index := int(_press.get("index", -1))
-	# _press is cleared by the pick's board_changed -> refresh below,
-	# so capture the press position now for the grab offset.
+	# The pick's board_changed -> refresh clears _press/_drag, so
+	# capture the press position now for the grab offset.
 	var press_pos: Vector2 = _press.get("pos", Vector2.ZERO)
 	# pick() toggles the same source off, so clear any stale
 	# selection first (e.g. left behind by a failed double-click).
@@ -650,6 +650,20 @@ func _begin_drag() -> void:
 		picked = core.pick_tableau(pile, index)
 	if not picked:
 		_press = {}
+		return
+	# The pick's board_changed -> _on_board_changed defers refresh()
+	# (Godot 3 can't re-enter the core synchronously from a signal),
+	# so the fresh _pick_nodes only exist next idle frame. Defer the
+	# fan build to run after that refresh — the deferred queue is
+	# FIFO, so _apply_board_changed (refresh) lands first and this
+	# reads the rebuilt _pick_nodes, exactly like the Godot 4 flow
+	# where refresh ran synchronously inside the pick.
+	_press = {}
+	call_deferred("_build_drag_fan", kind, pile, index, press_pos)
+
+
+func _build_drag_fan(kind: String, pile: int, index: int, press_pos: Vector2) -> void:
+	if core == null or _preview:
 		return
 	var sel: Dictionary = core.get_selection()
 	var sel_kind := str(sel.get("kind", ""))
@@ -694,9 +708,7 @@ func _begin_drag() -> void:
 		if tableau != null:
 			fan_step = tableau.current_row_step
 	if infos.empty():
-		# No ghost cards were collected — disarm the press so the
-		# next mouse-motion doesn't retry _begin_drag forever.
-		_press = {}
+		# No ghost cards were collected — the drag is a no-op.
 		return
 	_drag_layer = Control.new()
 	_drag_layer.set_anchors_preset(Control.PRESET_WIDE)
