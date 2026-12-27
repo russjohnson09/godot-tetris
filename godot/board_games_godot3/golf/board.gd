@@ -181,8 +181,8 @@ func _rebuild_tableau() -> void:
 			)
 
 
-func _add_tableau_card(info: Dictionary, pos: Vector2, playable: bool, handler: String, binds: Array = []) -> void:
-	if info.empty():
+func _add_tableau_card(info, pos: Vector2, playable, handler: String, binds: Array = []) -> void:
+	if info == null or info.empty():
 		return
 	var card: TextureRect = CARD_SCENE.instance()
 	card.rect_min_size = Vector2.ZERO

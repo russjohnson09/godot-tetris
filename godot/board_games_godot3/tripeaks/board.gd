@@ -184,13 +184,13 @@ func _rebuild_tableau() -> void:
 	# Index order already walks each peak top -> middle -> lower,
 	# which is also the z order the overlapping rows need.
 	for index in PEAK_CARDS:
-		_add_tableau_card(core.peak_card(index), _peak_position(index), core.peak_playable(index), "_on_peak_card_input", [index])
+		_add_tableau_card(core.peak_card(index), _peak_position(index), _core_bool(core.peak_playable(index)), "_on_peak_card_input", [index])
 	for index in BASE_CARDS:
-		_add_tableau_card(core.base_card(index), _base_position(index), core.base_playable(index), "_on_base_card_input", [index])
+		_add_tableau_card(core.base_card(index), _base_position(index), _core_bool(core.base_playable(index)), "_on_base_card_input", [index])
 
 
-func _add_tableau_card(info: Dictionary, pos: Vector2, playable: bool, handler: String, binds: Array = []) -> void:
-	if info.empty():
+func _add_tableau_card(info, pos: Vector2, playable, handler: String, binds: Array = []) -> void:
+	if info == null or info.empty():
 		return
 	var card: TextureRect = CARD_SCENE.instance()
 	card.rect_min_size = Vector2.ZERO
