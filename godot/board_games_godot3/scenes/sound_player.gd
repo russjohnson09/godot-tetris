@@ -16,9 +16,9 @@ extends Node
 ## only ever call play() -- nothing is synthesized or loaded on
 ## first play.
 
-export var step_stream: AudioStream = preload("res://assets/audio/checkers-step.wav")
-export var capture_stream: AudioStream = preload("res://assets/audio/checkers-capture.wav")
-export var crown_stream: AudioStream = preload("res://assets/audio/checkers-crown.wav")
+export var step_stream: AudioStream = preload("res://.import/checkers-step.wav-550d9887957d6faf72c6d0e97c65994f.sample")
+export var capture_stream: AudioStream = preload("res://.import/checkers-capture.wav-441ab85fa917a0e3283d07cf57271d6f.sample")
+export var crown_stream: AudioStream = preload("res://.import/checkers-crown.wav-a916e8cec29feb46b75ef24566e5b7d3.sample")
 
 onready var step_player: AudioStreamPlayer = $StepPlayer
 onready var capture_player: AudioStreamPlayer = $CapturePlayer

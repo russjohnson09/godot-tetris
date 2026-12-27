@@ -13,9 +13,9 @@ extends Node
 ## @export-assignable in the inspector. Streams are preloaded and
 ## assigned once at _ready so events only ever call play().
 
-export var move_stream: AudioStream = preload("res://assets/audio/checkers-step.wav")
-export var capture_stream: AudioStream = preload("res://assets/audio/checkers-capture.wav")
-export var special_stream: AudioStream = preload("res://assets/audio/checkers-crown.wav")
+export var move_stream: AudioStream = preload("res://.import/checkers-step.wav-550d9887957d6faf72c6d0e97c65994f.sample")
+export var capture_stream: AudioStream = preload("res://.import/checkers-capture.wav-441ab85fa917a0e3283d07cf57271d6f.sample")
+export var special_stream: AudioStream = preload("res://.import/checkers-crown.wav-a916e8cec29feb46b75ef24566e5b7d3.sample")
 
 onready var move_player: AudioStreamPlayer = $MovePlayer
 onready var capture_player: AudioStreamPlayer = $CapturePlayer
