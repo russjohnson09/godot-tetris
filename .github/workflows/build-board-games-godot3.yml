@@ -1,0 +1,45 @@
+# Build Godot 3 Board Games for Linux, Android and Windows.
+#
+# Thin orchestrator: the actual builds live in the per-platform reusable
+# workflows (build-board-games-godot3-{linux,android,windows}.yml), each
+# of which can also be dispatched on its own. On push to main/dev the
+# three legs run in order -- linux, then android, then windows -- and
+# each leg only runs if the previous one succeeded (a failed or skipped
+# `needs` job skips its dependents by default).
+#
+# This is the Godot 3.6 (GLES2, GDNative *_godot3 crates) sibling of
+# the Godot 4 build-board-games.yml. The Godot 4 build no longer runs
+# on push to main; this one does (see build-board-games.yml).
+#
+# See AGENTS.md "GitHub Actions conventions" for why workflows are kept
+# small and sequenced this way.
+
+name: Build Board Games Godot3
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+  workflow_dispatch:
+
+# Only one run per branch at a time; newer runs wait, older pending runs canceled
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  linux:
+    uses: ./.github/workflows/build-board-games-godot3-linux.yml
+
+  android:
+    uses: ./.github/workflows/build-board-games-godot3-android.yml
+    needs: linux
+    # Called workflows get no secrets unless inherited; the leg needs
+    # ANDROID_KEYSTORE_* for release signing (falls back to debug
+    # without them).
+    secrets: inherit
+
+  windows:
+    uses: ./.github/workflows/build-board-games-godot3-windows.yml
+    needs: [linux, android]
