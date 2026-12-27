@@ -17,6 +17,12 @@ on:
         type: string
         required: false
         default: "2"
+      devin_model:
+        # Empty resolves from the issue's labels (ai-ds ->
+        # deepseek-v4-flash-high); no matching label uses the CLI default.
+        type: string
+        required: false
+        default: ""
   workflow_dispatch:
     inputs:
       issue_number:
@@ -38,6 +44,11 @@ on:
           - "3"
         required: false
         default: "2"
+      devin_model:
+        description: "devin CLI --model override (e.g. deepseek-v4-flash-high); empty resolves from issue labels"
+        type: string
+        required: false
+        default: ""
 
 env:
   GODOT_VERSION: "4.8"
@@ -176,6 +187,32 @@ jobs:
           git config core.hooksPath .githooks
           git rev-parse HEAD > /tmp/base-sha
 
+      # Model precedence: explicit devin_model input > issue label
+      # mapping (ai-ds -> deepseek-v4-flash-high, the cheap DeepSeek tier)
+      # > devin CLI default. Resolving here (rather than in each caller)
+      # keeps /devin comment reruns and PR-review fix rounds on a
+      # labelled issue on the same model without every caller passing it.
+      - name: Resolve devin model
+        env:
+          DEVIN_MODEL_INPUT: ${{ inputs.devin_model }}
+        run: |
+          model="$DEVIN_MODEL_INPUT"
+          if [[ -z "$model" ]]; then
+            labels=$(gh issue view "$ISSUE_NUMBER" --json labels \
+              --jq '[.labels[].name] | join(" ")')
+            case " $labels " in
+              *" ai-ds "*) model="deepseek-v4-flash-high" ;;
+            esac
+          fi
+          echo "devin model: ${model:-<cli default>}"
+          # Export only a resolved model: the devin CLI also reads
+          # DEVIN_MODEL from the environment and treats an empty value as
+          # an explicit (invalid) model -- "Error: Unknown model: ''" --
+          # so exporting an empty string breaks every non-ai-ds run.
+          if [[ -n "$model" ]]; then
+            echo "DEVIN_MODEL=$model" >> "$GITHUB_ENV"
+          fi
+
       # Prompt = issue title/body (via gh api) + fixed agent instructions
       # (scope limits: no git/PR, follow AGENTS.MD) + optional extra_instructions.
       - name: Build prompt from issue
@@ -220,8 +257,11 @@ jobs:
       - name: Run devin on issue
         run: |
           set -o pipefail
+          model_args=()
+          [[ -n "${DEVIN_MODEL:-}" ]] && model_args+=(--model "$DEVIN_MODEL")
           # Per-line timestamps make the last action time obvious.
           stdbuf -oL -eL devin -p "$(cat /tmp/issue.md)" \
+            "${model_args[@]}" \
             --export devin-session.atif.json \
             --respect-workspace-trust false \
             --permission-mode dangerous \
@@ -473,7 +513,10 @@ jobs:
             wc -l /tmp/fix-prompt.md
 
             set -o pipefail
+            model_args=()
+            [[ -n "${DEVIN_MODEL:-}" ]] && model_args+=(--model "$DEVIN_MODEL")
             devin -p "$(cat /tmp/fix-prompt.md)" \
+              "${model_args[@]}" \
               --export "devin-fix-${attempt}.atif.json" \
               --respect-workspace-trust false \
               --permission-mode dangerous \

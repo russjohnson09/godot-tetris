@@ -128,7 +128,15 @@ jobs:
       - name: Run devin to draft the answer
         run: |
           set -o pipefail
+          # Same label->model mapping as devin-implement-issue.yml:
+          # ai-ds issues use the cheap deepseek tier.
+          model_args=()
+          if gh issue view "${{ github.event.issue.number }}" --json labels \
+              --jq '.labels[].name' | grep -qx "ai-ds"; then
+            model_args+=(--model deepseek-v4-flash-high)
+          fi
           stdbuf -oL -eL devin -p "$(cat /tmp/issue.md)" \
+            "${model_args[@]}" \
             --export devin-ask.atif.json \
             --respect-workspace-trust false \
             --permission-mode dangerous \

@@ -1,0 +1,112 @@
+name: devin-implement-issue (on ai-ds label)
+
+# Routes issues labelled `ai-ds` to devin-implement-issue.yml with
+# --model deepseek-v4-flash-high (the cheap DeepSeek tier from
+# `devin models`) instead of the default model.
+# devin-implement-issue-on-open.yml only takes fully unlabeled issues,
+# so without this companion ai-ds issues would never be picked up.
+# `opened` is included because an issue created already carrying the
+# `ai-ds` label fires `opened`, not `labeled`. Claims the issue with
+# the devin-claimed label so re-runs and relabels are skipped.
+# Kept as a tiny companion per docs/GITHUB_ACTIONS.MD -- triggers that
+# don't fit one `on:` block get their own file.
+
+on:
+  issues:
+    types: [opened, labeled]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "Issue number to run devin on (leave empty to do nothing)"
+        type: string
+        required: false
+        default: ""
+
+env:
+  GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  pick-issue:
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    # Serializes claims across simultaneous issue events so two runs
+    # cannot both pick the same issue before it gets labeled.
+    concurrency:
+      group: devin-ai-ds-pick-issue
+      cancel-in-progress: false
+    # Cheap gate so unrelated `labeled` events never start the job; the
+    # script still re-checks live state for opened/dispatch runs.
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.label.name == 'ai-ds' || github.event.action == 'opened' }}
+    outputs:
+      issue_number: ${{ steps.pick.outputs.issue_number }}
+    steps:
+      # Acts as the devin-bot GitHub App, matching the identity
+      # devin-implement-issue.yml uses for PRs, comments, and commits.
+      - name: Mint devin-bot app token
+        id: devin-bot-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.DEVIN_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DEVIN_APP_PRIVATE_KEY }}
+          permission-issues: write
+
+      - name: Authenticate gh as devin-bot
+        run: echo "GH_TOKEN=${{ steps.devin-bot-token.outputs.token }}" >> "$GITHUB_ENV"
+
+      # GitHub App bot accounts cannot be issue assignees, so "claimed"
+      # is a label plus a comment instead of --add-assignee.
+      - name: Claim the issue if it is an unclaimed ai-ds issue
+        id: pick
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+            issue_number="${{ inputs.issue_number }}"
+          else
+            issue_number="${{ github.event.issue.number }}"
+          fi
+          if [[ -z "$issue_number" ]]; then
+            echo "No issue number; nothing to do."
+            exit 0
+          fi
+          gh label create devin-claimed --color 7057ff \
+            --description "Claimed by the devin-implement-issue workflow" 2>/dev/null || true
+          gh label create ai-ds --color fbca04 \
+            --description "Implement with devin --model deepseek-v4-flash-high" 2>/dev/null || true
+          # Re-check live state: the issues event can be stale by the
+          # time this job runs, and dispatch can target any issue.
+          eligible=$(gh issue view "$issue_number" \
+            --json number,state,assignees,labels \
+            --jq 'select(.state == "OPEN")
+                  | select(.assignees | length == 0)
+                  | select(([.labels[].name] | index("ai-ds") != null))
+                  | select(([.labels[].name] | index("devin-claimed") | not))
+                  | .number')
+          if [[ -z "$eligible" ]]; then
+            echo "Issue #$issue_number is closed, assigned, lacks the ai-ds label, or is already claimed; skipping."
+            exit 0
+          fi
+          gh issue edit "$issue_number" --add-label devin-claimed
+          gh issue comment "$issue_number" \
+            --body "Claimed by devin-implement-issue (model: deepseek-v4-flash-high, run: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+          echo "Claimed issue #$issue_number"
+          echo "issue_number=$issue_number" >> "$GITHUB_OUTPUT"
+
+  implement:
+    needs: pick-issue
+    if: ${{ needs.pick-issue.outputs.issue_number != '' }}
+    # A reusable-workflow call can only request permissions the calling
+    # job grants; devin-implement-issue.yml needs these to push branches
+    # and open PRs.
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: ./.github/workflows/devin-implement-issue.yml
+    with:
+      issue_number: ${{ needs.pick-issue.outputs.issue_number }}
+      devin_model: deepseek-v4-flash-high
+    secrets: inherit
