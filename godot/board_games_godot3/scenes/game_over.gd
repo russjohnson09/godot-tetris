@@ -40,18 +40,16 @@ func _ready() -> void:
 
 func bind_core(new_core: Node) -> void:
 	core = new_core
-	core.connect("state_changed", self, "_on_state_changed")
-	core.connect("game_over", self, "_on_game_over")
-	core.connect("rematch_changed", self, "_on_rematch_changed")
+	# Deferred: these fire from inside a Rust core call, and refresh()
+	# re-enters the core (gdnative 0.11 rejects re-entrant borrows).
+	core.connect("state_changed", self, "_on_refresh_deferred")
+	core.connect("game_over", self, "_on_refresh_deferred")
+	core.connect("rematch_changed", self, "_on_refresh_deferred")
 	refresh()
 
 
-func _on_state_changed(_state: String) -> void:
-	refresh()
-
-
-func _on_game_over(_winner: String) -> void:
-	refresh()
+func _on_refresh_deferred(_unused = null) -> void:
+	call_deferred("refresh")
 
 
 func refresh() -> void:
@@ -63,10 +61,6 @@ func refresh() -> void:
 	var dark_count = _core_int(core.get_piece_count("dark"))
 	score_label.text = "Remaining — Light: %d   Dark: %d" % [light_count, dark_count]
 	_refresh_rematch_controls()
-
-
-func _on_rematch_changed(_status: String) -> void:
-	refresh()
 
 
 ## Local games get Play again; networked games get the rematch

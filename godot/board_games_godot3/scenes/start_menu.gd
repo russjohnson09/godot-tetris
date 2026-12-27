@@ -37,14 +37,17 @@ func _ready() -> void:
 func bind_core(new_core: Node, auth_node: Node = null) -> void:
 	core = new_core
 	auth = auth_node
-	core.connect("state_changed", self, "_on_state_changed")
+	# Deferred: state_changed fires from inside a Rust core call, and
+	# refresh() re-enters the core (gdnative 0.11 rejects re-entrant
+	# borrows), which would show null player types.
+	core.connect("state_changed", self, "_on_state_changed_deferred")
 	if auth != null:
 		auth.connect("auth_changed", self, "_on_auth_changed")
 	refresh()
 
 
-func _on_state_changed(_state: String) -> void:
-	refresh()
+func _on_state_changed_deferred(_state: String) -> void:
+	call_deferred("refresh")
 
 
 func _on_auth_changed(_email: String, _signing_in: bool) -> void:
@@ -59,8 +62,10 @@ func refresh() -> void:
 
 
 func _refresh_player_buttons() -> void:
-	light_button.text = "Light (bottom): %s  [1]" % str(core.get_light_type()).capitalize()
-	dark_button.text = "Dark (top): %s  [2]" % str(core.get_dark_type()).capitalize()
+	var light_val = core.get_light_type()
+	var dark_val = core.get_dark_type()
+	light_button.text = "Light (bottom): %s  [1]" % (str(light_val).capitalize() if light_val != null else "")
+	dark_button.text = "Dark (top): %s  [2]" % (str(dark_val).capitalize() if dark_val != null else "")
 
 
 func _refresh_signed_in() -> void:
