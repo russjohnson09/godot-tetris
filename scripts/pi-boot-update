@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install or update the pi-godot-os boot service.
+# Install or update the pi-board-games boot service.
 # Usage: sudo pi-boot-update
 set -eu
 cd "$(dirname "$0")"
@@ -9,9 +9,15 @@ if [ "$(id -u)" != "0" ]; then
 	exit 1
 fi
 
-install -m 644 pi-godot-os.service /etc/systemd/system/pi-godot-os.service
-systemctl daemon-reload
-systemctl enable pi-godot-os.service
-systemctl restart pi-godot-os.service
+if [ -f /etc/systemd/system/pi-godot-os.service ]; then
+	systemctl disable --now pi-godot-os.service 2>/dev/null || true
+	rm -f /etc/systemd/system/pi-godot-os.service
+	echo "Removed superseded pi-godot-os.service."
+fi
 
-echo "pi-godot-os.service installed, enabled at boot, and running."
+install -m 644 pi-board-games.service /etc/systemd/system/pi-board-games.service
+systemctl daemon-reload
+systemctl enable pi-board-games.service
+systemctl restart pi-board-games.service
+
+echo "pi-board-games.service installed, enabled at boot, and running."

@@ -1,10 +1,10 @@
 [Unit]
-Description=Godot OS info display (pi-godot-os X kiosk)
+Description=Godot 3 board-games collection (pi-board-games X kiosk)
 After=systemd-user-sessions.service
 
 [Service]
 Type=simple
-ExecStart=/home/pi/godot-tetris/scripts/pi-godot-os
+ExecStart=/home/pi/godot-tetris/scripts/pi-board-games
 ExecStop=/home/pi/godot-tetris/scripts/pi-stop-display
 Restart=no
 

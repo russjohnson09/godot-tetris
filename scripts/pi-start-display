@@ -26,6 +26,11 @@ find_usable_x_display() {
 	fi
 	for socket in /tmp/.X11-unix/X*; do
 		[ -S "$socket" ] || continue
+		# Skip headless Xvfb servers: they accept connections but never
+		# reach the physical screen.
+		if command -v ss >/dev/null 2>&1 && ss -xlpn 2>/dev/null | grep "$socket " | grep -q '"Xvfb"'; then
+			continue
+		fi
 		display=":${socket##*/X}"
 		if xdpyinfo -display "$display" >/dev/null 2>&1; then
 			printf '%s\n' "$display"
