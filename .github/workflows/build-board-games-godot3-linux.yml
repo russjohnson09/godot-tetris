@@ -97,6 +97,9 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
+          # export_presets.cfg is gitignored (Godot 3.x stores Android
+          # keystore credentials there); generate the secret-free preset.
+          ./tools/gen_export_presets.sh
           mkdir -p build
           xvfb-run -a godot --path . --export-debug "${{ matrix.export_preset }}" "build/${{ matrix.output_file }}"
           test -s "build/${{ matrix.output_file }}"

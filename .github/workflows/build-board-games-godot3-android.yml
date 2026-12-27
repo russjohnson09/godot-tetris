@@ -193,6 +193,10 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
+          # export_presets.cfg is gitignored (Godot 3.x stores Android
+          # keystore credentials there); generate the secret-free preset
+          # before the versionCode bump below.
+          ./tools/gen_export_presets.sh
           profile_dir="${{ steps.android_signing.outputs.profile }}"
           for lib in \
             "../../godot/checkers_godot3/rust/target/${ANDROID_TARGET}/${profile_dir}/libcheckers_godot3.so" \

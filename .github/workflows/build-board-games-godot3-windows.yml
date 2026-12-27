@@ -79,6 +79,9 @@ jobs:
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           set -euo pipefail
+          # export_presets.cfg is gitignored (Godot 3.x stores Android
+          # keystore credentials there); generate the secret-free preset.
+          ./tools/gen_export_presets.sh
           mkdir -p build
           godot --path . --audio-driver Dummy --video-driver GLES2 --export-debug Windows "build/BoardGamesGodot3Windows.zip"
           test -s "build/BoardGamesGodot3Windows.zip"

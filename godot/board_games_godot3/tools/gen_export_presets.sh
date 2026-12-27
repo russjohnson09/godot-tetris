@@ -1,3 +1,18 @@
+#!/bin/sh
+# Generate godot/board_games_godot3/export_presets.cfg.
+#
+# The file is gitignored on purpose: Godot 3.x stores Android keystore
+# credentials in export_presets.cfg (docs.godotengine.org/en/3.6/
+# tutorials/best_practices/version_control_systems.html), so the
+# committed repo must not carry one -- the editor UI may write signing
+# secrets into it. CI legs and the Dockerfile call this script to
+# produce a deterministic, secret-free preset (Linux, Linux ARM64,
+# Windows, Android) before exporting; local users can run it too, or
+# let the editor create the file from Project > Export.
+set -eu
+cd "$(dirname "$0")/.."
+
+cat > export_presets.cfg <<'PRESET'
 [runnable_presets]
 
 Android="Android"
@@ -187,3 +202,6 @@ permissions/camera=false
 permissions/record_audio=false
 permissions/read_external_storage=false
 permissions/write_external_storage=false
+PRESET
+
+echo "wrote export_presets.cfg ($(wc -l < export_presets.cfg) lines)"

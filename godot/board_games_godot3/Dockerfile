@@ -321,6 +321,9 @@ RUN set -eux; \
     if [ "${CARGO_PROFILE}" = "release" ]; then \
         export_flag="--export-release"; \
     fi; \
+    # export_presets.cfg is gitignored (Godot 3.x stores Android
+    # keystore credentials there); generate the secret-free preset.
+    ./tools/gen_export_presets.sh; \
     mkdir -p godot/board_games_godot3/build; \
     cd godot/board_games_godot3; \
     xvfb-run -a godot --audio-driver Dummy --video-driver GLES2 \
