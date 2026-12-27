@@ -60,3 +60,8 @@ shell alias.
 | --- | --- | --- |
 | `pi-localsend` | `scripts/pi-localsend` | Start the LocalSend receiver on demand, saving received files to `~/Downloads`. Press Ctrl+C to stop it. |
 | `pi-test-sound` | `scripts/pi-test-sound` | Play a sine-wave test tone through the default, headphone, or HDMI audio output — both ears, then left, then right. |
+| `pi-start-display` | `scripts/pi-start-display` | Start an X display on the local console via `startx`; optionally run a command inside the session. Reuses an existing X display if one is up. Run from a virtual console (tty1–tty6) login, or with `sudo` over SSH. |
+| `pi-stop-display` | `scripts/pi-stop-display` | Stop the X display started by `pi-start-display` (use `sudo` if the display was started with `sudo`). |
+| `pi-godot-os` | `scripts/pi-godot-os` | Run the Godot 3 OS info project (`godot/os_info_godot3`) fullscreen inside the display started by `pi-start-display`. Blocks until the game exits. Same console/`sudo` requirements as `pi-start-display`. To start it at boot with no login, run `sudo pi-boot-update`. |
+| `pi-boot-update` | `scripts/pi-boot-update` | Install or update the `pi-godot-os` systemd service so the display starts at boot with no login. Run with `sudo`; also (re)starts the service. Exiting the program cleanly lands back on a console login prompt (tty1); crashes restart the display after 3s. |
+| `pi-display-client` | `scripts/pi-display-client` | Internal session client used by `pi-start-display`; not meant to be run directly. |

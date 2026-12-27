@@ -1,0 +1,13 @@
+[Unit]
+Description=Godot OS info display (pi-godot-os X kiosk)
+After=systemd-user-sessions.service
+
+[Service]
+Type=simple
+ExecStart=/home/pi/godot-tetris/scripts/pi-godot-os
+ExecStop=/home/pi/godot-tetris/scripts/pi-stop-display
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
