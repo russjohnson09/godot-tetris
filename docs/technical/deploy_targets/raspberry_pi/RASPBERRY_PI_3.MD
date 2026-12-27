@@ -269,6 +269,9 @@ fallback is still being considered or if the project is ported to Godot
   real Spider/Klondike FPS, CPU, and memory measurements
 - [`setup/README.MD`](setup/README.MD) — flashing the SD card and
   first boot (do this first)
+- [`setup/godot3/README.MD`](setup/godot3/README.MD) — Godot 3.6 +
+  cargo + libclang setup for building/running the Godot 3 GDNative
+  games on-device
 - `godot/board_games/README.md` — project layout and per-game notes
 - `godot/board_games/tools/build_gdextensions.sh` — extension build
   script to extend for Linux ARM targets
