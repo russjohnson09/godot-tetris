@@ -1,0 +1,17 @@
+[gd_scene format=2]
+
+[ext_resource type="Script" path="res://klondike/tableau_pile.gd" id=1]
+
+[node name="TableauPile" type="Control"]
+mouse_filter = 2
+script = ExtResource( 1 )
+
+[node name="Slot" type="ColorRect" parent="."]
+mouse_filter = 2
+color = Color(0.03, 0.12, 0.08, 0.55)
+
+[node name="HitArea" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 0
+color = Color(0, 0, 0, 0)

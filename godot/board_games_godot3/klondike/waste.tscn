@@ -1,0 +1,7 @@
+[gd_scene format=2]
+
+[ext_resource type="Script" path="res://klondike/waste.gd" id=1]
+
+[node name="Waste" type="Control"]
+mouse_filter = 2
+script = ExtResource( 1 )

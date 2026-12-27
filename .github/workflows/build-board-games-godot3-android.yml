@@ -1,0 +1,128 @@
+# Build godot/board_games_godot3 for Android (APK).
+#
+# Runs as the second leg of build-board-games-godot3.yml (which chains
+# linux -> android -> windows on push), or standalone via
+# workflow_dispatch.
+#
+# The APK is produced by godot/board_games_godot3/Dockerfile, which is
+# the single source of truth for the Android toolchain (Godot 3.6,
+# JDK 17, Android SDK 35 / NDK 27.2.12479018, cargo-ndk) and the build
+# (host + arm64-v8a cargo ndk crate builds, Xvfb import, Godot export).
+# The Dockerfile's ENTRYPOINT copies the baked APK to /out; this job
+# builds the image, runs it with /out mounted, and uploads the result.
+# Building inside Docker is slower than the inline steps it replaced
+# (the image is built fresh each run -- BuildKit cache mounts only help
+# within a single build) but it guarantees the runner and the local
+# `docker build` path produce byte-identical results.
+
+name: Build Board Games Godot3 - Android
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+# No concurrency block: inside a reusable workflow github.workflow is the
+# caller's name, so a group built from it collides with the orchestrator's
+# own group and the call fails. The orchestrator already serializes legs.
+
+env:
+  PROJECT_DIR: "godot/board_games_godot3"
+  OUT_DIR: out
+  APK_NAME: BoardGamesGodot3.apk
+  IMAGE_NAME: godot-board-games-godot3/android-apk
+
+jobs:
+  build-apk:
+    name: Build board_games_godot3 APK
+    timeout-minutes: 120
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Docker layer cache (type=gha) is stored in the Actions cache,
+      # which needs write for cache-to.
+      actions: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # card art is Git LFS; without this the export ships pointer
+          # files and the cards render blank.
+          lfs: true
+
+      - name: Stamp build version
+        shell: bash
+        run: |
+          ./scripts/stamp-board-games-version.sh "${PROJECT_DIR}" "${GITHUB_RUN_NUMBER}" "${GITHUB_REF_NAME}"
+
+      # Build the APK image. The build context is the repo root (the
+      # Dockerfile path-depends on rust/ + godot/*_godot3/); the
+      # .dockerignore keeps target/.godot and the godot3 .import cache
+      # out. type=gha layer cache keeps repeat runs (e.g. this PR's
+      # check-fix rounds) from re-downloading Godot/SDK/NDK, though the
+      # cargo compile steps still re-run without a persistent cargo
+      # cache across runs.
+      - name: Build Android APK image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: godot/board_games_godot3/Dockerfile
+          push: false
+          load: true
+          tags: ${{ env.IMAGE_NAME }}
+          build-args: |
+            APK_VERSION_CODE=${{ github.run_number }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # The image's ENTRYPOINT copies the baked
+      # /workspace/godot/board_games_godot3/build/BoardGamesGodot3.apk
+      # to the mounted /out dir.
+      - name: Extract APK from image
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          docker run --rm \
+            -v "$PWD/$OUT_DIR:/out" \
+            "${{ env.IMAGE_NAME }}"
+          test -s "$OUT_DIR/$APK_NAME"
+          ls -lh "$OUT_DIR/$APK_NAME"
+          file "$OUT_DIR/$APK_NAME"
+
+      # Verify the seven GDNative .so files actually made it into the
+      # APK (the Android.64 entries in the *.gdnlib files).
+      - name: Verify APK native libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          for lib_name in \
+            libcheckers_godot3.so \
+            libfirebase_auth_godot3.so \
+            libklondike_godot3.so \
+            libspider_godot3.so \
+            libchess_godot3.so \
+            libtripeaks_godot3.so \
+            libgolf_godot3.so; do
+            apk_entry="lib/arm64-v8a/${lib_name}"
+            apk_lib_size=$(unzip -l "$OUT_DIR/$APK_NAME" "${apk_entry}" | awk -v name="${apk_entry}" '$4 == name { print $1; exit }') || true
+            if [[ "${apk_lib_size:-0}" -le 0 ]]; then
+              echo "::error::APK has a missing or empty native library: ${apk_entry}"
+              exit 1
+            fi
+            echo "ok - ${apk_entry} ($apk_lib_size bytes)"
+          done
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-board-games-godot3-android-apk
+          path: ${{ env.OUT_DIR }}/${{ env.APK_NAME }}
+          if-no-files-found: error
+
+      - name: Summary
+        shell: bash
+        run: |
+          {
+            echo "### ${PROJECT_DIR} APK"
+            echo ""
+            echo "Built the debug APK via \`godot/board_games_godot3/Dockerfile\` (host + arm64-v8a cargo ndk builds, Xvfb import, Godot 3.6 --export-debug) from the branch head, then extracted it from the image. Signed with the throwaway debug keystore generated in the image -- Android refuses to install it over an existing copy; uninstall first. The Dockerfile does not wire the ANDROID_KEYSTORE_* release-secret path yet; release signing is a TODO (see godot/board_games_godot3/Dockerfile)."
+          } >> "$GITHUB_STEP_SUMMARY"

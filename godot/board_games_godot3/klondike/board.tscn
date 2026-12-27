@@ -1,0 +1,275 @@
+[gd_scene format=2]
+
+[ext_resource type="Script" path="res://klondike/board.gd" id=1]
+[ext_resource type="Texture" path="res://assets/textures/card_table_felt.png" id=2]
+[ext_resource type="PackedScene" path="res://klondike/sound_player.tscn" id=3]
+[ext_resource type="PackedScene" path="res://klondike/foundations.tscn" id=4]
+[ext_resource type="PackedScene" path="res://klondike/tableau.tscn" id=5]
+[ext_resource type="PackedScene" path="res://klondike/stock_waste.tscn" id=6]
+[ext_resource path="res://fonts/imfell_26.tres" type="DynamicFont" id=7]
+[ext_resource path="res://fonts/lato_bold_20.tres" type="DynamicFont" id=8]
+[ext_resource path="res://fonts/lato_regular_20.tres" type="DynamicFont" id=9]
+[ext_resource path="res://fonts/lato_regular_15.tres" type="DynamicFont" id=10]
+[ext_resource path="res://fonts/imfell_56.tres" type="DynamicFont" id=11]
+[ext_resource path="res://fonts/lato_bold_26.tres" type="DynamicFont" id=12]
+[ext_resource path="res://fonts/imfell_36.tres" type="DynamicFont" id=13]
+[ext_resource path="res://fonts/lato_regular_22.tres" type="DynamicFont" id=14]
+[ext_resource path="res://fonts/lato_bold_24.tres" type="DynamicFont" id=15]
+[ext_resource path="res://fonts/lato_regular_24.tres" type="DynamicFont" id=16]
+[ext_resource path="res://klondike_godot3.gdnlib" type="GDNativeLibrary" id=17]
+[sub_resource type="NativeScript" id=1]
+resource_name = "KlondikeCore"
+class_name = "KlondikeCore"
+library = ExtResource( 17 )
+
+[node name="Board" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource( 1 )
+
+[node name="KlondikeCore" type="Node" parent="."]
+script = SubResource( 1 )
+
+[node name="SoundPlayer" parent="." instance=ExtResource( 3 )]
+
+[node name="Felt" type="TextureRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource( 2 )
+expand = true
+stretch_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+custom_constants/separation = 4
+
+[node name="TopBar" type="HFlowContainer" parent="VBox"]
+custom_constants/h_separation = 10
+custom_constants/v_separation = 10
+
+[node name="TitleLabel" type="Label" parent="VBox/TopBar"]
+custom_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+custom_fonts/font = ExtResource( 7 )
+text = "Klondike"
+valign = 1
+
+[node name="NewGameButton" type="Button" parent="VBox/TopBar"]
+custom_fonts/font = ExtResource( 8 )
+text = "New game"
+
+[node name="UndoButton" type="Button" parent="VBox/TopBar"]
+custom_fonts/font = ExtResource( 8 )
+text = "Undo"
+
+[node name="DebugButton" type="Button" parent="VBox/TopBar"]
+custom_fonts/font = ExtResource( 8 )
+text = "Debug"
+tooltip_text = "Open the debug menu (autoplay, forced endgame)"
+
+[node name="AutoCheckButton" type="Button" parent="VBox/TopBar"]
+visible = false
+custom_fonts/font = ExtResource( 8 )
+text = "Auto check"
+tooltip_text = "Finish the round: move every remaining card to the foundations"
+
+[node name="SeedButton" type="Button" parent="VBox/TopBar"]
+custom_fonts/font = ExtResource( 8 )
+text = "From seed"
+
+[node name="SettingsButton" type="Button" parent="VBox/TopBar"]
+custom_fonts/font = ExtResource( 8 )
+text = "Settings"
+
+[node name="TopMenuButton" type="Button" parent="VBox/TopBar"]
+custom_fonts/font = ExtResource( 8 )
+text = "Menu"
+tooltip_text = "Return to the game-select page (Esc)"
+
+[node name="Spacer" type="Control" parent="VBox/TopBar"]
+size_flags_horizontal = 3
+
+[node name="MovesLabel" type="Label" parent="VBox/TopBar"]
+custom_fonts/font = ExtResource( 9 )
+text = "Moves: 0"
+valign = 1
+
+[node name="StockLabel" type="Label" parent="VBox/TopBar"]
+custom_fonts/font = ExtResource( 9 )
+text = "Stock: 0"
+valign = 1
+
+[node name="BoardArea" type="Control" parent="VBox"]
+size_flags_vertical = 3
+
+[node name="StockWaste" parent="VBox/BoardArea" instance=ExtResource( 6 )]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Foundations" parent="VBox/BoardArea" instance=ExtResource( 4 )]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Tableau" parent="VBox/BoardArea" instance=ExtResource( 5 )]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="SeedLabel" type="Label" parent="."]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+margin_left = -160.0
+margin_top = -32.0
+margin_right = -12.0
+margin_bottom = -10.0
+custom_colors/font_color = Color(1, 1, 1, 0.45)
+custom_fonts/font = ExtResource( 10 )
+text = "Seed: 0"
+align = 2
+valign = 2
+
+[node name="GameOver" type="ColorRect" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.72)
+
+[node name="Center" type="CenterContainer" parent="GameOver"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="VBox" type="VBoxContainer" parent="GameOver/Center"]
+custom_constants/separation = 18
+
+[node name="ResultLabel" type="Label" parent="GameOver/Center/VBox"]
+custom_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+custom_fonts/font = ExtResource( 11 )
+text = "You win!"
+align = 1
+
+[node name="Buttons" type="HBoxContainer" parent="GameOver/Center/VBox"]
+custom_constants/separation = 16
+alignment = 1
+
+[node name="AgainButton" type="Button" parent="GameOver/Center/VBox/Buttons"]
+custom_fonts/font = ExtResource( 12 )
+text = "New game"
+
+[node name="MenuButton" type="Button" parent="GameOver/Center/VBox/Buttons"]
+custom_fonts/font = ExtResource( 12 )
+text = "Menu"
+
+[node name="SeedPanel" type="ColorRect" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.72)
+
+[node name="Center" type="CenterContainer" parent="SeedPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="VBox" type="VBoxContainer" parent="SeedPanel/Center"]
+custom_constants/separation = 18
+
+[node name="PromptLabel" type="Label" parent="SeedPanel/Center/VBox"]
+custom_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+custom_fonts/font = ExtResource( 13 )
+text = "New game from seed"
+align = 1
+
+[node name="SeedInput" type="LineEdit" parent="SeedPanel/Center/VBox"]
+rect_min_size = Vector2(320, 48)
+custom_fonts/font = ExtResource( 14 )
+placeholder_text = "seed number"
+alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="SeedPanel/Center/VBox"]
+custom_constants/separation = 16
+alignment = 1
+
+[node name="DealButton" type="Button" parent="SeedPanel/Center/VBox/Buttons"]
+custom_fonts/font = ExtResource( 15 )
+text = "Deal"
+
+[node name="CancelButton" type="Button" parent="SeedPanel/Center/VBox/Buttons"]
+custom_fonts/font = ExtResource( 15 )
+text = "Cancel"
+
+[node name="SettingsPanel" type="ColorRect" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.72)
+
+[node name="Center" type="CenterContainer" parent="SettingsPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="VBox" type="VBoxContainer" parent="SettingsPanel/Center"]
+custom_constants/separation = 18
+
+[node name="TitleLabel" type="Label" parent="SettingsPanel/Center/VBox"]
+custom_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+custom_fonts/font = ExtResource( 13 )
+text = "Settings"
+align = 1
+
+[node name="DragToggle" type="CheckButton" parent="SettingsPanel/Center/VBox"]
+custom_fonts/font = ExtResource( 15 )
+text = "Drag cards to move"
+button_pressed = true
+
+[node name="AutoRevealToggle" type="CheckButton" parent="SettingsPanel/Center/VBox"]
+custom_fonts/font = ExtResource( 15 )
+text = "Auto-reveal cards"
+button_pressed = true
+
+[node name="CardBackLabel" type="Label" parent="SettingsPanel/Center/VBox"]
+custom_fonts/font = ExtResource( 16 )
+text = "Card back"
+
+[node name="CardBackOption" type="OptionButton" parent="SettingsPanel/Center/VBox"]
+custom_fonts/font = ExtResource( 15 )
+
+[node name="CloseButton" type="Button" parent="SettingsPanel/Center/VBox"]
+custom_fonts/font = ExtResource( 15 )
+text = "Close"
+
+[node name="DebugPanel" type="ColorRect" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.72)
+
+[node name="Center" type="CenterContainer" parent="DebugPanel"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="VBox" type="VBoxContainer" parent="DebugPanel/Center"]
+custom_constants/separation = 18
+
+[node name="TitleLabel" type="Label" parent="DebugPanel/Center/VBox"]
+custom_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+custom_fonts/font = ExtResource( 13 )
+text = "Debug"
+align = 1
+
+[node name="AutoplayButton" type="Button" parent="DebugPanel/Center/VBox"]
+custom_fonts/font = ExtResource( 15 )
+text = "Autoplay"
+tooltip_text = "Let the built-in AI play the game out"
+
+[node name="ForceEndgameButton" type="Button" parent="DebugPanel/Center/VBox"]
+custom_fonts/font = ExtResource( 15 )
+text = "Force end game"
+tooltip_text = "Load a fully revealed endgame: one waste card left to place on the tableau, then Auto check can finish"
+
+[node name="CloseButton" type="Button" parent="DebugPanel/Center/VBox"]
+custom_fonts/font = ExtResource( 15 )
+text = "Close"
+
+[node name="AutoplayTimer" type="Timer" parent="."]
+wait_time = 0.4

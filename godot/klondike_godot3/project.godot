@@ -1,0 +1,15 @@
+config_version=4
+
+_global_script_classes=[  ]
+_global_script_class_icons={
+}
+
+[application]
+
+config/name="KlondikeCore Godot 3 GDNative"
+run/main_scene="res://tests/smoke.tscn"
+run/low_processor_mode=true
+
+[rendering]
+
+quality/driver/driver_name="GLES2"

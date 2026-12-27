@@ -1,0 +1,123 @@
+# Build godot/board_games_godot3 for Linux x86_64 and arm64.
+#
+# Runs as the first leg of build-board-games-godot3.yml (which chains
+# linux -> android -> windows on push), or standalone via
+# workflow_dispatch. Godot 3.6 + the *_godot3 GDNative crates
+# (gdnative 0.11, GLES2).
+
+name: Build Board Games Godot3 - Linux
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+# No concurrency block: inside a reusable workflow github.workflow is the
+# caller's name, so a group built from it collides with the orchestrator's
+# own group and the call fails. The orchestrator already serializes legs.
+
+env:
+  GODOT_VERSION: "3.6"
+  PROJECT_DIR: "godot/board_games_godot3"
+  OUT_DIR: out
+  # Vendored gdnative-sys emits a non_local_definitions warning
+  # in its build script; setup-rust-toolchain would deny it.
+  CARGO_BUILD_WARNINGS: "warn"
+  SCCACHE_GHA_ENABLED: "true"
+  RUSTC_WRAPPER: "sccache"
+
+jobs:
+  build-linux:
+    name: Build godot/board_games_godot3 for Linux ${{ matrix.arch_label }}
+    timeout-minutes: 60
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            arch_label: x86_64
+            export_preset: Linux
+            output_file: BoardGamesGodot3Linux.zip
+            artifact_name: godot-board-games-godot3-linux-debug
+          - runner: ubuntu-24.04-arm
+            arch_label: arm64
+            export_preset: "Linux ARM64"
+            output_file: BoardGamesGodot3LinuxARM64.zip
+            artifact_name: godot-board-games-godot3-linux-arm64-debug
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # card art is Git LFS; without this the export ships
+          # pointer files and the cards render blank.
+          lfs: true
+
+      - name: Stamp build version
+        shell: bash
+        run: |
+          ./scripts/stamp-board-games-version.sh "${PROJECT_DIR}" "${GITHUB_RUN_NUMBER}" "${GITHUB_REF_NAME}"
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: false
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            godot/checkers_godot3/rust
+            godot/firebase_auth_godot3/rust
+            godot/klondike_godot3/rust
+            godot/spider_godot3/rust
+            godot/chess_godot3/rust
+            godot/tripeaks_godot3/rust
+            godot/golf_godot3/rust
+
+      - uses: ./.github/actions/setup-native-deps
+
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          templates: linux
+
+      - uses: ./.github/actions/build-board-games-godot3-gdextensions
+
+      - name: Import project
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Godot 3 imports via an editor run, not --import.
+          xvfb-run -a godot --path "${PROJECT_DIR}" --editor --quit --audio-driver Dummy --video-driver GLES2
+
+      - name: Build Linux export with Godot editor
+        shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          # export_presets.cfg is gitignored (Godot 3.x stores Android
+          # keystore credentials there); generate the secret-free preset.
+          ./tools/gen_export_presets.sh
+          mkdir -p build
+          xvfb-run -a godot --path . --export-debug "${{ matrix.export_preset }}" "build/${{ matrix.output_file }}"
+          test -s "build/${{ matrix.output_file }}"
+          ls -lh "build/${{ matrix.output_file }}"
+
+      - name: Stage artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          cp "${PROJECT_DIR}/build/${{ matrix.output_file }}" "$OUT_DIR/${{ matrix.output_file }}"
+          test -s "$OUT_DIR/${{ matrix.output_file }}"
+          ls -lh "$OUT_DIR/${{ matrix.output_file }}"
+          file "$OUT_DIR/${{ matrix.output_file }}"
+
+      - name: Upload Linux artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: ${{ env.OUT_DIR }}/${{ matrix.output_file }}
+          if-no-files-found: error

@@ -1,0 +1,161 @@
+# Build godot/board_games_godot3 for Windows.
+#
+# Runs as the last leg of build-board-games-godot3.yml (which chains
+# linux -> android -> windows on push), or standalone via
+# workflow_dispatch. Godot 3.6 + the *_godot3 GDNative crates.
+
+name: Build Board Games Godot3 - Windows
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+# No concurrency block: inside a reusable workflow github.workflow is the
+# caller's name, so a group built from it collides with the orchestrator's
+# own group and the call fails. The orchestrator already serializes legs.
+
+env:
+  GODOT_VERSION: "3.6"
+  PROJECT_DIR: "godot/board_games_godot3"
+  OUT_DIR: out
+  # Vendored gdnative-sys emits a non_local_definitions warning
+  # in its build script; setup-rust-toolchain would deny it.
+  CARGO_BUILD_WARNINGS: "warn"
+  SCCACHE_GHA_ENABLED: "true"
+  RUSTC_WRAPPER: "sccache"
+
+jobs:
+  build-windows:
+    name: Build godot/board_games_godot3 for Windows
+    timeout-minutes: 120
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # card art is Git LFS; without this the export ships pointer
+          # files and the cards render blank.
+          lfs: true
+
+      - name: Stamp build version
+        shell: bash
+        run: |
+          ./scripts/stamp-board-games-version.sh "${PROJECT_DIR}" "${GITHUB_RUN_NUMBER}" "${GITHUB_REF_NAME}"
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          cache: false
+
+      - uses: mozilla-actions/sccache-action@v0.0.11
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            godot/checkers_godot3/rust
+            godot/firebase_auth_godot3/rust
+            godot/klondike_godot3/rust
+            godot/spider_godot3/rust
+            godot/chess_godot3/rust
+            godot/tripeaks_godot3/rust
+            godot/golf_godot3/rust
+
+      - uses: ./.github/actions/setup-godot
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          templates: all
+
+      - uses: ./.github/actions/build-board-games-godot3-gdextensions
+
+      - name: Import project
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --path "${PROJECT_DIR}" --editor --quit --audio-driver Dummy --video-driver GLES2
+
+      - name: Build Windows export with Godot editor
+        shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          # export_presets.cfg is gitignored (Godot 3.x stores Android
+          # keystore credentials there); generate the secret-free preset.
+          ./tools/gen_export_presets.sh
+          mkdir -p build
+          godot --path . --audio-driver Dummy --video-driver GLES2 --export-debug Windows "build/BoardGamesGodot3Windows.zip"
+          test -s "build/BoardGamesGodot3Windows.zip"
+          ls -lh "build/BoardGamesGodot3Windows.zip"
+
+      # Installer version = the version the Release workflow will tag
+      # this commit with: latest vX.Y.Z tag + patch bump (v1.0.0 when
+      # no tags exist yet). Same rule as release.yml's version step.
+      - name: Resolve version
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --tags --depth=1 --force
+          latest=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n1)
+          if [ -z "$latest" ]; then
+            next="1.0.0"
+          else
+            IFS=. read -r major minor patch <<< "${latest#v}"
+            next="${major}.${minor}.$((patch + 1))"
+          fi
+          echo "APP_VERSION=$next" >> "$GITHUB_ENV"
+          echo "Version: $next (latest tag: ${latest:-none})"
+
+      # The zip and the Inno Setup installer are both shipped: the zip
+      # for manual/unpacked use, the installer for normal install and
+      # update-in-place upgrades (same AppId in installer.iss).
+      - name: Install Inno Setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          choco install innosetup -y --no-progress
+          # Forward slashes: ISCC is invoked from git-bash.
+          echo 'ISCC=C:/Program Files (x86)/Inno Setup 6/ISCC.exe' >> "$GITHUB_ENV"
+
+      - name: Build Windows installer
+        shell: bash
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -euo pipefail
+          rm -rf build/windows-payload
+          mkdir -p build/windows-payload
+          # Unzip the export bundle (exe + pck + DLLs) into the payload
+          # dir installer.iss packs. python -m zipfile works on the
+          # windows runner's bash where unzip is not guaranteed.
+          python -m zipfile -e build/BoardGamesGodot3Windows.zip build/windows-payload
+          # Flatten a single wrapper directory if the zip has one.
+          entries="$(find build/windows-payload -mindepth 1 -maxdepth 1)"
+          if [ "$(printf '%s\n' "$entries" | grep -c .)" -eq 1 ] && [ -d "$entries" ]; then
+            cp -a "$entries"/. build/windows-payload/
+            rm -rf "$entries"
+          fi
+          find build/windows-payload -maxdepth 1 -type f | sort
+          # -D not /D: git-bash mangles /D into a path (MSYS arg
+          # conversion), which ISCC rejects as a second script file.
+          "$ISCC" "-DAppVersion=${APP_VERSION}" installer.iss
+          test -s build/BoardGamesGodot3Setup.exe
+          ls -lh build/BoardGamesGodot3Setup.exe
+
+      - name: Stage artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT_DIR"
+          cp "${PROJECT_DIR}/build/BoardGamesGodot3Windows.zip" "$OUT_DIR/BoardGamesGodot3Windows.zip"
+          cp "${PROJECT_DIR}/build/BoardGamesGodot3Setup.exe" "$OUT_DIR/BoardGamesGodot3Setup.exe"
+          test -s "$OUT_DIR/BoardGamesGodot3Windows.zip"
+          test -s "$OUT_DIR/BoardGamesGodot3Setup.exe"
+          ls -lh "$OUT_DIR"
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-board-games-godot3-windows-debug
+          path: |
+            ${{ env.OUT_DIR }}/BoardGamesGodot3Windows.zip
+            ${{ env.OUT_DIR }}/BoardGamesGodot3Setup.exe
+          if-no-files-found: error
