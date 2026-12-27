@@ -65,3 +65,10 @@ shell alias.
 | `pi-godot-os` | `scripts/pi-godot-os` | Run the Godot 3 OS info project (`godot/os_info_godot3`) fullscreen inside the display started by `pi-start-display`. Blocks until the game exits. Same console/`sudo` requirements as `pi-start-display`. To start it at boot with no login, run `sudo pi-boot-update`. |
 | `pi-boot-update` | `scripts/pi-boot-update` | Install or update the `pi-godot-os` systemd service so the display starts at boot with no login. Run with `sudo`; also (re)starts the service. When the program exits for any reason the service stops and the console returns to a login prompt (tty1). |
 | `pi-display-client` | `scripts/pi-display-client` | Internal session client used by `pi-start-display`; not meant to be run directly. |
+
+## Related docs
+
+- `docs/pi/VIRTUAL_TERMINALS.MD` — VT basics and why `pi-start-display`
+  needs a console login or `sudo`.
+- `docs/pi/BOOTUP_SERVICES.MD` — the `pi-godot-os` boot service installed by
+  `pi-boot-update`, its lifecycle, and recovery options.
