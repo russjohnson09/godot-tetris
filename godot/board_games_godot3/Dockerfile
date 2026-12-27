@@ -348,10 +348,13 @@ RUN set -eux; \
     fi; \
     # export_presets.cfg is gitignored (Godot 3.x stores Android
     # keystore credentials there); generate the secret-free preset with
-    # the per-run versionCode (defaults to 3).
-    APK_VERSION_CODE="${APK_VERSION_CODE}" ./tools/gen_export_presets.sh; \
-    mkdir -p godot/board_games_godot3/build; \
+    # the per-run versionCode (defaults to 3). Run from inside the
+    # project dir (WORKDIR is /workspace) so the script's relative
+    # tools/ path and its own cd "$(dirname "$0")/.." resolve; invoked
+    # via `sh` so the executable bit does not matter.
     cd godot/board_games_godot3; \
+    APK_VERSION_CODE="${APK_VERSION_CODE}" sh ./tools/gen_export_presets.sh; \
+    mkdir -p build; \
     xvfb-run -a godot --audio-driver Dummy --video-driver GLES2 \
         "${export_flag}" Android "build/BoardGamesGodot3.apk"; \
     ls -lh "build/BoardGamesGodot3.apk"
