@@ -104,9 +104,16 @@ func bind_core(new_core: Node) -> void:
 	if core == new_core:
 		return
 	core = new_core
-	core.connect("board_changed", self, "refresh")
+	# Deferred: board_changed fires from inside a Rust core call, and
+	# refresh() re-enters the core (gdnative 0.11 rejects re-entrant
+	# borrows), which would drop cards as their queries returned null.
+	core.connect("board_changed", self, "_on_board_changed_deferred")
 	core.connect("game_over", self, "_on_game_over")
 	refresh()
+
+
+func _on_board_changed_deferred() -> void:
+	call_deferred("refresh")
 
 
 func refresh() -> void:
