@@ -135,11 +135,11 @@ func refresh() -> void:
 ## steps plus two full cards and the stock gap.
 func _compute_layout() -> void:
 	var host: Control = board_area if board_area != null else self
-	var fit_w: float = (host.size.x - MARGIN * 2.0) / BOARD_WIDTH_IN_CARDS
+	var fit_w: float = (host.rect_size.x - MARGIN * 2.0) / BOARD_WIDTH_IN_CARDS
 	# Height in card widths: three row steps plus the base row and
 	# the stock row (two full cards) plus the gap between them.
 	var height_in_cards := CARD_ASPECT * (3.0 * ROW_STEP_RATIO + STOCK_GAP_RATIO + 2.0)
-	fit_w = min(fit_w, (host.size.y - TOP_MARGIN - MARGIN) / height_in_cards)
+	fit_w = min(fit_w, (host.rect_size.y - TOP_MARGIN - MARGIN) / height_in_cards)
 	card_w = max(fit_w, 24.0)
 	card_h = card_w * CARD_ASPECT
 
@@ -202,8 +202,8 @@ func _add_tableau_card(info: Dictionary, pos: Vector2, playable: bool, handler: 
 	card.set_highlighted(playable)
 	card.connect("gui_input", self, handler, binds)
 	tableau.add_child(card)
-	card.size = Vector2(card_w, card_h)
-	card.position = pos
+	card.rect_size = Vector2(card_w, card_h)
+	card.rect_position = pos
 
 
 func _sync_stock_waste() -> void:
@@ -212,23 +212,23 @@ func _sync_stock_waste() -> void:
 	var center_x := MARGIN + BOARD_WIDTH_IN_CARDS * card_w / 2.0
 	var gap := card_w * COLUMN_GAP_RATIO
 	if stock != null:
-		stock.position = Vector2(center_x - card_w - gap / 2.0, row_y)
-		stock.size = Vector2(card_w, card_h)
+		stock.rect_position = Vector2(center_x - card_w - gap / 2.0, row_y)
+		stock.rect_size = Vector2(card_w, card_h)
 		stock.set_state(core.can_draw_stock(), core.stock_count())
 	if waste_card != null:
 		var top: Dictionary = core.waste_top()
 		waste_card.visible = not top.empty()
 		if not top.empty():
 			waste_card.setup(top, CARD_BACK)
-		waste_card.position = Vector2(center_x + gap / 2.0, row_y)
-		waste_card.size = Vector2(card_w, card_h)
+		waste_card.rect_position = Vector2(center_x + gap / 2.0, row_y)
+		waste_card.rect_size = Vector2(card_w, card_h)
 
 
 func _is_click(event: InputEvent) -> bool:
 	if not (event is InputEventMouseButton):
 		return false
 	var mb := event as InputEventMouseButton
-	return mb.pressed and mb.button_index == BUTTON_LEFT and not mb.double_click
+	return mb.pressed and mb.button_index == BUTTON_LEFT and not mb.doubleclick
 
 
 func _on_peak_card_input(event: InputEvent, index: int) -> void:

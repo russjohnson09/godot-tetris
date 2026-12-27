@@ -63,8 +63,8 @@ func _layout_piles() -> void:
 	var fx := EDGE_MARGIN + FIRST_COLUMN * _pitch
 	for i in min(4, get_child_count()):
 		var pile = get_child(i)
-		pile.position = Vector2(fx + i * _pitch, TOP_OFFSET)
-		pile.size = _card_size
+		pile.rect_position = Vector2(fx + i * _pitch, TOP_OFFSET)
+		pile.rect_size = _card_size
 
 
 func get_pile(pile: int) -> Control:

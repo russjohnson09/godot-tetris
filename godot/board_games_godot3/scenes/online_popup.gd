@@ -106,7 +106,7 @@ func _refresh_status() -> void:
 
 
 func _refresh_list_state() -> void:
-	var listing: bool = bool(core.is_listing_games())
+	var listing: bool = _core_bool(core.is_listing_games())
 	refresh_button.disabled = listing
 	refresh_button.text = "Refreshing…" if listing else "Refresh list"
 	list_status_label.text = str(core.get_list_status())
@@ -193,3 +193,9 @@ func _on_join_pressed() -> void:
 	if token == null:
 		return
 	core.start_join("", selected_session, token)
+
+## bool() fails on null in Godot 3; a bound core's GDNative script may
+## not be attached when refresh runs during the parent's _ready, so
+## treat an unanswered query as false instead of erroring.
+func _core_bool(value) -> bool:
+	return value != null and bool(value)

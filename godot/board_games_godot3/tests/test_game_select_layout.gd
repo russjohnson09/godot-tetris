@@ -60,7 +60,7 @@ func _check_scene(scene_path: String) -> void:
 		_expect(settings_popup.visible, "%s: Settings popup opens" % scene_path)
 		var show_uid_check: CheckBox = settings_popup.get_node(
 				"Center/Panel/Margin/VBox/ShowUidCheck")
-		show_uid_check.button_pressed = true
+		show_uid_check.pressed = true
 		yield(self, "idle_frame")
 		_expect(page.show_uid == true,
 				"%s: uid toggle sets show_uid on the page" % scene_path)

@@ -214,7 +214,7 @@ func _test_tableau_pile() -> void:
 	pile.get_node("HitArea").emit_signal("gui_input", _left_click())
 	_check(slot_hits.size() == 1, "slot click forwards")
 	var dbl := _left_click()
-	dbl.double_click = true
+	dbl.doubleclick = true
 	pile.get_node("HitArea").emit_signal("gui_input", dbl)
 	_check(slot_hits.size() == 1, "slot double-click is ignored")
 
@@ -241,7 +241,7 @@ func _test_tableau() -> void:
 	yield(self, "idle_frame")
 	yield(self, "idle_frame")
 
-	tableau.size = Vector2(1280.0, 560.0)
+	tableau.rect_size = Vector2(1280.0, 560.0)
 	var piles := []
 	for i in 7:
 		var infos := []
@@ -325,7 +325,7 @@ func _test_foundations() -> void:
 	yield(self, "idle_frame")
 	yield(self, "idle_frame")
 
-	row.size = Vector2(800.0, 200.0)
+	row.rect_size = Vector2(800.0, 200.0)
 	row.set_card_size(Vector2(100.0, 140.0))
 	_check(row.get_child_count() == 4, "foundations has four piles")
 	var ordered := true

@@ -18,7 +18,7 @@ func _check_scene(scene_path: String) -> bool:
 	if auth == null:
 		print("FAIL - %s: FirebaseAuth node missing" % scene_path)
 		return false
-	if not ClassDB.class_exists("FirebaseAuth"):
+	if auth.get_script() == null:
 		print("FAIL - %s: FirebaseAuth class not registered" % scene_path)
 		return false
 	for m in ["sign_in", "sign_up", "sign_in_anonymously", "link_account", "sign_out",

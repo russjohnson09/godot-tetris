@@ -70,23 +70,30 @@ func _refresh_signed_in() -> void:
 	# Online play requires a Firebase session, which is created on
 	# the board-games menu (this page has no sign-in UI); the
 	# button only appears once one exists.
-	online_button.visible = bool(auth.has_session())
+	online_button.visible = _auth_bool(auth.has_session())
 	var email := str(auth.get_signed_in_email())
 	if not email.empty():
 		_set_signed_in_text("Signed in as %s — online play unlocked" % email, signed_in_color)
-	elif bool(auth.has_session()):
+	elif _auth_bool(auth.has_session()):
 		# Anonymous/temp sessions carry no email but are a real
 		# signed-in session (refresh token held).
 		_set_signed_in_text("Signed in (anonymous) — online play unlocked", signed_in_color)
-	elif bool(auth.is_signing_in()):
+	elif _auth_bool(auth.is_signing_in()):
 		_set_signed_in_text("Signing in…", signing_in_color)
 	else:
 		_set_signed_in_text("Not signed in — online play needs a sign-in", idle_color)
 
 
+## bool() fails on null in Godot 3; the auth node's GDNative script may
+## not be attached when bind_core runs during the parent's _ready, so
+## treat an unanswered query as false instead of erroring.
+func _auth_bool(value) -> bool:
+	return value != null and bool(value)
+
+
 func _set_signed_in_text(text: String, color: Color) -> void:
 	signed_in_label.text = text
-	signed_in_label.add_theme_color_override("font_color", color)
+	signed_in_label.add_color_override("font_color", color)
 
 
 func _on_light_pressed() -> void:
@@ -117,7 +124,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# The start menu stays visible under the online popup; without
 	# this its shortcuts still fire behind the popup (Enter would
 	# start a local game while it is open).
-	if bool(core.is_popup_open()):
+	if _core_bool(core.is_popup_open()):
 		return
 	if not (event is InputEventKey):
 		return
@@ -136,3 +143,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_start_pressed()
 		KEY_ESCAPE, KEY_Q:
 			get_tree().quit()
+
+## bool() fails on null in Godot 3; a bound core's GDNative script may
+## not be attached when refresh runs during the parent's _ready, so
+## treat an unanswered query as false instead of erroring.
+func _core_bool(value) -> bool:
+	return value != null and bool(value)

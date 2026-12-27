@@ -48,7 +48,7 @@ var last_back_msec: int = -1000000
 
 
 func _ready() -> void:
-	if core == null or not ClassDB.class_exists("ChessCore"):
+	if core == null or core.get_script() == null:
 		push_error("ChessCore extension node missing - build rust/chess/chess_godot first (see README.md).")
 		return
 	_populate_menu_options()
@@ -63,7 +63,7 @@ func _ready() -> void:
 	game_over_menu_button.connect("pressed", self, "_on_game_over_menu_pressed")
 	core.connect("state_changed", self, "_on_state_changed")
 	core.connect("message_changed", self, "_on_message_changed")
-	core.connect("board_changed", self, "_refresh_status")
+	core.connect("board_changed", self, "_refresh_status_deferred")
 	_on_state_changed(str(core.get_app_state()))
 	_on_message_changed(str(core.get_message()))
 
@@ -124,12 +124,25 @@ func _refresh_status() -> void:
 	status_label.visible = str(core.get_app_state()) == "playing"
 
 
+## board_changed fires from inside a Rust core call; defer the status
+## read so it doesn't re-enter the core while Rust holds its borrow.
+func _refresh_status_deferred() -> void:
+	call_deferred("_refresh_status")
+
+
 func _on_state_changed(state: String) -> void:
 	start_menu.visible = state == "menu"
 	board_view.visible = state != "menu"
 	top_bar.visible = state == "playing"
 	message_label.visible = state == "playing" and not message_label.text.empty()
 	game_over.visible = state == "game_over"
+	# Deferred: state_changed fires from inside a Rust core call, and
+	# the refresh/status reads below re-enter the core (gdnative 0.11
+	# rejects re-entrant &mut borrows).
+	call_deferred("_apply_state", state)
+
+
+func _apply_state(state: String) -> void:
 	if state == "game_over":
 		result_label.text = str(core.get_result_text())
 	elif state == "playing":

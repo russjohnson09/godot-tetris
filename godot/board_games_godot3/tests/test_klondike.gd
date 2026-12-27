@@ -106,6 +106,10 @@ func _run() -> void:
 	_check(core.undo(), "undo reverses the retreat")
 	_check(core.foundation_len(1) == 13, "undo restores the hearts foundation")
 	_check(core.tableau_len(1) == 0, "undo clears the retreated card")
+	# The board's board_changed handler refreshes on the next frame
+	# (deferred, so it doesn't re-enter the Rust core), which is what
+	# repopulates the foundation-slot mapping the press uses.
+	yield(self, "idle_frame")
 
 	# Board input path in click mode: a press on the foundation slot
 	# showing hearts (slot 1) picks its top card, and a press on the
@@ -127,6 +131,7 @@ func _run() -> void:
 		"press on tableau slot drops the retreated card"
 	)
 	core.undo()
+	yield(self, "idle_frame")
 
 	# A click on the picked foundation's own pile can never drop
 	# there, so the press falls through to the pick and toggles the
@@ -169,15 +174,18 @@ func _run() -> void:
 		quit(1)
 		return
 	core.new_game(7)
+	yield(self, "idle_frame")
 	_check(not core.can_auto_finish(), "fresh deal cannot auto-finish")
 	_check(not auto_button.visible, "auto check hidden on a fresh deal")
 	won_flag[0] = false
 	core.debug_one_move_from_win()
+	yield(self, "idle_frame")
 	_check(core.can_auto_finish(), "open endgame can auto-finish")
 	_check(auto_button.visible, "auto check offered in the open endgame")
 	auto_button.emit_signal("pressed")
 	_check(core.is_won(), "auto check sweeps the last card to win")
 	_check(won_flag[0] == true, "auto check win fires game_over")
+	yield(self, "idle_frame")
 	_check(not auto_button.visible, "auto check hides again once won")
 
 	# Debug menu: the top bar's Debug button opens a popup holding the
@@ -203,6 +211,7 @@ func _run() -> void:
 	_check(debug_panel.visible, "debug popup opens from the top bar")
 	won_flag[0] = false
 	endgame_button.emit_signal("pressed")
+	yield(self, "idle_frame")
 	_check(not debug_panel.visible, "forcing the endgame closes the debug popup")
 	_check(not core.is_won() and not core.is_lost(), "debug endgame is playable")
 	_check(core.waste_len() == 1, "debug endgame leaves one card on the waste")
@@ -213,6 +222,7 @@ func _run() -> void:
 	core.pick_waste()
 	_check(not core.drop_on_tableau(1), "waste card rejected by the wrong-colour pile")
 	_check(core.drop_on_tableau(0), "waste card lands on the tableau")
+	yield(self, "idle_frame")
 	_check(core.can_auto_finish(), "endgame opens once the waste is empty")
 	_check(auto_button.visible, "auto check offered after the forced endgame")
 	auto_button.emit_signal("pressed")
@@ -233,21 +243,24 @@ func _run() -> void:
 	var seed_edit: LineEdit = main.get_node("SeedPanel/Center/VBox/SeedInput")
 	var card_back_picker: OptionButton = main.get_node("SettingsPanel/Center/VBox/CardBackOption")
 	var drag_tgl: CheckButton = main.get_node("SettingsPanel/Center/VBox/DragToggle")
-	_check(new_game_btn.get_theme_font_size("font_size") == 20, "desktop top-bar buttons stay small")
+	var desktop_font: DynamicFont = new_game_btn.get_font("font") as DynamicFont
+	_check(desktop_font != null and desktop_font.size == 20, "desktop top-bar buttons stay small")
 	main._apply_touch_ui()
 	var tap_min: float = main.TOUCH_TAP_MIN
 	var grown_font: int = int(round(20 * main.TOUCH_FONT_SCALE))
 	_check(new_game_btn.rect_min_size.y >= tap_min, "touch UI gives the button a finger-sized height")
-	_check(new_game_btn.get_theme_font_size("font_size") == grown_font, "touch UI grows the button font")
-	_check(moves_lbl.get_theme_font_size("font_size") == grown_font, "touch UI grows the top-bar labels")
+	var grown_btn_font: DynamicFont = new_game_btn.get_font("font") as DynamicFont
+	_check(grown_btn_font != null and grown_btn_font.size == grown_font, "touch UI grows the button font")
+	var grown_lbl_font: DynamicFont = moves_lbl.get_font("font") as DynamicFont
+	_check(grown_lbl_font != null and grown_lbl_font.size == grown_font, "touch UI grows the top-bar labels")
 	_check(deal_btn.rect_min_size.y >= tap_min, "touch UI grows the seed popup buttons")
 	_check(card_back_picker.rect_min_size.y >= tap_min, "touch UI grows the settings option picker")
 	_check(drag_tgl.rect_min_size.y >= tap_min, "touch UI grows the settings toggles")
 	_check(seed_edit.rect_min_size.y >= tap_min, "touch UI grows the seed input")
 	_check(seed_edit.rect_min_size.x == 320.0, "seed input keeps its width")
-	var grown_size: int = new_game_btn.get_theme_font_size("font_size")
+	var grown_size: int = (new_game_btn.get_font("font") as DynamicFont).size
 	main._apply_touch_ui()
-	_check(new_game_btn.get_theme_font_size("font_size") == grown_size, "re-applying the touch UI is a no-op")
+	_check((new_game_btn.get_font("font") as DynamicFont).size == grown_size, "re-applying the touch UI is a no-op")
 
 	if failures == 0:
 		print("ok - all klondike checks passed")

@@ -59,8 +59,8 @@ func refresh() -> void:
 		return
 	var winner := str(core.get_winner())
 	headline_label.text = "It's a Draw!" if winner.empty() else "%s Wins!" % winner.capitalize()
-	var light_count: int = core.get_piece_count("light")
-	var dark_count: int = core.get_piece_count("dark")
+	var light_count = _core_int(core.get_piece_count("light"))
+	var dark_count = _core_int(core.get_piece_count("dark"))
 	score_label.text = "Remaining — Light: %d   Dark: %d" % [light_count, dark_count]
 	_refresh_rematch_controls()
 
@@ -75,18 +75,18 @@ func _on_rematch_changed(_status: String) -> void:
 ## "incoming"), and Decline only appears while an offer from the
 ## opponent is waiting for an answer.
 func _refresh_rematch_controls() -> void:
-	var networked: bool = bool(core.is_network_game())
+	var networked: bool = _core_bool(core.is_network_game())
 	play_again_button.visible = not networked
 	rematch_button.visible = networked
 	rematch_hint_label.visible = networked
 	# The Menu button always goes to the menu; say so plainly
 	# when it also ends the online connection (see request_menu).
-	menu_button.tooltip_text = "Return to the main menu (ends the online connection)" if networked else "Return to the main menu"
+	menu_button.hint_tooltip = "Return to the main menu (ends the online connection)" if networked else "Return to the main menu"
 	if not networked:
 		decline_rematch_button.visible = false
 		return
 	var status := str(core.get_rematch_status())
-	var available: bool = bool(core.is_rematch_available())
+	var available: bool = _core_bool(core.is_rematch_available())
 	decline_rematch_button.visible = status == "incoming"
 	match status:
 		"incoming":
@@ -104,7 +104,7 @@ func _refresh_rematch_controls() -> void:
 
 
 func _on_play_again_pressed() -> void:
-	if bool(core.is_network_game()):
+	if _core_bool(core.is_network_game()):
 		# Offer a rematch, or accept the opponent's pending one;
 		# the core starts the new game on both sides once the
 		# handshake completes.
@@ -133,7 +133,7 @@ func request_menu() -> bool:
 	if core == null:
 		_show_error("Error: cannot return to menu (core missing)")
 		return false
-	var ok: bool = bool(core.return_to_menu())
+	var ok: bool = _core_bool(core.return_to_menu())
 	if not ok or str(core.get_app_state()) != "menu":
 		_show_error("Error: failed to return to menu")
 		return false
@@ -159,3 +159,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_play_again_pressed()
 		KEY_M, KEY_ESCAPE:
 			request_menu()
+
+## bool() fails on null in Godot 3; a bound core's GDNative script may
+## not be attached when refresh runs during the parent's _ready, so
+## treat an unanswered query as false instead of erroring.
+func _core_bool(value) -> bool:
+	return value != null and bool(value)
+
+## int() fails on null in Godot 3; a bound core's GDNative script may
+## not be attached when refresh runs during the parent's _ready, so
+## treat an unanswered query as 0 instead of erroring.
+func _core_int(value) -> int:
+	return 0 if value == null else int(value)

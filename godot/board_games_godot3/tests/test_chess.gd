@@ -37,7 +37,7 @@ func _run() -> void:
 	if core == null:
 		quit(1)
 		return
-	_check(ClassDB.class_exists("ChessCore"), "ChessCore class registered")
+	_check(core.get_script() != null, "ChessCore class registered")
 
 	# Start menu state: board queries still answer for the
 	# initial position.

@@ -140,7 +140,7 @@ func _run() -> void:
 		OS.window_size, get_viewport().get_visible_rect().size, output_dir_abs])
 
 	var core: Node = board.get_node_or_null("KlondikeCore")
-	if core == null or not ClassDB.class_exists("KlondikeCore"):
+	if core == null or core.get_script() == null:
 		push_error("capture_klondike_screenshots: KlondikeCore missing - build rust/klondike/klondike_godot first (see README.md).")
 		get_tree().quit(1)
 		return

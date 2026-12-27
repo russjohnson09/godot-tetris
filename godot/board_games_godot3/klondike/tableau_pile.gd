@@ -78,8 +78,8 @@ func reset_highlights() -> void:
 func _fit_slot() -> void:
 	if slot == null:
 		return
-	slot.position = Vector2.ZERO
-	slot.size = _card_size
+	slot.rect_position = Vector2.ZERO
+	slot.rect_size = _card_size
 	_update_slot_visibility()
 
 
@@ -125,8 +125,8 @@ func _relayout() -> void:
 		var c = _cards[i]
 		# Size before position: card.tscn grows both ways, so setting
 		# size after position would re-center the card on its old spot.
-		c.size = _card_size
-		c.position = Vector2(0.0, i * _step)
+		c.rect_size = _card_size
+		c.rect_position = Vector2(0.0, i * _step)
 
 
 func _on_card_gui_input(event: InputEvent, index: int) -> void:
@@ -139,6 +139,6 @@ func _on_hit_input(event: InputEvent) -> void:
 	if not (event is InputEventMouseButton):
 		return
 	var mb := event as InputEventMouseButton
-	if mb.pressed and mb.button_index == BUTTON_LEFT and not mb.double_click:
+	if mb.pressed and mb.button_index == BUTTON_LEFT and not mb.doubleclick:
 		emit_signal("slot_input", event)
 		accept_event()

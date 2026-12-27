@@ -96,8 +96,8 @@ func refresh() -> void:
 		tableau.set_state(piles)
 		_apply_selection_highlight()
 	if stock != null:
-		stock.position = Vector2(16.0, 10.0)
-		stock.size = Vector2(card_w, card_h)
+		stock.rect_position = Vector2(16.0, 10.0)
+		stock.rect_size = Vector2(card_w, card_h)
 		stock.set_state(core.can_draw_stock(), core.stock_count())
 
 
@@ -116,7 +116,7 @@ func _is_click(event: InputEvent) -> bool:
 	if not (event is InputEventMouseButton):
 		return false
 	var mb := event as InputEventMouseButton
-	return mb.pressed and mb.button_index == BUTTON_LEFT and not mb.double_click
+	return mb.pressed and mb.button_index == BUTTON_LEFT and not mb.doubleclick
 
 
 func _on_tableau_card_input(event: InputEvent, pile: int, index: int) -> void:

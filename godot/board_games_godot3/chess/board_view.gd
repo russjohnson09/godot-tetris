@@ -158,7 +158,10 @@ func _auto_start_if_standalone() -> void:
 
 func bind_core(new_core: Node) -> void:
 	core = new_core
-	core.connect("board_changed", self, "refresh")
+	# Deferred: board_changed fires from inside a Rust core call, and
+	# refresh() -> _sync_pieces() re-enters the core (gdnative 0.11
+	# rejects re-entrant &mut borrows), so apply it on the next frame.
+	core.connect("board_changed", self, "_on_board_changed_deferred")
 	core.connect("state_changed", self, "_on_state_changed")
 	core.connect("promotion_pending", self, "_on_promotion_pending")
 	if sound_player != null:
@@ -166,9 +169,16 @@ func bind_core(new_core: Node) -> void:
 	refresh()
 
 
+func _on_board_changed_deferred() -> void:
+	call_deferred("refresh")
+
+
 func _on_state_changed(_state: String) -> void:
 	promotion_popup.visible = false
-	refresh()
+	# Deferred like board_changed: state_changed fires from inside a
+	# Rust core call, and refresh() re-enters the core (gdnative
+	# 0.11 rejects re-entrant &mut borrows).
+	call_deferred("refresh")
 
 
 func _on_promotion_pending() -> void:
@@ -195,7 +205,7 @@ func refresh() -> void:
 
 
 func _is_flipped() -> bool:
-	return core != null and bool(core.is_board_flipped())
+	return core != null and _core_bool(core.is_board_flipped())
 
 
 func _display_from_logical(logical: Vector2) -> Vector2:
@@ -248,7 +258,7 @@ func _draw_squares() -> void:
 
 
 func _draw_last_move() -> void:
-	if not bool(core.has_last_move()):
+	if not _core_bool(core.has_last_move()):
 		return
 	var from := Vector2(int(core.get_last_move_from_file()), int(core.get_last_move_from_rank()))
 	var to := Vector2(int(core.get_last_move_to_file()), int(core.get_last_move_to_rank()))
@@ -300,7 +310,7 @@ func _draw_hover() -> void:
 	if hover_display.x < 0 or core == null:
 		return
 	var logical := _logical_from_display(hover_display)
-	var name := str(core.get_piece_name(logical.x, logical.y))
+	var name := str(core.get_piece_name(int(logical.x), int(logical.y)))
 	if name.empty():
 		return
 	var center := _cell_center(hover_display)
@@ -325,7 +335,7 @@ func _preview_piece_name(file: int, rank: int) -> String:
 ## "" otherwise.
 func _piece_name_at(file: int, rank: int) -> String:
 	if core != null:
-		return str(core.get_piece_name(file, rank))
+		return str(core.get_piece_name(int(file), int(rank)))
 	if Engine.editor_hint:
 		return _preview_piece_name(file, rank)
 	return ""
@@ -377,13 +387,19 @@ func _update_hover() -> void:
 func _handle_mouse_button(button: InputEventMouseButton) -> void:
 	if not button.pressed or button.button_index != BUTTON_LEFT:
 		return
-	if bool(core.is_promotion_pending()):
+	if _core_bool(core.is_promotion_pending()):
 		return
-	var display := _display_from_local(to_local(get_global_mouse_position()))
+	# Prefer the event's own position (works headless and in tests,
+	# where get_global_mouse_position() stays at its default); fall
+	# back to the live mouse for real hover-driven clicks.
+	var screen := button.global_position
+	if screen == Vector2.ZERO:
+		screen = get_global_mouse_position()
+	var display := _display_from_local(to_local(screen))
 	if display.x < 0:
 		return
 	var logical := _logical_from_display(display)
-	core.click_square(logical.x, logical.y)
+	core.click_square(int(logical.x), int(logical.y))
 
 
 func _handle_key(key_event: InputEventKey) -> void:
@@ -391,7 +407,7 @@ func _handle_key(key_event: InputEventKey) -> void:
 		return
 	if str(core.get_app_state()) != "playing":
 		return
-	if bool(core.is_promotion_pending()):
+	if _core_bool(core.is_promotion_pending()):
 		# Only Esc/Q is live while the promotion popup is up —
 		# it cancels the pending move like the popup's Cancel.
 		if key_event.scancode == KEY_ESCAPE or key_event.scancode == KEY_Q:
@@ -405,3 +421,9 @@ func _handle_key(key_event: InputEventKey) -> void:
 		KEY_U:
 			core.undo_move()
 			get_viewport().set_input_as_handled()
+
+## bool() fails on null in Godot 3; the core's GDNative script may not
+## be attached when the view refreshes (tool mode, or the parent's
+## _ready), so treat an unanswered query as false instead of erroring.
+func _core_bool(value) -> bool:
+	return value != null and bool(value)

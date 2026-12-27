@@ -89,7 +89,7 @@ func refresh() -> void:
 
 
 func _is_flipped() -> bool:
-	return core != null and bool(core.is_board_flipped())
+	return core != null and _core_bool(core.is_board_flipped())
 
 
 func _display_from_logical(logical: Vector2) -> Vector2:
@@ -125,7 +125,7 @@ func _rebuild_pieces() -> void:
 
 
 func _add_piece(file: int, rank: int) -> void:
-	var code: int = core.get_piece_code(file, rank)
+	var code = _core_int(core.get_piece_code(file, rank))
 	if code == 0:
 		return
 	var piece: Node2D = piece_scene.instance() as Node2D
@@ -154,7 +154,7 @@ func _draw() -> void:
 ## recent hop (logical squares from the core, flipped for a
 ## Dark-side view like every other board drawing here).
 func _draw_last_move() -> void:
-	if not bool(core.has_last_move()):
+	if not _core_bool(core.has_last_move()):
 		return
 	var from := Vector2(int(core.get_last_move_from_file()), int(core.get_last_move_from_rank()))
 	var to := Vector2(int(core.get_last_move_to_file()), int(core.get_last_move_to_rank()))
@@ -188,7 +188,7 @@ func _draw_squares() -> void:
 
 
 func _draw_destinations() -> void:
-	var count: int = core.get_destination_count()
+	var count = _core_int(core.get_destination_count())
 	for i in range(count):
 		_draw_destination(core.get_destination(i))
 
@@ -205,8 +205,8 @@ func _draw_destination(dest: Dictionary) -> void:
 
 
 func _draw_selection() -> void:
-	var file: int = core.get_selected_file()
-	var rank: int = core.get_selected_rank()
+	var file = _core_int(core.get_selected_file())
+	var rank = _core_int(core.get_selected_rank())
 	if file < 0 or rank < 0:
 		return
 	var center := _cell_center(_display_from_logical(Vector2(file, rank)))
@@ -226,7 +226,7 @@ func _draw_hover() -> void:
 	if hover_display.x < 0 or core == null:
 		return
 	var logical := _logical_from_display(hover_display)
-	var code: int = core.get_piece_code(logical.x, logical.y)
+	var code = _core_int(core.get_piece_code(logical.x, logical.y))
 	if code == 0 or _code_role(code) != str(core.get_current_color()):
 		return
 	var center := _cell_center(hover_display)
@@ -255,13 +255,13 @@ func _update_hover() -> void:
 func _handle_mouse_button(button: InputEventMouseButton) -> void:
 	if not button.pressed or button.button_index != BUTTON_LEFT:
 		return
-	if bool(core.is_popup_open()):
+	if _core_bool(core.is_popup_open()):
 		return
 	var display := _display_from_local(to_local(get_global_mouse_position()))
 	if display.x < 0:
 		return
 	var logical := _logical_from_display(display)
-	core.click_square(logical.x, logical.y)
+	core.click_square(int(logical.x), int(logical.y))
 	refresh()
 
 
@@ -272,14 +272,14 @@ func _handle_key(key_event: InputEventKey) -> void:
 		return
 	match key_event.scancode:
 		KEY_ESCAPE, KEY_Q:
-			if bool(core.is_network_game()):
+			if _core_bool(core.is_network_game()):
 				core.quit_game()
 			else:
-				var ok: bool = bool(core.return_to_menu())
+				var ok: bool = _core_bool(core.return_to_menu())
 				if not ok or str(core.get_app_state()) != "menu":
 					_show_return_error()
 		KEY_SPACE:
-			if not bool(core.is_network_game()):
+			if not _core_bool(core.is_network_game()):
 				core.start_local_game()
 
 
@@ -295,3 +295,15 @@ func _show_return_error() -> void:
 			hud.call("_show_error", msg)
 			return
 	OS.alert(msg, "Checkers")
+
+## bool() fails on null in Godot 3; a bound core's GDNative script may
+## not be attached when refresh runs during the parent's _ready, so
+## treat an unanswered query as false instead of erroring.
+func _core_bool(value) -> bool:
+	return value != null and bool(value)
+
+## int() fails on null in Godot 3; a bound core's GDNative script may
+## not be attached when refresh runs during the parent's _ready, so
+## treat an unanswered query as 0 instead of erroring.
+func _core_int(value) -> int:
+	return 0 if value == null else int(value)

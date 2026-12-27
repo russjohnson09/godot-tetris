@@ -151,7 +151,7 @@ func _test_tableau() -> void:
 	yield(self, "idle_frame")
 	yield(self, "idle_frame")
 
-	tableau.size = Vector2(1280.0, 560.0)
+	tableau.rect_size = Vector2(1280.0, 560.0)
 	_check(tableau.get_child_count() == 10, "tableau has ten piles")
 
 	var piles := []

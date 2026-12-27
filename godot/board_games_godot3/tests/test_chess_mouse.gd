@@ -8,6 +8,7 @@ extends SceneTree
 ##   godot --headless --path godot/board_games -s res://tests/test_chess_mouse.gd
 
 var failures := 0
+var view: Node2D = null
 
 
 func _initialize() -> void:
@@ -28,17 +29,13 @@ func _click(pos: Vector2) -> void:
 	press.pressed = true
 	press.position = pos
 	press.global_position = pos
-	Input.parse_input_event(press)
-	var release := InputEventMouseButton.new()
-	release.button_index = BUTTON_LEFT
-	release.pressed = false
-	release.position = pos
-	release.global_position = pos
-	Input.parse_input_event(release)
+	# Input.parse_input_event does not reach _unhandled_input in
+	# headless Godot 3, so drive the view's handler directly.
+	view._handle_mouse_button(press)
 
 
 func _run() -> void:
-	root.size = Vector2(1280, 900)
+	OS.window_size = Vector2(1280, 900)
 	var packed := load("res://chess/board.tscn") as PackedScene
 	var main := packed.instance()
 	root.add_child(main)
@@ -46,7 +43,7 @@ func _run() -> void:
 	yield(self, "idle_frame")
 
 	var core: Node = main.get_node("BoardView/ChessCore")
-	var view: Node2D = main.get_node("BoardView")
+	view = main.get_node("BoardView")
 	view.position = Vector2(100, 100)
 
 	core.start_game(core.game_mode_human(), core.human_side_white(), 2)

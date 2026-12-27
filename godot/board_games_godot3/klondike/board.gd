@@ -383,8 +383,20 @@ func _apply_touch_ui() -> void:
 	for ui_root in ui_roots:
 		if ui_root == null:
 			continue
-		for control in ui_root.find_children("*", "Control", true, false):
+		for control in _collect_controls(ui_root):
 			_grow_touch_control(control)
+
+
+## Godot 3 has no Node.find_children; collect every descendant
+## Control recursively (matching the Godot 4 call's "owned=true"
+## semantics — everything under the root).
+func _collect_controls(root: Node) -> Array:
+	var out: Array = []
+	for child in root.get_children():
+		if child is Control:
+			out.append(child)
+		out.append_array(_collect_controls(child))
+	return out
 
 
 func _grow_touch_control(control: Control) -> void:
@@ -402,7 +414,7 @@ func _grow_touch_control(control: Control) -> void:
 
 func _compute_layout() -> void:
 	var host: Control = board_area if board_area != null else self
-	var w: float = host.size.x
+	var w: float = host.rect_size.x
 	# Seven columns span 9 card widths (7 cards + 6 gaps of card_w/3).
 	# The card scene's minimum is honored only while it still fits —
 	# on phone-sized windows the fit width wins so the piles never
@@ -712,7 +724,7 @@ func _begin_drag() -> void:
 		# Size only sticks once the node is in the tree (same order
 		# as tableau_pile._make_card/_relayout); position is set by
 		# _drag_follow below.
-		card.size = Vector2(card_w, card_h)
+		card.rect_size = Vector2(card_w, card_h)
 		_drag.cards.append(card)
 	for node in hidden:
 		node.visible = false
@@ -735,7 +747,7 @@ func _drag_follow(pos: Vector2) -> void:
 	var grab: Vector2 = _drag.get("grab_offset", Vector2(card_w * 0.5, card_h * 0.5))
 	var step: float = _drag.get("step", card_h * DRAG_STACK)
 	for i in _drag.cards.size():
-		_drag.cards[i].position = pos - grab - origin + Vector2(0, i * step)
+		_drag.cards[i].rect_position = pos - grab - origin + Vector2(0, i * step)
 
 
 ## Release handler: drop the dragged run on whatever pile is under
@@ -794,7 +806,7 @@ func _on_card_input(event: InputEvent, kind: String, pile: int, index: int) -> v
 	# to draw several cards.
 	var is_double := false
 	if (kind == "waste" or kind == "tableau") and mb.button_index == BUTTON_LEFT:
-		is_double = mb.double_click
+		is_double = mb.doubleclick
 		# Custom double-click window on top of the engine's flag:
 		# two presses on the same card within DOUBLE_CLICK_MS count
 		# as a double-click even when the OS timer is tighter.
@@ -989,8 +1001,8 @@ func _setup_ui() -> void:
 	# Restore the saved option states before wiring the signals so
 	# programmatic sets can't fire the handlers (and a missing file
 	# keeps the board.tscn defaults, which match the var defaults).
-	drag_toggle.button_pressed = _drag_mode
-	auto_reveal_toggle.button_pressed = _auto_reveal
+	drag_toggle.pressed = _drag_mode
+	auto_reveal_toggle.pressed = _auto_reveal
 	for back in CARD_BACKS:
 		card_back_option.add_item(back)
 	card_back_option.select(max(0, CARD_BACKS.find(_card_back)))
@@ -1245,19 +1257,27 @@ func _on_menu() -> void:
 
 
 func _on_board_changed() -> void:
-	# Any board change that didn't come from autoplay_step() is
-	# manual input — stop the run so it doesn't fight the player.
+	# Defer the core reads: board_changed fires from inside a Rust
+	# core call, and re-entering the core there trips gdnative
+	# 0.11's borrow check. The autoplay-stop guard is cheap and
+	# frame-safe, so keep it inline.
 	if _autoplaying and not _in_autoplay_step:
 		_set_autoplay(false)
-	var moves: int = core.get_moves_made()
+	call_deferred("_apply_board_changed")
+
+
+func _apply_board_changed() -> void:
+	var moves: int = _core_int(core.get_moves_made())
 	if moves != _last_moves:
 		_last_moves = moves
 		_reset_double_click()
 	if undo_button != null:
-		undo_button.disabled = not core.can_undo()
-		moves_label.text = "Moves: %d" % core.get_moves_made()
-		stock_label.text = "Stock: %d" % core.stock_count()
+		undo_button.disabled = not _core_bool(core.can_undo())
+		moves_label.text = "Moves: %d" % _core_int(core.get_moves_made())
+		stock_label.text = "Stock: %d" % _core_int(core.stock_count())
 	_update_seed_label()
+	# Deferred equivalent of the call-site refresh the Godot 4 flow
+	# did after each core action: rebuild piles/foundation slots.
 	refresh()
 
 
@@ -1325,3 +1345,14 @@ func _input(event: InputEvent) -> void:
 					_reset_double_click()
 					refresh()
 			_press = {}
+
+
+## bool()/int() fail on null in Godot 3; a bound core's GDNative script
+## may not answer during the parent's _ready or inside a signal handler
+## while Rust still holds its borrow, so treat a null as false/0.
+func _core_bool(value) -> bool:
+	return value != null and bool(value)
+
+
+func _core_int(value) -> int:
+	return 0 if value == null else int(value)

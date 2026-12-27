@@ -113,8 +113,8 @@ func _layout_columns() -> void:
 	var top := TOP_GAP + _card_size.y + ROW_GAP
 	for i in min(7, get_child_count()):
 		var pile = get_child(i)
-		pile.position = Vector2(EDGE_MARGIN + i * _pitch, top)
-		pile.size = Vector2(_card_size.x, max(0.0, rect_size.y - top))
+		pile.rect_position = Vector2(EDGE_MARGIN + i * _pitch, top)
+		pile.rect_size = Vector2(_card_size.x, max(0.0, rect_size.y - top))
 		pile.set_card_size(_card_size)
 
 

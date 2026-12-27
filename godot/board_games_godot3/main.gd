@@ -62,14 +62,14 @@ onready var sound_player: Node = $SoundPlayer
 
 func _ready() -> void:
 	core = $CheckersCore as Node
-	if core == null or not ClassDB.class_exists("CheckersCore"):
+	if core == null or core.get_script() == null:
 		push_error("CheckersCore extension node missing - build rust/checkers/checkers_godot first (see README.md).")
 		return
 	# Firebase sign-in lives in the shared FirebaseAuth extension
 	# (rust/firebase/auth_godot); the popup/menu read it for the
 	# signed-in line and fetch the ID token for host/join/list.
 	auth = $FirebaseAuth as Node
-	if auth == null or not ClassDB.class_exists("FirebaseAuth"):
+	if auth == null or auth.get_script() == null:
 		push_error("FirebaseAuth extension node missing - build rust/firebase/auth_godot first (see README.md). Online play will run signed-out.")
 		auth = null
 	board.bind_core(core)

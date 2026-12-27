@@ -76,12 +76,12 @@ func reset_highlights() -> void:
 func _layout() -> void:
 	var stock: Control = get_node("Stock")
 	var waste: Control = get_node("Waste")
-	stock.position = Vector2(EDGE_MARGIN, TOP_GAP)
-	stock.size = _card_size
+	stock.rect_position = Vector2(EDGE_MARGIN, TOP_GAP)
+	stock.rect_size = _card_size
 	# The waste origin is the top card's left edge; fanned cards
 	# extend left of it inside waste.tscn.
-	waste.position = Vector2(EDGE_MARGIN + _pitch, TOP_GAP)
-	waste.size = Vector2(_card_size.x, _card_size.y)
+	waste.rect_position = Vector2(EDGE_MARGIN + _pitch, TOP_GAP)
+	waste.rect_size = Vector2(_card_size.x, _card_size.y)
 	waste.set_card_size(_card_size)
 
 

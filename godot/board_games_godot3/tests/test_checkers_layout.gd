@@ -49,11 +49,11 @@ func _play_one_move(core: Node) -> bool:
 	var current := str(core.get_current_color())
 	for file in range(8):
 		for rank in range(8):
-			var code: int = core.get_piece_code(file, rank)
+			var code: int = core.get_piece_code(int(file), int(rank))
 			var role := "light" if code == 1 or code == 2 else "dark"
 			if code == 0 or role != current:
 				continue
-			core.click_square(file, rank)
+			core.click_square(int(file), int(rank))
 			if int(core.get_destination_count()) <= 0:
 				continue
 			var dest: Dictionary = core.get_destination(0)
@@ -67,7 +67,7 @@ func _run() -> void:
 	# there, which is what "fill the vertical space" means. The
 	# default headless window is square (the expand stretch mode
 	# grows the height), where width binds instead.
-	root.size = Vector2(1280, 800)
+	OS.window_size = Vector2(1280, 800)
 	yield(self, "idle_frame")
 
 	var packed := load("res://main.tscn") as PackedScene
@@ -83,7 +83,7 @@ func _run() -> void:
 	var core: Node = inst.get_node("CheckersCore")
 	var board: Node2D = inst.get_node("Board")
 	var hud: Control = inst.get_node("UiLayer/Hud")
-	if core == null or not ClassDB.class_exists("CheckersCore"):
+	if core == null or core.get_script() == null:
 		print("FAIL - CheckersCore extension missing; build rust/checkers/checkers_godot first")
 		quit(1)
 		return
@@ -178,7 +178,7 @@ func _run() -> void:
 
 	# Resize (rotation analogue): the layout must recompute. In
 	# portrait the width binds instead of the height.
-	root.size = Vector2(800, 1280)
+	OS.window_size = Vector2(800, 1280)
 	yield(self, "idle_frame")
 	yield(self, "idle_frame")
 	var portrait_size: Vector2 = root.get_visible_rect().size
@@ -194,7 +194,7 @@ func _run() -> void:
 	# current_scene, so it is not freed for us here the way the
 	# real navigation frees it — but current_scene must become
 	# the game-select page.
-	root.size = Vector2(1280, 800)
+	OS.window_size = Vector2(1280, 800)
 	var ok: bool = hud.request_exit_to_game_select()
 	_check(ok, "request_exit_to_game_select returned true")
 	_check(str(core.get_app_state()) == "menu", "session ended before scene switch")

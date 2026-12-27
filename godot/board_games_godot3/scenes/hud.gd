@@ -102,8 +102,8 @@ func apply_layout(sidebar_rect: Rect2, touch: bool) -> void:
 	game_select_button.rect_min_size.y = button_height
 	sidebar.add_constant_override("separation", TOUCH_SEPARATION if touch else SEPARATION)
 
-	sidebar.position = sidebar_rect.position
-	sidebar.size = sidebar_rect.size
+	sidebar.rect_position = sidebar_rect.position
+	sidebar.rect_size = sidebar_rect.size
 
 
 ## Start a fresh local game, mirroring the Space key on the board
@@ -111,7 +111,7 @@ func apply_layout(sidebar_rect: Rect2, touch: bool) -> void:
 ## starting over would silently drop the peer, and online rematches
 ## belong to the game-over scene's rematch flow.
 func request_new_game() -> void:
-	if core == null or bool(core.is_network_game()):
+	if core == null or _core_bool(core.is_network_game()):
 		return
 	core.start_local_game()
 
@@ -128,10 +128,10 @@ func request_exit_to_menu() -> bool:
 	if core == null:
 		_show_error("Error: cannot return to menu (core missing)")
 		return false
-	if bool(core.is_network_game()):
+	if _core_bool(core.is_network_game()):
 		core.quit_game()
 		return true
-	var ok: bool = bool(core.return_to_menu())
+	var ok: bool = _core_bool(core.return_to_menu())
 	if not ok or str(core.get_app_state()) != "menu":
 		_show_error("Error: failed to return to menu")
 		return false
@@ -150,7 +150,7 @@ func request_exit_to_game_select() -> bool:
 	if core == null:
 		_show_error("Error: cannot return to game select (core missing)")
 		return false
-	var ok: bool = bool(core.return_to_menu())
+	var ok: bool = _core_bool(core.return_to_menu())
 	if not ok or str(core.get_app_state()) != "menu":
 		_show_error("Error: failed to leave the game")
 		return false
@@ -186,21 +186,21 @@ func _refresh_new_game_button() -> void:
 	# Starting over mid-network-game would drop the peer without
 	# even a quit's finality, so the button disables there (the
 	# same cases the board scene's Space key ignores).
-	var networked := bool(core.is_network_game())
+	var networked := _core_bool(core.is_network_game())
 	new_game_button.disabled = networked
-	new_game_button.tooltip_text = "Unavailable in online games" if networked else "Start a fresh local game (Space)"
+	new_game_button.hint_tooltip = "Unavailable in online games" if networked else "Start a fresh local game (Space)"
 
 
 func _refresh_menu_button() -> void:
 	# Label/tooltip say what the button will actually do:
 	# returning to the menu mid-network-game would strand the
 	# peer, so networked games quit (as Esc/Q always have).
-	if bool(core.is_network_game()):
+	if _core_bool(core.is_network_game()):
 		menu_button.text = "Quit game"
-		menu_button.tooltip_text = "Leave this online game and quit (Esc)"
+		menu_button.hint_tooltip = "Leave this online game and quit (Esc)"
 	else:
 		menu_button.text = "Main menu"
-		menu_button.tooltip_text = "Return to the main menu (Esc)"
+		menu_button.hint_tooltip = "Return to the main menu (Esc)"
 
 
 func _refresh_turn_label() -> void:
@@ -208,10 +208,10 @@ func _refresh_turn_label() -> void:
 	var suffix := ""
 	if (current == "light" and str(core.get_light_type()) == "ai") or (current == "dark" and str(core.get_dark_type()) == "ai"):
 		suffix = " (AI)"
-	var middle := " — jump again!" if bool(core.must_jump_again()) else ""
-	var light_count: int = core.get_piece_count("light")
-	var dark_count: int = core.get_piece_count("dark")
-	var moves: int = core.get_moves_made()
+	var middle := " — jump again!" if _core_bool(core.must_jump_again()) else ""
+	var light_count = _core_int(core.get_piece_count("light"))
+	var dark_count = _core_int(core.get_piece_count("dark"))
+	var moves = _core_int(core.get_moves_made())
 	# Stacked lines: the sidebar is far narrower than the old
 	# full-width top bar, so the single-line phrasing wrapped
 	# mid-count and read badly.
@@ -227,3 +227,15 @@ func _refresh_message_label() -> void:
 func _refresh_hint_label() -> void:
 	var net_status := str(core.get_net_status())
 	hint_label.text = net_status if not net_status.empty() else hint_text
+
+## bool() fails on null in Godot 3; a bound core's GDNative script may
+## not be attached when refresh runs during the parent's _ready, so
+## treat an unanswered query as false instead of erroring.
+func _core_bool(value) -> bool:
+	return value != null and bool(value)
+
+## int() fails on null in Godot 3; a bound core's GDNative script may
+## not be attached when refresh runs during the parent's _ready, so
+## treat an unanswered query as 0 instead of erroring.
+func _core_int(value) -> int:
+	return 0 if value == null else int(value)

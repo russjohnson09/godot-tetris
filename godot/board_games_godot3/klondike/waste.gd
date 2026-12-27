@@ -88,8 +88,8 @@ func _relayout() -> void:
 		var c = _cards[k]
 		# Size before position: card.tscn grows both ways, so setting
 		# size after position would re-center the card on its old spot.
-		c.size = _card_size
-		c.position = Vector2((k - (n - 1)) * WASTE_FAN_OFFSET, 0.0)
+		c.rect_size = _card_size
+		c.rect_position = Vector2((k - (n - 1)) * WASTE_FAN_OFFSET, 0.0)
 
 
 func _on_card_gui_input(event: InputEvent) -> void:

@@ -133,8 +133,10 @@ func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 	var uid := ""
 	if auth != null:
 		email = str(auth.get_signed_in_email())
-		signing_in = bool(auth.is_signing_in())
-		has_session = bool(auth.has_session())
+		var signing_in_val = auth.is_signing_in()
+		signing_in = signing_in_val != null and bool(signing_in_val)
+		var session_val = auth.has_session()
+		has_session = session_val != null and bool(session_val)
 		status = str(auth.get_status())
 		if show_uid:
 			uid = str(auth.get_user_id())

@@ -142,7 +142,7 @@ func _run() -> void:
 		OS.window_size, get_viewport().get_visible_rect().size, output_dir_abs])
 
 	var core: Node = main.get_node("CheckersCore")
-	if core == null or not ClassDB.class_exists("CheckersCore"):
+	if core == null or core.get_script() == null:
 		push_error("capture_mobile_screenshots: CheckersCore missing - build rust/checkers/checkers_godot first (see README.md).")
 		get_tree().quit(1)
 		return
