@@ -16,6 +16,14 @@ on:
   workflow_dispatch:
 
 env:
+  # setup-rust-toolchain injects CARGO_BUILD_WARNINGS=deny when unset,
+  # which turns warnings from vendored path deps into errors -- the
+  # *_godot3 crates [patch] gdnative-sys/gdnative-core to rust/vendor/,
+  # and that third-party code emits rustc warnings on newer toolchains
+  # (e.g. non_local_definitions in gdnative-sys/build.rs). The job's
+  # gate is the explicit `clippy -- -D warnings` on each workspace
+  # crate, so dep warnings stay warnings.
+  CARGO_BUILD_WARNINGS: "warn"
   SCCACHE_GHA_ENABLED: "true"
   RUSTC_WRAPPER: "sccache"
 
