@@ -19,6 +19,9 @@ env:
   GODOT_VERSION: "3.6"
   PROJECT_DIR: "godot/board_games_godot3"
   OUT_DIR: out
+  # Vendored gdnative-sys emits a non_local_definitions warning
+  # in its build script; setup-rust-toolchain would deny it.
+  CARGO_BUILD_WARNINGS: "warn"
   SCCACHE_GHA_ENABLED: "true"
   RUSTC_WRAPPER: "sccache"
 

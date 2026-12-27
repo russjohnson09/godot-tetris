@@ -29,6 +29,9 @@ env:
   ANDROID_PLATFORM_VERSION: "35"
   APK_NAME: BoardGamesGodot3.apk
   LINUX_NAME: BoardGamesGodot3Linux.zip
+  # Vendored gdnative-sys emits a non_local_definitions warning
+  # in its build script; setup-rust-toolchain would deny it.
+  CARGO_BUILD_WARNINGS: "warn"
   SCCACHE_GHA_ENABLED: "true"
   RUSTC_WRAPPER: "sccache"
 
