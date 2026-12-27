@@ -98,7 +98,7 @@ func _build_ui():
 	topbar.add_child(seed_label)
 
 	help_label = Label.new()
-	help_label.text = "<-/-> select   Enter play   S stock   U undo   N new   Esc quit"
+	help_label.text = "<-/D-pad select   Enter/A play   S stock   U undo   N new   Esc/B quit"
 	help_label.align = Label.ALIGN_CENTER
 	help_label.valign = Label.VALIGN_CENTER
 	help_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -319,27 +319,34 @@ func _activate_selection():
 
 
 func _input(event):
-	if core == null or not (event is InputEventKey):
-		return
-	if not event.pressed or event.echo:
+	if core == null:
 		return
 
-	var key = event.scancode
+	# The built-in ui_* actions bind keyboard and gamepad alike (d-pad
+	# and left stick for ui_left/right/up/down, A for ui_accept, B for
+	# ui_cancel), so action checks handle both device classes; S/U/N
+	# stay keyboard-only shortcuts.
 	var handled = true
-	if key == KEY_LEFT or key == KEY_UP:
+	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_up"):
 		_cycle_selection(-1)
-	elif key == KEY_RIGHT or key == KEY_DOWN or key == KEY_TAB:
+	elif event.is_action_pressed("ui_right") or event.is_action_pressed("ui_down"):
 		_cycle_selection(1)
-	elif key == KEY_ENTER or key == KEY_KP_ENTER or key == KEY_SPACE:
+	elif event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_select"):
 		_activate_selection()
-	elif key == KEY_S:
-		_try_stock()
-	elif key == KEY_U or key == KEY_BACKSPACE:
-		core.undo()
-	elif key == KEY_N:
-		_on_new_game()
-	elif key == KEY_ESCAPE:
+	elif event.is_action_pressed("ui_cancel"):
 		get_tree().quit()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		var key = event.scancode
+		if key == KEY_TAB:
+			_cycle_selection(1)
+		elif key == KEY_S:
+			_try_stock()
+		elif key == KEY_U or key == KEY_BACKSPACE:
+			core.undo()
+		elif key == KEY_N:
+			_on_new_game()
+		else:
+			handled = false
 	else:
 		handled = false
 
