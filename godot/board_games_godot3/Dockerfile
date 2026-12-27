@@ -291,6 +291,7 @@ RUN --mount=type=cache,target=/root/.cargo/registry \
             --manifest-path "${dir}/Cargo.toml" \
             -p "${pkg}" ${profile_flag} --no-default-features; \
         test -f "${dir}/target/debug/lib${pkg}.so"; \
+        mkdir -p godot/board_games_godot3/bin; \
         cp "${dir}/target/debug/lib${pkg}.so" \
             "godot/board_games_godot3/bin/lib${pkg}.so"; \
     done; \
