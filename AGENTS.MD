@@ -438,7 +438,11 @@ Pi — build on a bigger machine instead:
   `run/flush_stdout_on_print=true` (plus `run/low_processor_mode=false` for
   `TRIPEAKS_CONTINUOUS_RENDERING`) next to the binary. Godot 4.8 prints
   `Editor FPS:` (editor) vs `Project FPS:` (exported); pi/perf_monitor.py
-  matches both. Launch with `godot/tripeaks_godot4/run_exported.sh` (same
+  matches both. The exported game's `--fullscreen` needs a window manager
+  (EWMH `_NET_WM_STATE_FULLSCREEN`): `run_exported.sh`'s console path
+  starts openbox via `run_exported_display_client.sh` first; under a bare
+  X server (e.g. plain Xvfb) the window stays at the project's 480x320.
+  Launch with `godot/tripeaks_godot4/run_exported.sh` (same
   perf/CSV/summary harness as `run.sh`, but no build/import steps).
 - After copying the `.so`, do NOT run `godot/tripeaks_godot4/run.sh` on
   the Pi: it re-invokes `cargo build`, whose rustc fingerprint differs

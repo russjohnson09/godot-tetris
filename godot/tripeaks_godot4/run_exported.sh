@@ -78,7 +78,7 @@ case "$console_tty" in
 		if [ -z "${DISPLAY:-}" ] && ! find_usable_x_display >/dev/null 2>&1 && command -v startx >/dev/null 2>&1 && [ "${TRIPEAKS_NO_XINIT:-0}" != "1" ]; then
 			echo "No X display found; starting a temporary X server on this console."
 			set +e
-			startx "$PWD/run_exported_logged.sh" "$@"
+			startx "$PWD/run_exported_display_client.sh" "$@"
 			rc=$?
 			set -e
 			exit "$rc"
