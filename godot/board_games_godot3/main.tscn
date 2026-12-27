@@ -1,0 +1,43 @@
+[gd_scene format=2]
+
+[ext_resource type="Script" path="res://main.gd" id=1]
+[ext_resource type="PackedScene" path="res://scenes/board.tscn" id=2]
+[ext_resource type="PackedScene" path="res://scenes/sound_player.tscn" id=3]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id=4]
+[ext_resource type="PackedScene" path="res://scenes/start_menu.tscn" id=5]
+[ext_resource type="PackedScene" path="res://scenes/game_over.tscn" id=6]
+[ext_resource type="PackedScene" path="res://scenes/online_popup.tscn" id=7]
+[ext_resource path="res://checkers_godot3.gdnlib" type="GDNativeLibrary" id=8]
+[ext_resource path="res://firebase_auth_godot3.gdnlib" type="GDNativeLibrary" id=9]
+[sub_resource type="NativeScript" id=1]
+resource_name = "CheckersCore"
+class_name = "CheckersCore"
+library = ExtResource( 8 )
+
+[sub_resource type="NativeScript" id=2]
+resource_name = "FirebaseAuth"
+class_name = "FirebaseAuth"
+library = ExtResource( 9 )
+[node name="Main" type="Node2D"]
+script = ExtResource( 1 )
+
+[node name="CheckersCore" type="Node" parent="."]
+script = SubResource( 1 )
+
+[node name="FirebaseAuth" type="Node" parent="."]
+script = SubResource( 2 )
+
+[node name="Board" parent="." instance=ExtResource( 2 )]
+position = Vector2(184, 96)
+
+[node name="SoundPlayer" parent="." instance=ExtResource( 3 )]
+
+[node name="UiLayer" type="CanvasLayer" parent="."]
+
+[node name="Hud" parent="UiLayer" instance=ExtResource( 4 )]
+
+[node name="StartMenu" parent="UiLayer" instance=ExtResource( 5 )]
+
+[node name="GameOver" parent="UiLayer" instance=ExtResource( 6 )]
+
+[node name="OnlinePopup" parent="." instance=ExtResource( 7 )]

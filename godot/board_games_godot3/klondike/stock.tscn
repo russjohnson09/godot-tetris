@@ -1,0 +1,11 @@
+[gd_scene format=2]
+
+[ext_resource type="Script" path="res://klondike/stock.gd" id=1]
+[ext_resource type="PackedScene" path="res://klondike/card.tscn" id=2]
+
+[node name="Stock" type="Control"]
+script = ExtResource( 1 )
+
+[node name="Card" parent="." instance=ExtResource( 2 )]
+mouse_filter = 2
+rect_min_size = Vector2(0, 0)

@@ -182,6 +182,48 @@ Raspberry Pi 3B) siblings under `godot/<name>_godot3/`:
   `Dictionary`/`Variant`, and virtuals are `_ready`/`_process`
   with `#[base] owner: &Node`.
 
+## Godot 3 board games project (`godot/board_games_godot3/`)
+
+`godot/board_games_godot3/` is the Godot 3 (GLES2) sibling of the
+Godot 4 `godot/board_games/` project: the same six games (Klondike,
+Spider, Golf, TriPeaks, Chess, Checkers) plus the game-select menu,
+shared `scenes/`, Firebase sign-in, and the version watermark, all
+ported to Godot 3.6 and wired to the `*_godot3` GDNative libraries.
+
+- **Extension wiring**: each game scene references its core via a
+  `*.gdnlib` + `NativeScript` sub-resource instead of the Godot 4
+  `type="KlondikeCore"` node type; the DLLs/.so live in `bin/`
+  (`./build.sh` copies them from the per-game `godot/*_godot3/rust`
+  workspaces).
+- **Fonts**: Godot 3 has no `font_size` theme item — sizes live in
+  `DynamicFont` resources under `fonts/` (`lato_regular_*`,
+  `lato_bold_*`, `imfell_*` per size), referenced by the theme and
+  scene `custom_fonts/font` overrides. Scripts build a
+  `DynamicFont` at runtime for touch-scaled text.
+- **Assets**: `.import` sidecars are **not** committed (like
+  `godot/launcher_godot3/`) — the Godot 3 editor regenerates them
+  (e.g. `svg/scale=1.0` for board cards) plus the `.stex`/`.sample`/
+  `.fontdata` binaries on first open (`./import.sh`, or CI's
+  `--editor --quit` under xvfb). `.import/` and `*.import` are
+  gitignored.
+- **Verification**: `./test.sh` runs `tests/smoke_all.gd` headless —
+  instantiates every game scene and drives its GDNative core
+  (`new_game` + seed + stock queries). All six games pass.
+- **Godot 4 -> 3 API notes** (from the port): `signal foo(x: T)` ->
+  `signal foo(x)`; `String(x)` -> `str(x)` (String() fails on
+  null); `seed` is reserved (global function) so locals/params must
+  avoid it; `export_range(...)` is Godot 4-only (use
+  `export(float, min, max, step)`); typed arrays `Array[T]` are
+  Godot 4-only; `Engine.is_editor_hint()` -> `Engine.editor_hint`;
+  `get_tree().change_scene_to_file()` -> `change_scene_to(load(...))`;
+  `Vector4`/`Vector2i` don't exist; `Time` -> `OS`;
+  `queue_redraw()` -> `update()`; `is_empty()` -> `empty()`;
+  `Color.WHITE` -> `Color.white`; `MOUSE_BUTTON_*` -> `BUTTON_*`;
+  `PackedScene.instance()` not `instantiate()`; `VisualServer` not
+  `RenderingServer`; `Directory`/`File` not `DirAccess`/`FileAccess`;
+  LineEdit signal is `text_entered`; SceneTree yields use
+  `idle_frame`.
+
 ## Testing Godot projects
 
 House style is dependency-free headless checks: a script that

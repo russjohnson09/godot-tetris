@@ -1,0 +1,72 @@
+[gd_scene load_steps=2 format=2]
+
+[ext_resource type="Script" path="res://scenes/start_menu.gd" id=1]
+[ext_resource path="res://fonts/lato_regular_64.tres" type="DynamicFont" id=2]
+[ext_resource path="res://fonts/lato_regular_24.tres" type="DynamicFont" id=3]
+[ext_resource path="res://fonts/lato_bold_28.tres" type="DynamicFont" id=4]
+[ext_resource path="res://fonts/lato_bold_26.tres" type="DynamicFont" id=5]
+[ext_resource path="res://fonts/lato_regular_22.tres" type="DynamicFont" id=6]
+[ext_resource path="res://fonts/lato_bold_30.tres" type="DynamicFont" id=7]
+[ext_resource path="res://fonts/lato_bold_22.tres" type="DynamicFont" id=8]
+[ext_resource path="res://fonts/lato_regular_19.tres" type="DynamicFont" id=9]
+
+[node name="StartMenu" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource( 1 )
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="VBox" type="VBoxContainer" parent="Center"]
+custom_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="Center/VBox"]
+custom_fonts/font = ExtResource( 2 )
+text = "CHECKERS"
+align = 1
+
+[node name="SubtitleLabel" type="Label" parent="Center/VBox"]
+custom_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+custom_fonts/font = ExtResource( 3 )
+text = "English draughts: 8x8 board, 12 men per side"
+align = 1
+
+[node name="LightButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
+custom_fonts/font = ExtResource( 4 )
+text = "Light (bottom): Human  [1]"
+
+[node name="DarkButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
+custom_fonts/font = ExtResource( 4 )
+text = "Dark (top): Human  [2]"
+
+[node name="OnlineButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
+custom_fonts/font = ExtResource( 5 )
+text = "[O] Online play — browse open games, host or join"
+
+[node name="SignedInLabel" type="Label" parent="Center/VBox" unique_name_in_owner=true]
+custom_fonts/font = ExtResource( 6 )
+text = "Not signed in — online play needs a sign-in"
+align = 1
+
+[node name="StartButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
+custom_colors/font_color = Color(1, 0.784314, 0.156863, 1)
+custom_fonts/font = ExtResource( 7 )
+text = "Press ENTER to start a local game"
+
+[node name="BackButton" type="Button" parent="Center/VBox" unique_name_in_owner=true]
+custom_fonts/font = ExtResource( 8 )
+text = "Back to games"
+tooltip_text = "Return to the game-select page (Esc)"
+
+[node name="HintLabel" type="Label" parent="Center/VBox"]
+custom_colors/font_color = Color(0.941176, 0.862745, 0.705882, 1)
+custom_fonts/font = ExtResource( 9 )
+text = "O online play (popup)   1/2 Light/Dark Human-AI"
+align = 1
+
+[node name="RulesLabel" type="Label" parent="Center/VBox"]
+custom_fonts/font = ExtResource( 9 )
+text = "Men move diagonally forward; kings move and jump both ways.\nJumping is mandatory, and a multi-jump must be completed.\nReach the far rank to be crowned — crowning ends the turn.\nCapture every enemy piece, or leave them with no move, to win."
+align = 1
