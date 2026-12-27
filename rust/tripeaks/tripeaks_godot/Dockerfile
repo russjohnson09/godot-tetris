@@ -94,13 +94,14 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 
 WORKDIR /workspace
 
-# The extension crate and the core crate it path-depends on
-# (rust/tripeaks/Cargo.toml `exclude`s tripeaks_godot; this crate is its
-# own single-member workspace with its own committed Cargo.lock, honored
-# via --locked). The repo-root .dockerignore keeps host-built target/ out
-# of the context, so these are clean sources.
-COPY rust/tripeaks/core ./rust/tripeaks/core
-COPY rust/tripeaks/tripeaks_godot ./rust/tripeaks/tripeaks_godot
+# The whole tripeaks Rust tree, not just the two crates: tripeaks_core
+# inherits [workspace.lints] from the workspace root rust/tripeaks/Cargo.toml
+# (members app + core; tripeaks_godot is `exclude`d and is this crate's own
+# single-member workspace with its own committed Cargo.lock, honored via
+# --locked), so the root manifest and every listed member must be present
+# for cargo to resolve it. The repo-root .dockerignore keeps host-built
+# target/ out of the context, so these are clean sources.
+COPY rust/tripeaks ./rust/tripeaks
 
 # Cross-compile for aarch64-unknown-linux-gnu and verify the result:
 #   * it is really an ARM aarch64 ELF;

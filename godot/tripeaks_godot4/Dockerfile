@@ -100,8 +100,14 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 
 WORKDIR /workspace
 
-COPY rust/tripeaks/core ./rust/tripeaks/core
-COPY rust/tripeaks/tripeaks_godot ./rust/tripeaks/tripeaks_godot
+# The whole tripeaks Rust tree, not just the two crates: tripeaks_core
+# inherits [workspace.lints] from the workspace root rust/tripeaks/Cargo.toml
+# (members app + core; tripeaks_godot is `exclude`d and is its own
+# single-member workspace with its own committed Cargo.lock, honored via
+# --locked), so the root manifest and every listed member must be present
+# for cargo to resolve it. The repo-root .dockerignore keeps host-built
+# target/ and .godot/ out of the context.
+COPY rust/tripeaks ./rust/tripeaks
 
 # x86_64 debug: for the editor's --import inside this image (the editor
 # resolves linux.debug.x86_64 in TripeaksGodot.gdextension).
@@ -146,7 +152,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 # export under Xvfb for the same reason).
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-        ca-certificates curl wget git file unzip zip xz-utils tar gzip \
+        ca-certificates curl wget git file binutils unzip zip xz-utils tar gzip \
         perl procps python3 \
         libxkbcommon0 libfontconfig1 libdbus-1-3 \
         libx11-6 libxext6 libxrandr2 libxcursor1 libxfixes3 libxi6 libxinerama1 \
@@ -204,25 +210,32 @@ RUN set -eux; \
     sed -i 's|res://../../rust/tripeaks/tripeaks_godot/target/debug/libtripeaks_godot.so|res://lib/libtripeaks_godot.so|g;s|res://../../rust/tripeaks/tripeaks_godot/target/release/libtripeaks_godot.so|res://lib/libtripeaks_godot.so|g' TripeaksGodot.gdextension; \
     grep -c 'res://lib/libtripeaks_godot.so' TripeaksGodot.gdextension; \
     xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy \
-        --import --path godot/tripeaks_godot4
+        --import --path .
 
-# Swap in the arm64 release library, then export. The editor does not
-# dlopen the library during export (it only packs it), so the architecture
-# swap is safe; the packed library path is the one the exported game's
-# .gdextension references.
-COPY --from=extension \
-    /workspace/rust/tripeaks/tripeaks_godot/target/aarch64-unknown-linux-gnu/release/libtripeaks_godot.so \
-    ./godot/tripeaks_godot4/lib/libtripeaks_godot.so
-
+# Export while the x86_64 debug library is still in place: the editor
+# dlopens GDExtensions at startup and instantiates main.tscn during export
+# (the scene packs a TriPeaksCore node), so it needs a loadable library —
+# the arm64 one cannot dlopen in the x86_64 editor. The exported game's
+# .gdextension references res://lib/libtripeaks_godot.so, but the Linux
+# runtime ignores any PCK copy and loads <exe_dir>/libtripeaks_godot.so
+# instead, so the library packed here is irrelevant; the sibling file we
+# ship (swapped in below) is what the Pi uses.
 RUN set -eux; \
     cd godot/tripeaks_godot4; \
     mkdir -p build; \
     xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy \
         --export-release "Linux ARM64" "build/tripeaks-godot4"; \
     test -s build/tripeaks-godot4; \
-    file build/tripeaks-godot4; \
-    file lib/libtripeaks_godot.so; \
+    file build/tripeaks-godot4 | grep -q 'ARM aarch64' && echo "exported binary: ARM aarch64"; \
     strings build/tripeaks-godot4 | grep -q 'TripeaksGodot.gdextension' && echo "PCK embeds TripeaksGodot.gdextension" || echo "warning: TripeaksGodot.gdextension not found in binary strings (check PCK)"
+
+# Swap in the arm64 release library for shipping (after export, see above).
+COPY --from=extension \
+    /workspace/rust/tripeaks/tripeaks_godot/target/aarch64-unknown-linux-gnu/release/libtripeaks_godot.so \
+    ./godot/tripeaks_godot4/lib/libtripeaks_godot.so
+
+RUN set -eux; \
+    file godot/tripeaks_godot4/lib/libtripeaks_godot.so | grep -q 'ARM aarch64' && echo "shipped library: ARM aarch64"
 
 # Running the image copies the exported game and its GDExtension library
 # to the mounted /out directory (create it on the host first):
