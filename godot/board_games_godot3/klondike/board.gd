@@ -577,8 +577,8 @@ func _apply_highlight() -> void:
 		# Drag mode shows the ghost fan instead of a pickup
 		# highlight, so selections stay unhighlighted.
 		return
-	var sel: Dictionary = core.get_selection()
-	var kind := str(sel.get("kind", ""))
+	var sel = core.get_selection()
+	var kind := str(sel.get("kind", "")) if sel != null else ""
 	match kind:
 		"waste":
 			_set_pick_highlight(_pick_nodes.get("waste_top"))
@@ -665,8 +665,8 @@ func _begin_drag() -> void:
 func _build_drag_fan(kind: String, pile: int, index: int, press_pos: Vector2) -> void:
 	if core == null or _preview:
 		return
-	var sel: Dictionary = core.get_selection()
-	var sel_kind := str(sel.get("kind", ""))
+	var sel = core.get_selection()
+	var sel_kind := str(sel.get("kind", "")) if sel != null else ""
 	var infos: Array = []
 	var hidden: Array = []
 	var grab_node = null
@@ -898,7 +898,7 @@ func _click_foundation(pile: int) -> void:
 ## of a picked tableau run, or a picked foundation top — or {} when
 ## nothing is selected.
 func _selected_card_info() -> Dictionary:
-	var sel: Dictionary = core.get_selection()
+	var sel = core.get_selection()
 	match str(sel.get("kind", "")):
 		"waste":
 			var n: int = core.waste_len()
@@ -967,7 +967,7 @@ func _double_click(kind: String, pile: int, _index: int) -> void:
 		suit = int(info.get("suit", -1))
 		# Picking the same source again would toggle the selection
 		# off, so only pick when the waste isn't already selected.
-		var sel: Dictionary = core.get_selection()
+		var sel = core.get_selection()
 		if str(sel.get("kind", "")) != "waste":
 			core.pick_waste()
 	elif kind == "tableau":
@@ -982,7 +982,7 @@ func _double_click(kind: String, pile: int, _index: int) -> void:
 				suit = int(top.get("suit", -1))
 				# Same toggle-off hazard as the waste path: skip the
 				# pick when this exact top card is already selected.
-				var sel: Dictionary = core.get_selection()
+				var sel = core.get_selection()
 				if not (
 					str(sel.get("kind", "")) == "tableau"
 					and int(sel.get("pile", -1)) == pile

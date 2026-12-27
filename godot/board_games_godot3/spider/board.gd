@@ -102,8 +102,8 @@ func refresh() -> void:
 
 
 func _apply_selection_highlight() -> void:
-	var sel: Dictionary = core.get_selection()
-	if sel.get("kind", "") != "tableau":
+	var sel = core.get_selection()
+	if sel == null or sel.get("kind", "") != "tableau":
 		return
 	var pile: int = sel.get("pile", -1)
 	var start: int = sel.get("start", -1)
