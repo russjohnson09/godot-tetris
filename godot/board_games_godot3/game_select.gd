@@ -157,8 +157,8 @@ func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 		signed_in_label.text = "Signed in as %s" % email
 		if not uid.empty():
 			signed_in_label.text += " (uid %s)" % uid
-		sign_in_temp_btn.visible = false
-		sign_in_email_btn.visible = false
+		sign_in_temp_btn.disabled = true
+		sign_in_email_btn.disabled = true
 		link_account_btn.visible = false
 		sign_out_btn.visible = not signing_in
 	elif has_session:
@@ -167,16 +167,16 @@ func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 		# Link-account upgrade path. The Firebase uid only appears
 		# when the Settings dialog's uid display is enabled.
 		signed_in_label.visible = true
-		signed_in_label.text = ("Signed in (anonymous, uid %s)" % uid) if not uid.empty() else "Signed in (anonymous)"
-		sign_in_temp_btn.visible = false
-		sign_in_email_btn.visible = false
+		signed_in_label.text = ("Signed in as anonymous (uid %s)" % uid) if not uid.empty() else "Signed in as anonymous"
+		sign_in_temp_btn.disabled = true
+		sign_in_email_btn.disabled = true
 		link_account_btn.visible = not signing_in
 		sign_out_btn.visible = not signing_in
 	elif signing_in:
 		signed_in_label.visible = true
 		signed_in_label.text = "Signing in…"
-		sign_in_temp_btn.visible = true
-		sign_in_email_btn.visible = true
+		sign_in_temp_btn.disabled = true
+		sign_in_email_btn.disabled = true
 		link_account_btn.visible = false
 		sign_out_btn.visible = false
 	else:
@@ -188,8 +188,8 @@ func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 		else:
 			signed_in_label.visible = false
 			signed_in_label.text = ""
-		sign_in_temp_btn.visible = true
-		sign_in_email_btn.visible = true
+		sign_in_temp_btn.disabled = false
+		sign_in_email_btn.disabled = false
 		link_account_btn.visible = false
 		sign_out_btn.visible = false
 

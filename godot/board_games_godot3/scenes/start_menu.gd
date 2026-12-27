@@ -83,7 +83,7 @@ func _refresh_signed_in() -> void:
 	elif _auth_bool(auth.has_session()):
 		# Anonymous/temp sessions carry no email but are a real
 		# signed-in session (refresh token held).
-		_set_signed_in_text("Signed in (anonymous) — online play unlocked", signed_in_color)
+		_set_signed_in_text("Signed in as anonymous — online play unlocked", signed_in_color)
 	elif _auth_bool(auth.is_signing_in()):
 		_set_signed_in_text("Signing in…", signing_in_color)
 	else:
