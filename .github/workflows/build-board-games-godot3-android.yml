@@ -178,6 +178,7 @@ jobs:
         with:
           android_abi: ${{ env.ANDROID_ABI }}
           android_profile: ${{ steps.android_signing.outputs.profile }}
+          android_ndk_version: ${{ env.NDK_VERSION }}
 
       - name: Import project
         shell: bash

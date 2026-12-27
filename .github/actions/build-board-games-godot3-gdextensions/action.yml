@@ -21,6 +21,16 @@ inputs:
     description: Cargo profile for Android .so's ("debug" or "release")
     required: false
     default: "debug"
+  android_ndk_version:
+    description: >-
+      NDK version to build against. The vendored gdnative-sys build
+      script selects the NDK from the ANDROID_NDK_VERSION env var and
+      picks the newest installed one when unset -- which on GitHub
+      runners is a newer preinstalled NDK whose clang rejects
+      unversioned target triples. Must match the NDK the android leg
+      installs (NDK_VERSION in the workflow).
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -30,6 +40,7 @@ runs:
       env:
         ANDROID_ABI: ${{ inputs.android_abi }}
         ANDROID_PROFILE: ${{ inputs.android_profile }}
+        ANDROID_NDK_VERSION: ${{ inputs.android_ndk_version }}
       run: |
         set -euo pipefail
         names="checkers firebase_auth klondike spider chess tripeaks golf"
