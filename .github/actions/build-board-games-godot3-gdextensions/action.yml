@@ -89,7 +89,11 @@ runs:
             profile_dir="${ANDROID_PROFILE}"
             lib="godot/${name}_godot3/rust/target/${ANDROID_TARGET}/${profile_dir}/lib${pkg}.so"
             [ -s "${lib}" ] || { echo "::error::missing Android lib ${lib}" >&2; exit 1; }
-            cp "${lib}" "godot/board_games_godot3/bin/lib${pkg}.so"
+            # Android.64 in the *.gdnlib files points here, separate from
+            # the host X11.64 path so the host import step still finds
+            # its x86_64 .so in bin/.
+            mkdir -p "godot/board_games_godot3/bin/android"
+            cp "${lib}" "godot/board_games_godot3/bin/android/lib${pkg}.so"
           else
             if [ -f "godot/${name}_godot3/rust/target/debug/lib${pkg}.so" ]; then
               cp "godot/${name}_godot3/rust/target/debug/lib${pkg}.so" "godot/board_games_godot3/bin/lib${pkg}.so"

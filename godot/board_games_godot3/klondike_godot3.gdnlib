@@ -2,7 +2,7 @@
 
 Windows.64="res://bin/klondike_godot3.dll"
 X11.64="res://bin/libklondike_godot3.so"
-Android.64="res://bin/libklondike_godot3.so"
+Android.64="res://bin/android/libklondike_godot3.so"
 Server.64="res://bin/libklondike_godot3.so"
 
 [dependencies]

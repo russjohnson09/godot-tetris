@@ -2,7 +2,7 @@
 
 Windows.64="res://bin/tripeaks_godot3.dll"
 X11.64="res://bin/libtripeaks_godot3.so"
-Android.64="res://bin/libtripeaks_godot3.so"
+Android.64="res://bin/android/libtripeaks_godot3.so"
 Server.64="res://bin/libtripeaks_godot3.so"
 
 [dependencies]
