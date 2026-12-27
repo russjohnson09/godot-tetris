@@ -359,6 +359,15 @@ and calls `devin-wiki.yml`, which clones the `<repo>.wiki.git` repo into
 `wiki/`, runs a devin pass restricted to wiki pages, and pushes the
 result straight to the wiki `master` branch — wikis have no PR flow.
 
+Issues labelled `ai-ds` route to `devin-ai-ds-on-label.yml` (same
+opened/labeled + dispatch pattern), which calls
+`devin-implement-issue.yml` with `devin_model: deepseek-v4-flash-high`
+— the cheap DeepSeek V4 Flash High tier from `devin models`. The
+implement workflow also resolves that label itself when `devin_model`
+is left empty (explicit input > label mapping > CLI default), so
+`/devin` comment reruns and PR-review fix rounds on an `ai-ds` issue
+stay on the same model.
+
 Issue comments are driven by explicit commands (`devin-issue-comment.yml`):
 `/devin ask <question>` gets a reply-only run (devin drafts `ANSWER.md`,
 the workflow posts it as a comment), and `/devin ...` (or
