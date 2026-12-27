@@ -2,14 +2,14 @@
 
 Windows.64="res://bin/chess_godot3.dll"
 X11.64="res://bin/libchess_godot3.so"
-Android.64="res://bin/libchess_godot3.so"
+Android.arm64-v8a="res://bin/android/libchess_godot3.so"
 Server.64="res://bin/libchess_godot3.so"
 
 [dependencies]
 
 Windows.64=[  ]
 X11.64=[  ]
-Android.64=[  ]
+Android.arm64-v8a=[  ]
 Server.64=[  ]
 
 [general]

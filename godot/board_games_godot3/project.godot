@@ -33,3 +33,4 @@ theme/custom="res://ui_theme.tres"
 [rendering]
 
 quality/driver/driver_name="GLES2"
+vram_compression/import_etc=true

@@ -1,5 +1,16 @@
+# Godot 3.x VCS ignores (docs.godotengine.org/en/3.6/tutorials/
+# best_practices/version_control_systems.html):
+#   .import/          auto-imported binaries (.stex, ...) -- the *.import
+#                     sidecar files next to assets ARE committed (they
+#                     carry the per-asset import settings)
+#   export_presets.cfg  Godot 3.x stores Android keystore credentials
+#                     here; must not be committed (CI/Docker generate it)
+#   *.translation     binary imported translations (none here yet)
+#   .mono/            Mono-only (unused)
 .godot/
 .import/
-*.import
+export_presets.cfg
+*.translation
+.mono/
 bin/*.so
 bin/*.dll
