@@ -699,7 +699,7 @@ func _begin_drag() -> void:
 		_press = {}
 		return
 	_drag_layer = Control.new()
-	_drag_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_drag_layer.set_anchors_preset(Control.PRESET_WIDE)
 	_drag_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var host: Control = board_area if board_area != null else self
 	host.add_child(_drag_layer)
