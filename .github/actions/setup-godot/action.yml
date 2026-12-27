@@ -105,9 +105,14 @@ runs:
         if [ "${TEMPLATES}" != "none" ]; then
           curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           if [ "${RUNNER_OS}" = "Windows" ]; then
-            # On Windows Godot reads templates from %APPDATA%/Godot/export_templates/,
-            # not the XDG path used on Linux.
-            templates_dir="$APPDATA/Godot/export_templates/${GODOT_VERSION}.stable"
+            # On Windows Godot reads templates from %APPDATA%/Godot/...,
+            # not the XDG path used on Linux. Godot 4 uses
+            # export_templates/, Godot 3 uses templates/.
+            if [ "${is_godot3}" -eq 1 ]; then
+              templates_dir="$APPDATA/Godot/templates/${GODOT_VERSION}.stable"
+            else
+              templates_dir="$APPDATA/Godot/export_templates/${GODOT_VERSION}.stable"
+            fi
             mkdir -p "$templates_dir"
             7z x -y "${tmp_dir}/templates.tpz" -o"${tmp_dir}/templates"
             find "${tmp_dir}/templates" -type f -exec cp {} "$templates_dir/" \;
@@ -120,7 +125,11 @@ runs:
             fi
             test -f "$templates_dir/version.txt"
           else
-            templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+            if [ "${is_godot3}" -eq 1 ]; then
+              templates_dir="$HOME/.local/share/godot/templates/${GODOT_VERSION}.stable"
+            else
+              templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+            fi
             mkdir -p "$templates_dir"
             unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"
             if [ "${is_godot3}" -eq 1 ]; then
