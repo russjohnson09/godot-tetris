@@ -707,7 +707,7 @@ func _begin_drag() -> void:
 	# tracks the mouse without recentering the card under it.
 	var grab_offset := Vector2(card_w * 0.5, card_h * 0.5)
 	if grab_node != null:
-		grab_offset = press_pos - grab_node.global_position
+		grab_offset = press_pos - grab_node.rect_global_position
 	_drag = {
 		"active": true, "cards": [], "hidden": hidden,
 		"grab_offset": grab_offset, "step": fan_step,
@@ -743,7 +743,7 @@ func _drag_top_card_info() -> Dictionary:
 func _drag_follow(pos: Vector2) -> void:
 	if not _drag.get("active", false) or _drag_layer == null:
 		return
-	var origin: Vector2 = _drag_layer.global_position
+	var origin: Vector2 = _drag_layer.rect_global_position
 	var grab: Vector2 = _drag.get("grab_offset", Vector2(card_w * 0.5, card_h * 0.5))
 	var step: float = _drag.get("step", card_h * DRAG_STACK)
 	for i in _drag.cards.size():
