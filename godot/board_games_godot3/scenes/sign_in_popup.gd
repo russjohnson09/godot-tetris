@@ -64,10 +64,10 @@ func _on_email_submitted(_text: String) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or not (event is InputEventKey):
+	# ui_cancel = Esc or gamepad B (project.godot [input] defaults).
+	if not visible:
 		return
-	var key_event := event as InputEventKey
-	if key_event.pressed and not key_event.echo and key_event.scancode == KEY_ESCAPE:
+	if event.is_action_pressed("ui_cancel"):
 		hide_popup()
 		get_viewport().set_input_as_handled()
 

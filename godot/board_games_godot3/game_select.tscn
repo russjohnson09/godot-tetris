@@ -192,7 +192,7 @@ margin_right = 590.0
 margin_bottom = 454.0
 custom_colors/font_color = Color( 0.941176, 0.862745, 0.705882, 1 )
 custom_fonts/font = ExtResource( 12 )
-text = "Esc/Q quit"
+text = "Arrows/D-pad navigate · Enter/Space/A select · Esc/Q/B quit"
 align = 1
 
 [node name="CheckersCore" type="Node" parent="."]
