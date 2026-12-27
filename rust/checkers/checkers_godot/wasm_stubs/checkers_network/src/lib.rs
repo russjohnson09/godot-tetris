@@ -1,15 +1,16 @@
-//! Web (wasm32) stand-in for `checkers_network`.
+//! Lightweight stand-in for `checkers_network`.
 //!
 //! The real crate drives the Rust `webrtc`/`rtc` stack plus tokio
 //! threads and `chat_firebase`/`webrtc_firebase` REST clients — none
-//! of which compile for `wasm32`. This stub exposes the exact API
-//! surface `checkers_godot` uses so the extension builds unchanged
-//! for web exports: the pure wire-protocol helpers (move/rematch
-//! formatting and parsing, game-name generation) work identically,
-//! while anything that would touch the network returns an error that
-//! the popup surfaces as its status line. Online play on web is
-//! Phase 2+ work (browser WebRTC via Godot's WebRTC classes or
-//! web-sys).
+//! of which compile for `wasm32`, and all of which are heavy to
+//! compile on small devices. This stub exposes the exact API surface
+//! the checkers extensions use so they build unchanged for web
+//! exports and for feature-stripped no-network builds: the pure
+//! wire-protocol helpers (move/rematch formatting and parsing,
+//! game-name generation) work identically, while anything that would
+//! touch the network returns an error that the popup surfaces as its
+//! status line. Online play on web is Phase 2+ work (browser WebRTC
+//! via Godot's WebRTC classes or web-sys).
 
 use std::sync::mpsc;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -25,7 +26,7 @@ pub const SESSION_PREFIX: &str = "checkers_";
 pub const DEFAULT_TIMEOUT_SECS: u64 = 30 * 60;
 
 const UNAVAILABLE: &str =
-    "online play is not available in web builds yet (browser WebRTC support is planned)";
+    "online play is not compiled in (web builds or no-network builds without the network feature)";
 
 /// One joinable hosted game — same fields/methods as the real
 /// `checkers_network::HostedGame`.

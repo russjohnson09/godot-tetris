@@ -87,6 +87,22 @@ sh build.sh
 The first build compiles the `gdnative` stack for every crate and takes a
 while on the Pi; subsequent builds are incremental.
 
+### Skipping the checkers WebRTC stack
+
+The checkers crate's online play pulls the full native WebRTC/Firebase
+stack (`webrtc`, tokio, rustls, aws-lc, reqwest...) — the bulk of a Pi
+build (checkers alone took ~45 min on the Pi 3). For local single-player
+play, set `NO_NETWORK=1` to build checkers against the same lightweight
+stub the wasm build uses (online-play actions then return an error):
+
+```sh
+NO_DEFAULT_FEATURES=1 NO_NETWORK=1 sh build.sh
+```
+
+`NO_NETWORK` only affects the `checkers_godot3` crate (its `network`
+default feature); the other six crates are unchanged. CI exports keep
+online play by re-enabling the feature (`--features network`).
+
 ### Troubleshooting
 
 - **`Unable to find libclang`** (bindgen panic) — `LIBCLANG_PATH` is not
