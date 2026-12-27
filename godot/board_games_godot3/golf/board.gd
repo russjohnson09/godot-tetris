@@ -113,15 +113,15 @@ func refresh() -> void:
 	if core == null:
 		return
 	if undo_button != null:
-		undo_button.disabled = not core.can_undo()
+		undo_button.disabled = not _core_bool(core.can_undo())
 	if moves_label != null:
-		moves_label.text = "Moves: %d" % core.get_moves_made()
+		moves_label.text = "Moves: %d" % _core_int(core.get_moves_made())
 	if stock_label != null:
-		stock_label.text = "Stock: %d" % core.stock_count()
+		stock_label.text = "Stock: %d" % _core_int(core.stock_count())
 	if score_label != null:
-		score_label.text = "Left: %d" % core.score()
+		score_label.text = "Left: %d" % _core_int(core.score())
 	if seed_label != null:
-		var s: int = core.get_seed()
+		var s: int = _core_int(core.get_seed())
 		seed_label.visible = s >= 0
 		if s >= 0:
 			seed_label.text = "Seed: %d" % s
@@ -168,8 +168,8 @@ func _rebuild_tableau() -> void:
 		tableau.remove_child(child)
 		child.queue_free()
 	for index in core.num_piles():
-		var pile_len: int = core.pile_len(index)
-		var playable: bool = core.pile_playable(index)
+		var pile_len: int = _core_int(core.pile_len(index))
+		var playable: bool = _core_bool(core.pile_playable(index))
 		for depth in pile_len:
 			var is_top: bool = depth == pile_len - 1
 			_add_tableau_card(
@@ -207,9 +207,9 @@ func _sync_stock_waste() -> void:
 		stock.rect_size = Vector2(card_w, card_h)
 		stock.set_state(core.can_draw_stock(), core.stock_count())
 	if waste_card != null:
-		var top: Dictionary = core.waste_top()
-		waste_card.visible = not top.empty()
-		if not top.empty():
+		var top = core.waste_top()
+		waste_card.visible = top != null and not top.empty()
+		if top != null and not top.empty():
 			waste_card.setup(top, CARD_BACK)
 		waste_card.rect_position = Vector2(center_x + gap, row_y)
 		waste_card.rect_size = Vector2(card_w, card_h)
@@ -302,3 +302,15 @@ func _input(event: InputEvent) -> void:
 			game_over_panel.visible = false
 		else:
 			get_tree().change_scene_to(load("res://game_select.tscn"))
+
+
+## bool()/int() fail on null in Godot 3; a bound core's GDNative script
+## may not be attached when refresh runs during the parent's _ready (or
+## inside a signal handler while Rust holds its borrow), so treat a null
+## query as false/0 instead of erroring.
+func _core_bool(value) -> bool:
+	return value != null and bool(value)
+
+
+func _core_int(value) -> int:
+	return 0 if value == null else int(value)

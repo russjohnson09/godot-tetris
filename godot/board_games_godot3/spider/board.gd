@@ -72,23 +72,23 @@ func refresh() -> void:
 	if core == null:
 		return
 	if undo_button != null:
-		undo_button.disabled = not core.can_undo()
+		undo_button.disabled = not _core_bool(core.can_undo())
 	if moves_label != null:
-		moves_label.text = "Moves: %d" % core.get_moves_made()
+		moves_label.text = "Moves: %d" % _core_int(core.get_moves_made())
 	if stock_label != null:
-		stock_label.text = "Stock: %d" % core.stock_count()
+		stock_label.text = "Stock: %d" % _core_int(core.stock_count())
 	if seed_label != null:
-		var s: int = core.get_seed()
+		var s: int = _core_int(core.get_seed())
 		seed_label.visible = s >= 0
 		if s >= 0:
 			seed_label.text = "Seed: %d" % s
 	var piles: Array = []
 	for pile in 10:
-		var pile_len: int = core.tableau_len(pile)
+		var pile_len: int = _core_int(core.tableau_len(pile))
 		var infos: Array = []
 		for i in pile_len:
-			var info: Dictionary = core.tableau_card(pile, i)
-			if not info.empty():
+			var info = core.tableau_card(pile, i)
+			if info != null and not info.empty():
 				infos.append(info)
 		piles.append(infos)
 	if tableau != null:
@@ -208,3 +208,15 @@ func _input(event: InputEvent) -> void:
 			game_over_panel.visible = false
 		else:
 			get_tree().change_scene_to(load("res://game_select.tscn"))
+
+
+## bool()/int() fail on null in Godot 3; a bound core's GDNative script
+## may not be attached when refresh runs during the parent's _ready (or
+## inside a signal handler while Rust holds its borrow), so treat a null
+## query as false/0 instead of erroring.
+func _core_bool(value) -> bool:
+	return value != null and bool(value)
+
+
+func _core_int(value) -> int:
+	return 0 if value == null else int(value)

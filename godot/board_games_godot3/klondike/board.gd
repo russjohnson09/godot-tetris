@@ -1286,7 +1286,7 @@ func _apply_board_changed() -> void:
 func _update_seed_label() -> void:
 	if seed_label == null or core == null:
 		return
-	var s: int = core.get_seed()
+	var s: int = _core_int(core.get_seed())
 	seed_label.visible = s >= 0
 	if s >= 0:
 		seed_label.text = "Seed: %d" % s
