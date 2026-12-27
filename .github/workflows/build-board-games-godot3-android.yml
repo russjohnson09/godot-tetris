@@ -1,12 +1,19 @@
-# Build godot/board_games_godot3 for Android (APK + Linux export).
+# Build godot/board_games_godot3 for Android (APK).
 #
 # Runs as the second leg of build-board-games-godot3.yml (which chains
 # linux -> android -> windows on push), or standalone via
 # workflow_dispatch.
 #
-# Toolchain: Godot 3.6, JDK 17, Android SDK 35 / NDK 27.2.12479018,
-# cargo-ndk, Xvfb for import/export. The *_godot3 crates build with
-# --no-default-features (vendored gdnative API JSON).
+# The APK is produced by godot/board_games_godot3/Dockerfile, which is
+# the single source of truth for the Android toolchain (Godot 3.6,
+# JDK 17, Android SDK 35 / NDK 27.2.12479018, cargo-ndk) and the build
+# (host + arm64-v8a cargo ndk crate builds, Xvfb import, Godot export).
+# The Dockerfile's ENTRYPOINT copies the baked APK to /out; this job
+# builds the image, runs it with /out mounted, and uploads the result.
+# Building inside Docker is slower than the inline steps it replaced
+# (the image is built fresh each run -- BuildKit cache mounts only help
+# within a single build) but it guarantees the runner and the local
+# `docker build` path produce byte-identical results.
 
 name: Build Board Games Godot3 - Android
 
@@ -19,21 +26,10 @@ on:
 # own group and the call fails. The orchestrator already serializes legs.
 
 env:
-  GODOT_VERSION: "3.6"
   PROJECT_DIR: "godot/board_games_godot3"
   OUT_DIR: out
-  ANDROID_TARGET: aarch64-linux-android
-  ANDROID_ABI: arm64-v8a
-  NDK_VERSION: "27.2.12479018"
-  ANDROID_BUILD_TOOLS_VERSION: "35.0.1"
-  ANDROID_PLATFORM_VERSION: "35"
   APK_NAME: BoardGamesGodot3.apk
-  LINUX_NAME: BoardGamesGodot3Linux.zip
-  # Vendored gdnative-sys emits a non_local_definitions warning
-  # in its build script; setup-rust-toolchain would deny it.
-  CARGO_BUILD_WARNINGS: "warn"
-  SCCACHE_GHA_ENABLED: "true"
-  RUSTC_WRAPPER: "sccache"
+  IMAGE_NAME: godot-board-games-godot3/android-apk
 
 jobs:
   build-apk:
@@ -42,6 +38,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      # Docker layer cache (type=gha) is stored in the Actions cache,
+      # which needs write for cache-to.
+      actions: write
     steps:
       - uses: actions/checkout@v6
         with:
@@ -54,188 +53,47 @@ jobs:
         run: |
           ./scripts/stamp-board-games-version.sh "${PROJECT_DIR}" "${GITHUB_RUN_NUMBER}" "${GITHUB_REF_NAME}"
 
-      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      # Build the APK image. The build context is the repo root (the
+      # Dockerfile path-depends on rust/ + godot/*_godot3/); the
+      # .dockerignore keeps target/.godot and the godot3 .import cache
+      # out. type=gha layer cache keeps repeat runs (e.g. this PR's
+      # check-fix rounds) from re-downloading Godot/SDK/NDK, though the
+      # cargo compile steps still re-run without a persistent cargo
+      # cache across runs.
+      - name: Build Android APK image
+        uses: docker/build-push-action@v6
         with:
-          cache: false
+          context: .
+          file: godot/board_games_godot3/Dockerfile
+          push: false
+          load: true
+          tags: ${{ env.IMAGE_NAME }}
+          build-args: |
+            APK_VERSION_CODE=${{ github.run_number }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
-      - uses: mozilla-actions/sccache-action@v0.0.11
-
-      - name: Cache cargo
-        uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            godot/checkers_godot3/rust
-            godot/firebase_auth_godot3/rust
-            godot/klondike_godot3/rust
-            godot/spider_godot3/rust
-            godot/chess_godot3/rust
-            godot/tripeaks_godot3/rust
-            godot/golf_godot3/rust
-
-      - uses: ./.github/actions/setup-native-deps
-
-      - name: Install Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: ./.github/actions/setup-godot
-        with:
-          version: ${{ env.GODOT_VERSION }}
-          templates: android
-
-      - name: Check godot version
-        run: |
-          which godot
-          godot --version
-
-      - name: Add Android Rust target
+      # The image's ENTRYPOINT copies the baked
+      # /workspace/godot/board_games_godot3/build/BoardGamesGodot3.apk
+      # to the mounted /out dir.
+      - name: Extract APK from image
         shell: bash
         run: |
           set -euo pipefail
-          rustup target add "${ANDROID_TARGET}"
-          cargo --version
+          mkdir -p "$OUT_DIR"
+          docker run --rm \
+            -v "$PWD/$OUT_DIR:/out" \
+            "${{ env.IMAGE_NAME }}"
+          test -s "$OUT_DIR/$APK_NAME"
+          ls -lh "$OUT_DIR/$APK_NAME"
+          file "$OUT_DIR/$APK_NAME"
 
-      - name: Install Android SDK
-        uses: android-actions/setup-android@v4
-
-      - name: Install NDK
+      # Verify the seven GDNative .so files actually made it into the
+      # APK (the Android.64 entries in the *.gdnlib files).
+      - name: Verify APK native libraries
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager "platform-tools" "build-tools;${ANDROID_BUILD_TOOLS_VERSION}" "platforms;android-${ANDROID_PLATFORM_VERSION}" "ndk;${NDK_VERSION}"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/${NDK_VERSION}" >> "$GITHUB_ENV"
-
-      - name: Install cargo-ndk
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-ndk
-
-      - name: Configure Godot editor Android settings
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -d "${JAVA_HOME}/bin"
-          test -x "${ANDROID_SDK_ROOT}/platform-tools/adb"
-          cargo ndk --version
-          test -x "${ANDROID_SDK_ROOT}/build-tools/${ANDROID_BUILD_TOOLS_VERSION}/apksigner"
-          "${ANDROID_SDK_ROOT}/platform-tools/adb" start-server
-          keystore_dir="$HOME/.local/share/godot/keystores"
-          mkdir -p "$keystore_dir" "$HOME/.config/godot"
-          if [ ! -f "$keystore_dir/debug.keystore" ]; then
-            "${JAVA_HOME}/bin/keytool" -genkeypair -keystore "$keystore_dir/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          cat > "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres" << EOF
-          [gd_resource type="EditorSettings" format=2]
-
-          [resource]
-          export/android/debug_keystore = "${keystore_dir}/debug.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          export/android/java_sdk_path = "${JAVA_HOME}"
-          export/android/android_sdk_path = "${ANDROID_SDK_ROOT}"
-          export/android/shutdown_adb_on_exit = false
-          EOF
-          cat "$HOME/.config/godot/editor_settings-${GODOT_VERSION%.*}.tres"
-
-      # Stable release signing: identical to the Godot 4 board_games
-      # leg. Without the ANDROID_KEYSTORE_* secrets the APK is
-      # debug-signed with the throwaway keystore above.
-      - name: Decode release keystore
-        id: android_signing
-        env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-        run: |
-          set -euo pipefail
-          if [[ -z "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
-            echo "ANDROID_KEYSTORE_BASE64 not set; APK will be debug-signed with a throwaway keystore (cannot update-install over previous builds)."
-            echo "ANDROID_RELEASE_SIGNING=false" >> "$GITHUB_ENV"
-            echo "profile=debug" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          keystore="$HOME/.local/share/godot/keystores/release.keystore"
-          mkdir -p "$(dirname "$keystore")"
-          echo "${ANDROID_KEYSTORE_BASE64}" | base64 -d > "$keystore"
-          chmod 600 "$keystore"
-          "${JAVA_HOME}/bin/keytool" -list -keystore "$keystore" \
-            -storepass "${ANDROID_KEYSTORE_PASSWORD}" \
-            -alias "${ANDROID_KEY_ALIAS}" > /dev/null
-          {
-            echo "ANDROID_RELEASE_SIGNING=true"
-            echo "ANDROID_KEYSTORE_PATH=${keystore}"
-            echo "ANDROID_KEYSTORE_USER=${ANDROID_KEY_ALIAS}"
-            echo "ANDROID_KEYSTORE_PASSWORD=${ANDROID_KEYSTORE_PASSWORD}"
-          } >> "$GITHUB_ENV"
-          echo "profile=release" >> "$GITHUB_OUTPUT"
-
-      - name: Build host GDNative crates
-        uses: ./.github/actions/build-board-games-godot3-gdextensions
-
-      - name: Build Android arm64 GDNative crates
-        uses: ./.github/actions/build-board-games-godot3-gdextensions
-        with:
-          android_abi: ${{ env.ANDROID_ABI }}
-          android_target: ${{ env.ANDROID_TARGET }}
-          android_profile: ${{ steps.android_signing.outputs.profile }}
-          android_ndk_version: ${{ env.NDK_VERSION }}
-
-      - name: Import project
-        shell: bash
-        run: |
-          set -euo pipefail
-          xvfb-run -a godot --path "${PROJECT_DIR}" --editor --quit --audio-driver Dummy --video-driver GLES2
-
-      - name: Build APK with Godot editor
-        shell: bash
-        working-directory: ${{ env.PROJECT_DIR }}
-        run: |
-          set -euo pipefail
-          # export_presets.cfg is gitignored (Godot 3.x stores Android
-          # keystore credentials there); generate the secret-free preset
-          # before the versionCode bump below.
-          ./tools/gen_export_presets.sh
-          profile_dir="${{ steps.android_signing.outputs.profile }}"
-          for lib in \
-            "../../godot/checkers_godot3/rust/target/${ANDROID_TARGET}/${profile_dir}/libcheckers_godot3.so" \
-            "../../godot/firebase_auth_godot3/rust/target/${ANDROID_TARGET}/${profile_dir}/libfirebase_auth_godot3.so" \
-            "../../godot/klondike_godot3/rust/target/${ANDROID_TARGET}/${profile_dir}/libklondike_godot3.so" \
-            "../../godot/spider_godot3/rust/target/${ANDROID_TARGET}/${profile_dir}/libspider_godot3.so" \
-            "../../godot/chess_godot3/rust/target/${ANDROID_TARGET}/${profile_dir}/libchess_godot3.so" \
-            "../../godot/tripeaks_godot3/rust/target/${ANDROID_TARGET}/${profile_dir}/libtripeaks_godot3.so" \
-            "../../godot/golf_godot3/rust/target/${ANDROID_TARGET}/${profile_dir}/libgolf_godot3.so"; do
-            if [[ ! -s "${lib}" ]]; then
-              echo "::error::Missing Android GDNative library: ${lib}"
-              exit 1
-            fi
-          done
-
-          # Auto-bump versionCode so every APK can update-install over
-          # the last (same rule as the Godot 4 leg).
-          old_code=$(sed -n 's/^version\/code=//p' export_presets.cfg | head -n1)
-          new_code=$(( GITHUB_RUN_NUMBER > old_code + 1 ? GITHUB_RUN_NUMBER : old_code + 1 ))
-          sed -i "s/^version\/code=.*/version\/code=${new_code}/" export_presets.cfg
-          grep '^version/code=' export_presets.cfg
-          echo "APK_VERSION_CODE=${new_code}" >> "$GITHUB_ENV"
-          mkdir -p build
-          if [[ "${ANDROID_RELEASE_SIGNING}" == "true" ]]; then
-            export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="${ANDROID_KEYSTORE_PATH}"
-            export GODOT_ANDROID_KEYSTORE_RELEASE_USER="${ANDROID_KEYSTORE_USER}"
-            export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${ANDROID_KEYSTORE_PASSWORD}"
-            xvfb-run -a "$HOME/.local/bin/godot" \
-              --path . --audio-driver Dummy --video-driver GLES2 \
-              --export-release Android "build/${APK_NAME}"
-          else
-            export GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.local/share/godot/keystores/debug.keystore"
-            export GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey"
-            export GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android"
-            xvfb-run -a "$HOME/.local/bin/godot" \
-              --path . --audio-driver Dummy --video-driver GLES2 \
-              --export-debug Android "build/${APK_NAME}"
-          fi
-          test -s "build/${APK_NAME}"
           for lib_name in \
             libcheckers_godot3.so \
             libfirebase_auth_godot3.so \
@@ -245,44 +103,20 @@ jobs:
             libtripeaks_godot3.so \
             libgolf_godot3.so; do
             apk_entry="lib/arm64-v8a/${lib_name}"
-            apk_lib_size=$(unzip -l "build/${APK_NAME}" "${apk_entry}" | awk -v name="${apk_entry}" '$4 == name { print $1; exit }') || true
+            apk_lib_size=$(unzip -l "$OUT_DIR/$APK_NAME" "${apk_entry}" | awk -v name="${apk_entry}" '$4 == name { print $1; exit }') || true
             if [[ "${apk_lib_size:-0}" -le 0 ]]; then
               echo "::error::APK has a missing or empty native library: ${apk_entry}"
               exit 1
             fi
+            echo "ok - ${apk_entry} ($apk_lib_size bytes)"
           done
-          ls -lh "build/${APK_NAME}"
-
-          # Build Linux export (debug) alongside the APK
-          xvfb-run -a "$HOME/.local/bin/godot" \
-            --path . --audio-driver Dummy --video-driver GLES2 \
-            --export-debug Linux "build/${LINUX_NAME}"
-          test -s "build/${LINUX_NAME}"
-          ls -lh "build/${LINUX_NAME}"
-
-      - name: Stage artifacts
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$OUT_DIR"
-          cp "${PROJECT_DIR}/build/${APK_NAME}" "$OUT_DIR/${APK_NAME}"
-          cp "${PROJECT_DIR}/build/${LINUX_NAME}" "$OUT_DIR/${LINUX_NAME}"
-          test -s "$OUT_DIR/${APK_NAME}"
-          ls -lh "$OUT_DIR/${APK_NAME}"
-          file "$OUT_DIR/${APK_NAME}"
-          file "$OUT_DIR/${LINUX_NAME}"
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          # Neutral name: the APK is release-signed when the
-          # ANDROID_KEYSTORE_* secrets exist, debug-signed otherwise.
           name: godot-board-games-godot3-android-apk
           path: ${{ env.OUT_DIR }}/${{ env.APK_NAME }}
           if-no-files-found: error
-
-      # No separate Linux artifact here: the linux leg already uploads
-      # BoardGamesGodot3Linux.zip, and this job's copy is a duplicate.
 
       - name: Summary
         shell: bash
@@ -290,9 +124,5 @@ jobs:
           {
             echo "### ${PROJECT_DIR} APK"
             echo ""
-            if [[ "${ANDROID_RELEASE_SIGNING}" == "true" ]]; then
-              echo "Built the release APK (signed with the ANDROID_KEYSTORE_* release keystore, versionCode=${APK_VERSION_CODE:-?}) and Linux export natively on the runner (host + arm64-v8a cargo ndk builds, Xvfb import, Godot 3.6 --export-release) from the branch head."
-            else
-              echo "Built the debug APK and Linux export natively on the runner (host + arm64-v8a cargo ndk builds, Xvfb import, Godot 3.6 --export-debug) from the branch head. Signed with the throwaway debug keystore generated in-job -- Android refuses to install it over an existing copy; uninstall first. Set the ANDROID_KEYSTORE_* secrets for stable release signing (see docs/GITHUB_ACTIONS.MD)."
-            fi
+            echo "Built the debug APK via \`godot/board_games_godot3/Dockerfile\` (host + arm64-v8a cargo ndk builds, Xvfb import, Godot 3.6 --export-debug) from the branch head, then extracted it from the image. Signed with the throwaway debug keystore generated in the image -- Android refuses to install it over an existing copy; uninstall first. The Dockerfile does not wire the ANDROID_KEYSTORE_* release-secret path yet; release signing is a TODO (see godot/board_games_godot3/Dockerfile)."
           } >> "$GITHUB_STEP_SUMMARY"

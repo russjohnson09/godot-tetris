@@ -65,6 +65,9 @@ ARG GODOT_VERSION=3.6
 ARG RUST_TOOLCHAIN=stable
 ARG CARGO_PROFILE=debug
 ARG ANDROID_ABI=arm64-v8a
+# Android versionCode stamped into the generated export preset (bumped
+# per CI run so repeat APKs update-install over each other); default 3.
+ARG APK_VERSION_CODE=3
 ARG ANDROID_TARGET=aarch64-linux-android
 ARG ANDROID_NDK_VERSION=27.2.12479018
 ARG ANDROID_BUILD_TOOLS_VERSION=35.0.1
@@ -261,7 +264,20 @@ COPY godot/board_games_godot3 ./godot/board_games_godot3
 # under a virtual display succeeds -- see "Container gotchas" in
 # build-scripts/README.MD. Godot 3 has no --import flag; --editor --quit
 # performs the import scan.
-RUN set -eux; \
+#
+# BuildKit cache mounts keep the cargo registry and each crate's
+# target/ between builds, so reruns (e.g. after a project.godot tweak)
+# only recompile what changed instead of all seven crates' shared
+# dependency tree (~6 min each run otherwise).
+RUN --mount=type=cache,target=/root/.cargo/registry \
+    --mount=type=cache,target=/workspace/godot/checkers_godot3/rust/target \
+    --mount=type=cache,target=/workspace/godot/firebase_auth_godot3/rust/target \
+    --mount=type=cache,target=/workspace/godot/klondike_godot3/rust/target \
+    --mount=type=cache,target=/workspace/godot/spider_godot3/rust/target \
+    --mount=type=cache,target=/workspace/godot/chess_godot3/rust/target \
+    --mount=type=cache,target=/workspace/godot/tripeaks_godot3/rust/target \
+    --mount=type=cache,target=/workspace/godot/golf_godot3/rust/target \
+    set -eux; \
     profile_flag=""; \
     case "${CARGO_PROFILE}" in \
         debug) ;; \
@@ -289,7 +305,15 @@ RUN set -eux; \
 # APK bundling each see the right architecture. ANDROID_NDK_VERSION is
 # set (ENV above) because the vendored gdnative-sys build script picks
 # the newest installed NDK when unset.
-RUN set -eux; \
+RUN --mount=type=cache,target=/root/.cargo/registry \
+    --mount=type=cache,target=/workspace/godot/checkers_godot3/rust/target \
+    --mount=type=cache,target=/workspace/godot/firebase_auth_godot3/rust/target \
+    --mount=type=cache,target=/workspace/godot/klondike_godot3/rust/target \
+    --mount=type=cache,target=/workspace/godot/spider_godot3/rust/target \
+    --mount=type=cache,target=/workspace/godot/chess_godot3/rust/target \
+    --mount=type=cache,target=/workspace/godot/tripeaks_godot3/rust/target \
+    --mount=type=cache,target=/workspace/godot/golf_godot3/rust/target \
+    set -eux; \
     profile_flag=""; \
     case "${CARGO_PROFILE}" in \
         debug) ;; \
@@ -322,8 +346,9 @@ RUN set -eux; \
         export_flag="--export-release"; \
     fi; \
     # export_presets.cfg is gitignored (Godot 3.x stores Android
-    # keystore credentials there); generate the secret-free preset.
-    ./tools/gen_export_presets.sh; \
+    # keystore credentials there); generate the secret-free preset with
+    # the per-run versionCode (defaults to 3).
+    APK_VERSION_CODE="${APK_VERSION_CODE}" ./tools/gen_export_presets.sh; \
     mkdir -p godot/board_games_godot3/build; \
     cd godot/board_games_godot3; \
     xvfb-run -a godot --audio-driver Dummy --video-driver GLES2 \
