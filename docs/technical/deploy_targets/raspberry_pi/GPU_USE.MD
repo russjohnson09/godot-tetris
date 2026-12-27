@@ -169,10 +169,71 @@ So for GLES2-on-VC4 the practical levers are:
 | `size_limit` in `.import` | Downscales oversized rasters (e.g. the 2048² checker board) |
 | `flags/mipmaps=false` | Avoids ~33% extra texture memory and VC4 NPOT pitfalls |
 | Fewer unique faces per scene | Godot caches `load()` per path — unique faces cost unique BOs |
-| Smaller canvas/window | Framebuffer BOs scale with pixels (fullscreen 2048×1152 ≈ 27 MB incl. depth) |
+| Smaller canvas/window | Framebuffer BOs scale with pixels (see resolution section) |
 
 `DynamicFont` glyph atlases are the other quiet consumer (~10 .tres
 fonts in the board scene) — fewer distinct sizes → fewer atlases.
+
+## Screen resolution
+
+Resolution is the second-biggest GPU-memory variable after textures —
+**framebuffer BOs live in CMA too**, and every fullscreen app pays for
+a back buffer (RGBA8), a depth/stencil buffer, and the X scanout
+dumb-BO at native panel size (~12 bytes/pixel combined):
+
+| Mode | Pixels | Framebuffer BOs (est.) | Share of 256 MB CMA |
+|---|---|---|---|
+| 2048×1152 (dev HDMI, EDID native) | 2.36 MP | ~28 MB | ~11% |
+| 1280×800 (project logical size) | 1.02 MP | ~12 MB | ~5% |
+| 800×480 (GamePi43 panel) | 0.38 MP | ~5 MB | ~2% |
+| 480×320 (Game HAT panel) | 0.15 MP | ~2 MB | <1% |
+
+Fill-rate cost scales the same way. V3D 2.1 handles these 2D scenes at
+any of the listed sizes; **llvmpipe does not** — on this quad A53 it
+grinds to seconds-per-frame at 2048×1152 but is perfectly usable at
+480×320–800×480. So the "force software rendering" escape hatch is
+only realistic on the handheld panels, not on a desktop monitor.
+
+Important: Godot's `window/stretch` settings do **not** change the
+framebuffer BO size — `board_games_godot3` renders a 1280×800 logical
+canvas (`stretch/mode=2d`, `aspect=expand`), but the window itself is
+created at the real mode, so fullscreen on the 2048×1152 monitor still
+allocates ~28 MB of framebuffer BOs. Shrinking the logical canvas only
+helps UI scaling, not GPU memory. To cut framebuffer memory you must
+lower the actual display mode.
+
+Config in use: `dtoverlay=vc4-kms-v3d` + `disable_fw_kms_setup=1` in
+`/boot/firmware/config.txt` — full KMS, so the kernel picks the EDID
+native mode (that's how this monitor ended up at 2048×1152). Options
+to force a smaller mode:
+
+```ini
+# /boot/firmware/cmdline.txt — KMS way (current stack):
+video=HDMI-A-1:800x480@60
+
+# /boot/firmware/config.txt — firmware/fkms way (gamepi43 shows the
+# Waveshare equivalent block for its 800x480 panel):
+hdmi_force_hotplug=1
+hdmi_group=2
+hdmi_mode=87
+hdmi_cvt=800 480 60 6 0 0 0
+framebuffer_width=800
+framebuffer_height=480
+```
+
+At runtime, `xrandr --output HDMI-1 --mode 800x480` works if the mode
+exists; `xrandr --newmode`/`--addmode` with a `cvt 800 480 60` modeline
+for customs. `modetest`/`kmsprint` (libdrm) list what the KMS driver
+currently advertises.
+
+UI-scale corollary: the 1280×800 logical UI lands at ~62% linear scale
+on the GamePi43's 800×480 and ~38% on the Game HAT's 480×320 — the
+latter needs a dedicated small-screen layout, independent of the GPU
+story (see `gamepi43/README.MD`).
+
+`run/low_processor_mode=true` in `project.godot` additionally matters
+here: Godot idles between card moves instead of redrawing at 60 FPS,
+which keeps both V3D load and CPU burn low at any resolution.
 
 ## Other knobs that influence GPU stability
 
