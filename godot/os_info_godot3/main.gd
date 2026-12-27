@@ -15,6 +15,11 @@ var _elapsed_since_clock_refresh = 0.0
 
 
 func _ready():
+	# The Pi display service boots straight into this app fullscreen on
+	# an X console with no pointer attached; OS.get_name() is "X11"
+	# there, so hide the cursor at startup (other OSes keep theirs).
+	if OS.get_name() == "X11":
+		Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 	_refresh_details()
 
 

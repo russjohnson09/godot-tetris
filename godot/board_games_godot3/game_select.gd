@@ -54,6 +54,12 @@ func _ready() -> void:
 	# phone-first viewport change can't shrink the desktop window).
 	# stretch/aspect=expand scales the layout to fit.
 	OS.window_size = Vector2(1280, 800)
+	# Pi kiosk startups launch this fullscreen via the pi-*
+	# display scripts on an X console with no pointer attached;
+	# OS.get_name() is "X11" there — hide the cursor at startup.
+	# The mode is global, so it stays hidden inside the games too.
+	if OS.get_name() == "X11":
+		Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 	checkers_button.connect("pressed", self, "_on_checkers_pressed")
 	klondike_button.connect("pressed", self, "_on_klondike_pressed")
 	spider_button.connect("pressed", self, "_on_spider_pressed")

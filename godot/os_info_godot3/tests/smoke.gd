@@ -49,6 +49,9 @@ func _ready():
 
 	var os_name = OS.get_name()
 	_check(not os_name.empty(), "OS.get_name() is non-empty")
+	if os_name == "X11":
+		_check(Input.get_mouse_mode() == Input.MOUSE_MODE_HIDDEN,
+				"mouse cursor is hidden on X11 (Pi kiosk startup)")
 	var os_text = main.build_details_text()
 	_check(os_text.find(os_name) != -1, "OS name appears in details text")
 
