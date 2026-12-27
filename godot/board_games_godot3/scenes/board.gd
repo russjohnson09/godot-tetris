@@ -71,13 +71,20 @@ func _ready() -> void:
 
 func bind_core(new_core: Node) -> void:
 	core = new_core
-	core.connect("board_changed", self, "refresh")
-	core.connect("state_changed", self, "_on_state_changed")
+	# Deferred: these fire from inside a Rust core call, and refresh()
+	# -> _rebuild_pieces() re-enters the core (gdnative 0.11 rejects
+	# re-entrant borrows), which would drop the pieces. Run next idle.
+	core.connect("board_changed", self, "_on_board_changed_deferred")
+	core.connect("state_changed", self, "_on_state_changed_deferred")
 	refresh()
 
 
-func _on_state_changed(_state: String) -> void:
-	refresh()
+func _on_board_changed_deferred() -> void:
+	call_deferred("refresh")
+
+
+func _on_state_changed_deferred(_state: String) -> void:
+	call_deferred("refresh")
 
 
 func refresh() -> void:

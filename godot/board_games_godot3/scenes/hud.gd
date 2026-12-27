@@ -65,11 +65,18 @@ func _ready() -> void:
 
 func bind_core(new_core: Node) -> void:
 	core = new_core
-	core.connect("board_changed", self, "refresh")
-	core.connect("state_changed", self, "_on_state_changed")
-	core.connect("message_changed", self, "_on_message_or_net_changed")
-	core.connect("net_status_changed", self, "_on_message_or_net_changed")
+	# Deferred: these fire from inside a Rust core call, and refresh()
+	# re-enters the core (gdnative 0.11 rejects re-entrant borrows),
+	# which would blank the labels. Run next idle.
+	core.connect("board_changed", self, "_on_refresh_deferred")
+	core.connect("state_changed", self, "_on_refresh_deferred")
+	core.connect("message_changed", self, "_on_refresh_deferred")
+	core.connect("net_status_changed", self, "_on_refresh_deferred")
 	refresh()
+
+
+func _on_refresh_deferred(_unused = null) -> void:
+	call_deferred("refresh")
 
 
 ## Position the sidebar into the region main.gd computes for the
@@ -164,12 +171,7 @@ func _show_error(msg: String) -> void:
 	message_label.visible = true
 
 
-func _on_state_changed(_state: String) -> void:
-	refresh()
 
-
-func _on_message_or_net_changed(_text: String) -> void:
-	refresh()
 
 
 func refresh() -> void:
@@ -204,7 +206,8 @@ func _refresh_menu_button() -> void:
 
 
 func _refresh_turn_label() -> void:
-	var current := str(core.get_current_color())
+	var current_val = core.get_current_color()
+	var current := str(current_val) if current_val != null else ""
 	var suffix := ""
 	if (current == "light" and str(core.get_light_type()) == "ai") or (current == "dark" and str(core.get_dark_type()) == "ai"):
 		suffix = " (AI)"
