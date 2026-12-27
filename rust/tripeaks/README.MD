@@ -72,15 +72,15 @@ face-down.
 Execute cargo commands from the repository root:
 
 ```bash
-cargo test --manifest-path rust/Cargo.toml -p tripeaks_core
-cargo test --manifest-path rust/Cargo.toml -p tripeaks_app
-cargo test --manifest-path rust/Cargo.toml -p tripeaks_macroquad
+cargo test --manifest-path rust/tripeaks/Cargo.toml -p tripeaks_core
+cargo test --manifest-path rust/tripeaks/Cargo.toml -p tripeaks_app
+cargo test --manifest-path rust/tripeaks/Cargo.toml -p tripeaks_macroquad
 ```
 
 ## Run the GUI
 
 ```bash
-cargo run --manifest-path rust/Cargo.toml -p tripeaks_app
+cargo run --manifest-path rust/tripeaks/Cargo.toml -p tripeaks_app
 ```
 
 Click an available tableau card whose rank is one higher or lower

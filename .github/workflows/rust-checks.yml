@@ -2,8 +2,10 @@ name: Rust checks
 
 # PR gate for the Rust GDExtension crates: cargo test + clippy
 # -D warnings on the same 14 specs .github/actions/build-gdextensions
-# builds -- the crates godot/* projects load as cdylibs. Commands are
-# inlined here; there is no scripts/ wrapper.
+# builds -- the crates godot/* projects load as cdylibs -- plus the
+# rust/tripeaks workspace (ggez + macroquad apps; no cdylib, so it is
+# not in the build-gdextensions spec lists). Commands are inlined
+# here; there is no scripts/ wrapper.
 #
 # The job name "Rust tests and clippy" is a required status check in
 # the main/dev rulesets (github/rulesets/*.json) -- renaming it blocks
@@ -96,15 +98,18 @@ jobs:
           export -f run_one
           export logdir
 
-          # "<crate dir> <package>" pairs; an empty package means the
-          # crate is its own single-target workspace. Same spec list
-          # as .github/actions/build-gdextensions.
+          # "<crate dir> <package>" pairs; an empty package tests and
+          # lints the dir's whole cargo workspace. Same spec list as
+          # the GDExtension builds in .github/actions/build-gdextensions,
+          # plus the rust/tripeaks workspace (core + ggez app +
+          # macroquad app) so the non-GDExtension front-ends are gated.
           specs="rust/checkers/checkers_godot checkers_godot
           rust/firebase/auth_godot firebase_auth_godot
           rust/klondike/klondike_godot klondike_godot
           rust/spider_godot spider_godot
           rust/chess/chess_godot chess_godot
           rust/tripeaks/tripeaks_godot tripeaks_godot
+          rust/tripeaks
           rust/golf/golf_godot golf_godot
           rust/crt_warp_shader
           rust/example_godot_extension

@@ -233,14 +233,13 @@ impl TriPeaksApp {
     }
 
     fn handle_input(&mut self, camera: &Camera2D) {
+        // macroquad's `simulate_mouse_with_touch` (on by default)
+        // delivers a tap as a synthesized left-button press at the
+        // touch position in the same frame, so polling `touches()`
+        // here as well would fire `click_world` twice per tap.
         if is_mouse_button_pressed(MouseButton::Left) {
             let (x, y) = mouse_position();
             self.click_world(camera, vec2(x, y));
-        }
-        for touch in touches() {
-            if touch.phase == TouchPhase::Started {
-                self.click_world(camera, touch.position);
-            }
         }
         if is_key_pressed(KeyCode::Escape) || is_key_pressed(KeyCode::Q) {
             miniquad::window::quit();
