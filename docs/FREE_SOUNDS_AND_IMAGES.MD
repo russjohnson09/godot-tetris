@@ -141,6 +141,25 @@ Serif letter outlines derived from IBM Plex Serif — see
 | `docs/github/assets/letters/letter_B.png` | Raster render of `letter_B.svg` | SIL OFL 1.1 |
 | `docs/github/assets/letters/letter_R.png` | Raster render of `letter_R.svg` | SIL OFL 1.1 |
 
+## Fonts
+
+UI fonts adopted from the official
+[google/fonts](https://github.com/google/fonts) repository — all
+**SIL Open Font License 1.1**, free for commercial use with the OFL
+text shipped beside each copy. Lato provenance:
+`docs/assets/used/LATO_TYPOLAND.MD`; per-project manifests:
+`godot/board_games/assets/fonts/README.md`,
+`godot/launcher_godot3/assets/fonts/README.md`.
+
+| File | Source | License |
+|---|---|---|
+| `godot/board_games/assets/fonts/Lato-{Regular,Bold}.ttf` | `ofl/lato/` in google/fonts (tyPoland / Łukasz Dziedzic) | SIL OFL 1.1 |
+| `godot/launcher_godot3/assets/fonts/Lato-{Regular,Bold}.ttf` | byte-identical copies of the board_games files | SIL OFL 1.1 |
+| `godot/board_games/assets/fonts/Cardo-{Regular,Bold}.ttf` | `ofl/cardo/` in google/fonts (David J. Perry) | SIL OFL 1.1 |
+| `godot/board_games/assets/fonts/IM_Fell_English{,_Italic}.ttf` | `ofl/imfellenglish/` in google/fonts (Igino Marini) | SIL OFL 1.1 |
+| `godot/board_games/assets/fonts/MedievalSharp.ttf` | `ofl/medievalsharp/` in google/fonts (Typetalk / James Grieshaber) | SIL OFL 1.1 |
+| `godot/board_games/assets/fonts/PirataOne-Regular.ttf` | `ofl/pirataone/` in google/fonts (Nicole Fally) | SIL OFL 1.1 |
+
 ## Board Game UI Examples
 
 Reference screenshots of existing board-game software live in
