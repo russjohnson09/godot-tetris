@@ -1,0 +1,7 @@
+[gd_scene format=2]
+
+[node name="ItemColumn" type="Control"]
+mouse_filter = 2
+
+[node name="Items" type="Control" parent="."]
+mouse_filter = 2

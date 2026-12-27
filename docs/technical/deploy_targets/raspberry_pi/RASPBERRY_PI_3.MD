@@ -93,6 +93,19 @@ forced onto Mesa llvmpipe (`LIBGL_ALWAYS_SOFTWARE=1`). No Pi result for the
 Godot 4 copy has been recorded yet; update
 `GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD` before using it as evidence.
 
+## Godot 3 XMB-style boot launcher
+
+`godot/launcher_godot3/` is a pure-GDScript Godot 3.6 / GLES2 boot
+menu styled on the RetroArch / PS3 cross media bar: a horizontal band
+of category icons, with the focused category's items dropping into a
+vertical list. D-pad, left stick, or arrow keys navigate; A/Enter
+"launches" a mock item, B/Esc quits. It targets the same 480×320,
+`low_processor_mode` profile as `tripeaks_godot3`, uses the Lato
+UI font set (OFL), draws its icons procedurally (no image assets),
+and ships an Xvfb integration test (`./test.sh`) plus a screenshot
+capture scene (`tools/capture_screenshots.tscn`). It is a candidate
+front end for a kiosk-style Pi image; items are still mock data.
+
 ## Why the project shape is light, but the renderer blocks it
 
 - **Rendering method is the blocker.** `project.godot` uses
