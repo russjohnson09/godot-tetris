@@ -87,7 +87,7 @@ overlay via `debug_one_move_from_win()`), and writes
 `KLONDIKE_SCREENSHOT_SEED`. There is no CI screenshot job; run it
 locally.
 
-Local run (needs the `klondike_godot3` GDNative library in
+Local run (needs the `board_games_godot3` GDNative library in
 `godot/board_games_godot3/bin/` — `./build.sh` — plus Xvfb; Godot 3
 has no `--headless` flag):
 

@@ -7,9 +7,9 @@
 # each leg only runs if the previous one succeeded (a failed or skipped
 # `needs` job skips its dependents by default).
 #
-# This is the only board-games build: Godot 3.6 (GLES2, GDNative
-# *_godot3 crates). The Godot 4 projects and their build workflows
-# were removed after the Godot 3 migration finished.
+# This is the only board-games build: Godot 3.6 (GLES2, the
+# board_games_godot3 GDNative crate). The Godot 4 projects and their
+# build workflows were removed after the Godot 3 migration finished.
 #
 # See AGENTS.md "GitHub Actions conventions" for why workflows are kept
 # small and sequenced this way.

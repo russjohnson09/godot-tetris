@@ -1,6 +1,6 @@
 #!/bin/sh
 # Start an X display on the Pi's local console (OS Lite, no desktop).
-# Extracted from godot/tripeaks_godot3/run.sh.
+# Extracted from the (since removed) godot/tripeaks_godot3 project's run.sh.
 #
 # Usage:
 #   pi-start-display [command [args...]]

@@ -143,7 +143,7 @@ func _run() -> void:
 
 	var core: Node = main.get_node("CheckersCore")
 	if core == null or core.get_script() == null:
-		push_error("capture_mobile_screenshots: CheckersCore missing - build godot/checkers_godot3/rust first (./build.sh)..")
+		push_error("capture_mobile_screenshots: CheckersCore missing - build godot/board_games_godot3/rust first (./build.sh)..")
 		get_tree().quit(1)
 		return
 

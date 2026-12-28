@@ -58,7 +58,7 @@ Only the top card of each tableau column is face-up.
 
 ### From Foundation to Tableau
 
-- A foundation's top card may move back onto the tableau ("foundation retreat"), subject to the usual tableau placement rules. This is a per-front-end option — `GameConfig::allow_foundation_retreat` — off in the core's default config but enabled by the Godot 3 board (`klondike_godot3`).
+- A foundation's top card may move back onto the tableau ("foundation retreat"), subject to the usual tableau placement rules. This is a per-front-end option — `GameConfig::allow_foundation_retreat` — off in the core's default config but enabled by the Godot 3 board (`board_games_godot3`'s klondike module).
 
 ## 4. Win Condition
 

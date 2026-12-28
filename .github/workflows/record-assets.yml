@@ -11,12 +11,10 @@ name: Record assets
 #   godot-assets  MP4 video + PNG snapshot frame for the runnable
 #                 Godot 3 projects (board_games_godot3, os_info_godot3),
 #                 via build-scripts/Dockerfile.record +
-#                 record-game-video.sh. The *_godot3 GDNative crates are
-#                 built on the runner first and staged into
+#                 record-game-video.sh. The board_games_godot3 GDNative
+#                 crate is built on the runner first and staged into
 #                 godot/board_games_godot3/bin/; the repo is mounted
-#                 into the container at /workspace. The other
-#                 godot/*_godot3 dirs are minimal extension-test
-#                 projects with no recordable main scene.
+#                 into the container at /workspace.
 #
 # Artifacts (retention 14 days):
 #   rust-assets    artifacts/rust/<game>/{snapshot.png,video.mp4}
@@ -136,17 +134,11 @@ jobs:
             rust/golf
             rust/chat_firebase
             rust/secure_password_store
-            godot/checkers_godot3/rust
-            godot/chess_godot3/rust
-            godot/firebase_auth_godot3/rust
-            godot/golf_godot3/rust
-            godot/klondike_godot3/rust
-            godot/spider_godot3/rust
-            godot/tripeaks_godot3/rust
+            godot/board_games_godot3/rust
 
-      # Build the seven *_godot3 GDNative crates for the linux x86_64
-      # host and stage them into godot/board_games_godot3/bin/ where the
-      # *.gdnlib files resolve them through the /workspace mount.
+      # Build the board_games_godot3 GDNative crate for the linux
+      # x86_64 host and stage it into godot/board_games_godot3/bin/
+      # where the .gdnlib resolves it through the /workspace mount.
       - uses: ./.github/actions/build-board-games-godot3-gdextensions
 
       - name: Build recorder image

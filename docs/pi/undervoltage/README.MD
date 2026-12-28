@@ -120,9 +120,13 @@ power before using these numbers for a deploy-target decision.
 The performance logger records these fields automatically when using:
 
 ```bash
-cd godot/tripeaks_godot3
-./run-with-health-checks.sh
+./scripts/pi-start-display  # or any launcher that wraps
+                            # scripts/pi/health-check.sh logging
 ```
+
+The original TriPeaks launcher (`godot/tripeaks_godot3/run-with-health-checks.sh`)
+was removed with that project; `scripts/pi/health-check.sh` still
+records the same fields.
 
 Relevant CSV columns include `arm_frequency_mhz`, `throttled_hex`,
 `under_voltage_now`, `throttled_now`, `temperature_celsius`, and the
@@ -183,8 +187,9 @@ throttling; see
 - `scripts/pi/health-check.sh` — quick local CPU, memory, temperature,
   power, storage, process, and service check
 - `godot/tripeaks_godot3/run-with-health-checks.sh` — the TriPeaks
-  launcher that records power/thermal health every second by default
-  (the scene-matched Godot 4 counterpart was removed; see
+  launcher that recorded power/thermal health every second (removed
+  with the `tripeaks_godot3` project; the scene-matched Godot 4
+  counterpart was also removed; see
   [../../technical/deploy_targets/raspberry_pi/gles3_vs_gles2/](../../technical/deploy_targets/raspberry_pi/gles3_vs_gles2/)
   for the GLES2-versus-GLES3 comparison notes)
 - [../electric_diagrams/](../electric_diagrams/) — safe power

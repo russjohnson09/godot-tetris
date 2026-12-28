@@ -17,7 +17,8 @@ reference code for the Android `ndk-context` initialization problem
 (see `ANDROID_SETUP.MD`). The former `secure_password_store_godot`
 GDExtension crate and `godot_secure_password_store` demo project were
 removed with the Godot 4 cleanup — the crate's only consumer today is
-`firebase_auth_godot3` (`godot/firebase_auth_godot3/rust`), which
+`board_games_godot3`'s firebase_auth module
+(`godot/board_games_godot3/rust`), which
 carries its own copy of the Option A init code and builds the Android
 `.so` inside `godot/board_games_godot3/Dockerfile`.
 
@@ -40,9 +41,9 @@ free functions over `Result<_, String>`; `load_password` returns
 
 The Android store needs an Android `Context` registered with the
 `ndk-context` crate, which a stock Godot export never does.
-`firebase_auth_godot3` handles it itself: on Android its `_ready()`
+`board_games_godot3`'s firebase_auth module handles it itself: on Android its `_ready()`
 calls `ensure_android_context()`
-([`godot/firebase_auth_godot3/rust/src/android_context_init.rs`](../../godot/firebase_auth_godot3/rust/src/android_context_init.rs)),
+([`godot/board_games_godot3/rust/src/firebase_auth/android_context_init.rs`](../../godot/board_games_godot3/rust/src/firebase_auth/android_context_init.rs)),
 which lazily registers the application context via JNI exactly once —
 no Java plugin and no export-preset changes required. If that init ever
 fails, calls degrade to a graceful error and your fallback path takes

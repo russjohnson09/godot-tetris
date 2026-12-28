@@ -2,7 +2,7 @@
 name = "checkers_network_wasm"
 version = "0.1.0"
 edition = "2024"
-description = "Web (wasm32) stub of checkers_network: identical API surface, online play returns an error. Aliased to checkers_network via a use statement in checkers_godot3 on wasm targets."
+description = "Web (wasm32) stub of checkers_network: identical API surface, online play returns an error. Aliased to checkers_network via a use statement in board_games_godot3's checkers module."
 
 [workspace]
 

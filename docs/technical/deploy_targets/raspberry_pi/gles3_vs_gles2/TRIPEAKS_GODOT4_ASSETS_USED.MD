@@ -1,5 +1,9 @@
 # Assets Used
 
+> **Historical note:** the Godot 4 TriPeaks PoC and
+> `godot/tripeaks_godot3` it mirrored have both been removed; this
+> provenance record is kept for reference.
+
 These assets are local copies needed by the standalone Godot 4 TriPeaks
 proof of concept. Godot cannot load files outside the project directory
 through `res://`, so they are copied here instead of referenced from

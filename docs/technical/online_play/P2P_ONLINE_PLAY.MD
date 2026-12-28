@@ -5,7 +5,7 @@ Design note for how online play should work across the board games
 describes the target shape; the current implementation is the
 per-game version of it (`rust/checkers/network` +
 `rust/webrtc_firebase`). Note: after the Godot 4 removal,
-`checkers_godot3` links the `rust/checkers/network_wasm` stub
+`board_games_godot3`'s checkers module links the `rust/checkers/network_wasm` stub
 unconditionally, so its network methods return "unavailable"
 errors — online play is currently desktop-only (ggez app), and
 restoring it on Godot means swapping the stub for the real
@@ -185,7 +185,7 @@ over the same channel (today's `rematch_*` messages become this).
    `checkers_`/`checkers` profile, the `move` hop codec, and the
    host=Light/joiner=Dark assignment (rematch is connection-level,
    so it lives in the transport).
-   `checkers_app`, `checkers_godot3` and the wasm stub are
+   `checkers_app`, the `board_games_godot3` checkers module and the wasm stub are
    unchanged.
 2. ~~Introduce the envelope + `hello`/`bye`/`error` events~~ —
    **done**: `p2p_transport::Envelope` (`{v:1, event, game, from,
@@ -200,7 +200,7 @@ over the same channel (today's `rematch_*` messages become this).
    they were never on the wire; `hello`/`bye` are their wire
    equivalents.
 3. Add host-written `state/{gameId}` snapshots + resume read for
-   checkers; then port chess (`chess_godot3` has no network half
+   checkers; then port chess (the `board_games_godot3` chess module has no network half
    yet — it gets one on this transport from the start).
 4. Generalize lobby metadata (`gameName` exists; add capabilities
    like player count / ruleset) once two games share sessions.

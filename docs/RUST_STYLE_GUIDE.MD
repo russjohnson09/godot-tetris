@@ -2,7 +2,7 @@
 
 This document is the central style guide and best-practices reference for all Rust code in this monorepo. It supplements per-crate `AGENTS.md` files and the shared workflow guidance in the root `AGENTS.MD`.
 
-> **Scope:** every crate under `rust/`, including core game logic, ggez/egui front-ends, the Godot 3 GDNative crates under `godot/*_godot3/rust`, and standalone tools.
+> **Scope:** every crate under `rust/`, including core game logic, ggez/egui front-ends, the Godot 3 GDNative crate under `godot/board_games_godot3/rust`, and standalone tools.
 
 ## 1. Toolchain
 
@@ -159,7 +159,7 @@ Every game follows the **core + front-end split**:
 
 - `core/` — display-independent Rust logic (rules, state, events). No GUI/audio deps where practical.
 - `app/` — optional ggez standalone front end.
-- `godot/<name>_godot3/rust` — optional Godot 3 GDNative (`cdylib`) over the same core.
+- `godot/board_games_godot3/rust` — the Godot 3 GDNative (`cdylib`) over the board-game cores (one module per game).
 - `gui/` / `tui/` — optional egui or terminal front ends.
 
 Members are declared in a root `Cargo.toml` per project; excluded crates (extension cdylibs, Android builds, bare-metal GBA) keep their own workspace or none, listed in `exclude`.

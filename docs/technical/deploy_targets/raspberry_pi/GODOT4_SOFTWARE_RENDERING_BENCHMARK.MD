@@ -184,7 +184,9 @@ Before deciding between software-rendered Godot 4, a Godot 3 port, or newer
 hardware:
 
 1. Run `godot/tripeaks_godot3/` on the physical display path and compare
-   FPS, CPU, RSS, temperature, frequency, and throttling logs. (The
+   FPS, CPU, RSS, temperature, frequency, and throttling logs. (Both
+   `tripeaks_godot3` and the Godot 4 A/B project were later removed —
+   the TriPeaks code merged into `godot/board_games_godot3/rust`. The
    scene-matched Godot 4 A/B project `godot/tripeaks_godot4/` was removed;
    its test case and setup notes are preserved in
    [gles3_vs_gles2/TRIPEAKS_GODOT4_TEST_CASE.MD](gles3_vs_gles2/TRIPEAKS_GODOT4_TEST_CASE.MD).)

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Session client run inside the X server started by pi-start-display.
-# Extracted from godot/tripeaks_godot3/run_display_client.sh.
+# Extracted from the (since removed) godot/tripeaks_godot3 project's
+# run_display_client.sh.
 #
 # Not meant to be run directly. If a command is given it replaces this
 # script and becomes the session; with no command the session idles

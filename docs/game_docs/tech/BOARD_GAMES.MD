@@ -12,18 +12,22 @@ High-level implementation notes for the collection described in
     the online-play profile (the GDNative build stubs it out; see
     below).
   - `klondike/core` — Klondike rules; its `KlondikeCore` GDNative
-    node is `godot/klondike_godot3/rust`.
+    node is `godot/board_games_godot3/rust/src/klondike.rs`.
   - `spider_solitaire` — Spider rules; its `SpiderCore` node is
-    `godot/spider_godot3/rust`.
-  - `godot/checkers_godot3/rust` — headless `CheckersCore` node
-    owning rules state and paced greedy-AI playback; its
-    `checkers_network` calls resolve to the no-op
+    `godot/board_games_godot3/rust/src/spider.rs`.
+  - `godot/board_games_godot3/rust/src/checkers.rs` — headless
+    `CheckersCore` node owning rules state and paced greedy-AI
+    playback; its `checkers_network` calls resolve to the no-op
     `rust/checkers/network_wasm` stub, so online play surfaces
     "unavailable" errors.
-  - `godot/firebase_auth_godot3/rust` — shared `FirebaseAuth` node
-    (email/password, anonymous sign-in, anonymous → email/password
-    account linking with refresh-token session in the OS secure
-    store).
+  - `godot/board_games_godot3/rust/src/firebase_auth.rs` — shared
+    `FirebaseAuth` node (email/password, anonymous sign-in,
+    anonymous → email/password account linking with refresh-token
+    session in the OS secure store).
+
+  All seven classes are registered by the one
+  `godot/board_games_godot3/rust` crate (module per class, single
+  `init` in `src/lib.rs`) into `libboard_games_godot3.so`.
 
 ## Architecture
 
@@ -57,8 +61,8 @@ naming, hosted-games list, rematch protocol, Firebase Auth helpers —
 with Firestore purely as the signalling database (see
 `docs/technical/online_play/P2P_ONLINE_PLAY.MD`). `checkers_network`
 adds the checkers profile (`checkers_` prefix, `move` envelope
-events, host=Light/joiner=Dark). The `checkers_godot3` GDNative
-crate keeps the same API surface but unconditionally links the
+events, host=Light/joiner=Dark). The `board_games_godot3`
+checkers module keeps the same API surface but unconditionally links the
 `rust/checkers/network_wasm` stub, so every network call returns an
 "unavailable" error and no network threads run.
 
@@ -75,8 +79,8 @@ WAV over OGG here (mixer-thread CPU, not start latency) see
 - `cargo test --manifest-path rust/<game>/Cargo.toml -p <crate>` for
   each Rust crate (rules + network), e.g. `rust/checkers/Cargo.toml`,
   `rust/klondike/Cargo.toml`, `rust/chess/Cargo.toml`; the
-  `*_godot3` crates check with `cargo test -p <name>_godot3
-  --no-default-features --manifest-path godot/<name>_godot3/rust/Cargo.toml`.
+  GDNative crate checks with `cargo test -p board_games_godot3
+  --no-default-features --manifest-path godot/board_games_godot3/rust/Cargo.toml`.
 - `./test.sh` runs dependency-free `extends SceneTree` checks
   (`tests/smoke_all.gd`, `tests/test_game_select_input.gd`) on a
   `godot3` binary; Godot 3 has no `--headless`, so CI runs them

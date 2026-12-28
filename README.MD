@@ -220,15 +220,16 @@ cargo run --manifest-path rust/Cargo.toml -p marbles_app
 
 All Godot work in this repo is Godot 3.6 (GLES2 — chosen for the
 Raspberry Pi 3B; the 3-vs-4 rationale lives in
-`docs/technical/deploy_targets/raspberry_pi/`). Game logic lives in
-Rust GDNative crates (`gdnative = "0.11.3"`), one per game under
-`godot/<name>_godot3/rust/`; each project's `*.gdnlib` loads the
-library staged into `bin/` by `build.sh`.
+`docs/technical/deploy_targets/raspberry_pi/`). Game logic lives in a
+single Rust GDNative crate (`gdnative = "0.11.3"`) at
+`godot/board_games_godot3/rust/` — one module per game plus
+`FirebaseAuth`, all registered into one
+`libboard_games_godot3.so`; the project's `.gdnlib` loads the library
+staged into `bin/` by `build.sh`.
 
 | Project | What it is | Details |
 |---|---|---|
-| `godot/board_games_godot3/` | Six board games — Klondike, Spider, Golf, TriPeaks, Chess, Checkers — with a game-select menu and Firebase sign-in, driven by the `*_godot3` GDNative cores | [AGENTS.MD](AGENTS.MD) |
-| `godot/<name>_godot3/` | Per-game minimal Godot 3 projects for `klondike`, `spider`, `golf`, `tripeaks`, `chess`, `checkers`, plus `firebase_auth_godot3`; each has a `rust/` GDNative crate, a `*.gdnlib`, and asset-free `tests/smoke.{gd,tscn}` | `godot/*_godot3/` |
+| `godot/board_games_godot3/` | Six board games — Klondike, Spider, Golf, TriPeaks, Chess, Checkers — with a game-select menu and Firebase sign-in, driven by the `board_games_godot3` GDNative crate under `rust/` | [AGENTS.MD](AGENTS.MD) |
 | `godot/os_info_godot3/` | Godot 3.6 (GLES2) project that displays the current OS details on screen: distro, kernel, hostname, engine, renderer, GPU, CPU, screen, locale and clock; pure GDScript, no GDNative — runnable on the Raspberry Pi | [godot/os_info_godot3/](godot/os_info_godot3/) |
 
 ## Rust libraries & experiments
@@ -242,7 +243,7 @@ its README (or entry point) for usage.
 | `rust/othello/` | Othello/Reversi logic + ggez game, plus headless AI-vs-AI video capture | [rust/othello/README.MD](rust/othello/README.MD) |
 | `rust/klondike/` | Klondike core/app, greedy autoplay AI, winnability analysis, and the `klondike_update_cards` SVG refresh tool | [rust/klondike/README.MD](rust/klondike/README.MD) |
 | `rust/mancala/`, `rust/checkers/`, `rust/chess/`, `rust/chinese_checkers/`, `rust/scrabble/`, `rust/pyramid/`, `rust/golf/`, `rust/tripeaks/` | Board/card games with display-independent cores and ggez apps (see screenshots above) | each game's README linked above |
-| `rust/secure_password_store/` | OS-native credential storage (Windows Credential Manager, Android Keystore, Linux keyutils), used by the `firebase_auth_godot3` GDNative node for session persistence | [rust/secure_password_store/README.MD](rust/secure_password_store/README.MD), [Android setup](rust/secure_password_store/ANDROID_SETUP.MD) |
+| `rust/secure_password_store/` | OS-native credential storage (Windows Credential Manager, Android Keystore, Linux keyutils), used by the `board_games_godot3` crate's `FirebaseAuth` node for session persistence | [rust/secure_password_store/README.MD](rust/secure_password_store/README.MD), [Android setup](rust/secure_password_store/ANDROID_SETUP.MD) |
 | `rust/soundboard/` | Synthesizes melodies in memory as WAV and plays them back (seven built-in tunes) | [rust/soundboard/README.MD](rust/soundboard/README.MD) |
 | `rust/chat_firebase/` | Chat backed by Cloud Firestore over its REST API (rooms + messages subcollections) with Firebase Auth email/password and anonymous sign-in; CLI client and library mirroring `sqlite_chat`, plus an egui GUI (`chat_firebase_gui`) showing the ID-token expiration time/countdown and auto-rotating the token 15 minutes before expiry | [rust/chat_firebase/README.MD](rust/chat_firebase/README.MD), [gui](rust/chat_firebase/gui/README.MD) |
 | `rust/p2p_chat/` | Serverless peer-to-peer chat: mDNS discovery on a shared Wi-Fi LAN plus direct TCP dialing by an out-of-band-shared address across the internet (public IPv4 + port-forward or global IPv6) — no signalling/STUN/relay/bootstrap servers. Includes an egui GUI (`p2p_chat_gui`) with Listen/Discover/Dial and a chat transcript | [rust/p2p_chat/README.MD](rust/p2p_chat/README.MD), [gui](rust/p2p_chat/gui/README.MD) |

@@ -40,10 +40,10 @@ set -euo pipefail
 #             path is printed).
 #
 #   --godot-extensions
-#             Only test/lint the Godot 3 GDNative extension crates
-#             (the godot/*_godot3/rust workspaces, built with
+#             Only test/lint the Godot 3 GDNative extension crate
+#             (godot/board_games_godot3/rust, built with
 #             --no-default-features so no Godot 3 binary is needed),
-#             via `cargo test/clippy -p <pkg>` inside each crate's
+#             via `cargo test/clippy -p <pkg>` inside the crate's
 #             workspace. Local-use only; CI inlines the same specs in
 #             .github/workflows/rust-checks.yml.
 #
@@ -124,8 +124,8 @@ run_for_manifest() {
   # instead of the whole workspace (used by --godot-extensions).
   local pkg="${3:-}"
   # Optional extra cargo flags (e.g. --no-default-features for the
-  # godot/*_godot3 GDNative crates, so the vendored GDNative API JSON
-  # is used and no Godot 3 binary is needed).
+  # board_games_godot3 GDNative crate, so the vendored GDNative API
+  # JSON is used and no Godot 3 binary is needed).
   local flags="${4:-}"
   local dir
   dir="$(dirname "$manifest")"
@@ -298,13 +298,7 @@ done
 if [[ "$GODOT_EXTENSIONS" -eq 1 ]]; then
   work_items=()
   gdnative_specs=(
-    "checkers_godot3/rust|checkers_godot3"
-    "chess_godot3/rust|chess_godot3"
-    "firebase_auth_godot3/rust|firebase_auth_godot3"
-    "golf_godot3/rust|golf_godot3"
-    "klondike_godot3/rust|klondike_godot3"
-    "spider_godot3/rust|spider_godot3"
-    "tripeaks_godot3/rust|tripeaks_godot3"
+    "board_games_godot3/rust|board_games_godot3"
   )
   for spec in "${gdnative_specs[@]}"; do
     dir="${spec%%|*}"

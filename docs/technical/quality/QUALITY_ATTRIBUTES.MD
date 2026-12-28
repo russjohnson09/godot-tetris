@@ -107,7 +107,7 @@ note:
   awards 800 points," not "scoring feels right."
 - The **verification path** for each criterion: a named test
   (`cargo test -p tetris_core`), a Godot 3 smoke script
-  (`xvfb-run godot3 --path godot/<name>_godot3 tests/smoke.tscn`),
+  (`xvfb-run godot3 --path godot/board_games_godot3 -s tests/smoke_all.gd`),
   or an explicit manual check.
 
 Vague qualities need measurable proxies: "fast" → a time bound;
@@ -143,7 +143,7 @@ flowchart TB
         T["TUI / other"]
     end
 
-    subgraph ext["GDNative crate<br/>(*_godot3/rust)"]
+    subgraph ext["GDNative crate<br/>(godot/board_games_godot3/rust)"]
         E["#[method] API surface<br/>signals, input routing"]
     end
 
@@ -173,11 +173,11 @@ without a renderer, and front-end scripts only need to check wiring.
 4. **Keep logic deterministic.** Seeded RNG, no wall-clock reads, no
    hidden global state — so tests and replays are reproducible.
 5. **Test at the right level.** Core logic → Rust tests. Godot wiring →
-   `tests/smoke*.gd` scripts under `godot/*_godot3/tests/`
+   `tests/` scripts under `godot/board_games_godot3/tests/`
    (see AGENTS.md conventions).
-6. **Rebuild before judging.** After touching a `*_godot3` crate or
-   its dependencies, run its `build.sh` (or
-   `cargo build --manifest-path godot/<name>_godot3/rust/Cargo.toml`
+6. **Rebuild before judging.** After touching the `board_games_godot3`
+   crate or its dependencies, run its `build.sh` (or
+   `cargo build --manifest-path godot/board_games_godot3/rust/Cargo.toml`
    and stage the `.so` into `bin/`). A "bug" visible only in the
    editor is often a stale cdylib.
 7. **Trace criteria to checks.** Every acceptance criterion names its

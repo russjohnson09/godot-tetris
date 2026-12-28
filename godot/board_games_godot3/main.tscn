@@ -7,8 +7,8 @@
 [ext_resource type="PackedScene" path="res://scenes/start_menu.tscn" id=5]
 [ext_resource type="PackedScene" path="res://scenes/game_over.tscn" id=6]
 [ext_resource type="PackedScene" path="res://scenes/online_popup.tscn" id=7]
-[ext_resource path="res://checkers_godot3.gdnlib" type="GDNativeLibrary" id=8]
-[ext_resource path="res://firebase_auth_godot3.gdnlib" type="GDNativeLibrary" id=9]
+[ext_resource path="res://board_games_godot3.gdnlib" type="GDNativeLibrary" id=8]
+[ext_resource path="res://board_games_godot3.gdnlib" type="GDNativeLibrary" id=9]
 [sub_resource type="NativeScript" id=1]
 resource_name = "CheckersCore"
 class_name = "CheckersCore"

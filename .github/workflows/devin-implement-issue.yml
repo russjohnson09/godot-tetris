@@ -140,13 +140,7 @@ jobs:
             rust/tts_wrapper
             rust/voicebank_creator
             rust/webrtc_firebase
-            godot/checkers_godot3/rust
-            godot/chess_godot3/rust
-            godot/firebase_auth_godot3/rust
-            godot/golf_godot3/rust
-            godot/klondike_godot3/rust
-            godot/spider_godot3/rust
-            godot/tripeaks_godot3/rust
+            godot/board_games_godot3/rust
 
       # GDNative cdylibs are deliberately not built up front: the step
       # added 5+ minutes to every issue handoff and most issues never

@@ -73,7 +73,7 @@ without updating the ruleset will block merges to `main`.
 `rust-checks.yml` runs on every `pull_request` event regardless of target
 branch, so PRs into `dev` and into `main` get identical gating. Its
 `Detect changes` job can skip the test job — it only runs when
-rust-related paths changed (`rust/**`, `godot/*_godot3/rust`, the
+rust-related paths changed (`rust/**`, `godot/board_games_godot3/rust`, the
 workflow itself, or the actions it uses). A job skipped by `if:` counts
 as a passing required check, so skipped PRs still merge. The build
 workflows under `.github/workflows/build-*.yml` are not part of the

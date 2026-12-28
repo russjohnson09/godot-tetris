@@ -50,7 +50,7 @@ rust/golf/
 ```
 
 The Godot 3 GDNative sibling lives outside this workspace at
-`godot/golf_godot3/rust`, driving `golf_core` for
+`godot/board_games_godot3/rust/src/golf.rs`, driving `golf_core` for
 `godot/board_games_godot3/golf/`.
 
 Card faces use the same SVG art as Klondike and Pyramid

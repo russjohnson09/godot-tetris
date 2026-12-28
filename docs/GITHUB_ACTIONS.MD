@@ -15,19 +15,20 @@ Shared setup lives in composite actions under `.github/actions/`:
 - `setup-godot` — pinned Godot 3 editor + export templates
   (`templates: none|linux|android|all`).
 - `build-board-games-godot3-gdextensions` — same for the Godot 3
-  project: builds the seven `godot/<name>_godot3/rust` workspaces with
+  project: builds the `godot/board_games_godot3/rust` workspace with
   `--no-default-features` (vendored gdnative API JSON, so no Godot 3
   binary needed), then copies the host `.so`/`.dll` (or `cargo ndk`
   Android `.so`) into `godot/board_games_godot3/bin/` where the
-  `*.gdnlib` entries point.
+  `.gdnlib` entries point.
 - `setup-godot` also caches the editor + export templates via
   `actions/cache` keyed on version/templates/OS, so repeat runs skip
   the ~1GB release download.
 
 ## Godot 3 board_games build (`build-board-games-godot3*.yml`)
 
-`godot/board_games_godot3` (Godot 3.6, GLES2, GDNative `*_godot3`
-crates) is built by its own orchestrator + three legs:
+`godot/board_games_godot3` (Godot 3.6, GLES2, GDNative
+`board_games_godot3` crate) is built by its own orchestrator + three
+legs:
 `build-board-games-godot3.yml` chains linux -> android -> windows on
 push to **main and dev**. Notes:
 
@@ -36,7 +37,7 @@ push to **main and dev**. Notes:
   `~/.local/share/godot/templates/3.6.stable/`).
 - Import is `--editor --quit` (Godot 3 has no `--import` flag), under
   Xvfb with `--video-driver GLES2`.
-- Rust crates come from `godot/<name>_godot3/rust`, built with
+- The Rust crate is `godot/board_games_godot3/rust`, built with
   `--no-default-features` by `build-board-games-godot3-gdextensions`.
 - Exports use `export_presets.cfg` (Linux / Linux ARM64 / Windows /
   Android presets) and the Windows leg also builds an Inno Setup

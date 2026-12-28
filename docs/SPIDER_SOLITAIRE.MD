@@ -19,7 +19,7 @@ flowchart LR
         G --> M
     end
 
-    subgraph ext["godot/spider_godot3/rust<br/>(SpiderCore GDNative node)"]
+    subgraph ext["godot/board_games_godot3/rust<br/>(SpiderCore GDNative node)"]
         S["SpiderCore<br/>owns SpiderGame + Selection<br/>emits signals, exposes #[method]s"]
     end
 
@@ -44,7 +44,7 @@ Responsibility split (do not blur it):
 | Layer | Owns | Must never do |
 |---|---|---|
 | `core` | All rules, state, undo history, seeded shuffle | Know about Godot, scenes, or input |
-| `spider_godot3` (`SpiderCore`) | Game lifecycle (`new_game`), click→move translation (selection model), end-of-game detection | Render anything; read GDScript |
+| `board_games_godot3`'s spider module (`SpiderCore`) | Game lifecycle (`new_game`), click→move translation (selection model), end-of-game detection | Render anything; read GDScript |
 | `godot/board_games_godot3/spider` GDScript | Layout, card textures, highlights, HUD labels, seed panel, game-over overlay, sounds, scene navigation | Re-implement rules or mutate `SpiderGame` directly |
 
 `SpiderCore` is a `Node` added to `board.tscn` (the board script looks
@@ -94,7 +94,7 @@ Key transitions:
 
 Node path: child of the board root named `SpiderCore`
 (`get_node_or_null("SpiderCore")` in `board.gd`). Source:
-`godot/spider_godot3/rust/src/lib.rs`.
+`godot/board_games_godot3/rust/src/spider.rs`.
 
 ### Signals
 

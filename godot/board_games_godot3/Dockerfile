@@ -1,9 +1,9 @@
 # Build the Android APK for the godot/board_games_godot3 project:
-# cross-compile its seven Godot 3 GDNative crates
-# (checkers_godot3, firebase_auth_godot3, klondike_godot3,
-# spider_godot3, chess_godot3, tripeaks_godot3, golf_godot3) for
-# Android and export the Godot 3.6 project to an APK, all inside one
-# image -- no host-side Godot/Rust/Android SDK required.
+# cross-compile its single Godot 3 GDNative crate
+# (godot/board_games_godot3/rust, which registers all the game cores
+# plus FirebaseAuth) for Android and export the Godot 3.6 project to
+# an APK, all inside one image -- no host-side Godot/Rust/Android SDK
+# required.
 #
 # This Dockerfile mirrors the
 # .github/workflows/build-board-games-godot3-android.yml
@@ -16,7 +16,7 @@
 #   # -> ./out/BoardGamesGodot3.apk
 #
 # The build context must be the repository root (the "." above), not
-# this directory: every godot/<name>_godot3/rust/Cargo.toml path-
+# this directory: godot/board_games_godot3/rust/Cargo.toml path-
 # depends on ../../../rust/{vendor,checkers,klondike,spider_solitaire,
 # chess,tripeaks,golf,chat_firebase,secure_password_store}, so the
 # image lays the sources out as /workspace/rust/... +
@@ -213,26 +213,29 @@ ENV GODOT_ANDROID_KEYSTORE_DEBUG_PATH=/root/.local/share/godot/keystores/debug.k
 
 WORKDIR /workspace
 
-# The seven godot3 crates plus the shared Rust crates and vendored
-# gdnative they path-depend on (see the crate Cargo.tomls), laid out
-# exactly as in the repository so the ../../../rust/... paths resolve.
-# Every godot/<name>_godot3/rust depends on rust/vendor/{gdnative-core,
-# gdnative-sys} (patched copies; see rust/vendor/README.md), and each
-# shared core/network crate is a member of its parent workspace, so the
-# parent dirs are copied whole below (the .dockerignore keeps **/target
-# out of the context). The repo-root .dockerignore also keeps host-built
-# target/ and .godot/ out, so these are clean sources.
+# The board_games_godot3 crate plus the shared Rust crates and vendored
+# gdnative it path-depends on (see its Cargo.toml), laid out exactly as
+# in the repository so the ../../../rust/... paths resolve. The crate
+# depends on rust/vendor/{gdnative-core,gdnative-sys} (patched copies;
+# see rust/vendor/README.md), and each shared core/network crate is a
+# member of its parent workspace, so the parent dirs are copied whole
+# below (the .dockerignore keeps **/target out of the context). The
+# repo-root .dockerignore also keeps host-built target/ and .godot/
+# out, so these are clean sources.
 COPY rust/vendor ./rust/vendor
-# The godot3 crates path-depend on shared Rust crates that are members
-# of their parent workspaces (rust/checkers, rust/secure_password_store,
-# rust/klondike, rust/spider_solitaire, rust/chess, rust/tripeaks,
-# rust/golf, rust/chat_firebase). Copy each whole parent dir so the
-# [workspace] root and every member resolve; the .dockerignore keeps
-# **/target out of the context.
+# board_games_godot3 path-depends on shared Rust crates that are
+# members of their parent workspaces (rust/checkers,
+# rust/secure_password_store, rust/klondike, rust/spider_solitaire,
+# rust/chess, rust/tripeaks, rust/golf, rust/chat_firebase). Copy each
+# whole parent dir so the [workspace] root and every member resolve;
+# the .dockerignore keeps **/target out of the context.
 COPY rust/checkers ./rust/checkers
 COPY rust/chat_firebase ./rust/chat_firebase
-# checkers_network uses the shared p2p_transport standalone workspace,
-# which in turn needs webrtc_firebase (and chat_firebase above).
+# The checkers workspace's checkers_network member (not linked by this
+# crate -- the Godot 3 port uses the network_wasm stub) uses the shared
+# p2p_transport standalone workspace, which in turn needs
+# webrtc_firebase (and chat_firebase above); copy the dirs anyway so
+# the checkers workspace root manifest resolves cleanly.
 COPY rust/p2p_transport ./rust/p2p_transport
 COPY rust/webrtc_firebase ./rust/webrtc_firebase
 COPY rust/secure_password_store ./rust/secure_password_store
@@ -241,20 +244,13 @@ COPY rust/spider_solitaire ./rust/spider_solitaire
 COPY rust/chess ./rust/chess
 COPY rust/tripeaks ./rust/tripeaks
 COPY rust/golf ./rust/golf
-COPY godot/checkers_godot3 ./godot/checkers_godot3
-COPY godot/firebase_auth_godot3 ./godot/firebase_auth_godot3
-COPY godot/klondike_godot3 ./godot/klondike_godot3
-COPY godot/spider_godot3 ./godot/spider_godot3
-COPY godot/chess_godot3 ./godot/chess_godot3
-COPY godot/tripeaks_godot3 ./godot/tripeaks_godot3
-COPY godot/golf_godot3 ./godot/golf_godot3
 COPY godot/board_games_godot3 ./godot/board_games_godot3
 
-# Build the host (x86_64 Linux) GDNative crates first and stage them
-# into godot/board_games_godot3/bin/ where the *.gdnlib X11.64 entries
-# point. The editor running in this image resolves X11.64 at import
+# Build the host (x86_64 Linux) GDNative library first and stage it
+# into godot/board_games_godot3/bin/ where the gdnlib X11.64 entry
+# points. The editor running in this image resolves X11.64 at import
 # time; without a host build the first editor scan fails with "Can't
-# open dynamic library". The crates build with --no-default-features
+# open dynamic library". The crate builds with --no-default-features
 # against the vendored gdnative API JSON (no Godot binary needed).
 #
 # The import runs under Xvfb (not --headless): in a bare container the
@@ -264,18 +260,11 @@ COPY godot/board_games_godot3 ./godot/board_games_godot3
 # build-scripts/README.MD. Godot 3 has no --import flag; --editor --quit
 # performs the import scan.
 #
-# BuildKit cache mounts keep the cargo registry and each crate's
+# BuildKit cache mounts keep the cargo registry and the crate's
 # target/ between builds, so reruns (e.g. after a project.godot tweak)
-# only recompile what changed instead of all seven crates' shared
-# dependency tree (~6 min each run otherwise).
+# only recompile what changed.
 RUN --mount=type=cache,target=/root/.cargo/registry \
-    --mount=type=cache,target=/workspace/godot/checkers_godot3/rust/target \
-    --mount=type=cache,target=/workspace/godot/firebase_auth_godot3/rust/target \
-    --mount=type=cache,target=/workspace/godot/klondike_godot3/rust/target \
-    --mount=type=cache,target=/workspace/godot/spider_godot3/rust/target \
-    --mount=type=cache,target=/workspace/godot/chess_godot3/rust/target \
-    --mount=type=cache,target=/workspace/godot/tripeaks_godot3/rust/target \
-    --mount=type=cache,target=/workspace/godot/golf_godot3/rust/target \
+    --mount=type=cache,target=/workspace/godot/board_games_godot3/rust/target \
     set -eux; \
     profile_flag=""; \
     case "${CARGO_PROFILE}" in \
@@ -283,36 +272,26 @@ RUN --mount=type=cache,target=/root/.cargo/registry \
         release) profile_flag="--release" ;; \
         *) echo "error: CARGO_PROFILE must be 'debug' or 'release', got '${CARGO_PROFILE}'" >&2; exit 1 ;; \
     esac; \
-    for name in checkers firebase_auth klondike spider chess tripeaks golf; \
-    do \
-        dir="godot/${name}_godot3/rust"; pkg="${name}_godot3"; \
-        cargo build \
-            --manifest-path "${dir}/Cargo.toml" \
-            -p "${pkg}" ${profile_flag} --no-default-features; \
-        test -f "${dir}/target/debug/lib${pkg}.so"; \
-        mkdir -p godot/board_games_godot3/bin; \
-        cp "${dir}/target/debug/lib${pkg}.so" \
-            "godot/board_games_godot3/bin/lib${pkg}.so"; \
-    done; \
+    cargo build \
+        --manifest-path godot/board_games_godot3/rust/Cargo.toml \
+        -p board_games_godot3 ${profile_flag} --no-default-features; \
+    test -f godot/board_games_godot3/rust/target/debug/libboard_games_godot3.so; \
+    mkdir -p godot/board_games_godot3/bin; \
+    cp godot/board_games_godot3/rust/target/debug/libboard_games_godot3.so \
+        godot/board_games_godot3/bin/libboard_games_godot3.so; \
     xvfb-run -a godot --audio-driver Dummy --video-driver GLES2 \
         --editor --quit --path godot/board_games_godot3
 
-# Cross-compile the crates for Android with cargo-ndk (writes
-# target/<target>/<profile>/lib<pkg>.so under each crate dir) and stage
-# them into godot/board_games_godot3/bin/android/, where the *.gdnlib
-# Android.64 entries point. This is a separate path from the host
-# X11.64 lib so the editor's import (which already ran above) and the
-# APK bundling each see the right architecture. ANDROID_NDK_VERSION is
-# set (ENV above) because the vendored gdnative-sys build script picks
-# the newest installed NDK when unset.
+# Cross-compile the crate for Android with cargo-ndk (writes
+# target/<target>/<profile>/libboard_games_godot3.so under the crate
+# dir) and stage it into godot/board_games_godot3/bin/android/, where
+# the gdnlib Android entry points. This is a separate path from the
+# host X11.64 lib so the editor's import (which already ran above) and
+# the APK bundling each see the right architecture. ANDROID_NDK_VERSION
+# is set (ENV above) because the vendored gdnative-sys build script
+# picks the newest installed NDK when unset.
 RUN --mount=type=cache,target=/root/.cargo/registry \
-    --mount=type=cache,target=/workspace/godot/checkers_godot3/rust/target \
-    --mount=type=cache,target=/workspace/godot/firebase_auth_godot3/rust/target \
-    --mount=type=cache,target=/workspace/godot/klondike_godot3/rust/target \
-    --mount=type=cache,target=/workspace/godot/spider_godot3/rust/target \
-    --mount=type=cache,target=/workspace/godot/chess_godot3/rust/target \
-    --mount=type=cache,target=/workspace/godot/tripeaks_godot3/rust/target \
-    --mount=type=cache,target=/workspace/godot/golf_godot3/rust/target \
+    --mount=type=cache,target=/workspace/godot/board_games_godot3/rust/target \
     set -eux; \
     profile_flag=""; \
     case "${CARGO_PROFILE}" in \
@@ -320,17 +299,13 @@ RUN --mount=type=cache,target=/root/.cargo/registry \
         release) profile_flag="--release" ;; \
         *) echo "error: invalid CARGO_PROFILE" >&2; exit 1 ;; \
     esac; \
-    for name in checkers firebase_auth klondike spider chess tripeaks golf; \
-    do \
-        dir="godot/${name}_godot3/rust"; pkg="${name}_godot3"; \
-        (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build \
-            -p "${pkg}" ${profile_flag} --no-default-features); \
-        built="${dir}/target/${ANDROID_TARGET}/${CARGO_PROFILE}/lib${pkg}.so"; \
-        test -f "${built}"; \
-        file "${built}"; \
-        mkdir -p godot/board_games_godot3/bin/android; \
-        cp "${built}" "godot/board_games_godot3/bin/android/lib${pkg}.so"; \
-    done
+    (cd godot/board_games_godot3/rust && cargo ndk -t "${ANDROID_ABI}" build \
+        -p board_games_godot3 ${profile_flag} --no-default-features); \
+    built="godot/board_games_godot3/rust/target/${ANDROID_TARGET}/${CARGO_PROFILE}/libboard_games_godot3.so"; \
+    test -f "${built}"; \
+    file "${built}"; \
+    mkdir -p godot/board_games_godot3/bin/android; \
+    cp "${built}" godot/board_games_godot3/bin/android/libboard_games_godot3.so
 
 # Export the APK with the editor using the "Android" preset from
 # godot/board_games_godot3/export_presets.cfg (see that file for the

@@ -23,10 +23,10 @@ total). The ggez game crates that used to share one workspace
 `Cargo.toml` at `rust/<game>/` carrying the same `[workspace.lints]`
 block and only the `[workspace.dependencies]` their members use.
 
-The Godot 3 GDNative crates (`godot/*_godot3/rust`) are separate
-workspaces that path-depend on the game `core` crates — path deps do
-not require the dependency to share a workspace, so the split did not
-touch them. Keeping the cdylibs out of the ggez crates' workspaces
+The Godot 3 GDNative crate (`godot/board_games_godot3/rust`) is a
+separate workspace that path-depends on the game `core` crates — path
+deps do not require the dependency to share a workspace, so the split
+did not touch it. Keeping the cdylib out of the ggez crates' workspaces
 still prevents the `gdnative` crates from entering their dependency
 graphs.
 
@@ -79,12 +79,12 @@ Effects:
   workspace lints (only the two microphone GUIs opt in via
   `[lints] workspace = true`).
 
-The `godot/*_godot3/rust` crates are deliberately left as separate
-workspaces: merging them would move their `target/` dirs and break the
-staging convention where `godot/board_games_godot3/build.sh` copies
-each `lib<name>_godot3.so` into `bin/` for the `*.gdnlib` files.
+`godot/board_games_godot3/rust` is its own workspace — the one
+crate that registers every game core plus `FirebaseAuth` into
+`libboard_games_godot3.so`, which `build.sh` copies into `bin/` for
+the `.gdnlib`.
 
-CI builds them with `--no-default-features` (vendored GDNative API
+CI builds it with `--no-default-features` (vendored GDNative API
 JSON) via the `build-board-games-godot3-gdextensions` composite
 action, which stages the produced `.so`/`.dll` into
 `godot/board_games_godot3/bin/`.
@@ -116,12 +116,10 @@ safely in one directory.
 
 **Blockers / costs — this is why it is not enabled:**
 
-- **`*.gdnlib` + `bin/` staging is per-crate.** The Godot 3
-  projects load `res://bin/lib<name>_godot3.so` copied from
-  `godot/<name>_godot3/rust/target/<profile>/`. Switching to a shared
-  target dir requires adjusting the `build.sh` staging loops —
-  library file names are unique per crate, so the shared `debug/`/
-  `release/` dirs can host them all.
+- **`.gdnlib` + `bin/` staging.** The Godot 3 project loads
+  `res://bin/libboard_games_godot3.so` copied from
+  `godot/board_games_godot3/rust/target/<profile>/` — already a single
+  crate, so a shared target dir changes nothing for it.
 - **`cargo clean` becomes a footgun.** `cargo clean` in *any* workspace
   removes the entire shared `target/` directory, wiping artifacts for
   all ~30 projects. `cargo-clean-all.sh` would also collapse to a
@@ -146,10 +144,12 @@ same reason: caching ~30 `target/` directories was the fragile part.
 
 ### 3. Consolidate the standalone workspaces into fewer workspaces
 
-Rejected. Merging e.g. all `*_godot3` crates into one workspace
-would still duplicate the `gdnative` deps across unrelated crates, and
-merging them into the ggez workspace is exactly what the
-standalone-workspace split exists to prevent (see above).
+Rejected for the `rust/` workspaces. Merging them into one
+workspace is exactly what the standalone-workspace split exists to
+prevent (see above). The Godot 3 GDNative side was later consolidated
+the other way: the seven per-game `*_godot3` crates were merged into
+the single `godot/board_games_godot3/rust` workspace, which compiles
+the `gdnative` stack once instead of seven times.
 
 ### 4. Compiler caches (sccache, shared CARGO_HOME registry)
 

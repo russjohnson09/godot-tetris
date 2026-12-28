@@ -10,7 +10,7 @@ for tasks across the codebase.
 - **`docs/`** – design documents and reference pages (e.g., SCREENSHOTS.MD, SOLITAIRE.MD, RUST_STYLE_GUIDE.MD). Markdown notes for developers and contributors.
 - **`scripts/`** – shell helpers for OpenCode automation: `opencode-review.sh`, `check.sh`, `pull-github-job-logs.sh`, and Slack senders (`send-slack-message`, `send-slack-file`). Source `opencode-common.sh` to get shared bulk logic.
 - **`build-scripts/`** – Dockerfiles and build tooling for Rust workspaces and Godot projects (screenshots, video capture, Android APK).
-- **`godot/`** – Godot 3.6 (GLES2) projects: `board_games_godot3` (the six-game collection), the per-game `*_godot3` GDNative extension crates (each a `rust/` workspace inside the project), and `os_info_godot3` (pure GDScript). The Godot 4 projects were removed after the migration to Godot 3 finished; the rationale for 3 vs 4 lives in `docs/technical/deploy_targets/raspberry_pi/`.
+- **`godot/`** – Godot 3.6 (GLES2) projects: `board_games_godot3` (the six-game collection, plus its single GDNative crate under `rust/`) and `os_info_godot3` (pure GDScript). The Godot 4 projects were removed after the migration to Godot 3 finished; the rationale for 3 vs 4 lives in `docs/technical/deploy_targets/raspberry_pi/`.
 - **`rust/`** – Rust workspace crates. Every project is its own
   workspace rooted at `rust/<game_name>/Cargo.toml` (the old shared
   `rust/Cargo.toml` ggez workspace has been fully split). Typical
@@ -23,8 +23,8 @@ for tasks across the codebase.
     core/         # game logic / state (rules, events)
     ...
   ```
-  The board games additionally have a Godot 3 GDNative front-end
-  crate each, living under `godot/<name>_godot3/rust/` (see the
+  The board games additionally share one Godot 3 GDNative
+  front-end crate at `godot/board_games_godot3/rust/` (see the
   GDNative section below).
 - **`assets/`** – repository assets.
 
@@ -33,7 +33,7 @@ Every game follows a `core` + front‑end split:
 - A **display‑independent Rust core** (`core/`) owns rules, state, and event handling.
 - A **front‑end** is one of:
   - a **ggez** standalone app (`app/`), e.g., `tetris`, `klondike_app`;
-  - a **Godot 3 GDNative** node (`godot/<name>_godot3/rust`), e.g., `klondike_godot3`;
+  - a **Godot 3 GDNative** node (`godot/board_games_godot3/rust` module), e.g., `KlondikeCore`;
   - a **terminal/TUI** UI (e.g., `microphone`, `tts_wrapper`).
 
 Run tests/cargo checks from the **repository root**, using the
@@ -118,25 +118,25 @@ shell, docs-adjacent tooling).
 ## Rebuilding Godot extensions
 
 Every Godot project in this repo is Godot 3.6 with GDNative. The
-`*.gdnlib` files load the cdylib out of the project's `bin/` dir
-(e.g. `godot/board_games_godot3/bin/libklondike_godot3.so`), staged
-there from the per-crate `target/` output — so `cargo
+`.gdnlib` loads the cdylib out of the project's `bin/` dir
+(`godot/board_games_godot3/bin/libboard_games_godot3.so`), staged
+there from the crate's `target/` output — so `cargo
 check`/`clippy`/`test` do **not** update what the editor runs.
-After any change that can affect a GDNative crate — the
-`*_godot3` crate itself *or* a dependency it links (e.g.
+After any change that can affect the GDNative crate — the
+`board_games_godot3` crate itself *or* a dependency it links (e.g.
 `checkers_core`, `klondike_core`) — finish by rebuilding and
 restaging:
 
 ```bash
-(cd godot/board_games_godot3 && ./build.sh)   # all seven crates
-# or one crate:
-(cd godot/<name>_godot3/rust && cargo build) && \
-  cp godot/<name>_godot3/rust/target/debug/lib<name>_godot3.so \
+(cd godot/board_games_godot3 && ./build.sh)
+# or by hand:
+(cd godot/board_games_godot3/rust && cargo build) && \
+  cp godot/board_games_godot3/rust/target/debug/libboard_games_godot3.so \
      godot/board_games_godot3/bin/
 ```
 
 Build with `--no-default-features` (or `NO_DEFAULT_FEATURES=1` for
-the build.sh scripts) when no Godot 3 binary is on PATH — it builds
+build.sh) when no Godot 3 binary is on PATH — it builds
 against the vendored `gdnative_api.json` instead of regenerating it
 from `GODOT3`. Do this every time, not just when asked.
 
@@ -149,24 +149,24 @@ tests or the editor. Either way, you may reference extension classes
 directly in GDScript (`NativeScript` resources bound through the
 `*.gdnlib`s); don't add fallback paths for a missing extension.
 
-## Godot 3 GDNative projects (`godot/*_godot3/`)
+## Godot 3 GDNative crate (`godot/board_games_godot3/rust/`)
 
 All Godot work in this repo is Godot 3 (GDNative, GLES2 — chosen for
 the Raspberry Pi 3B; see
 `docs/technical/deploy_targets/raspberry_pi/` for the 3-vs-4
-rationale). The per-game extension crates live under
-`godot/<name>_godot3/`: `tripeaks_godot3` (the original PoC),
-`klondike_godot3`, `spider_godot3`, `golf_godot3`, `chess_godot3`,
-`checkers_godot3`, `firebase_auth_godot3`. Each is a minimal Godot 3
-project: a `rust/` crate (`gdnative = "0.11.3"`, own workspace +
-`[patch.crates-io]` to `rust/vendor/`), a `*.gdnlib`, a
-`project.godot`, and asset-free `tests/smoke.{gd,tscn}`.
+rationale). Every game core plus the `FirebaseAuth` node lives in
+one crate at `godot/board_games_godot3/rust/` (`gdnative = "0.11.3"`,
+own workspace + `[patch.crates-io]` to `rust/vendor/`): one module
+per game (`checkers.rs`, `chess.rs`, `golf.rs`, `klondike.rs`,
+`spider.rs`, `tripeaks.rs`, `firebase_auth.rs`), all registered by a
+single `init` in `src/lib.rs` into one
+`libboard_games_godot3.so`/`board_games_godot3.dll`.
 
 - `rust/vendor/` holds patched `gdnative-core`/`gdnative-sys`
   copies — see `rust/vendor/README.md` for the three patches
   (null-args fix, bindgen opaque-struct workaround,
-  `native_call_cb` allowlist). Every `*_godot3` crate must patch
-  to these, not to crates.io.
+  `native_call_cb` allowlist). The crate must patch to these, not
+  to crates.io.
 - `build.sh` runs `cargo build` and copies the `.so` into `bin/`.
   The default `custom-godot` feature regenerates the GDNative API
   JSON at build time and needs `GODOT_BIN` (or `GODOT3`) pointing
@@ -175,9 +175,8 @@ project: a `rust/` crate (`gdnative = "0.11.3"`, own workspace +
   `rust-checks.yml` uses — no Godot 3 binary in CI).
 - The `.gdnlib` needs `Server.64=` in addition to `X11.64=` — the
   Linux headless binary reports platform "Server".
-- Smoke tests are `NativeScript` sub-resource scenes with no
-  imported assets; run them directly on a headless Godot 3.6
-  binary: `godot3 --path godot/<name>_godot3 tests/smoke.tscn`.
+- Smoke tests live in `godot/board_games_godot3/tests/`; run
+  them via `./test.sh` on a headless Godot 3.6 binary.
 - API deltas vs. the Godot 4 `#[godot_api]` sources: constants are
   exposed as methods (gdnative has no constants), signals via
   `register_with`/`ClassBuilder::signal`, `#[method]` args are
@@ -191,21 +190,22 @@ project: a `rust/` crate (`gdnative = "0.11.3"`, own workspace +
 project: six games (Klondike, Spider, Golf, TriPeaks, Chess,
 Checkers) plus the game-select menu, shared `scenes/`, Firebase
 sign-in, and the version watermark, all on Godot 3.6 wired to the
-`*_godot3` GDNative libraries. (It was ported from a Godot 4
+`board_games_godot3` GDNative library. (It was ported from a Godot 4
 project of the same games, removed after the migration; the port
 notes below are kept for reference.)
 
-- **Extension wiring**: each game scene references its core via a
-  `*.gdnlib` + `NativeScript` sub-resource; the DLLs/.so live in
-  `bin/` (`./build.sh` copies them from the per-game
-  `godot/*_godot3/rust` workspaces).
+- **Extension wiring**: each game scene references its core via
+  the shared `board_games_godot3.gdnlib` + a `NativeScript`
+  sub-resource naming the class (`KlondikeCore`, `CheckersCore`,
+  `FirebaseAuth`, ...); the DLL/.so lives in `bin/` (`./build.sh`
+  copies it from the `rust/` workspace).
 - **Fonts**: Godot 3 has no `font_size` theme item — sizes live in
   `DynamicFont` resources under `fonts/` (`lato_regular_*`,
   `lato_bold_*`, `imfell_*` per size), referenced by the theme and
   scene `custom_fonts/font` overrides. Scripts build a
   `DynamicFont` at runtime for touch-scaled text.
-- **Assets**: `.import` sidecars are **not** committed (like
-  `godot/launcher_godot3/`) — the Godot 3 editor regenerates them
+- **Assets**: `.import` sidecars are **not** committed — the
+  Godot 3 editor regenerates them
   (e.g. `svg/scale=1.0` for board cards) plus the `.stex`/`.sample`/
   `.fontdata` binaries on first open (`./import.sh`, or CI's
   `--editor --quit` under xvfb). `.import/` and `*.import` are
@@ -256,10 +256,10 @@ Godot 3 has no `--headless` or `--import` flag: headless runs use
 House style is dependency-free checks: a script that `extends
 SceneTree`, run with `godot3 -s`, exiting 0/1 for CI gating — or a
 smoke `NativeScript` scene run directly as the main scene.
-Examples: `godot/os_info_godot3/test.sh`, the per-game
-`godot/*_godot3/tests/smoke.{gd,tscn}`, and
-`godot/board_games_godot3/test.sh` (`tests/smoke_all.gd` +
-`tests/test_game_select_input.gd`).
+Examples: `godot/os_info_godot3/test.sh` and
+`godot/board_games_godot3/test.sh` (`tests/smoke_all.gd`,
+`tests/test_game_select_input.gd`,
+`tests/test_menu_walkthrough.gd`).
 
 ```bash
 # One-time per project (regenerates .import/ sidecars):
@@ -322,7 +322,8 @@ Conventions for new tests:
   "nothing interactive sits in an unsafe region" as an acceptance
   criterion, not an afterthought.
 - **Rust enums exposed to GDScript are integer-returning methods.**
-  gdnative has no constants or enums, so the `*_godot3` crates expose
+  gdnative has no constants or enums, so the `board_games_godot3`
+  crate exposes
   enum variants as `#[method]`s returning `i64` (e.g.
   `core.game_mode_ai()`). Call those at GDScript call sites — do
   **not** pass raw magic ints, and do **not** mirror the values as

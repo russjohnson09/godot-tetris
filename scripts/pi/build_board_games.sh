@@ -4,8 +4,8 @@
 # export_presets.cfg is gitignored (Godot 3 stores keystore secrets in
 # it), so the script regenerates it via tools/gen_export_presets.sh --
 # the preset list includes Linux ARM64. The script builds the Rust
-# GDNative crates for the aarch64 host, stages the .so files into
-# board_games_godot3/bin/ (where the *.gdnlib files point), imports the
+# GDNative crate for the aarch64 host, stages the .so file into
+# board_games_godot3/bin/ (where the .gdnlib points), imports the
 # project, exports it, and writes the zip to
 # godot/board_games_godot3/build/.
 #
@@ -73,18 +73,14 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PROJECT_DIR="$ROOT_DIR/godot/board_games_godot3"
 OUTPUT_BASENAME="BoardGamesGodot3LinuxARM64-${PROFILE}.zip"
 
-# Each GDNative crate is its own workspace under
-# godot/<name>_godot3/rust. --no-default-features builds against the
-# vendored gdnative_api.json instead of regenerating it from a Godot 3
-# binary, so the builds are deterministic.
+# The single GDNative crate is its own workspace under
+# godot/board_games_godot3/rust; it registers every game core plus the
+# FirebaseAuth node in one libboard_games_godot3.so.
+# --no-default-features builds against the vendored gdnative_api.json
+# instead of regenerating it from a Godot 3 binary, so the build is
+# deterministic.
 CRATES=(
-    "godot/checkers_godot3/rust:checkers_godot3"
-    "godot/chess_godot3/rust:chess_godot3"
-    "godot/firebase_auth_godot3/rust:firebase_auth_godot3"
-    "godot/golf_godot3/rust:golf_godot3"
-    "godot/klondike_godot3/rust:klondike_godot3"
-    "godot/spider_godot3/rust:spider_godot3"
-    "godot/tripeaks_godot3/rust:tripeaks_godot3"
+    "godot/board_games_godot3/rust:board_games_godot3"
 )
 
 log_section() {

@@ -9,7 +9,7 @@ members = [
 
 # network_wasm is a standalone workspace (its own [workspace] table):
 # the wasm32 stub of checkers_network is linked only by the
-# godot/checkers_godot3 GDNative port, not by the ggez crates here.
+# godot/board_games_godot3 GDNative port, not by the ggez crates here.
 exclude = ["network_wasm"]
 
 [workspace.dependencies]

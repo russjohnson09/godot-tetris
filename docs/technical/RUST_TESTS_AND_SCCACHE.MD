@@ -20,7 +20,7 @@ added or removed. (`gba_rust` is special-cased: bare-metal
 tests.)
 
 The Godot 3 GDNative crates live outside `rust/` under
-`godot/<name>_godot3/rust`; pass `--godot-extensions` to test/lint
+`godot/board_games_godot3/rust`; pass `--godot-extensions` to test/lint
 only those, built with `--no-default-features` so the vendored
 GDNative API JSON is used and no Godot 3 binary is needed.
 
