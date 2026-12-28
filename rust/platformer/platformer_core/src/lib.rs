@@ -1,7 +1,6 @@
 //! Display-independent platformer game data: tile grid, level
-//! definitions, and validation. The Godot front-end
-//! (`platformer_godot` / `godot/platformer`) renders and simulates
-//! this data; nothing here touches the engine.
+//! definitions, and validation. Nothing here touches an engine; the
+//! Godot front-end that rendered this data has been removed.
 
 pub mod level;
 pub mod tiles;

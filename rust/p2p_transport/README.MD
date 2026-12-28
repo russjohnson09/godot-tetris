@@ -67,12 +67,12 @@ of which game will be played over it.
 
 - `checkers_network` (`rust/checkers/network`) — checkers profile
   + codec + colour assignment, used by `checkers_app` (ggez) and
-  `checkers_godot` (Godot).
-- Future: `chess_godot` online play, 3+-player games.
+  `checkers_godot3` (Godot 3 GDNative).
+- Future: `chess_godot3` online play, 3+-player games.
 
 Native-only (webrtc/tokio don't compile for wasm32); wasm
 front-ends keep per-game stub crates, as
-`checkers_godot/wasm_stubs/checkers_network` does.
+`checkers/network_wasm` does.
 
 ## Tests
 

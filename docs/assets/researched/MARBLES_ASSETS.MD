@@ -21,7 +21,7 @@ a replacement.
 
 | Asset | Source | License | Format | Notes |
 |---|---|---|---|---|
-| LivePBR card_table_felt.png | `godot/board_games/assets/textures/card_table_felt.png` | CC0 | PNG | Already CC0 in repo; see `godot/board_games/assets/textures/README.md`. Could serve as a neutral board/felt background for marbles if textures were added. |
+| LivePBR card_table_felt.png | `godot/board_games_godot3/assets/textures/card_table_felt.png` | CC0 | PNG | Already CC0 in repo; see `godot/board_games_godot3/assets/textures/README.md`. Could serve as a neutral board/felt background for marbles if textures were added. |
 | Kenney UI Pack | <https://kenney.nl/assets/ui-pack> | CC0 | PNG + Atlas | Panels/borders usable as score/HUD frames. |
 
 ## Recommendation

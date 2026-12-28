@@ -1,9 +1,9 @@
 name: Rust checks
 
-# PR gate for the Rust GDExtension crates: cargo test + clippy
-# -D warnings on the same 14 specs .github/actions/build-gdextensions
-# builds -- the crates godot/* projects load as cdylibs. Commands are
-# inlined here; there is no scripts/ wrapper.
+# PR gate for the Rust GDNative crates: cargo test + clippy
+# -D warnings on the godot/*_godot3/rust workspaces -- the crates
+# godot/board_games_godot3 loads as cdylibs. Commands are inlined
+# here; there is no scripts/ wrapper.
 #
 # The job name "Rust tests and clippy" is a required status check in
 # the main/dev rulesets (github/rulesets/*.json) -- renaming it blocks
@@ -53,7 +53,7 @@ jobs:
               - 'godot/*_godot3/rust/**'
               - '.github/workflows/rust-checks.yml'
               - '.github/actions/setup-native-deps/**'
-              - '.github/actions/build-gdextensions/**'
+              - '.github/actions/build-board-games-godot3-gdextensions/**'
 
   rust-tests:
     name: Rust tests and clippy
@@ -81,7 +81,7 @@ jobs:
       # and its uploads evict sccache entries. Crate downloads are
       # seconds; sccache covers the expensive part.
 
-      - name: Test and lint GDExtension crates
+      - name: Test and lint GDNative crates
         run: |
           set -uo pipefail
           logdir="$(mktemp -d)"
@@ -108,29 +108,13 @@ jobs:
 
           # "<crate dir> <package> [extra cargo flags]" triples; an
           # empty package means the crate is its own single-target
-          # workspace. The Godot 4 spec list matches
-          # .github/actions/build-gdextensions. The godot/*_godot3
-          # GDNative ports are added with --no-default-features: their
-          # default `custom-godot` feature regenerates the GDNative API
-          # JSON from a Godot 3 binary (GODOT_BIN), which CI does not
-          # provide; without it they build against the vendored
-          # gdnative_api.json and still exercise compile + clippy.
-          specs="rust/checkers/checkers_godot checkers_godot
-          rust/firebase/auth_godot firebase_auth_godot
-          rust/klondike/klondike_godot klondike_godot
-          rust/spider_godot spider_godot
-          rust/chess/chess_godot chess_godot
-          rust/tripeaks/tripeaks_godot tripeaks_godot
-          rust/golf/golf_godot golf_godot
-          rust/crt_warp_shader
-          rust/example_godot_extension
-          rust/tv_static_shader
-          rust/openrouter_chat openrouter_chat_godot
-          rust/othello othello_godot
-          rust/secure_password_store secure_password_store_godot
-          rust/tetris tetris_godot
-          rust/platformer platformer_godot
-          godot/tripeaks_godot3/rust tripeaks_godot3 --no-default-features
+          # workspace. The godot/*_godot3 GDNative ports run with
+          # --no-default-features: their default `custom-godot` feature
+          # regenerates the GDNative API JSON from a Godot 3 binary
+          # (GODOT_BIN), which CI does not provide; without it they
+          # build against the vendored gdnative_api.json and still
+          # exercise compile + clippy.
+          specs="godot/tripeaks_godot3/rust tripeaks_godot3 --no-default-features
           godot/klondike_godot3/rust klondike_godot3 --no-default-features
           godot/spider_godot3/rust spider_godot3 --no-default-features
           godot/golf_godot3/rust golf_godot3 --no-default-features
@@ -157,4 +141,4 @@ jobs:
           if [ "$failed" -ne 0 ]; then
             exit 1
           fi
-          echo "All GDExtension tests and clippy checks passed."
+          echo "All GDNative tests and clippy checks passed."

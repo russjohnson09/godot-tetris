@@ -1,7 +1,7 @@
 //! `SpiderCore` Godot 3 GDNative node: the headless logic half of the
-//! Godot Spider Solitaire front-end in `godot/board_games`, ported
-//! from `rust/spider_godot` (the Godot 4 GDExtension) so the project
-//! can run on GLES2.
+//! Godot Spider Solitaire front-end in `godot/board_games_godot3`,
+//! ported from the Godot 4 GDExtension so the project can run on
+//! GLES2.
 //!
 //! All rules live in `spider_solitaire_core` (see
 //! `rust/spider_solitaire/core` and `docs/SOLITAIRE.MD`); this node
@@ -9,7 +9,8 @@
 //! detection, and exposes them to GDScript through `#[method]`s and
 //! signals. Every piece of presentation — card textures, pile
 //! layout, highlights, win/lose overlay — lives in the Godot scenes
-//! (`godot/board_games/spider/`), so restyling never touches Rust.
+//! (`godot/board_games_godot3/spider/`), so restyling never touches
+//! Rust.
 //!
 //! Interaction model: click a movable tableau run to pick it up (a
 //! valid descending same-suit-group run), then click a destination

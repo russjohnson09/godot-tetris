@@ -1,7 +1,7 @@
 [workspace]
-members = ["platformer_core", "platformer_godot"]
+members = ["platformer_core"]
 resolver = "2"
-default-members = ["platformer_core", "platformer_godot"]
+default-members = ["platformer_core"]
 
 [workspace.lints.rust]
 unsafe_code = "warn"
@@ -14,4 +14,3 @@ panic = "warn"
 
 [workspace.dependencies]
 image = "0.25.10"
-godot = { version = "0.5.6", features = ["register-docs"] }

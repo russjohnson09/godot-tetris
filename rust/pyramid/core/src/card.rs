@@ -76,7 +76,7 @@ impl Card {
         format!("{}{}", self.rank_label(), self.suit.letter())
     }
 
-    /// File name of this card's SVG in the shared card assets under `godot/board_games/assets/cards/`
+    /// File name of this card's SVG in the shared card assets under `godot/board_games_godot3/assets/cards/`
     /// in the board_games Godot project, following the `{Rank}_of_{Suit}.svg` pattern documented in
     /// `rust/klondike/docs/ASSETS_USED.MD` (e.g. `Ace_of_Spades.svg`,
     /// `10_of_Hearts.svg`). Pyramid shares the same card SVG set as

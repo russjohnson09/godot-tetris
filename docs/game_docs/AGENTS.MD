@@ -13,8 +13,8 @@ docs/game_docs/
 ```
 
 One file per game or project, named after the project directory
-(`godot/platformer` → `PLATFORMER.MD`, `godot/board_games` →
-`BOARD_GAMES.MD`). When a new game is added under `godot/`, add a
+(`godot/board_games_godot3` → `BOARD_GAMES.MD`). When a new game is
+added under `godot/`, add a
 matching pair.
 
 ## GDD guidelines (`gdd/`)
@@ -27,7 +27,7 @@ matching pair.
   crates, file paths, architecture, backend details, or library choices.
   Functionality may be described in user terms ("play online against a
   friend," "host or join a game") but never by its implementation (no
-  WebRTC, Firebase, GDExtension, etc.).
+  WebRTC, Firebase, GDNative, etc.).
 - **Length:** roughly one page. High-level only — no tuning values,
   exact mechanics tables, or implementation specifics.
 - **Tone:** marketing/design register, not engineering.
@@ -35,7 +35,7 @@ matching pair.
 ## Tech doc guidelines (`tech/`)
 
 - **Do include:** engine and language, project directory, the Rust
-  crates/GDExtension nodes that own rules and presentation, the
+  crates/GDNative nodes that own rules and presentation, the
   core/front-end split, scene/script responsibilities at a naming level,
   asset provenance pointers, testing commands, and how to run the game.
 - **Do not include:** line-level implementation detail, API signatures,

@@ -17,7 +17,7 @@ mix chunk just like WAV (research:
 | Format | OGG Vorbis in the pack → committed as 16-bit PCM WAV (stereo, 44.1 kHz) |
 | Date verified | 2025-12-19 |
 
-## Files used (in `godot/board_games/assets/audio/`)
+## Files used (in `godot/board_games_godot3/assets/audio/`)
 
 | Bundled file | Committed file | Used by |
 |---|---|---|

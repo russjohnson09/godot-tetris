@@ -1,13 +1,11 @@
-# Generic headless Godot video recorder.
+# Generic headless Godot 3 video recorder.
 #
-# Unlike Dockerfile.record-video (a self-contained example that bakes
-# godot_othello's sources and Rust GDExtension into the image), this
-# image contains only the toolchain: the Godot editor, an Xvfb virtual
-# display, ffmpeg/x11grab screen capture, xdotool keystroke injection,
-# PulseAudio (for recording the game's audio through a null sink), and
-# Mesa software OpenGL. The repository is mounted at runtime, so one
-# image records any project -- including GDScript-only ones that need
-# no build step (godot/bpm, godot/marbles, godot/ui_examples).
+# This image contains only the toolchain: the Godot 3 editor, an Xvfb
+# virtual display, ffmpeg/x11grab screen capture, xdotool keystroke
+# injection, PulseAudio (for recording the game's audio through a null
+# sink), and Mesa software OpenGL. The repository is mounted at
+# runtime, so one image records any Godot 3 project -- including
+# pure-GDScript ones that need no build step (godot/os_info_godot3).
 #
 # Build and run (from the repository root):
 #
@@ -15,32 +13,32 @@
 #     -t godot-tetris/record:latest .
 #   docker run --rm \
 #     -v "$PWD:/workspace" -v "$PWD/recordings:/out" \
-#     -e GODOT_PROJECT_DIR=/workspace/godot/marbles \
-#     -e WIDTH=1024 -e HEIGHT=768 \
-#     -e RECORD_OUTPUT=/out/marbles.mp4 \
-#     -e RECORD_SECONDS=20 \
+#     -e GODOT_PROJECT_DIR=/workspace/godot/os_info_godot3 \
+#     -e WIDTH=800 -e HEIGHT=480 \
+#     -e RECORD_OUTPUT=/out/os_info_godot3.mp4 \
+#     -e RECORD_SECONDS=15 \
 #     godot-tetris/record:latest
 #
 # All recorder settings are environment variables read by
 # build-scripts/record-game-video.sh (copied into the image) -- see its
 # header and the "Recording ..." section of build-scripts/README.MD.
-# Mounting the repo read-write lets `godot --import` (IMPORT=1, the
-# default) create each project's .godot/ cache on first run; .godot/ is
-# gitignored.
+# Mounting the repo read-write lets `godot --editor --quit` (IMPORT=1,
+# the default) regenerate each project's .import/ cache on first run;
+# .import/ is gitignored for the Godot 3 projects.
 #
-# Projects whose GDExtension needs a Rust build (godot/othello,
-# godot/tetris, ...) cannot run from a bare mount -- their .so must be
-# built for Linux first. Use Dockerfile.record-video for othello, or
-# build the extension in a builder stage/container and mount the repo
-# with the resulting libraries in place.
+# Projects whose GDNative library needs a Rust build
+# (godot/board_games_godot3) cannot run from a bare mount -- the
+# *_godot3 .so's must be built for Linux first and staged into
+# godot/board_games_godot3/bin/ (./build.sh or the
+# build-board-games-godot3-gdextensions composite action).
 #
 # Useful build args:
-#   GODOT_VERSION   Godot "<major.minor>" stable release (default 4.8,
-#                   matching the config/features of the godot/ projects)
+#   GODOT_VERSION   Godot 3 "<major.minor>" stable release (default 3.6,
+#                   matching the godot/*_godot3 projects)
 
 FROM ubuntu:24.04
 
-ARG GODOT_VERSION=4.8
+ARG GODOT_VERSION=3.6
 
 ENV DEBIAN_FRONTEND=noninteractive \
     LANG=C.UTF-8 \
@@ -71,18 +69,19 @@ RUN apt-get update \
         pulseaudio pulseaudio-utils libasound2-plugins alsa-utils \
  && rm -rf /var/lib/apt/lists/*
 
-# Godot editor (official non-mono Linux build). No export templates:
-# projects run with the editor binary, so no export preset is needed.
+# Godot 3 editor (official non-mono Linux build, x11.64 naming). No
+# export templates: projects run with the editor binary, so no export
+# preset is needed.
 RUN set -eux; \
     base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"; \
     tmp_dir="$(mktemp -d)"; \
     curl -fL -o "${tmp_dir}/godot.zip" \
-        "${base_url}/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"; \
+        "${base_url}/Godot_v${GODOT_VERSION}-stable_x11.64.zip"; \
     unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"; \
     install -D -m 0755 \
-        "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" \
+        "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_x11.64" \
         /usr/local/bin/godot; \
-    ln -sf godot /usr/local/bin/godot-4; \
+    ln -sf godot /usr/local/bin/godot-3; \
     rm -rf "${tmp_dir}"; \
     godot --version; \
     ffmpeg -hide_banner -formats 2>/dev/null | grep -q pulse
@@ -104,7 +103,7 @@ RUN chmod +x /usr/local/bin/record-game-video.sh
 # Mount the repository at /workspace and a host directory at /out to
 # collect the video, e.g.
 #   docker run --rm -v "$PWD:/workspace" -v "$PWD/recordings:/out" \
-#     -e GODOT_PROJECT_DIR=/workspace/godot/marbles godot-tetris/record:latest
+#     -e GODOT_PROJECT_DIR=/workspace/godot/os_info_godot3 godot-tetris/record:latest
 ENV RECORD_OUTPUT=/out/gameplay.mp4
 VOLUME ["/out"]
 

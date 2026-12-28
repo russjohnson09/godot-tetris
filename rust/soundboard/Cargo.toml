@@ -19,8 +19,7 @@ name = "soundboard"
 path = "src/main.rs"
 
 [workspace]
-members = [".", "soundboard_godot"]
-default-members = [".", "soundboard_godot"]
+members = ["."]
 resolver = "2"
 
 [workspace.lints.rust]

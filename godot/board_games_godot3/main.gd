@@ -6,8 +6,8 @@ extends Node2D
 ## online popup, sound player); the Rust CheckersCore node is a
 ## headless logic/network node that exposes board queries and
 ## click/host/join funcs and emits state/board/step/message
-## signals (see rust/checkers/checkers_godot/src/lib.rs); Firebase
-## sign-in is the separate FirebaseAuth node (rust/firebase/auth_godot). This
+## signals (see godot/checkers_godot3/rust/src/lib.rs); Firebase
+## sign-in is the separate FirebaseAuth node (godot/firebase_auth_godot3/rust). This
 ## script only wires the scenes to the core and switches their
 ## visibility with the core's app state, plus paints the window
 ## background colour the old Rust renderer filled every frame.
@@ -63,14 +63,14 @@ onready var sound_player: Node = $SoundPlayer
 func _ready() -> void:
 	core = $CheckersCore as Node
 	if core == null or core.get_script() == null:
-		push_error("CheckersCore extension node missing - build rust/checkers/checkers_godot first (see README.md).")
+		push_error("CheckersCore extension node missing - build godot/checkers_godot3/rust first (./build.sh).")
 		return
 	# Firebase sign-in lives in the shared FirebaseAuth extension
-	# (rust/firebase/auth_godot); the popup/menu read it for the
+	# (godot/firebase_auth_godot3/rust); the popup/menu read it for the
 	# signed-in line and fetch the ID token for host/join/list.
 	auth = $FirebaseAuth as Node
 	if auth == null or auth.get_script() == null:
-		push_error("FirebaseAuth extension node missing - build rust/firebase/auth_godot first (see README.md). Online play will run signed-out.")
+		push_error("FirebaseAuth extension node missing - build godot/firebase_auth_godot3/rust first (./build.sh). Online play will run signed-out.")
 		auth = null
 	board.bind_core(core)
 	hud.bind_core(core)

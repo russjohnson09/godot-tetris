@@ -1,7 +1,6 @@
 //! `ChessCore` Godot 3 GDNative node: the headless logic half of the
-//! Godot chess front-end (`godot/board_games/chess/`), ported from
-//! `rust/chess/chess_godot` (the Godot 4 GDExtension) so the project
-//! can run on GLES2.
+//! Godot chess front-end (`godot/board_games_godot3/chess/`), ported
+//! from the Godot 4 GDExtension so the project can run on GLES2.
 //!
 //! Presentation lives in that project's Godot scenes — the board
 //! view draws squares/highlights and one piece sprite per

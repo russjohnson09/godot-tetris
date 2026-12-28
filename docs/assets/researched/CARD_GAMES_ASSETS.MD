@@ -6,7 +6,7 @@ solitaire/card front-ends: `rust/klondike`, `rust/golf`,
 `rust/canasta`, and `godot/board_games`. Researched 2026-12-23.
 
 Current state: all card faces already share the adopted CC0
-**54-card Wikimedia SVG set** (`godot/board_games/assets/cards/`,
+**54-card Wikimedia SVG set** (`godot/board_games_godot3/assets/cards/`,
 rasterized at runtime with `resvg`; see
 `rust/klondike/docs/ASSETS_USED.MD` and
 `docs/FREE_SOUNDS_AND_IMAGES.MD`). The remaining gaps this doc
@@ -22,7 +22,7 @@ surfaces**, and **card audio** (deal / shuffle / place / win).
 | Playing Cards — Byron Knoll | <https://opengameart.org/content/playing-cards-vector-png> | CC0 | SVG vector + PNG | The classic vector deck (52 + jokers + backs); a full alternate face set if a non-Wikimedia look is ever wanted. |
 | Kenney Boardgame Pack — cards | <https://kenney.nl/assets/boardgame-pack> | CC0 | PNG + SVG + spritesheets | 68 card PNGs including multiple backs and a joker; chunkier Kenney style suits `golf_kids`-adjacent aesthetics. |
 | OpenClipart playing cards | <https://www.openclipart.org/detail/117451/playing-cards> | CC0 | SVG | 52-card set already indexed in `GENERAL_GAME_ASSETS.MD` as the fallback to the in-repo set. |
-| Wikimedia OpenClipart card backs (Back01–Back10) | <https://commons.wikimedia.org/wiki/Category:OpenClipart_playing_card_backs> | CC0 | SVG | **Partially adopted 2026-12-24** — Back01–Back08 now live in `godot/board_games/assets/cards/` and are selectable under Klondike Settings → Card back. Back09/Back10 URLs confirmed CC0 but fetches were cut short by Wikimedia's aggressive rate limiting (see `rust/klondike/docs/ASSETS_USED.MD`). |
+| Wikimedia OpenClipart card backs (Back01–Back10) | <https://commons.wikimedia.org/wiki/Category:OpenClipart_playing_card_backs> | CC0 | SVG | **Partially adopted 2026-12-24** — Back01–Back08 now live in `godot/board_games_godot3/assets/cards/` and are selectable under Klondike Settings → Card back. Back09/Back10 URLs confirmed CC0 but fetches were cut short by Wikimedia's aggressive rate limiting (see `rust/klondike/docs/ASSETS_USED.MD`). |
 | SVG playing card backs — Wikimedia category | <https://commons.wikimedia.org/wiki/Category:SVG_playing_card_backs> | Mixed (per-file) | SVG | ~30 backs (`Card back NN.svg`, Atlas deck, blue/red subcategories). Only the `BackNN.svg` series shares our adopted OpenClipart set; other files need individual license checks before use. |
 | Playing cards back vector svg — BdRGames | <https://opengameart.org/content/playing-cards-back-vector-svg> | CC0 | SVG + generator script | Uploaded 2025-08; vector backs plus a Python script that generates variants — good if procedurally generated backs are ever wanted. Eyeball quality before adopting. |
 | OpenDecks — public domain/CC0 deck | <https://github.com/hhonbo/OpenDecks-Public-Domain-and-CC0-Playing-Cards> | CC0 / public domain | SVG + PNG | Full 54-card deck with 2 card backs (blue, red); ornate court-style faces. Backs are a different art style from the Wikimedia set. |
@@ -32,7 +32,7 @@ surfaces**, and **card audio** (deal / shuffle / place / win).
 
 | Asset | Source | License | Format | Notes |
 |---|---|---|---|---|
-| LivePBR `card_table_felt.png` | `godot/board_games/assets/textures/card_table_felt.png` | CC0 (already in repo) | PNG | Already adopted — reusable as the shared table surface for every solitaire game; no new license work needed. |
+| LivePBR `card_table_felt.png` | `godot/board_games_godot3/assets/textures/card_table_felt.png` | CC0 (already in repo) | PNG | Already adopted — reusable as the shared table surface for every solitaire game; no new license work needed. |
 | Poly Haven fabric/leather PBR | <https://polyhaven.com> | CC0 | Albedo/normal/roughness | Higher-res felt/leather/wood surfaces if a second table skin is wanted. |
 | Wooden Board Textures — OGA | <https://opengameart.org/content/seamless-wood-textures> | CC0 | PNG | Seamless wood for table borders or a card-table frame. |
 
@@ -70,5 +70,5 @@ source URL, license, author, and verification date here and in
 `docs/FREE_SOUNDS_AND_IMAGES.MD` once files are committed; create a
 `docs/assets/used/<PACK>.MD` record and update the project's
 `ASSETS_USED.md`/`SOURCES.MD` manifest. Shared files should live in
-`godot/board_games/assets/` alongside the existing card set rather
+`godot/board_games_godot3/assets/` alongside the existing card set rather
 than being duplicated per project.

@@ -59,14 +59,9 @@ runs:
           local name="$1"
           local dir="godot/${name}_godot3/rust"
           local pkg="${name}_godot3"
-          # --no-default-features builds with the vendored API JSON AND
-          # disables the checkers `network` default feature (WebRTC
-          # stack); keep online play in CI exports by re-enabling it
-          # for the checkers crate only.
-          local -a feature_args=()
-          if [ "${pkg}" = "checkers_godot3" ]; then
-            feature_args+=(--features network)
-          fi
+          # --no-default-features builds with the vendored API JSON (no
+          # Godot 3 binary needed). Checkers online play is stubbed
+          # unconditionally, so no crate needs extra feature flags.
           if [ -n "${ANDROID_ABI}" ]; then
             local -a cargo_profile_args=()
             case "${ANDROID_PROFILE}" in
@@ -74,9 +69,9 @@ runs:
               release) cargo_profile_args+=(--release) ;;
               *) echo "::error::Unsupported android_profile: ${ANDROID_PROFILE}" >&2; return 1 ;;
             esac
-            (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build "${cargo_profile_args[@]}" -p "${pkg}" --no-default-features "${feature_args[@]}")
+            (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build "${cargo_profile_args[@]}" -p "${pkg}" --no-default-features)
           else
-            cargo build --manifest-path "${dir}/Cargo.toml" -p "${pkg}" --no-default-features "${feature_args[@]}"
+            cargo build --manifest-path "${dir}/Cargo.toml" -p "${pkg}" --no-default-features
           fi
         }
         export -f build_one

@@ -23,14 +23,12 @@ total). The ggez game crates that used to share one workspace
 `Cargo.toml` at `rust/<game>/` carrying the same `[workspace.lints]`
 block and only the `[workspace.dependencies]` their members use.
 
-The Godot GDExtension crates (`*_godot`, `firebase/auth_godot`,
-`platformer`, `othello`, `tetris`, …) remain separate workspaces that
-path-depend on the game `core` crates — path deps do not require the
-dependency to share a workspace, so the split did not touch them (see
-the per-game `exclude` lists, e.g. `rust/chess/Cargo.toml` excludes
-`chess_godot`). Keeping the cdylibs out of the ggez crates' workspaces
-still prevents the `godot` crate (and its Android cross-build
-requirements) from entering their dependency graphs.
+The Godot 3 GDNative crates (`godot/*_godot3/rust`) are separate
+workspaces that path-depend on the game `core` crates — path deps do
+not require the dependency to share a workspace, so the split did not
+touch them. Keeping the cdylibs out of the ggez crates' workspaces
+still prevents the `gdnative` crates from entering their dependency
+graphs.
 
 ## Cleaning up build artifacts
 
@@ -81,19 +79,15 @@ Effects:
   workspace lints (only the two microphone GUIs opt in via
   `[lints] workspace = true`).
 
-The godot `*_godot` crates were deliberately left as separate
-workspaces for now: merging them would move their `target/` dir and
-break every `.gdextension` file's hard-coded `res://../../rust/<crate>/
-target/...` path (plus the CI `build-gdextensions` action and Android
-Docker paths). That migration is still available if wanted — see the
-options below.
+The `godot/*_godot3/rust` crates are deliberately left as separate
+workspaces: merging them would move their `target/` dirs and break the
+staging convention where `godot/board_games_godot3/build.sh` copies
+each `lib<name>_godot3.so` into `bin/` for the `*.gdnlib` files.
 
-CI works around the duplication without moving `target/`: the
-`build-gdextensions` composite action points `CARGO_TARGET_DIR` at one
-shared directory for the whole step (so `godot`/`serde`/etc. compile
-once across the standalone workspaces) and then copies each produced
-cdylib back into the per-workspace `target/debug/` path the
-`.gdextension` files load.
+CI builds them with `--no-default-features` (vendored GDNative API
+JSON) via the `build-board-games-godot3-gdextensions` composite
+action, which stages the produced `.so`/`.dll` into
+`godot/board_games_godot3/bin/`.
 
 ## Can the redundant `target/` directories be reduced?
 
@@ -122,15 +116,12 @@ safely in one directory.
 
 **Blockers / costs — this is why it is not enabled:**
 
-- **`.gdextension` paths are hard-coded per project.** Every
-  `godot/**/*.gdextension` file points at
-  `res://../../rust/<project>/target/<profile>/lib<name>.so|dll`
-  (e.g. `godot/othello/OthelloGodot.gdextension` →
-  `rust/othello/target/debug/libothello_godot.so`). Switching to a
-  shared target dir requires updating every `.gdextension` file to
-  `res://../../rust/target/...`. Library file names are unique per
-  crate, so the shared `debug/`/`release/` dirs can host them all — but
-  every file must be found and edited.
+- **`*.gdnlib` + `bin/` staging is per-crate.** The Godot 3
+  projects load `res://bin/lib<name>_godot3.so` copied from
+  `godot/<name>_godot3/rust/target/<profile>/`. Switching to a shared
+  target dir requires adjusting the `build.sh` staging loops —
+  library file names are unique per crate, so the shared `debug/`/
+  `release/` dirs can host them all.
 - **`cargo clean` becomes a footgun.** `cargo clean` in *any* workspace
   removes the entire shared `target/` directory, wiping artifacts for
   all ~30 projects. `cargo-clean-all.sh` would also collapse to a
@@ -155,10 +146,10 @@ same reason: caching ~30 `target/` directories was the fragile part.
 
 ### 3. Consolidate the standalone workspaces into fewer workspaces
 
-Rejected. Merging e.g. all `*_godot` crates into one workspace would
-still duplicate the `godot` crate's deps across unrelated crates, and
-merging them into the ggez workspace is exactly what the `exclude`
-split exists to prevent (see above).
+Rejected. Merging e.g. all `*_godot3` crates into one workspace
+would still duplicate the `gdnative` deps across unrelated crates, and
+merging them into the ggez workspace is exactly what the
+standalone-workspace split exists to prevent (see above).
 
 ### 4. Compiler caches (sccache, shared CARGO_HOME registry)
 

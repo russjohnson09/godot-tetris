@@ -1,15 +1,15 @@
 name: Setup Godot editor
 
 description: >-
-  Download and install a pinned Godot editor on Linux or Windows runners,
-  optionally installing a subset of the export templates. Adds the binary
-  directory to PATH for subsequent steps. Supports both Godot 4.x and
-  Godot 3.x release asset/template naming (3.x uses x11.64 / linux_x11_64
-  names instead of linux.x86_64 / linux_debug.x86_64).
+  Download and install a pinned Godot 3.x editor on Linux or Windows
+  runners, optionally installing a subset of the export templates.
+  Adds the binary directory to PATH for subsequent steps. Godot 3.x
+  release assets/templates use x11.64 / linux_x11_64 names (not the
+  Godot 4 linux.x86_64 / linux_debug.x86_64 names).
 
 inputs:
   version:
-    description: Godot version (e.g. "4.8" or "3.6")
+    description: Godot 3.x version (e.g. "3.6")
     required: true
   templates:
     description: >-
@@ -34,27 +34,20 @@ runs:
       shell: bash
       run: |
         mkdir -p "$HOME/.local/bin" \
-          "$HOME/.local/share/godot/export_templates" \
           "$HOME/.local/share/godot/templates" \
-          "$HOME/AppData/Roaming/Godot/export_templates" \
           "$HOME/AppData/Roaming/Godot/templates"
 
     # Caches the ~100MB editor plus up to ~1GB of export templates so
     # repeat runs skip the GitHub-release download entirely. Keyed by
     # version + template set + OS/architecture because the installed
-    # contents differ. Godot 4 keeps templates under export_templates/,
-    # Godot 3 under templates/ -- cache both so a cache hit (which
-    # skips the install step) still leaves the templates in the dir the
-    # engine looks in.
+    # contents differ. Godot 3 keeps templates under templates/.
     - name: Cache Godot ${{ inputs.version }}
       id: godot-cache
       uses: actions/cache@v4
       with:
         path: |
           ~/.local/bin/godot
-          ~/.local/share/godot/export_templates
           ~/.local/share/godot/templates
-          ~/AppData/Roaming/Godot/export_templates
           ~/AppData/Roaming/Godot/templates
         key: godot-${{ inputs.version }}-${{ inputs.templates }}-${{ runner.os }}-${{ runner.arch }}
 
@@ -67,126 +60,76 @@ runs:
       run: |
         set -x
         set -euo pipefail
+        case "${GODOT_VERSION}" in
+          3.*) ;;
+          *) echo "setup-godot only supports Godot 3.x (got '${GODOT_VERSION}')" >&2; exit 1 ;;
+        esac
         base_url="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable"
         tmp_dir="$(mktemp -d)"
 
-        # Godot 3.x releases name the Linux editor zip "x11.64" (x86_64)
-        # and "x11.32" (i386); the extracted binary matches. 4.x uses
-        # "linux.x86_64"/"linux.arm64" and the same binary name.
-        is_godot3=0
-        case "${GODOT_VERSION}" in
-          3.*) is_godot3=1 ;;
-        esac
-
+        # Godot 3.x names the Linux editor zip "x11.64" (x86_64),
+        # "x11.32" (i386) and "linux.arm64"/"linux.arm32" for ARM; the
+        # extracted binary matches the zip's name.
         if [ "${RUNNER_OS}" = "Windows" ]; then
-          # 7-Zip is preinstalled on windows-latest runners. Asset and
-          # binary names are identical across 3.x and 4.x on Windows.
+          # 7-Zip is preinstalled on windows-latest runners.
           export PATH="$PATH:/c/Program Files/7-Zip"
           curl -fL -o "${tmp_dir}/godot.zip" "${base_url}/Godot_v${GODOT_VERSION}-stable_win64.exe.zip"
           7z x -y "${tmp_dir}/godot.zip" -o"${tmp_dir}/godot"
           install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_win64.exe" "$HOME/.local/bin/godot"
         else
           case "$(uname -m)" in
-            x86_64) godot_arch="x86_64" ;;
-            aarch64|arm64) godot_arch="arm64" ;;
-            armv6l|armv7l) godot_arch="arm32" ;;
-            i386|i686) godot_arch="x86_32" ;;
+            x86_64) g3_arch="x11.64" ;;
+            aarch64|arm64) g3_arch="linux.arm64" ;;
+            armv6l|armv7l) g3_arch="linux.arm32" ;;
+            i386|i686) g3_arch="x11.32" ;;
             *) echo "Unsupported Linux architecture: $(uname -m)" >&2; exit 1 ;;
           esac
-          if [ "${is_godot3}" -eq 1 ]; then
-            case "${godot_arch}" in
-              x86_64) g3_arch="x11.64"; g3_bin="x11.64" ;;
-              x86_32) g3_arch="x11.32"; g3_bin="x11.32" ;;
-              arm64)  g3_arch="linux.arm64"; g3_bin="linux.arm64" ;;
-              arm32)  g3_arch="linux.arm32"; g3_bin="linux.arm32" ;;
-            esac
-            curl -fL -o "${tmp_dir}/godot.zip" "${base_url}/Godot_v${GODOT_VERSION}-stable_${g3_arch}.zip"
-            unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
-            install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_${g3_bin}" "$HOME/.local/bin/godot"
-          else
-            curl -fL -o "${tmp_dir}/godot.zip" "${base_url}/Godot_v${GODOT_VERSION}-stable_linux.${godot_arch}.zip"
-            unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
-            install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_linux.${godot_arch}" "$HOME/.local/bin/godot"
-          fi
+          curl -fL -o "${tmp_dir}/godot.zip" "${base_url}/Godot_v${GODOT_VERSION}-stable_${g3_arch}.zip"
+          unzip -q "${tmp_dir}/godot.zip" -d "${tmp_dir}/godot"
+          install -D -m 0755 "${tmp_dir}/godot/Godot_v${GODOT_VERSION}-stable_${g3_arch}" "$HOME/.local/bin/godot"
         fi
 
         if [ "${TEMPLATES}" != "none" ]; then
           curl -fL -o "${tmp_dir}/templates.tpz" "${base_url}/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
           if [ "${RUNNER_OS}" = "Windows" ]; then
             # On Windows Godot reads templates from %APPDATA%/Godot/...,
-            # not the XDG path used on Linux. Godot 4 uses
-            # export_templates/, Godot 3 uses templates/.
-            if [ "${is_godot3}" -eq 1 ]; then
-              templates_dir="$APPDATA/Godot/templates/${GODOT_VERSION}.stable"
-            else
-              templates_dir="$APPDATA/Godot/export_templates/${GODOT_VERSION}.stable"
-            fi
+            # not the XDG path used on Linux.
+            templates_dir="$APPDATA/Godot/templates/${GODOT_VERSION}.stable"
             mkdir -p "$templates_dir"
             7z x -y "${tmp_dir}/templates.tpz" -o"${tmp_dir}/templates"
             find "${tmp_dir}/templates" -type f -exec cp {} "$templates_dir/" \;
-            if [ "${is_godot3}" -eq 1 ]; then
-              test -f "$templates_dir/windows_64_debug.exe"
-              test -f "$templates_dir/windows_64_release.exe"
-            else
-              test -f "$templates_dir/windows_debug_x86_64.exe"
-              test -f "$templates_dir/windows_release_x86_64.exe"
-            fi
+            test -f "$templates_dir/windows_64_debug.exe"
+            test -f "$templates_dir/windows_64_release.exe"
             test -f "$templates_dir/version.txt"
           else
-            if [ "${is_godot3}" -eq 1 ]; then
-              templates_dir="$HOME/.local/share/godot/templates/${GODOT_VERSION}.stable"
-            else
-              templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-            fi
+            templates_dir="$HOME/.local/share/godot/templates/${GODOT_VERSION}.stable"
             mkdir -p "$templates_dir"
             unzip -q "${tmp_dir}/templates.tpz" -d "${tmp_dir}/templates"
-            if [ "${is_godot3}" -eq 1 ]; then
-              # Godot 3.x template names: linux_x11_{64,32,arm64,arm32}_{debug,release}.
-              case "${godot_arch}" in
-                x86_64) g3_tpl="x11_64" ;;
-                x86_32) g3_tpl="x11_32" ;;
-                arm64)  g3_tpl="x11_arm64" ;;
-                arm32)  g3_tpl="x11_arm32" ;;
-              esac
-            fi
+            # Godot 3.x template names: linux_x11_{64,32,arm64,arm32}_{debug,release}.
+            case "$(uname -m)" in
+              x86_64) g3_tpl="x11_64" ;;
+              aarch64|arm64) g3_tpl="x11_arm64" ;;
+              armv6l|armv7l) g3_tpl="x11_arm32" ;;
+              i386|i686) g3_tpl="x11_32" ;;
+            esac
             case "${TEMPLATES}" in
               linux)
-                if [ "${is_godot3}" -eq 1 ]; then
-                  find "${tmp_dir}/templates" -name "linux_${g3_tpl}_debug" -exec cp {} "$templates_dir/" \;
-                  find "${tmp_dir}/templates" -name "linux_${g3_tpl}_release" -exec cp {} "$templates_dir/" \;
-                else
-                  find "${tmp_dir}/templates" -name "linux_debug.${godot_arch}" -exec cp {} "$templates_dir/" \;
-                  find "${tmp_dir}/templates" -name "linux_release.${godot_arch}" -exec cp {} "$templates_dir/" \;
-                fi
+                find "${tmp_dir}/templates" -name "linux_${g3_tpl}_debug" -exec cp {} "$templates_dir/" \;
+                find "${tmp_dir}/templates" -name "linux_${g3_tpl}_release" -exec cp {} "$templates_dir/" \;
                 find "${tmp_dir}/templates" -name 'version.txt' -exec cp {} "$templates_dir/" \;
-                if [ "${is_godot3}" -eq 1 ]; then
-                  test -f "$templates_dir/linux_${g3_tpl}_debug"
-                  test -f "$templates_dir/linux_${g3_tpl}_release"
-                else
-                  test -f "$templates_dir/linux_debug.${godot_arch}"
-                  test -f "$templates_dir/linux_release.${godot_arch}"
-                fi
+                test -f "$templates_dir/linux_${g3_tpl}_debug"
+                test -f "$templates_dir/linux_${g3_tpl}_release"
                 ;;
               android)
                 find "${tmp_dir}/templates" -name 'android_debug.apk' -exec cp {} "$templates_dir/" \;
                 find "${tmp_dir}/templates" -name 'android_release.apk' -exec cp {} "$templates_dir/" \;
-                if [ "${is_godot3}" -eq 1 ]; then
-                  find "${tmp_dir}/templates" -name "linux_${g3_tpl}_debug" -exec cp {} "$templates_dir/" \;
-                  find "${tmp_dir}/templates" -name "linux_${g3_tpl}_release" -exec cp {} "$templates_dir/" \;
-                else
-                  find "${tmp_dir}/templates" -name "linux_debug.${godot_arch}" -exec cp {} "$templates_dir/" \;
-                  find "${tmp_dir}/templates" -name "linux_release.${godot_arch}" -exec cp {} "$templates_dir/" \;
-                fi
+                find "${tmp_dir}/templates" -name "linux_${g3_tpl}_debug" -exec cp {} "$templates_dir/" \;
+                find "${tmp_dir}/templates" -name "linux_${g3_tpl}_release" -exec cp {} "$templates_dir/" \;
                 find "${tmp_dir}/templates" -name 'version.txt' -exec cp {} "$templates_dir/" \;
                 test -f "$templates_dir/android_debug.apk"
                 test -f "$templates_dir/android_release.apk"
-                if [ "${is_godot3}" -eq 1 ]; then
-                  test -f "$templates_dir/linux_${g3_tpl}_debug"
-                  test -f "$templates_dir/linux_${g3_tpl}_release"
-                else
-                  test -f "$templates_dir/linux_debug.${godot_arch}"
-                  test -f "$templates_dir/linux_release.${godot_arch}"
-                fi
+                test -f "$templates_dir/linux_${g3_tpl}_debug"
+                test -f "$templates_dir/linux_${g3_tpl}_release"
                 ;;
               all)
                 find "${tmp_dir}/templates" -type f -exec cp {} "$templates_dir/" \;

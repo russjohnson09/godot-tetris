@@ -40,7 +40,7 @@ on:
         default: "2"
 
 env:
-  GODOT_VERSION: "4.8"
+  GODOT_VERSION: "3.6"
   SLACK_CHANNEL_ID: G4NKS3G3D
   SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
   GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
@@ -117,14 +117,10 @@ jobs:
           workspaces: |
             rust
             rust/chat_firebase
-            rust/checkers/checkers_godot
-            rust/chess/chess_godot
-            rust/crt_warp_shader
-            rust/example_godot_extension
-            rust/firebase/auth_godot
+            rust/checkers
+            rust/chess
             rust/gba_rust
-            rust/golf/golf_godot
-            rust/klondike/klondike_godot
+            rust/klondike
             rust/loss
             rust/microphone
             rust/openrouter_chat
@@ -136,24 +132,29 @@ jobs:
             rust/secure_password_store
             rust/soundboard
             rust/speech_synthesis
-            rust/spider_godot
             rust/sqlite_chat
             rust/straycat_wrapper
             rust/stylophone
             rust/tetris
             rust/tetromino_sheet
-            rust/tripeaks/tripeaks_godot
             rust/tts_wrapper
-            rust/tv_static_shader
             rust/voicebank_creator
             rust/webrtc_firebase
+            godot/checkers_godot3/rust
+            godot/chess_godot3/rust
+            godot/firebase_auth_godot3/rust
+            godot/golf_godot3/rust
+            godot/klondike_godot3/rust
+            godot/spider_godot3/rust
+            godot/tripeaks_godot3/rust
 
-      # GDExtension cdylibs are deliberately not built up front: the step
+      # GDNative cdylibs are deliberately not built up front: the step
       # added 5+ minutes to every issue handoff and most issues never
       # touch them. The environment above (toolchain, sccache,
       # rust-cache) can still build them, so devin cargo-builds an
-      # extension on demand when an issue needs it (AGENTS.MD "Rebuilding
-      # Godot extensions"), and godot-tests.yml builds them in CI.
+      # extension on demand when an issue needs it (AGENTS.MD
+      # "Rebuilding Godot extensions"), and the board-games workflows
+      # build them in CI.
 
       - name: Create or continue issue branch
         run: |
@@ -196,7 +197,7 @@ jobs:
 
           - Implement or fix the issue described above in this repository.
           - Follow AGENTS.MD conventions (read it first).
-          - Verify your work with the repo's checks (e.g. cargo test/check, godot headless tests) where practical.
+          - Verify your work with the repo's checks (e.g. cargo test/check, godot3 smoke tests) where practical.
           - Do NOT create branches, commit, push, or open pull requests — the workflow handles git and PR creation after you finish.
           - Do NOT modify OPENCODE_IMPLEMENT.MD.
           - Before you finish, write DEVIN_SUMMARY.md in the repo root:

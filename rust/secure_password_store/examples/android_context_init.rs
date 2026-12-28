@@ -5,7 +5,7 @@
 //! How to use this file:
 //!
 //! 1. Copy it into the extension crate (e.g.
-//!    `secure_password_store_godot/src/android_context_init.rs`) and declare
+//!    `godot/firebase_auth_godot3/rust/src/android_context_init.rs`) and declare
 //!    it Android-only from the crate root:
 //!
 //!    ```ignore

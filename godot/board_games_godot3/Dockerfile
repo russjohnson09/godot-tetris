@@ -5,8 +5,8 @@
 # Android and export the Godot 3.6 project to an APK, all inside one
 # image -- no host-side Godot/Rust/Android SDK required.
 #
-# This is the Godot 3 sibling of godot/board_games/Dockerfile and
-# mirrors the .github/workflows/build-board-games-godot3-android.yml
+# This Dockerfile mirrors the
+# .github/workflows/build-board-games-godot3-android.yml
 # leg, so a plain `docker build` from the repository root produces the
 # APK:
 #
@@ -227,9 +227,8 @@ COPY rust/vendor ./rust/vendor
 # of their parent workspaces (rust/checkers, rust/secure_password_store,
 # rust/klondike, rust/spider_solitaire, rust/chess, rust/tripeaks,
 # rust/golf, rust/chat_firebase). Copy each whole parent dir so the
-# [workspace] root and every member resolve (mirroring
-# godot/board_games/Dockerfile); the .dockerignore keeps **/target out
-# of the context.
+# [workspace] root and every member resolve; the .dockerignore keeps
+# **/target out of the context.
 COPY rust/checkers ./rust/checkers
 COPY rust/chat_firebase ./rust/chat_firebase
 # checkers_network uses the shared p2p_transport standalone workspace,

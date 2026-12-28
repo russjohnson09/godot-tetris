@@ -132,7 +132,7 @@ func _ready() -> void:
 ##
 ## `own_core` is typed `ChessCore` (extensions are assumed built
 ## — see AGENTS.md), so `start_game` gets real argument checking.
-## The start_game signature (rust/chess/chess_godot/src/lib.rs);
+## The start_game signature (godot/chess_godot3/rust/src/lib.rs);
 ## mode/human_side are the Rust GameMode/HumanSide enums exchanged
 ## as int discriminants — pass the ChessCore.GAME_MODE_*/
 ## HUMAN_SIDE_* class constants, anything else is a call error:

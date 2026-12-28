@@ -40,8 +40,9 @@ set -euo pipefail
 #             path is printed).
 #
 #   --godot-extensions
-#             Only test/lint the Rust GDExtension crates (the same
-#             spec list .github/actions/build-gdextensions uses),
+#             Only test/lint the Godot 3 GDNative extension crates
+#             (the godot/*_godot3/rust workspaces, built with
+#             --no-default-features so no Godot 3 binary is needed),
 #             via `cargo test/clippy -p <pkg>` inside each crate's
 #             workspace. Local-use only; CI inlines the same specs in
 #             .github/workflows/rust-checks.yml.
@@ -122,6 +123,10 @@ run_for_manifest() {
   # Optional package name: restrict cargo test/clippy to -p <pkg>
   # instead of the whole workspace (used by --godot-extensions).
   local pkg="${3:-}"
+  # Optional extra cargo flags (e.g. --no-default-features for the
+  # godot/*_godot3 GDNative crates, so the vendored GDNative API JSON
+  # is used and no Godot 3 binary is needed).
+  local flags="${4:-}"
   local dir
   dir="$(dirname "$manifest")"
   echo "=== $label ==="
@@ -151,10 +156,10 @@ run_for_manifest() {
         --component rust-src --component clippy >/dev/null
       RUSTUP_TOOLCHAIN=nightly cargo clippy --workspace -- -D warnings
     elif [[ -n "$pkg" ]]; then
-      echo "--- cargo test -p $pkg ---"
-      cargo test -p "$pkg"
-      echo "--- cargo clippy -p $pkg ---"
-      cargo clippy -p "$pkg" --all-targets -- -D warnings
+      echo "--- cargo test -p $pkg $flags ---"
+      cargo test -p "$pkg" $flags
+      echo "--- cargo clippy -p $pkg $flags ---"
+      cargo clippy -p "$pkg" $flags --all-targets -- -D warnings
     else
       echo "--- cargo test ---"
       cargo test --workspace
@@ -192,10 +197,10 @@ run_parallel() {
       plogs=("${plogs[@]:1}")
     fi
 
-    IFS='|' read -r manifest label pkg <<<"$item"
+    IFS='|' read -r manifest label pkg flags <<<"$item"
     safe_label="$(printf '%s' "$label" | tr '/ ' '__')"
     log="$logdir/$safe_label.log"
-    ( run_for_manifest "$manifest" "$label" "$pkg" >"$log" 2>&1 ) &
+    ( run_for_manifest "$manifest" "$label" "$pkg" "$flags" >"$log" 2>&1 ) &
     pids+=("$!")
     plabels+=("$label")
     plogs+=("$log")
@@ -240,7 +245,6 @@ standalone_manifests=(
   "$RUST_DIR/chinese_checkers/Cargo.toml"
   "$RUST_DIR/golf/Cargo.toml"
   "$RUST_DIR/klondike/Cargo.toml"
-  "$RUST_DIR/klondike/klondike_godot/Cargo.toml"
   "$RUST_DIR/mancala/Cargo.toml"
   "$RUST_DIR/math_quiz/Cargo.toml"
   "$RUST_DIR/marbles/Cargo.toml"
@@ -254,12 +258,7 @@ standalone_manifests=(
   "$RUST_DIR/tripeaks/Cargo.toml"
   "$RUST_DIR/golf_kids/Cargo.toml"
   "$RUST_DIR/chat_firebase/Cargo.toml"
-  "$RUST_DIR/checkers/checkers_godot/Cargo.toml"
-  "$RUST_DIR/chess/chess_godot/Cargo.toml"
-  "$RUST_DIR/crt_warp_shader/Cargo.toml"
   "$RUST_DIR/egui_apps/Cargo.toml"
-  "$RUST_DIR/example_godot_extension/Cargo.toml"
-  "$RUST_DIR/firebase/auth_godot/Cargo.toml"
   "$RUST_DIR/firebase/note_taker/Cargo.toml"
   "$RUST_DIR/gba_rust/Cargo.toml"
   "$RUST_DIR/loss/Cargo.toml"
@@ -273,12 +272,10 @@ standalone_manifests=(
   "$RUST_DIR/secure_password_store/Cargo.toml"
   "$RUST_DIR/soundboard/Cargo.toml"
   "$RUST_DIR/speech_synthesis/Cargo.toml"
-  "$RUST_DIR/spider_godot/Cargo.toml"
   "$RUST_DIR/stylophone/Cargo.toml"
   "$RUST_DIR/tetris/Cargo.toml"
   "$RUST_DIR/tetromino_sheet/Cargo.toml"
   "$RUST_DIR/tts_wrapper/Cargo.toml"
-  "$RUST_DIR/tv_static_shader/Cargo.toml"
   "$RUST_DIR/webrtc_firebase/Cargo.toml"
   "$RUST_DIR/p2p_transport/Cargo.toml"
 )
@@ -293,43 +290,38 @@ for manifest in "${standalone_manifests[@]}"; do
   work_items+=("${manifest}|${manifest#$ROOT_DIR/}|")
 done
 
-# --godot-extensions: replace the sweep with just the GDExtension
-# crates. Specs are "<dir under rust/>|<package>" pairs -- the same
-# list .github/actions/build-gdextensions builds; an empty package
-# means the crate is its own single-target workspace.
+# --godot-extensions: replace the sweep with just the Godot 3
+# GDNative extension crates. Specs are "<dir under godot/>|<package>"
+# pairs -- the same list .github/workflows/rust-checks.yml builds;
+# each crate gets --no-default-features so the vendored GDNative API
+# JSON is used (no Godot 3 binary needed for codegen).
 if [[ "$GODOT_EXTENSIONS" -eq 1 ]]; then
   work_items=()
-  gdext_specs=(
-    "checkers/checkers_godot|checkers_godot"
-    "firebase/auth_godot|firebase_auth_godot"
-    "klondike/klondike_godot|klondike_godot"
-    "spider_godot|spider_godot"
-    "chess/chess_godot|chess_godot"
-    "crt_warp_shader|"
-    "example_godot_extension|"
-    "tv_static_shader|"
-    "openrouter_chat|openrouter_chat_godot"
-    "othello|othello_godot"
-    "secure_password_store|secure_password_store_godot"
-    "tetris|tetris_godot"
-    "platformer|platformer_godot"
+  gdnative_specs=(
+    "checkers_godot3/rust|checkers_godot3"
+    "chess_godot3/rust|chess_godot3"
+    "firebase_auth_godot3/rust|firebase_auth_godot3"
+    "golf_godot3/rust|golf_godot3"
+    "klondike_godot3/rust|klondike_godot3"
+    "spider_godot3/rust|spider_godot3"
+    "tripeaks_godot3/rust|tripeaks_godot3"
   )
-  for spec in "${gdext_specs[@]}"; do
+  for spec in "${gdnative_specs[@]}"; do
     dir="${spec%%|*}"
     pkg="${spec#*|}"
-    manifest="$RUST_DIR/$dir/Cargo.toml"
+    manifest="$ROOT_DIR/godot/$dir/Cargo.toml"
     if [[ ! -f "$manifest" ]]; then
       echo "Skipping missing manifest: $manifest" >&2
       continue
     fi
-    work_items+=("${manifest}|rust/${dir}|${pkg}")
+    work_items+=("${manifest}|godot/${dir}|${pkg}|--no-default-features")
   done
 fi
 
 if [[ "$JOBS" -le 1 ]]; then
   for item in "${work_items[@]}"; do
-    IFS='|' read -r manifest label pkg <<<"$item"
-    run_for_manifest "$manifest" "$label" "$pkg"
+    IFS='|' read -r manifest label pkg flags <<<"$item"
+    run_for_manifest "$manifest" "$label" "$pkg" "$flags"
   done
 else
   run_parallel

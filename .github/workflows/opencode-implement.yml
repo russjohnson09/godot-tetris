@@ -18,8 +18,8 @@ on:
 # Pinned toolchain versions (same names/values as the source workflow).
 # Harmless to the implement job (no name collisions with its env).
 env:
-  # v4.8.stable.official [6b1d9928d]
-  GODOT_VERSION: "4.8"
+  # v3.6.stable.official — all godot/ projects are Godot 3 now.
+  GODOT_VERSION: "3.6"
   SLACK_CHANNEL_ID: G4NKS3G3D
   SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
   GH_TOKEN: ${{ secrets.WORKFLOW_TOKEN }}
@@ -94,28 +94,13 @@ jobs:
 
       - uses: mozilla-actions/sccache-action@v0.0.11
 
-      # Only the GDExtension cdylibs are needed up front; see the same
-      # step in devin-implement-issue.yml for why this replaced
-      # rust/build-all.sh (45 serial workspaces, 30+ minutes).
-      - name: Build GDExtensions
-        uses: ./.github/actions/build-gdextensions
-        with:
-          specs: |
-            rust/checkers/checkers_godot checkers_godot
-            rust/firebase/auth_godot firebase_auth_godot
-            rust/klondike/klondike_godot klondike_godot
-            rust/spider_godot spider_godot
-            rust/chess/chess_godot chess_godot
-            rust/tripeaks/tripeaks_godot tripeaks_godot
-            rust/golf/golf_godot golf_godot
-            rust/crt_warp_shader
-            rust/example_godot_extension
-            rust/tv_static_shader
-            rust/openrouter_chat openrouter_chat_godot
-            rust/othello othello_godot
-            rust/secure_password_store secure_password_store_godot
-            rust/tetris tetris_godot
-            rust/platformer platformer_godot
+      # Only the GDNative cdylibs are needed up front; see the comment
+      # in devin-implement-issue.yml for why this replaced
+      # rust/build-all.sh (45 serial workspaces, 30+ minutes). This
+      # stages the libs into godot/board_games_godot3/bin/ where the
+      # *.gdnlib files resolve them.
+      - name: Build GDNative extensions
+        uses: ./.github/actions/build-board-games-godot3-gdextensions
 
       - name: Start slack thread
         run: |

@@ -3,17 +3,17 @@ set -euo pipefail
 
 # Boot the Android emulator (if not already running), install an APK,
 # and launch its main activity. Used to test Godot Android exports such
-# as godot/board_games/build/android/BoardGames.apk on a local AVD.
+# as godot/board_games_godot3/build/BoardGamesGodot3.apk on a local AVD.
 #
 # Usage:
 #   ./scripts/run-android-emulator.sh [apk-path] [avd-name]
 #
 # Examples:
 #   ./scripts/run-android-emulator.sh
-#   ./scripts/run-android-emulator.sh godot/board_games/build/android/BoardGames.apk Medium_Phone_API_36.0
+#   ./scripts/run-android-emulator.sh godot/board_games_godot3/build/BoardGamesGodot3.apk Medium_Phone_API_36.0
 #
 # Defaults:
-#   apk-path  godot/board_games/build/android/BoardGames.apk
+#   apk-path  godot/board_games_godot3/build/BoardGamesGodot3.apk
 #   avd-name  $ANDROID_AVD, else the first AVD in ~/.android/avd
 #
 # SDK resolution order: $ANDROID_SDK_ROOT, $ANDROID_HOME, then the
@@ -22,7 +22,7 @@ set -euo pipefail
 # so they do not need to be on PATH.
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APK="${1:-$ROOT_DIR/godot/board_games/build/android/BoardGames.apk}"
+APK="${1:-$ROOT_DIR/godot/board_games_godot3/build/BoardGamesGodot3.apk}"
 AVD_NAME="${2:-${ANDROID_AVD:-}}"
 BOOT_TIMEOUT_SECS=180
 

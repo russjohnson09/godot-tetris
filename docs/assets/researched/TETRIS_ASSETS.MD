@@ -1,13 +1,14 @@
 # Tetris Assets — Research
 
 Candidate free-for-commercial-use **CC0** art and audio for the Tetris
-front-ends: `rust/tetris` (ggez app + `tetris_godot` GDExtension) and
-`godot/tetris`. Researched 2026-12-23.
+front-end: `rust/tetris` (ggez app). Researched 2026-12-23. (The
+`godot/tetris` project and `tetris_godot` GDExtension were removed
+with the Godot 4 cleanup.)
 
-Both front-ends draw tetrominoes **procedurally** — `rust/tetris/app`
-renders colored ggez rects and `godot/tetris/tetris/tetris.gd` calls
-`draw_rect` per cell (flat cyan for the falling piece, dim gray for the
-settled stack). There are no sprites, no per-piece colors, and no sound
+The app draws tetrominoes **procedurally** — `rust/tetris/app`
+renders colored ggez rects (flat cyan for the falling piece, dim gray
+for the settled stack). There are no sprites, no per-piece colors, and
+no sound
 effects, so everything below is optional visual/audio polish.
 
 ## Candidates — tetromino sprites & backgrounds (CC0)
@@ -54,7 +55,7 @@ visual pass happens:
 Per `docs/FREE_SOUNDS_AND_IMAGES.MD` attribution checklist: record
 the source URL, license, author, and verification date here and in
 `docs/FREE_SOUNDS_AND_IMAGES.MD` once files are committed under
-`rust/tetris/assets/` or `godot/tetris/assets/`, create a
+`rust/tetris/assets/`, create a
 `docs/assets/used/<PACK>.MD` provenance record, and add the files
 to the project's `ASSETS_USED.md` manifest. itch.io "free"
 downloads still pass through a €0 storefront checkout.

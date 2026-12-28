@@ -36,9 +36,6 @@
         "required_status_checks": [
           {
             "context": "Rust tests and clippy"
-          },
-          {
-            "context": "Godot headless tests"
           }
         ]
       }

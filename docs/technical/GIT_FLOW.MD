@@ -58,26 +58,24 @@ Branch rulesets are tracked as code in `github/rulesets/` and applied with
 does **not** activate it). Current files:
 
 - `main-1.json` — no deletion, no force-push on `main`.
-- `main-2.json` — PR required; required checks `Rust tests and clippy` and
-  `Godot headless tests`; **strict** up-to-date policy so a PR can't merge
-  on stale results.
+- `main-2.json` — PR required; required check `Rust tests and clippy`;
+  **strict** up-to-date policy so a PR can't merge on stale results.
 - `dev-1.json` — no deletion, no force-push on `dev`.
 - `dev-2.json` — PR/check requirements for `dev`, currently **disabled** so
   merge-conflict resolution commits can be pushed directly to `dev`.
 
-The required status-check context names in `main-2.json` must match the job
-`name:` values in `.github/workflows/rust-checks.yml` and
-`.github/workflows/godot-tests.yml` — renaming a job without updating the
-ruleset will block merges to `main`.
+The required status-check context name in `main-2.json` must match the job
+`name:` value in `.github/workflows/rust-checks.yml` — renaming the job
+without updating the ruleset will block merges to `main`.
 
 ## CI coverage
 
-`rust-checks.yml` and `godot-tests.yml` run on every `pull_request` event regardless of target
-branch, so PRs into `dev` and into `main` get identical gating. Each file's
-`Detect changes` job can skip its test job — `rust-checks.yml` only runs
-when rust-related paths changed (`rust/**`, the workflow itself, or the
-actions it uses), and `godot-tests.yml` skips `docs_only` PRs. A job
-skipped by `if:` counts as a passing required check, so skipped PRs still
-merge. The build workflows under `.github/workflows/build-*.yml` are not
-part of the required gate — `main` is "tested" in the sense of the two
-required checks, not every workflow in the repo.
+`rust-checks.yml` runs on every `pull_request` event regardless of target
+branch, so PRs into `dev` and into `main` get identical gating. Its
+`Detect changes` job can skip the test job — it only runs when
+rust-related paths changed (`rust/**`, `godot/*_godot3/rust`, the
+workflow itself, or the actions it uses). A job skipped by `if:` counts
+as a passing required check, so skipped PRs still merge. The build
+workflows under `.github/workflows/build-*.yml` are not part of the
+required gate — `main` is "tested" in the sense of the required
+check, not every workflow in the repo.

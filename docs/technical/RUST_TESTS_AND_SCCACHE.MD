@@ -7,19 +7,22 @@ expensive, and how `sccache` makes it affordable.
 
 `scripts/run-rust-tests-and-lint.sh` runs `cargo test --workspace` and
 `cargo clippy --workspace -- -D warnings` across every Rust workspace in
-`rust/`:
-
-- the shared ggez workspace at `rust/Cargo.toml` (members listed there),
-- each standalone project in the `exclude` array of `rust/Cargo.toml`
-  (the Godot GDExtension crates and other independent workspaces — see
-  `docs/REDUCE_DUPLICATE_DEPS.MD` for why they are split),
-- `rust/sqlite_chat`, which declares its own `[workspace]` table.
+`rust/` — every game/tool is its own workspace rooted at
+`rust/<game>/Cargo.toml` (the old shared `rust/Cargo.toml` ggez
+workspace has been fully split; see `docs/REDUCE_DUPLICATE_DEPS.MD` for
+why they are split). `rust/egui_apps` also covers `sqlite_chat`'s
+former workspace.
 
 The concrete manifest list lives in the script's `standalone_manifests`
-array and is maintained by hand — keep it in sync with the `exclude`
-array when workspaces are added or removed. (`gba_rust` is special-cased:
-bare-metal `thumbv4t-none-eabi` target, so it gets clippy only, no
-host-runnable tests.)
+array and is maintained by hand — keep it in sync when workspaces are
+added or removed. (`gba_rust` is special-cased: bare-metal
+`thumbv4t-none-eabi` target, so it gets clippy only, no host-runnable
+tests.)
+
+The Godot 3 GDNative crates live outside `rust/` under
+`godot/<name>_godot3/rust`; pass `--godot-extensions` to test/lint
+only those, built with `--no-default-features` so the vendored
+GDNative API JSON is used and no Godot 3 binary is needed.
 
 Workspaces run **serially**, one after another. Each is entered via
 `cd` first so its own `.cargo/config.toml` and `rust-toolchain.toml`

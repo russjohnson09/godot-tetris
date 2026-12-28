@@ -4,7 +4,7 @@ extends Control
 ## click_pile/click_stock calls.
 ##
 ## All rules live in the Rust `GolfCore` node
-## (rust/golf/golf_godot); this script only does layout and
+## (godot/golf_godot3/rust); this script only does layout and
 ## input. The scene is self-contained: board.tscn carries its own
 ## GolfCore child, which _ready binds and deals automatically,
 ## so the board is playable when instanced standalone. A wrapper
@@ -76,7 +76,7 @@ func _ready() -> void:
 	if core == null:
 		var own_core: Node = get_node_or_null("GolfCore")
 		if own_core == null:
-			push_error("GolfCore node missing - board.tscn should include it (see rust/golf/golf_godot).")
+			push_error("GolfCore node missing - board.tscn should include it (see godot/golf_godot3/rust).")
 		else:
 			bind_core(own_core)
 			own_core.new_game(0)

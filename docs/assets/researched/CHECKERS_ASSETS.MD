@@ -1,9 +1,10 @@
 # Checkers Assets — Research
 
-Candidate free-for-commercial-use art for `godot/checkers` board and
+Candidate free-for-commercial-use art for the checkers board and
 game pieces. Researched 2026-12-22.
 
-Current state: `godot/checkers` draws the board and pieces
+Current state: `godot/board_games_godot3` draws the checkers board
+and pieces
 **procedurally** — there are no texture assets in the project
 (`scenes/board.tscn`, `scenes/piece.tscn`). Anything adopted here
 is a visual upgrade, not a replacement.
@@ -36,8 +37,8 @@ is a visual upgrade, not a replacement.
 
 ## Assets already in this repo
 
-- `godot/board_games/assets/textures/card_table_felt.png` — **CC0**
-  (see `godot/board_games/assets/textures/README.md` and
+- `godot/board_games_godot3/assets/textures/card_table_felt.png` — **CC0**
+  (see `godot/board_games_godot3/assets/textures/README.md` and
   `docs/FREE_SOUNDS_AND_IMAGES.MD`). Already LFS-tracked; can be
   reused directly or as a board-region crop for checkers,
   consistent with the other games' look.
@@ -56,4 +57,4 @@ acceptable.
 Per `docs/FREE_SOUNDS_AND_IMAGES.MD` attribution checklist: record
 the source URL, license, author, and verification date here and in
 `docs/FREE_SOUNDS_AND_IMAGES.MD` once files are committed under
-`godot/checkers/assets/`.
+`godot/board_games_godot3/assets/`.

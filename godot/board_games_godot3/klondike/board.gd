@@ -5,7 +5,7 @@ extends Control
 ## queries, and translates mouse clicks into pick/drop calls.
 ##
 ## All rules live in the Rust `KlondikeCore` node
-## (rust/klondike/klondike_godot); this script only does layout and
+## (godot/klondike_godot3/rust); this script only does layout and
 ## input. The scene is self-contained: board.tscn carries its own
 ## KlondikeCore child, which _ready binds and deals automatically,
 ## so the board is playable when instanced standalone. A wrapper
@@ -205,7 +205,7 @@ func _ready() -> void:
 		if core == null:
 			var own_core: Node = get_node_or_null("KlondikeCore")
 			if own_core == null:
-				push_error("KlondikeCore node missing - board.tscn should include it (see rust/klondike/klondike_godot).")
+				push_error("KlondikeCore node missing - board.tscn should include it (see godot/klondike_godot3/rust).")
 			else:
 				bind_core(own_core)
 				own_core.new_game(0)

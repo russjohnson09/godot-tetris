@@ -1,7 +1,6 @@
 //! `KlondikeCore` Godot 3 GDNative node: the headless logic half of
-//! the Godot Klondike front-end in `godot/board_games`, ported from
-//! `rust/klondike/klondike_godot` (the Godot 4 GDExtension) so the
-//! project can run on GLES2.
+//! the Godot Klondike front-end in `godot/board_games_godot3`, ported
+//! from the Godot 4 GDExtension so the project can run on GLES2.
 //!
 //! All rules live in `klondike_core` (see `rust/klondike/core` and
 //! `docs/KLONDIKE_SOLITAIRE_RULES.MD`); this node owns a
@@ -9,7 +8,8 @@
 //! detection, and exposes them to GDScript through `#[method]`s and
 //! signals. Every piece of presentation — card textures, pile
 //! layout, highlights, win/lose overlay — lives in the Godot scenes
-//! (`godot/board_games/klondike/`), so restyling never touches Rust.
+//! (`godot/board_games_godot3/klondike/`), so restyling never touches
+//! Rust.
 //!
 //! Interaction model (mirrors the ggez app): click a card to pick it
 //! up (only movable cards select — a valid descending alternating

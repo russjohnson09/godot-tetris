@@ -2,7 +2,7 @@
 name = "firebase_auth_godot3"
 version = "0.1.0"
 edition = "2021"
-description = "Godot 3 GDNative Firebase Auth node (FirebaseAuth): email/password sign-in/sign-up, anonymous sign-in, refresh-token session persistence in the OS secure store, and background ID-token renewal — shared by every Godot project that needs a Firebase session (ported from rust/firebase/auth_godot)."
+description = "Godot 3 GDNative Firebase Auth node (FirebaseAuth): email/password sign-in/sign-up, anonymous sign-in, refresh-token session persistence in the OS secure store, and background ID-token renewal — shared by every Godot project that needs a Firebase session (ported from the former Godot 4 GDExtension)."
 publish = false
 
 # Standalone workspace, like godot/tripeaks_godot3/rust: rust/firebase

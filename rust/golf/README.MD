@@ -47,10 +47,11 @@ rust/golf/
 │       ├── main.rs       click/key handling, screenshot capture
 │       ├── layout.rs     card geometry, hit tests (unit-tested)
 │       └── render.rs     drawing: tableau stacks, stock/waste, status, win/loss panel
-└── golf_godot/         golf_godot — Godot 4 GDExtension (`GolfCore` node,
-                        excluded from this workspace; its own workspace root)
-                        driving golf_core for godot/board_games/golf/
 ```
+
+The Godot 3 GDNative sibling lives outside this workspace at
+`godot/golf_godot3/rust`, driving `golf_core` for
+`godot/board_games_godot3/golf/`.
 
 Card faces use the same SVG art as Klondike and Pyramid
 (`rust/klondike/assets/cards/`), with a drawn text face as fallback

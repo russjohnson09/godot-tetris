@@ -5,7 +5,7 @@ extends Control
 ## Presentation lives in this scene's children: BoardView draws the
 ## board/pieces/highlights, owns board clicks and the promotion
 ## popup (chess/promotion_popup.tscn inside board_view.tscn), the
-## Rust ChessCore node (rust/chess/chess_godot) is a headless logic
+## Rust ChessCore node (godot/chess_godot3/rust) is a headless logic
 ## node that owns rules, selection legality, the AI and the game
 ## state, and the GameOver panel is a plain
 ## Control child (the SoundPlayer lives inside
@@ -49,7 +49,7 @@ var last_back_msec: int = -1000000
 
 func _ready() -> void:
 	if core == null or core.get_script() == null:
-		push_error("ChessCore extension node missing - build rust/chess/chess_godot first (see README.md).")
+		push_error("ChessCore extension node missing - build godot/chess_godot3/rust first (./build.sh).")
 		return
 	_populate_menu_options()
 	board_view.bind_core(core)

@@ -4,7 +4,7 @@ Target hardware: **Raspberry Pi 3 Model B** — quad-core ARMv8
 (Cortex-A53) @ 1.2 GHz, **1 GB RAM**, Wi-Fi / Bluetooth 4.1
 (community SKU SC0022).
 
-The relevant question for `godot/board_games` is not "can Godot run"
+The relevant question for `godot/board_games_godot3` is not "can Godot run"
 but "can it run *this* project": four 2D board games driven by Rust
 GDExtensions, with Firebase auth and WebRTC online play.
 
@@ -187,7 +187,7 @@ the [Waveshare GamePi43 wiki](https://www.waveshare.com/wiki/GamePi43),
 and the [Waveshare Game HAT wiki](https://www.waveshare.com/wiki/Game_HAT)
 for key mappings.
 
-Implications for `godot/board_games`:
+Implications for `godot/board_games_godot3`:
 
 - **Input needs a driver or bridge.** GPIO buttons are invisible to
   Godot until something exposes them as a Linux gamepad or translates
@@ -272,8 +272,9 @@ fallback is still being considered or if the project is ported to Godot
 - [`setup/godot3/README.MD`](setup/godot3/README.MD) — Godot 3.6 +
   cargo + libclang setup for building/running the Godot 3 GDNative
   games on-device
-- `godot/board_games/README.md` — project layout and per-game notes
-- `godot/board_games/tools/build_gdextensions.sh` — extension build
-  script to extend for Linux ARM targets
+- `godot/board_games_godot3/README.md` — project layout and per-game
+  notes
+- `godot/board_games_godot3/build.sh` — extension build + `bin/`
+  staging script (builds all `*_godot3` workspaces)
 - `docs/technical/FIREBASE.MD` — auth/signalling backend details
 - Godot docs: "Exporting for Linux" (architecture list, arm64/arm32)

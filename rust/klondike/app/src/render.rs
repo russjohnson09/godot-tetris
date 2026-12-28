@@ -468,13 +468,13 @@ fn get_or_load_card_image(
 
     let paths = [
         format!(
-            "{}/../../../godot/board_games/assets/cards/{}",
+            "{}/../../../godot/board_games_godot3/assets/cards/{}",
             env!("CARGO_MANIFEST_DIR"),
             filename
         ),
-        format!("godot/board_games/assets/cards/{}", filename),
-        format!("../godot/board_games/assets/cards/{}", filename),
-        format!("../../godot/board_games/assets/cards/{}", filename),
+        format!("godot/board_games_godot3/assets/cards/{}", filename),
+        format!("../godot/board_games_godot3/assets/cards/{}", filename),
+        format!("../../godot/board_games_godot3/assets/cards/{}", filename),
         format!("assets/cards/{}", filename),
     ];
 
@@ -828,13 +828,13 @@ mod tests {
                 // `get_or_load_card_image`.
                 let paths = [
                     format!(
-                        "{}/../../../godot/board_games/assets/cards/{}",
+                        "{}/../../../godot/board_games_godot3/assets/cards/{}",
                         env!("CARGO_MANIFEST_DIR"),
                         filename
                     ),
-                    format!("godot/board_games/assets/cards/{}", filename),
-                    format!("../godot/board_games/assets/cards/{}", filename),
-                    format!("../../godot/board_games/assets/cards/{}", filename),
+                    format!("godot/board_games_godot3/assets/cards/{}", filename),
+                    format!("../godot/board_games_godot3/assets/cards/{}", filename),
+                    format!("../../godot/board_games_godot3/assets/cards/{}", filename),
                     format!("assets/cards/{}", filename),
                 ];
                 assert!(

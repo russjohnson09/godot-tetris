@@ -1,7 +1,8 @@
 # Mega Bot — Used Assets
 
 CC0 pixel-art pack adopted for the **platformer** project
-(`godot/platformer/`).
+(`godot/platformer/` — removed with the Godot 4 cleanup; the sprites
+are no longer in the repo).
 
 ## Provenance
 
@@ -11,7 +12,7 @@ CC0 pixel-art pack adopted for the **platformer** project
 | Author | Luis Zuno / ansimuz (<https://ansimuz.itch.io/mega-bot>) |
 | License | **CC0** — public domain, commercial use OK, credit not required |
 | Sources | <https://ansimuz.itch.io/mega-bot> (`megabot assets files.zip`, 2.3 MB) and <https://opengameart.org/content/mega-bot-assets-pack> (`megabot assets files.zip`, 24.6 KB sprite subset) |
-| License text | `godot/platformer/assets/ASSET_LICENSE.txt` (verbatim from the pack) |
+| License text | `ASSET_LICENSE.txt` in the (removed) `godot/platformer/assets/` — verbatim from the pack |
 | Date verified | 2026-02 (downloaded during platformer scaffolding) |
 
 The pack also ships a Godot demo project, Windows/macOS builds, four
@@ -20,8 +21,8 @@ used here.
 
 ## What was adopted
 
-All files live under `godot/platformer/assets/`. Per-file usage is
-itemized in `godot/platformer/assets/ASSETS_USED.md`.
+All files lived under `godot/platformer/assets/` (project removed).
+Per-file usage was itemized in `godot/platformer/assets/ASSETS_USED.md`.
 
 | Repo file(s) | Used by | Notes |
 |---|---|---|

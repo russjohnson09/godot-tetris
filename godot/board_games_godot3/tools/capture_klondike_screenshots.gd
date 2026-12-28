@@ -141,7 +141,7 @@ func _run() -> void:
 
 	var core: Node = board.get_node_or_null("KlondikeCore")
 	if core == null or core.get_script() == null:
-		push_error("capture_klondike_screenshots: KlondikeCore missing - build rust/klondike/klondike_godot first (see README.md).")
+		push_error("capture_klondike_screenshots: KlondikeCore missing - build godot/klondike_godot3/rust first (./build.sh)..")
 		get_tree().quit(1)
 		return
 

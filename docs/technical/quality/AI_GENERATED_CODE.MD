@@ -76,7 +76,7 @@ flowchart LR
     SA -->|clean| ST["Structural review<br/>logic in core/?<br/>deterministic?<br/>boundaries respected?"]
     ST -->|rotten| REJ
     ST -->|ok| TREV["Review generated tests<br/>against stated<br/>requirements"]
-    TREV --> ACC["Accept + rebuild<br/>_godot cdylib,<br/>run headless tests"]
+    TREV --> ACC["Accept + rebuild<br/>_godot3 cdylib,<br/>run smoke tests"]
 ```
 
 The NITR result — 13% of agent outputs pass all functional tests yet
@@ -88,8 +88,8 @@ arguably more strictly:
    agent wrote both code and tests, check the tests encode the *intended*
    behavior, not just whatever the code does.
 2. **Run the full quality gates**: `cargo clippy --all-targets --
-   -D warnings`, `cargo test`, and the project's headless Godot tests —
-   plus rebuild the `_godot` cdylib before judging editor-visible
+   -D warnings`, `cargo test`, and the project's Godot 3 smoke tests —
+   plus rebuild the `_godot3` cdylib before judging editor-visible
    behavior.
 3. **Watch for AI-specific smells**: hardcoded debug values, unused
    constructs, plausible-but-wrong edge cases, and "simpler" code that

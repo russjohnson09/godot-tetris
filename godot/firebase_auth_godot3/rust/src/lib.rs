@@ -1,7 +1,7 @@
 //! `FirebaseAuth` Godot 3 GDNative node: Firebase email/password
 //! sign-in and sign-up, anonymous sign-in, and a persisted session
 //! that survives app restarts — ported from
-//! `rust/firebase/auth_godot` (the Godot 4 GDExtension) so the
+//! the former Godot 4 GDExtension so the
 //! board-games project can run on GLES2.
 //!
 //! What the node owns:

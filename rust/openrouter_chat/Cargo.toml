@@ -1,5 +1,5 @@
 [workspace]
-members = ["core", "app", "openrouter_chat_godot"]
+members = ["core", "app"]
 resolver = "2"
 
 [workspace.lints.rust]

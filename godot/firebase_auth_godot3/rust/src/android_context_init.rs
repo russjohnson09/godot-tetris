@@ -21,7 +21,7 @@
 //! missing-context panic into a normal error, so the app degrades
 //! gracefully to in-memory-only sessions.
 //!
-//! Copied from `rust/secure_password_store/secure_password_store_godot`
+//! Copied from the former `secure_password_store_godot` Godot 4 example
 //! (same implementation, header adapted): both extensions serve the
 //! same Android exports, and `ndk-context` allows exactly one
 //! initialization per process — whichever extension runs first wins,

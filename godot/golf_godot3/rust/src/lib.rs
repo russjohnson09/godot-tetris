@@ -1,14 +1,14 @@
 //! `GolfCore` Godot 3 GDNative node: the headless logic half of the
-//! Godot Golf Solitaire front-end in `godot/board_games`, ported from
-//! `rust/golf/golf_godot` (the Godot 4 GDExtension) so the project can
-//! run on GLES2.
+//! Godot Golf Solitaire front-end in `godot/board_games_godot3`,
+//! ported from the Godot 4 GDExtension so the project can run on
+//! GLES2.
 //!
 //! All rules live in `golf_core` (see `rust/golf/core` and
 //! `docs/SOLITAIRE.MD`); this node owns a [`GolfGame`] and
 //! end-of-game detection, and exposes them to GDScript through
 //! `#[method]`s and signals. Every piece of presentation — card
 //! textures, the pile layout, highlights, the win/lose overlay —
-//! lives in the Godot scenes (`godot/board_games/golf/`), so
+//! lives in the Godot scenes (`godot/board_games_godot3/golf/`), so
 //! restyling never touches Rust.
 //!
 //! Interaction model: click a tableau pile whose top card's rank is

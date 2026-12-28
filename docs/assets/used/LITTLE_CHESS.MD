@@ -16,17 +16,17 @@ for a future chess project).
 
 ## What was adopted
 
-The checkers board (`godot/checkers/scenes/board.tscn` →
+The checkers board (`godot/board_games_godot3/scenes/board.tscn` →
 `board_texture`) now uses a composite built from the pack's two
 board tiles:
 
 | Repo file | Derived from | Notes |
 |---|---|---|
-| `godot/checkers/assets/textures/checker_board_littlechess.png` | `png/tile_light.png` + `png/tile_dark.png` | 8x8 alternating composite, `(file+rank)` even = light tile (matches `board.gd` parity), resized 4096→2048px |
-| `godot/checkers/assets/textures/tile_light.png` | `png/tile_light.png` | kept as source tile |
-| `godot/checkers/assets/textures/tile_dark.png` | `png/tile_dark.png` | kept as source tile |
+| `godot/board_games_godot3/assets/textures/checker_board_littlechess.png` | `png/tile_light.png` + `png/tile_dark.png` | 8x8 alternating composite, `(file+rank)` even = light tile (matches `board.gd` parity), resized 4096→2048px |
+| `godot/board_games_godot3/assets/textures/tile_light.png` | `png/tile_light.png` | kept as source tile |
+| `godot/board_games_godot3/assets/textures/tile_dark.png` | `png/tile_dark.png` | kept as source tile |
 
-Mirrored into `godot/board_games/assets/textures/` (that project
+Mirrored into `godot/board_games_godot3/assets/textures/` (that project
 instances the same checkers scenes).
 
 `checker_board_brown.png` (VerzatileDev) remains in the repo as an
@@ -35,11 +35,11 @@ unused alternate board texture.
 ## Chess pieces (adopted 2026-12-24)
 
 The 12 piece PNGs were adopted for the board_games Chess game
-(`godot/board_games/chess/`):
+(`godot/board_games_godot3/chess/`):
 
 | Repo file | Derived from | Notes |
 |---|---|---|
-| `godot/board_games/assets/textures/chess/{white,black}_{king,queen,rook,bishop,knight,pawn}.png` | `png/<color>_<piece>.png` | 12 files, 512x512 RGBA, unmodified copies |
+| `godot/board_games_godot3/assets/textures/chess/{white,black}_{king,queen,rook,bishop,knight,pawn}.png` | `png/<color>_<piece>.png` | 12 files, 512x512 RGBA, unmodified copies |
 
 `chess/board_view.gd` draws them via `draw_texture_rect` at ~92%
 of the cell size; the board itself reuses the

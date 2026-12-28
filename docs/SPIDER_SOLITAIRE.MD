@@ -2,7 +2,7 @@
 
 Audience: human developers and coding agents. This document is the
 single source of truth for how Spider Solitaire is put together across
-the three layers of this repo. Rules themselves live in
+the layers of this repo. Rules themselves live in
 `rust/spider_solitaire/docs/SPIDER_SOLITAIRE_RULES.MD`; the core API
 reference lives in `rust/spider_solitaire/docs/CORE_GUIDE.MD`. This
 spec covers the **integration contract** — what each layer owns, what
@@ -19,11 +19,11 @@ flowchart LR
         G --> M
     end
 
-    subgraph ext["rust/spider_godot<br/>(SpiderCore GDExtension node)"]
-        S["SpiderCore<br/>owns SpiderGame + Selection<br/>emits signals, exposes #[func]s"]
+    subgraph ext["godot/spider_godot3/rust<br/>(SpiderCore GDNative node)"]
+        S["SpiderCore<br/>owns SpiderGame + Selection<br/>emits signals, exposes #[method]s"]
     end
 
-    subgraph godot["godot/board_games/spider/"]
+    subgraph godot["godot/board_games_godot3/spider/"]
         B["board.gd / board.tscn<br/>input routing, layout, HUD"]
         T["tableau.gd + tableau_pile.gd<br/>column layout, card nodes"]
         C["card.gd / card.tscn<br/>one card face"]
@@ -44,12 +44,12 @@ Responsibility split (do not blur it):
 | Layer | Owns | Must never do |
 |---|---|---|
 | `core` | All rules, state, undo history, seeded shuffle | Know about Godot, scenes, or input |
-| `spider_godot` (`SpiderCore`) | Game lifecycle (`new_game`), click→move translation (selection model), end-of-game detection | Render anything; read GDScript |
-| `godot/board_games/spider` GDScript | Layout, card textures, highlights, HUD labels, seed panel, game-over overlay, sounds, scene navigation | Re-implement rules or mutate `SpiderGame` directly |
+| `spider_godot3` (`SpiderCore`) | Game lifecycle (`new_game`), click→move translation (selection model), end-of-game detection | Render anything; read GDScript |
+| `godot/board_games_godot3/spider` GDScript | Layout, card textures, highlights, HUD labels, seed panel, game-over overlay, sounds, scene navigation | Re-implement rules or mutate `SpiderGame` directly |
 
 `SpiderCore` is a `Node` added to `board.tscn` (the board script looks
 for a child named `SpiderCore` and calls `bind_core`). All GDScript
-access goes through `#[func]` calls and `board_changed` /
+access goes through `#[method]` calls and `board_changed` /
 `game_over(won)` signals — see §3 for the full contract.
 
 ## 2. Game flow
@@ -94,7 +94,7 @@ Key transitions:
 
 Node path: child of the board root named `SpiderCore`
 (`get_node_or_null("SpiderCore")` in `board.gd`). Source:
-`rust/spider_godot/src/lib.rs`.
+`godot/spider_godot3/rust/src/lib.rs`.
 
 ### Signals
 
@@ -105,7 +105,7 @@ Node path: child of the board root named `SpiderCore`
 
 ### Functions
 
-| `#[func]` | Returns | Notes |
+| `#[method]` | Returns | Notes |
 |---|---|---|
 | `new_game(seed: int)` | — | `seed == 0` → random seed from system clock; otherwise deterministic. Resets selection/end state. |
 | `click_stock()` | `bool` | Deals stock→tableau if legal. |
@@ -142,15 +142,15 @@ Node path: child of the board root named `SpiderCore`
 
 | Path | Role |
 |---|---|
-| `godot/board_games/spider/board.tscn` + `board.gd` | Root `Control`. Owns `SpiderCore` child, top bar (New Game / Undo / Seed / Moves / Stock labels), `SeedPanel`, `GameOver` overlay, `SoundPlayer`, and the `Tableau`/`Stock` children. Routes all input to core calls. |
-| `godot/board_games/spider/tableau.tscn` + `tableau.gd` | Row of 10 `TableauPile`s; owns shared card size and row step so card rows align across columns. Emits `card_input(event, pile, index)` and `slot_input(event, pile)` upward. |
-| `godot/board_games/spider/tableau_pile.gd` | One column: invisible `HitArea` (drop target for empty space), `Slot` placeholder shown when empty, and `card.tscn` children positioned by `index * row_step`. `@tool` so the editor preview renders piles. `setup(pile_index)` assigns the face-down back pattern `Back0N.svg` cycling per pile. |
-| `godot/board_games/spider/card.tscn` + `card.gd` | One card face; `setup(info: Dictionary, back: String)` renders front (`svg` field) or back. `set_highlighted(bool)` marks picked runs. |
-| `godot/board_games/spider/stock.tscn` + `stock.gd` | Stock pile visual + click forwarding; `set_state(can_draw, count)` drives appearance/label. |
-| `godot/board_games/spider/sound_player.gd` | Thin wrapper over the shared sound player; currently `play_place()`. |
-| `godot/board_games/spider/tests/test_spider.gd` | Headless `SceneTree` test — see §6. |
+| `godot/board_games_godot3/spider/board.tscn` + `board.gd` | Root `Control`. Owns `SpiderCore` child, top bar (New Game / Undo / Seed / Moves / Stock labels), `SeedPanel`, `GameOver` overlay, `SoundPlayer`, and the `Tableau`/`Stock` children. Routes all input to core calls. |
+| `godot/board_games_godot3/spider/tableau.tscn` + `tableau.gd` | Row of 10 `TableauPile`s; owns shared card size and row step so card rows align across columns. Emits `card_input(event, pile, index)` and `slot_input(event, pile)` upward. |
+| `godot/board_games_godot3/spider/tableau_pile.gd` | One column: invisible `HitArea` (drop target for empty space), `Slot` placeholder shown when empty, and `card.tscn` children positioned by `index * row_step`. `tool` so the editor preview renders piles. `setup(pile_index)` assigns the face-down back pattern `Back0N.svg` cycling per pile. |
+| `godot/board_games_godot3/spider/card.tscn` + `card.gd` | One card face; `setup(info: Dictionary, back: String)` renders front (`svg` field) or back. `set_highlighted(bool)` marks picked runs. |
+| `godot/board_games_godot3/spider/stock.tscn` + `stock.gd` | Stock pile visual + click forwarding; `set_state(can_draw, count)` drives appearance/label. |
+| `godot/board_games_godot3/spider/sound_player.gd` | Thin wrapper over the shared sound player; currently `play_place()`. |
+| `godot/board_games_godot3/spider/tests/test_spider.gd` | Headless `SceneTree` test — see §6. |
 
-Card assets: `godot/board_games/assets/cards/` (`*.svg` faces named by
+Card assets: `godot/board_games_godot3/assets/cards/` (`*.svg` faces named by
 `Card::svg_filename`, `Back01.svg`–`Back04.svg` for pile backs).
 
 ## 5. Edge cases & invariants
@@ -181,14 +181,15 @@ Card assets: `godot/board_games/assets/cards/` (`*.svg` faces named by
 
 ## 6. Verification
 
-Headless test (house style, `extends SceneTree`, exit 0/1):
+Test (house style, `extends SceneTree`, exit 0/1; Godot 3 has no
+`--headless`, so run under `xvfb-run`):
 
 ```bash
 # one-time per project
-godot --headless --path godot/board_games --import
+xvfb-run -a godot3 --editor --quit --path godot/board_games_godot3
 
 # run the spider test
-godot --headless --path godot/board_games -s res://spider/tests/test_spider.gd
+xvfb-run -a godot3 --path godot/board_games_godot3 -s res://spider/tests/test_spider.gd --audio-driver Dummy
 ```
 
 Core tests:
@@ -199,7 +200,7 @@ cargo test --manifest-path rust/spider_solitaire/Cargo.toml -p spider_solitaire_
 
 When changing the `SpiderCore` contract, update `test_spider.gd` in the
 same change — it drives the real `board.tscn` and asserts on the query
-funcs, so contract drift fails loudly.
+methods, so contract drift fails loudly.
 
 ## 7. Open items
 
@@ -207,8 +208,7 @@ funcs, so contract drift fails loudly.
   columns sit lower) and better use of vertical space.
 - No keyboard shortcuts (undo/new game) — mouse-only today.
 - Suit-grouping variants (`Two`, `One`) unreachable from Godot.
-- `board.gd` line 35 error message references `rust/spider/spider_godot`
-  — stale path; actual crate is `rust/spider_godot`.
+- Suit-grouping variants (`Two`, `One`) unreachable from Godot 3.
 
 ## 8. Prototyping & interactive docs
 
@@ -226,7 +226,7 @@ below is what *does* render natively on github.com:
 For *game* prototyping specifically, prefer the existing front-ends
 over doc-embedded widgets: `spider_solitaire_app` (ggez) and
 `app/src/tui_main.rs` (terminal) exercise the same core without any
-Godot build, and `godot/board_games` is the real target UI. A spec
+Godot build, and `godot/board_games_godot3` is the real target UI. A spec
 change should be validated against `cargo test -p spider_solitaire_core`
-first (fast, no display), then the headless Godot test, then a manual
+first (fast, no display), then the Godot 3 smoke test, then a manual
 run.

@@ -32,7 +32,7 @@ func _ready() -> void:
 	if core == null:
 		var own_core: Node = get_node_or_null("SpiderCore")
 		if own_core == null:
-			push_error("SpiderCore node missing - board.tscn should include it (see rust/spider/spider_godot).")
+			push_error("SpiderCore node missing - board.tscn should include it (see godot/spider_godot3/rust).")
 		else:
 			bind_core(own_core)
 			own_core.new_game(0)
