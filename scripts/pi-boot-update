@@ -1,0 +1,25 @@
+#!/bin/sh
+# Install or update the pi-board-games boot service.
+# Usage: sudo pi-boot-update
+set -eu
+cd "$(dirname "$0")"
+
+if [ "$(id -u)" != "0" ]; then
+	echo "This script must be run as root: sudo $0" >&2
+	exit 1
+fi
+
+for old in pi-godot-os pi-board-games; do
+	if [ -f "/etc/systemd/system/$old.service" ]; then
+		systemctl disable --now "$old.service" 2>/dev/null || true
+		rm -f "/etc/systemd/system/$old.service"
+		echo "Removed superseded $old.service."
+	fi
+done
+
+install -m 644 pi-boot.service /etc/systemd/system/pi-boot.service
+systemctl daemon-reload
+systemctl enable pi-boot.service
+systemctl restart pi-boot.service
+
+echo "pi-boot.service installed, enabled at boot, and running."

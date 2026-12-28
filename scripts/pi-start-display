@@ -1,0 +1,115 @@
+#!/bin/sh
+# Start an X display on the Pi's local console (OS Lite, no desktop).
+# Extracted from godot/tripeaks_godot3/run.sh.
+#
+# Usage:
+#   pi-start-display [command [args...]]
+#
+# With a command, it runs inside the new display session. With no command,
+# a bare display (plus openbox if installed) is left running until
+# pi-stop-display is called. If an X display already exists it is reused.
+# Set PI_DISPLAY_FOREGROUND=1 to block until the session ends.
+set -eu
+cd "$(dirname "$0")"
+
+CLIENT_SCRIPT="$PWD/pi-display-client"
+XINIT_PID_FILE="${PI_DISPLAY_XINIT_PID_FILE:-/tmp/pi-display-xinit.pid}"
+export PI_DISPLAY_CLIENT_PID_FILE="${PI_DISPLAY_CLIENT_PID_FILE:-/tmp/pi-display-client.pid}"
+
+find_usable_x_display() {
+	if [ -n "${DISPLAY:-}" ]; then
+		printf '%s\n' "$DISPLAY"
+		return 0
+	fi
+	if ! command -v xdpyinfo >/dev/null 2>&1; then
+		return 1
+	fi
+	for socket in /tmp/.X11-unix/X*; do
+		[ -S "$socket" ] || continue
+		# Skip headless Xvfb servers: they accept connections but never
+		# reach the physical screen.
+		if command -v ss >/dev/null 2>&1 && ss -xlpn 2>/dev/null | grep "$socket " | grep -q '"Xvfb"'; then
+			continue
+		fi
+		display=":${socket##*/X}"
+		if xdpyinfo -display "$display" >/dev/null 2>&1; then
+			printf '%s\n' "$display"
+			return 0
+		fi
+	done
+	return 1
+}
+
+display=$(find_usable_x_display 2>/dev/null || true)
+if [ -n "$display" ]; then
+	echo "Using existing X display $display"
+	if [ "$#" -eq 0 ]; then
+		exit 0
+	fi
+	exec env DISPLAY="$display" "$@"
+fi
+
+if ! command -v startx >/dev/null 2>&1; then
+	echo "No X display found and startx is not installed." >&2
+	echo "Install it with: sudo apt-get install xinit" >&2
+	exit 1
+fi
+
+vt_num=""
+console_tty=$(tty 2>/dev/null || true)
+case "$console_tty" in
+	/dev/tty[0-9]*)
+		vt_num=${console_tty#/dev/tty}
+		;;
+	*)
+		# No controlling tty (SSH, agent shell): use the logind session's VT.
+		session_id=$(cat /proc/self/sessionid 2>/dev/null || true)
+		vt_num=$(loginctl show-session "$session_id" -p VTNr --value 2>/dev/null || true)
+		;;
+esac
+
+if [ "$(id -u)" != "0" ]; then
+	if [ -z "$vt_num" ]; then
+		echo "No X display found and no virtual console for this session." >&2
+		echo "Run from a console login (tty1-tty6) or with sudo:" >&2
+		echo "    sudo $PWD/$(basename "$0") $*" >&2
+		exit 1
+	fi
+	if [ ! -r "/dev/tty$vt_num" ] || [ ! -w "/dev/tty$vt_num" ]; then
+		echo "/dev/tty$vt_num (this session's console) is not writable by $(id -un)." >&2
+		echo "Log in on a console owned by $(id -un), or run with sudo:" >&2
+		echo "    sudo $PWD/$(basename "$0") $*" >&2
+		exit 1
+	fi
+fi
+
+vt_arg=""
+if [ -n "$vt_num" ]; then
+	vt_arg="vt$vt_num -keeptty"
+fi
+
+rm -f "$PI_DISPLAY_CLIENT_PID_FILE"
+echo "Starting X server via startx..."
+startx "$CLIENT_SCRIPT" "$@" -- $vt_arg &
+xinit_pid=$!
+echo "$xinit_pid" > "$XINIT_PID_FILE"
+
+i=0
+while [ "$i" -lt 30 ]; do
+	if display=$(find_usable_x_display 2>/dev/null); then
+		echo "Display is up on $display"
+		break
+	fi
+	kill -0 "$xinit_pid" 2>/dev/null || break
+	sleep 1
+	i=$((i + 1))
+done
+
+if [ "${PI_DISPLAY_FOREGROUND:-0}" = "1" ]; then
+	set +e
+	wait "$xinit_pid"
+	rc=$?
+	set -e
+	rm -f "$XINIT_PID_FILE" "$PI_DISPLAY_CLIENT_PID_FILE"
+	exit "$rc"
+fi

@@ -1,0 +1,50 @@
+#!/bin/sh
+# Stop the X display started by pi-start-display.
+# Killing the session client makes xinit tear down the X server;
+# the startx/xinit PID is terminated as a fallback.
+set -u
+
+XINIT_PID_FILE="${PI_DISPLAY_XINIT_PID_FILE:-/tmp/pi-display-xinit.pid}"
+CLIENT_PID_FILE="${PI_DISPLAY_CLIENT_PID_FILE:-/tmp/pi-display-client.pid}"
+
+term_pid() {
+	pid=$1
+	[ -n "$pid" ] || return 1
+	kill -0 "$pid" 2>/dev/null || return 1
+	kill "$pid" 2>/dev/null
+}
+
+killed=0
+denied=0
+client_pid=$(cat "$CLIENT_PID_FILE" 2>/dev/null || true)
+if term_pid "$client_pid"; then
+	killed=1
+elif [ -n "$client_pid" ] && [ -d "/proc/$client_pid" ]; then
+	denied=1
+fi
+
+i=0
+while [ "$i" -lt 5 ]; do
+	kill -0 "$client_pid" 2>/dev/null || break
+	sleep 1
+	i=$((i + 1))
+done
+
+xinit_pid=$(cat "$XINIT_PID_FILE" 2>/dev/null || true)
+if term_pid "$xinit_pid"; then
+	killed=1
+elif [ -n "$xinit_pid" ] && [ -d "/proc/$xinit_pid" ]; then
+	denied=1
+fi
+
+rm -f "$CLIENT_PID_FILE" "$XINIT_PID_FILE" 2>/dev/null || true
+
+if [ "$killed" -eq 0 ]; then
+	if [ "$denied" -eq 1 ]; then
+		echo "Display session is running but could not be stopped; try: sudo $0" >&2
+		exit 1
+	fi
+	echo "No running display session found."
+else
+	echo "Display session stopped."
+fi

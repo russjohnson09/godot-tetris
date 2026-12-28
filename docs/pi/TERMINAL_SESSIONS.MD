@@ -50,6 +50,9 @@ Common usage (prefix is `Ctrl`+`b`):
 
 ## Related docs
 
+- `docs/pi/VIRTUAL_TERMINALS.MD` — how VTs, `/dev/tty0`, and logind sessions
+  work, and why graphical apps need a console login or root.
+- `docs/pi/BOOTUP_SERVICES.MD` — starting the display service at boot.
 - `docs/pi/CUSTOM_SCRIPTS.MD` — Pi helper-script conventions (`pi-*` prefix).
 - `docs/technical/deploy_targets/raspberry_pi/SSH.MD` — remote access to the
   Pi (tmux sessions persist across SSH disconnects).

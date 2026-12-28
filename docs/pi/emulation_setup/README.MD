@@ -226,6 +226,11 @@ Open **Config → Controllers** in BizHawk and rebind the LibRetro Controls.
 Keyboard input was verified; physical controller hardware was not available
 for verification.
 
+## See also
+
+- [PSX_CHD.MD](PSX_CHD.MD) — converting PS1 disc images to CHD to save space,
+  with the batch converter `scripts/pi/convert-to-chd.sh`.
+
 ## Maintenance notes
 
 Do not overwrite these ARM64-native files in `bizhawk/dll/` with files from an

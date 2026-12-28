@@ -32,17 +32,19 @@ use std::collections::VecDeque;
 use gdnative::prelude::*;
 
 use checkers_core::{best_turn, CheckersGame, Color, Piece, StepOutcome};
-// On wasm32 the real checkers_network (webrtc/tokio/rustls) cannot
-// compile; the `checkers_network_wasm` stub crate (same API, online
-// play returns "unavailable on web" errors) is linked instead and
-// aliased here so every `checkers_network::` path below is
-// target-agnostic.
-#[cfg(not(target_family = "wasm"))]
+// The real checkers_network drives the native-only WebRTC/Firebase
+// stack (webrtc/tokio/rustls), which is heavy to compile on small
+// devices and cannot compile for wasm32. When the `network` feature
+// is off (NO_NETWORK=1 in board_games_godot3/build.sh) or on wasm,
+// the lightweight `checkers_network_wasm` stub crate (same API,
+// online play returns an error) is linked instead and aliased here
+// so every `checkers_network::` path below is target-agnostic.
+#[cfg(all(not(target_family = "wasm"), feature = "network"))]
 use checkers_network::{HostedGame, Network};
-#[cfg(target_family = "wasm")]
+#[cfg(any(target_family = "wasm", not(feature = "network")))]
+use checkers_network_stub as checkers_network;
+#[cfg(any(target_family = "wasm", not(feature = "network")))]
 use checkers_network::{HostedGame, Network};
-#[cfg(target_family = "wasm")]
-use checkers_network_wasm as checkers_network;
 
 /// Pause before each AI hop, so AI turns stay watchable (same as
 /// the ggez app's `AI_HOP_DELAY`).

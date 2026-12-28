@@ -123,6 +123,10 @@ Alternatives to Imager: `dd`/`Raspberry Pi OS Lite` image + manual
       Troubleshooting)
 - [ ] Next step: follow `../RASPBERRY_PI_3.MD` for the
       Godot export and GDExtension cross-compile
+- [ ] Building/running the Godot 3 GDNative games on-device? See
+      [`godot3/README.MD`](godot3/README.MD) — Godot 3.6 binary +
+      `godot`/`godot3` symlinks, cargo on PATH, and the libclang
+      setup needed to build the GDNative crates
 - [ ] Optional: install Devin CLI — see
       [`../devin_cli/README.MD`](../devin_cli/README.MD)
 

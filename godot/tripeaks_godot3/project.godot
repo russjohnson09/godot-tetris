@@ -25,6 +25,45 @@ window/size/height=320
 window/stretch/mode="2d"
 window/stretch/aspect="expand"
 
+[input]
+
+# Navigation actions: every action binds a keyboard key and a gamepad
+# control (d-pad button AND left-stick axis) so card selection can be
+# driven with either. Values are Godot 3.6 keycodes:
+# Enter=16777221, KP Enter=16777222, Space=32, Esc=16777217,
+# arrows=16777231..16777234; joypad: A=0, B=1, Y=3,
+# dpad up/down/left/right=12..15, left-stick axes 0/1.
+# Declared explicitly because Godot 3's built-in defaults only bind
+# the stick axis to ui_left, not to the other directions.
+ui_accept={
+"deadzone": 0.5,
+"events": [ Object(InputEventKey,"scancode":16777221), Object(InputEventKey,"scancode":16777222), Object(InputEventKey,"scancode":32), Object(InputEventJoypadButton,"button_index":0) ]
+}
+ui_select={
+"deadzone": 0.5,
+"events": [ Object(InputEventKey,"scancode":32), Object(InputEventJoypadButton,"button_index":3) ]
+}
+ui_cancel={
+"deadzone": 0.5,
+"events": [ Object(InputEventKey,"scancode":16777217), Object(InputEventJoypadButton,"button_index":1) ]
+}
+ui_left={
+"deadzone": 0.5,
+"events": [ Object(InputEventKey,"scancode":16777231), Object(InputEventJoypadButton,"button_index":14), Object(InputEventJoypadMotion,"axis":0,"axis_value":-1.0) ]
+}
+ui_right={
+"deadzone": 0.5,
+"events": [ Object(InputEventKey,"scancode":16777233), Object(InputEventJoypadButton,"button_index":15), Object(InputEventJoypadMotion,"axis":0,"axis_value":1.0) ]
+}
+ui_up={
+"deadzone": 0.5,
+"events": [ Object(InputEventKey,"scancode":16777232), Object(InputEventJoypadButton,"button_index":12), Object(InputEventJoypadMotion,"axis":1,"axis_value":-1.0) ]
+}
+ui_down={
+"deadzone": 0.5,
+"events": [ Object(InputEventKey,"scancode":16777234), Object(InputEventJoypadButton,"button_index":13), Object(InputEventJoypadMotion,"axis":1,"axis_value":1.0) ]
+}
+
 [rendering]
 
 quality/driver/driver_name="GLES2"

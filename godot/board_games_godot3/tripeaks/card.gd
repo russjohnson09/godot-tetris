@@ -23,6 +23,9 @@ export var default_back: String = "Back01.svg"
 
 var info: Dictionary = {}
 var back_file: String = default_back
+var highlighted := false
+var selected := false
+var border_parts := []
 
 onready var badge: Label = $Badge
 
@@ -44,8 +47,37 @@ func _ready() -> void:
 	if not Engine.editor_hint:
 		# Preview size only — real size comes from the parent.
 		rect_min_size = Vector2.ZERO
+		# Keyboard/gamepad selection border: four thin ColorRects
+		# around the card edge, shown while this card is selected.
+		for i in range(4):
+			var part := ColorRect.new()
+			part.color = Color(0.0, 0.85, 1.0, 1.0)
+			part.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			part.visible = false
+			add_child(part)
+			border_parts.append(part)
+		_layout_border()
 	if rect_size.y > 0:
 		badge.add_font_override("font", _font_at_size(int(rect_size.y * 0.16)))
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_RESIZED:
+		_layout_border()
+
+
+func _layout_border() -> void:
+	if border_parts.size() != 4:
+		return
+	var thickness := max(2, int(round(rect_size.x * 0.07)))
+	border_parts[0].rect_position = Vector2.ZERO
+	border_parts[1].rect_position = Vector2(0, rect_size.y - thickness)
+	border_parts[2].rect_position = Vector2.ZERO
+	border_parts[3].rect_position = Vector2(rect_size.x - thickness, 0)
+	border_parts[0].rect_size = Vector2(rect_size.x, thickness)
+	border_parts[1].rect_size = Vector2(rect_size.x, thickness)
+	border_parts[2].rect_size = Vector2(thickness, rect_size.y)
+	border_parts[3].rect_size = Vector2(thickness, rect_size.y)
 
 
 ## Configure the card's face/back and stored info, then refresh the
@@ -73,4 +105,21 @@ func set_badge(text: String) -> void:
 
 
 func set_highlighted(on: bool) -> void:
-	modulate = highlight_color if on else Color.white
+	highlighted = on
+	_update_modulate()
+
+
+func set_selected(on: bool) -> void:
+	selected = on
+	_update_modulate()
+
+
+func _update_modulate() -> void:
+	if selected:
+		self_modulate = Color(0.78, 1.12, 1.3)
+	elif highlighted:
+		self_modulate = highlight_color
+	else:
+		self_modulate = Color.white
+	for part in border_parts:
+		part.visible = selected

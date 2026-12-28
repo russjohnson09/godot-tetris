@@ -17,24 +17,35 @@ resolver = "2"
 crate-type = ["cdylib"]
 
 [features]
-default = ["custom-godot"]
+default = ["custom-godot", "network"]
 custom-godot = ["gdnative/custom-godot"]
+# Online play pulls the native-only WebRTC/Firebase stack (webrtc,
+# tokio, rustls, reqwest...) which is heavy to compile on small
+# devices. Disable it (e.g. NO_NETWORK=1 in
+# godot/board_games_godot3/build.sh, which builds this crate with
+# --no-default-features) to build a local single-player copy: the
+# extension then uses the same lightweight stub the wasm build uses
+# and online-play actions return an error. Inert on wasm32, where the
+# stub is linked unconditionally.
+network = ["dep:checkers_network"]
 
 [dependencies]
 gdnative = "0.11.3"
 checkers_core = { path = "../../../rust/checkers/core" }
+# The checkers_network_wasm stub crate (same API surface as
+# checkers_network, "unavailable" errors for host/join/list) is always
+# linked so the `checkers_network::` paths in src/lib.rs resolve on
+# every target. On native builds with the `network` feature on, the
+# real checkers_network is linked too and the stub is unused; with the
+# feature off (or on wasm32) the stub is the only network crate and is
+# aliased to `checkers_network`.
+checkers_network_stub = { path = "../../../rust/checkers/checkers_godot/wasm_stubs/checkers_network", package = "checkers_network_wasm" }
 
-# The real checkers_network (webrtc/rustls/tokio) cannot compile for
-# wasm32, so on wasm targets the `checkers_network_wasm` stub crate
-# (same API surface, "unavailable on web" errors for host/join/list)
-# is linked instead and aliased to `checkers_network` by a cfg'd `use`
-# in src/lib.rs — the `checkers_network::` paths work unchanged on
-# every target.
+# The real checkers_network (webrtc/rustls/tokio) is an optional
+# dependency enabled by the `network` feature; it cannot compile for
+# wasm32, so it is gated to native targets.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
-checkers_network = { path = "../../../rust/checkers/network" }
-
-[target.'cfg(target_family = "wasm")'.dependencies]
-checkers_network_wasm = { path = "../../../rust/checkers/checkers_godot/wasm_stubs/checkers_network" }
+checkers_network = { path = "../../../rust/checkers/network", optional = true }
 
 [patch.crates-io]
 # Shared patched copies (see rust/vendor/README.md): gdnative-core

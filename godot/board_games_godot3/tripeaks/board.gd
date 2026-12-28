@@ -70,6 +70,12 @@ onready var menu_button: Button = $GameOver/Center/VBox/Buttons/MenuButton
 var card_w := 72.0
 var card_h := card_w * CARD_ASPECT
 
+# Keyboard/gamepad navigation: list of the currently playable actions
+# (base/peak cards plus the stock pile) that ui_* cycling walks.
+var selection_actions := []
+var selected_action_index := 0
+var selection_seed := -2
+
 
 func _ready() -> void:
 	connect("resized", self, "refresh")
@@ -134,6 +140,7 @@ func refresh() -> void:
 		if s >= 0:
 			seed_label.text = "Seed: %d" % s
 	_compute_layout()
+	_refresh_selection_actions()
 	_rebuild_tableau()
 	_sync_stock_waste()
 
@@ -192,12 +199,12 @@ func _rebuild_tableau() -> void:
 	# Index order already walks each peak top -> middle -> lower,
 	# which is also the z order the overlapping rows need.
 	for index in PEAK_CARDS:
-		_add_tableau_card(core.peak_card(index), _peak_position(index), _core_bool(core.peak_playable(index)), "_on_peak_card_input", [index])
+		_add_tableau_card(core.peak_card(index), _peak_position(index), _core_bool(core.peak_playable(index)), "_on_peak_card_input", "peak", index)
 	for index in BASE_CARDS:
-		_add_tableau_card(core.base_card(index), _base_position(index), _core_bool(core.base_playable(index)), "_on_base_card_input", [index])
+		_add_tableau_card(core.base_card(index), _base_position(index), _core_bool(core.base_playable(index)), "_on_base_card_input", "base", index)
 
 
-func _add_tableau_card(info, pos: Vector2, playable, handler: String, binds: Array = []) -> void:
+func _add_tableau_card(info, pos: Vector2, playable, handler: String, action_type: String, index: int) -> void:
 	if info == null or info.empty():
 		return
 	var card: TextureRect = CARD_SCENE.instance()
@@ -208,7 +215,8 @@ func _add_tableau_card(info, pos: Vector2, playable, handler: String, binds: Arr
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.setup(info, CARD_BACK)
 	card.set_highlighted(playable)
-	card.connect("gui_input", self, handler, binds)
+	card.set_selected(_is_selected_action(action_type, index))
+	card.connect("gui_input", self, handler, [index])
 	tableau.add_child(card)
 	card.rect_size = Vector2(card_w, card_h)
 	card.rect_position = pos
@@ -223,6 +231,7 @@ func _sync_stock_waste() -> void:
 		stock.rect_position = Vector2(center_x - card_w - gap / 2.0, row_y)
 		stock.rect_size = Vector2(card_w, card_h)
 		stock.set_state(_core_bool(core.can_draw_stock()), _core_int(core.stock_count()))
+		stock.set_selected(_is_selected_action("stock", -1))
 	if waste_card != null:
 		var top = core.waste_top()
 		waste_card.visible = top != null and not top.empty()
@@ -237,6 +246,72 @@ func _is_click(event: InputEvent) -> bool:
 		return false
 	var mb := event as InputEventMouseButton
 	return mb.pressed and mb.button_index == BUTTON_LEFT and not mb.doubleclick
+
+
+func _same_action(a: Dictionary, b: Dictionary) -> bool:
+	if a.empty() or b.empty():
+		return false
+	return str(a.get("type", "")) == str(b.get("type", "")) and int(a.get("index", -1)) == int(b.get("index", -1))
+
+
+func _current_action() -> Dictionary:
+	if selected_action_index >= 0 and selected_action_index < selection_actions.size():
+		return selection_actions[selected_action_index]
+	return {}
+
+
+## Rebuild the playable-action list (base cards, peak cards, stock)
+## and keep the cursor on the same action across refreshes when the
+## deal seed did not change.
+func _refresh_selection_actions() -> void:
+	var deal_seed := _core_int(core.get_seed())
+	var previous := _current_action() if selection_seed == deal_seed else {}
+	selection_seed = deal_seed
+	selection_actions.clear()
+	for index in range(BASE_CARDS):
+		if _core_bool(core.base_playable(index)):
+			selection_actions.append({"type": "base", "index": index})
+	for index in range(PEAK_CARDS):
+		if _core_bool(core.peak_playable(index)):
+			selection_actions.append({"type": "peak", "index": index})
+	if _core_bool(core.can_draw_stock()):
+		selection_actions.append({"type": "stock", "index": -1})
+
+	selected_action_index = 0
+	if selection_actions.empty() or previous.empty():
+		return
+	for index in range(selection_actions.size()):
+		if _same_action(selection_actions[index], previous):
+			selected_action_index = index
+			return
+
+
+func _is_selected_action(action_type: String, index: int) -> bool:
+	return _same_action(_current_action(), {"type": action_type, "index": index})
+
+
+func _cycle_selection(direction: int) -> void:
+	if selection_actions.empty():
+		return
+	selected_action_index = wrapi(selected_action_index + direction, 0, selection_actions.size())
+	refresh()
+
+
+func _activate_selection() -> void:
+	var action := _current_action()
+	if core == null or action.empty():
+		return
+	var action_type := str(action.get("type", ""))
+	var index := int(action.get("index", -1))
+	var played := false
+	if action_type == "stock":
+		played = core.click_stock()
+	elif action_type == "base":
+		played = core.click_base(index)
+	elif action_type == "peak":
+		played = core.click_peak(index)
+	if played:
+		sound_player.play_place()
 
 
 func _on_peak_card_input(event: InputEvent, index: int) -> void:
@@ -326,6 +401,39 @@ func _input(event: InputEvent) -> void:
 			game_over_panel.visible = false
 		else:
 			get_tree().change_scene_to(load("res://game_select.tscn"))
+		return
+	# Keyboard/gamepad play: arrows, d-pad and left stick cycle
+	# through the playable actions (ui_left/right/up/down), Enter /
+	# Space / A button activates the selected one. While a modal
+	# panel is open its own controls keep the input.
+	if seed_panel != null and seed_panel.visible:
+		return
+	if game_over_panel != null and game_over_panel.visible:
+		return
+	var handled := true
+	if event.is_action_pressed("ui_left") or event.is_action_pressed("ui_up"):
+		_cycle_selection(-1)
+	elif event.is_action_pressed("ui_right") or event.is_action_pressed("ui_down"):
+		_cycle_selection(1)
+	elif event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_select"):
+		_activate_selection()
+	elif event is InputEventKey and event.pressed and not event.echo:
+		match event.scancode:
+			KEY_TAB:
+				_cycle_selection(1)
+			KEY_S:
+				if core.click_stock():
+					sound_player.play_place()
+			KEY_U, KEY_BACKSPACE:
+				core.undo()
+			KEY_N:
+				_on_new_game()
+			_:
+				handled = false
+	else:
+		handled = false
+	if handled:
+		get_viewport().set_input_as_handled()
 
 
 ## bool()/int() fail on null in Godot 3; a bound core's GDNative script

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Run the Godot 3 board-games collection (godot/board_games_godot3)
+# inside the display started by pi-start-display. Blocks until the
+# game exits; pi-stop-display also ends the session.
+set -eu
+cd "$(dirname "$0")"
+
+PROJECT_DIR="$PWD/../godot/board_games_godot3"
+if [ ! -d "$PROJECT_DIR/bin" ]; then
+	echo "bin/ missing - run godot/board_games_godot3/build.sh first" >&2
+	exit 1
+fi
+
+# Resolve godot now: sudo's secure_path does not include ~/.local/bin.
+GODOT=$(command -v godot || echo /home/pi/.local/bin/godot)
+
+PI_DISPLAY_FOREGROUND=1
+export PI_DISPLAY_FOREGROUND
+
+exec ./pi-start-display "$GODOT" --path "$PROJECT_DIR" --fullscreen --video-driver GLES2 "$@"

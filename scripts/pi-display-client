@@ -1,0 +1,26 @@
+#!/bin/sh
+# Session client run inside the X server started by pi-start-display.
+# Extracted from godot/tripeaks_godot3/run_display_client.sh.
+#
+# Not meant to be run directly. If a command is given it replaces this
+# script and becomes the session; with no command the session idles
+# until pi-stop-display kills it.
+set -eu
+
+PI_DISPLAY_CLIENT_PID_FILE="${PI_DISPLAY_CLIENT_PID_FILE:-/tmp/pi-display-client.pid}"
+export PI_DISPLAY_CLIENT_PID_FILE
+echo $$ > "$PI_DISPLAY_CLIENT_PID_FILE"
+
+if command -v openbox >/dev/null 2>&1; then
+	openbox >/tmp/pi-display-openbox.log 2>&1 &
+fi
+
+if [ "$#" -eq 0 ]; then
+	trap 'exit 0' TERM INT
+	while :; do
+		sleep 86400 &
+		wait $!
+	done
+fi
+
+exec "$@"

@@ -11,8 +11,12 @@ extends Control
 ## appear and disappear as auth state resolves, but that only
 ## reflows the account column, so "Choose a game" never shifts.
 ##
-## Esc/Q quits from this page; inside a game, Esc backs out to
-## here (see klondike/board.gd's back navigation).
+## Esc/Q/B quits from this page; inside a game, Esc backs out to
+## here (see klondike/board.gd's back navigation). The buttons are
+## focus-navigable with keyboard arrows or the gamepad d-pad/left
+## stick (the project.godot [input] section defines ui_* defaults
+## with both bindings), and ui_accept (Enter/Space/gamepad A)
+## activates the focused button.
 
 onready var checkers_button: Button = $Center/VBox/Columns/MultiplayerColumn/CheckersButton
 onready var klondike_button: Button = $Center/VBox/Columns/SinglePlayerColumn/KlondikeButton
@@ -50,6 +54,12 @@ func _ready() -> void:
 	# phone-first viewport change can't shrink the desktop window).
 	# stretch/aspect=expand scales the layout to fit.
 	OS.window_size = Vector2(1280, 800)
+	# Pi kiosk startups launch this fullscreen via the pi-*
+	# display scripts on an X console with no pointer attached;
+	# OS.get_name() is "X11" there — hide the cursor at startup.
+	# The mode is global, so it stays hidden inside the games too.
+	if OS.get_name() == "X11":
+		Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 	checkers_button.connect("pressed", self, "_on_checkers_pressed")
 	klondike_button.connect("pressed", self, "_on_klondike_pressed")
 	spider_button.connect("pressed", self, "_on_spider_pressed")
@@ -63,6 +73,9 @@ func _ready() -> void:
 	sign_out_btn.connect("pressed", self, "_on_sign_out_pressed")
 	core = checkers_core
 	auth = firebase_auth
+	# Initial focus so keyboard/gamepad users can navigate the menu
+	# immediately (d-pad/arrows move focus, A/Enter/Space activates).
+	klondike_button.grab_focus()
 	if core != null and is_instance_valid(online_popup):
 		# bind_core wires open_online_popup/network_game_started.
 		online_popup.bind_core(core, auth)
@@ -195,11 +208,18 @@ func _on_auth_changed(_email: String = "", _signing_in: bool = false) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# ui_cancel is Esc or gamepad B (project.godot [input] defaults);
+	# Q remains a keyboard-only quit. A popup that is open handles
+	# ui_cancel first (and marks it handled), so this only fires when
+	# no dialog is up.
+	if event.is_action_pressed("ui_cancel"):
+		get_tree().quit()
+		return
 	if not (event is InputEventKey):
 		return
 	var key_event := event as InputEventKey
 	if not key_event.pressed or key_event.echo:
 		return
 	match key_event.scancode:
-		KEY_ESCAPE, KEY_Q:
+		KEY_Q:
 			get_tree().quit()

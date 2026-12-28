@@ -9,6 +9,7 @@ own folder.
 | Doc | Contents |
 |---|---|
 | [RASPBERRY_PI_3.MD](RASPBERRY_PI_3.MD) | Pi 3 Model B feasibility, export/build path, constraints, GamePi43/Game HAT handheld options |
+| [GPU_USE.MD](GPU_USE.MD) | VC4/V3D GPU, GLES2 limits, CMA memory, texture budgets, ETC2, scene-swap crash analysis |
 | [setup/README.MD](setup/README.MD) | First boot overview: hardware checklist, OS choice, verification |
 | [os/](os/) | All OS options — Raspberry Pi OS, RetroPie, Lakka, Batocera, Recalbox |
 | [heatsinks/](heatsinks/) | Which chips to cool, attach/remove instructions, temp/throttle checks, video links |

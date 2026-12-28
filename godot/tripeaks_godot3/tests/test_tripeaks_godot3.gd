@@ -19,6 +19,20 @@ func _key(scancode):
 	return event
 
 
+func _joypad(button_index):
+	var event = InputEventJoypadButton.new()
+	event.pressed = true
+	event.button_index = button_index
+	return event
+
+
+func _joypad_axis(axis, axis_value):
+	var event = InputEventJoypadMotion.new()
+	event.axis = axis
+	event.axis_value = axis_value
+	return event
+
+
 func _ready():
 	yield(get_tree(), "idle_frame")
 	var packed = load("res://main.tscn")
@@ -94,6 +108,19 @@ func _ready():
 	_check(main.selected_action_index == (initial_index + 1) % action_count, "right arrow advances keyboard selection")
 	main._input(_key(KEY_LEFT))
 	_check(main.selected_action_index == initial_index, "left arrow reverses keyboard selection")
+	main._input(_joypad(JOY_DPAD_RIGHT))
+	_check(main.selected_action_index == (initial_index + 1) % action_count, "gamepad d-pad right advances selection")
+	main._input(_joypad(JOY_DPAD_LEFT))
+	_check(main.selected_action_index == initial_index, "gamepad d-pad left reverses selection")
+	main._input(_joypad_axis(JOY_AXIS_0, 1.0))
+	_check(main.selected_action_index == (initial_index + 1) % action_count, "gamepad left stick right advances selection")
+	main._input(_joypad_axis(JOY_AXIS_0, -1.0))
+	_check(main.selected_action_index == initial_index, "gamepad left stick left reverses selection")
+	var moves_before_button = core.get_moves_made()
+	main._input(_joypad(JOY_BUTTON_0))
+	_check(core.get_moves_made() == moves_before_button + 1, "gamepad A activates the selected action")
+	main._input(_key(KEY_U))
+	_check(core.get_moves_made() == moves_before_button, "U undoes the gamepad action")
 	var moves_before_enter = core.get_moves_made()
 	main._input(_key(KEY_ENTER))
 	_check(core.get_moves_made() == moves_before_enter + 1, "Enter activates the selected action")

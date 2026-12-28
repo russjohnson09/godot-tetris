@@ -1,0 +1,14 @@
+#!/bin/sh
+# Run the Godot 3 OS info project inside the display started by
+# pi-start-display. Blocks until the game exits; pi-stop-display
+# also ends the session.
+set -eu
+cd "$(dirname "$0")"
+
+# Resolve godot now: sudo's secure_path does not include ~/.local/bin.
+GODOT=$(command -v godot || echo /home/pi/.local/bin/godot)
+
+PI_DISPLAY_FOREGROUND=1
+export PI_DISPLAY_FOREGROUND
+
+exec ./pi-start-display "$GODOT" --path "$PWD/../godot/os_info_godot3" --fullscreen --video-driver GLES2 "$@"

@@ -68,30 +68,30 @@ iterations rather than continuous redraws, so it is not a rendering
 benchmark. The remaining performance question must be answered on the
 physical Pi display path, where Godot 3/GLES2 can use VideoCore IV.
 
-## Godot 4 TriPeaks A/B counterpart
+## Godot 4 TriPeaks A/B counterpart (removed)
 
-`godot/tripeaks_godot4/` is a scene-matched Godot 4.8 copy of the proof of
-concept. It uses the production `rust/tripeaks/tripeaks_godot` GDExtension
-rather than the Godot 3 GDNative shim, keeps the same 480×320 layout,
-keyboard controls, 90×126 card rasterization scale, 512×512 felt, WAV
-placement sounds, low-processor mode, and Pi performance-logging scripts.
-Its headless integration test passes 50 checks under Godot 4.8.
+A scene-matched Godot 4.8 copy of the proof of concept previously lived in
+`godot/tripeaks_godot4/`. It used the production
+`rust/tripeaks/tripeaks_godot` GDExtension rather than the Godot 3 GDNative
+shim and kept the same 480×320 layout, keyboard controls, 90×126 card
+rasterization scale, 512×512 felt, WAV placement sounds, low-processor
+mode, and Pi performance-logging scripts. Its headless integration test
+passed 50 checks under Godot 4.8.
 
-The copy exists to make the engine decision measurable instead of
-theoretical. Compare like for like with:
-
-```sh
-(cd godot/tripeaks_godot3 && ./run-with-health-checks.sh)
-(cd godot/tripeaks_godot4 && ./run-with-health-checks.sh)
-```
-
-or use each project's `benchmark_xvfb.sh` for a controlled 480×320 Xvfb
-run. Xvfb is only a CPU-rendering control: it cannot exercise VideoCore IV.
-The decisive comparison is the physical display path, where the Godot 3
-project can use GLES2 hardware acceleration while the Godot 4 project is
-forced onto Mesa llvmpipe (`LIBGL_ALWAYS_SOFTWARE=1`). No Pi result for the
-Godot 4 copy has been recorded yet; update
-`GODOT4_SOFTWARE_RENDERING_BENCHMARK.MD` before using it as evidence.
+The project was removed from this repository: on the Pi 3 there is no
+Godot 4 renderer that can use the VideoCore IV GPU (GLES2-only hardware),
+so Godot 3 with the GLES2 backend is the supported engine here. The
+comparison material is preserved in
+[gles3_vs_gles2/TRIPEAKS_GODOT4_TEST_CASE.MD](gles3_vs_gles2/TRIPEAKS_GODOT4_TEST_CASE.MD)
+(project setup, renderer intent, validation status, and comparison
+caveats) and [gles3_vs_gles2/](gles3_vs_gles2/) for the engine-level
+GLES3-vs-GLES2 analysis. Only the Godot 3 project is runnable now, e.g.
+`(cd godot/tripeaks_godot3 && ./run-with-health-checks.sh)` or
+`benchmark_xvfb.sh` for a controlled 480×320 Xvfb run. Xvfb is only a
+CPU-rendering control: it cannot exercise VideoCore IV. The decisive
+comparison is the physical display path, where the Godot 3 project can use
+GLES2 hardware acceleration while software-rendered Godot 4 was forced
+onto Mesa llvmpipe (`LIBGL_ALWAYS_SOFTWARE=1`).
 
 ## Why the project shape is light, but the renderer blocks it
 
@@ -269,6 +269,9 @@ fallback is still being considered or if the project is ported to Godot
   real Spider/Klondike FPS, CPU, and memory measurements
 - [`setup/README.MD`](setup/README.MD) — flashing the SD card and
   first boot (do this first)
+- [`setup/godot3/README.MD`](setup/godot3/README.MD) — Godot 3.6 +
+  cargo + libclang setup for building/running the Godot 3 GDNative
+  games on-device
 - `godot/board_games/README.md` — project layout and per-game notes
 - `godot/board_games/tools/build_gdextensions.sh` — extension build
   script to extend for Linux ARM targets

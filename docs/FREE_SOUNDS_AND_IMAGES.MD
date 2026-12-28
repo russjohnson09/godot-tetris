@@ -55,11 +55,13 @@ See `rust/klondike/docs/ASSETS_USED.MD` for the full list of individual card SVG
 
 ### TriPeaks Pi proof-of-concept copies
 
-`godot/tripeaks_godot3/assets/` and `godot/tripeaks_godot4/assets/` contain
-standalone-project copies of the same CC0 card SVGs, Kenney card-placement
-WAVs, and LivePBR table felt. The felt copy is reduced to 512×512 for the
-Pi-oriented A/B renderer comparison; no upstream asset or license changed.
-Per-project usage is itemized in `godot/tripeaks_godot4/assets/ASSETS_USED.md`.
+`godot/tripeaks_godot3/assets/` contains a standalone-project copy of the
+same CC0 card SVGs, Kenney card-placement WAVs, and LivePBR table felt.
+The felt copy is reduced to 512×512 for the Pi-oriented renderer
+comparison; no upstream asset or license changed. The removed Godot 4
+counterpart (`godot/tripeaks_godot4/`) used the same asset copies; its
+usage itemization is preserved at
+`docs/technical/deploy_targets/raspberry_pi/gles3_vs_gles2/TRIPEAKS_GODOT4_ASSETS_USED.MD`.
 
 ## Checkers Board & Pieces
 
