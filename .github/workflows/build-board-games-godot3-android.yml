@@ -54,7 +54,8 @@ jobs:
           ./scripts/stamp-board-games-version.sh "${PROJECT_DIR}" "${GITHUB_RUN_NUMBER}" "${GITHUB_REF_NAME}"
 
       # Build the APK image. The build context is the repo root (the
-      # Dockerfile path-depends on rust/ + godot/*_godot3/); the
+      # Dockerfile path-depends on rust/ + godot/board_games_godot3/);
+      # the
       # .dockerignore keeps target/.godot and the godot3 .import cache
       # out. type=gha layer cache keeps repeat runs (e.g. this PR's
       # check-fix rounds) from re-downloading Godot/SDK/NDK, though the
@@ -88,20 +89,14 @@ jobs:
           ls -lh "$OUT_DIR/$APK_NAME"
           file "$OUT_DIR/$APK_NAME"
 
-      # Verify the seven GDNative .so files actually made it into the
-      # APK (the Android.64 entries in the *.gdnlib files).
+      # Verify the GDNative .so actually made it into the APK (the
+      # Android.64 entry in the .gdnlib).
       - name: Verify APK native libraries
         shell: bash
         run: |
           set -euo pipefail
           for lib_name in \
-            libcheckers_godot3.so \
-            libfirebase_auth_godot3.so \
-            libklondike_godot3.so \
-            libspider_godot3.so \
-            libchess_godot3.so \
-            libtripeaks_godot3.so \
-            libgolf_godot3.so; do
+            libboard_games_godot3.so; do
             apk_entry="lib/arm64-v8a/${lib_name}"
             apk_lib_size=$(unzip -l "$OUT_DIR/$APK_NAME" "${apk_entry}" | awk -v name="${apk_entry}" '$4 == name { print $1; exit }') || true
             if [[ "${apk_lib_size:-0}" -le 0 ]]; then

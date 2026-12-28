@@ -32,7 +32,7 @@ no desktop, no package manager workflow.
 
 ## Fit for this project
 
-Not for running `godot/board_games` — it's a sealed gaming image.
+Not for running `godot/board_games_godot3` — it's a sealed gaming image.
 Interesting only if you want the absolute smallest dedicated retro
 card, or as a 64-bit reference point. For emulation + Godot on one
 card, use Raspberry Pi OS + RetroPie instead.

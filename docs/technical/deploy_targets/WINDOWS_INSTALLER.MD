@@ -1,10 +1,10 @@
 # Windows installer (Inno Setup)
 
-`godot/board_games` ships two Windows artifacts from CI
+`godot/board_games_godot3` ships two Windows artifacts from CI
 (`build-board-games-windows.yml`): the raw export zip
 (`BoardGamesWindows.zip`) and a self-contained installer
 (`BoardGamesSetup.exe`) compiled by
-[`installer.iss`](../../../godot/board_games/installer.iss). Inno Setup
+[`installer.iss`](../../../godot/board_games_godot3/installer.iss). Inno Setup
 is only needed to **create** the installer — end users just run the
 compiled `setup.exe`, which carries its own uninstaller.
 
@@ -29,11 +29,11 @@ run the installer. `ISCC.exe` lands at
 Mirrors the CI leg; run from a bash shell (Git Bash works):
 
 ```bash
-cd godot/board_games
+cd godot/board_games_godot3
 
-# 1. Export the game (needs the GDExtension DLLs built first --
+# 1. Export the game (needs the GDNative DLLs built first --
 #    see AGENTS.md "Rebuilding Godot extensions").
-godot --rendering-driver opengl3 --audio-driver Dummy \
+godot3 --video-driver GLES2 --audio-driver Dummy \
   --export-debug Windows build/BoardGamesWindows.zip
 
 # 2. Stage the payload the .iss packs.

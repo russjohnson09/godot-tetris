@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Build godot/board_games for Linux arm64 on a Raspberry Pi.
+# Build godot/board_games_godot3 for Linux arm64 on a Raspberry Pi.
 #
-# The tracked project includes a Linux ARM64 export preset and Linux arm64
-# GDExtension entries. This script builds the Rust GDExtensions for the
-# aarch64 host, imports the project, exports it, and writes the zip to
-# godot/board_games/build/.
+# export_presets.cfg is gitignored (Godot 3 stores keystore secrets in
+# it), so the script regenerates it via tools/gen_export_presets.sh --
+# the preset list includes Linux ARM64. The script builds the Rust
+# GDNative crate for the aarch64 host, stages the .so file into
+# board_games_godot3/bin/ (where the .gdnlib points), imports the
+# project, exports it, and writes the zip to
+# godot/board_games_godot3/build/.
 #
 # Usage:
 #   ./scripts/pi/build_board_games.sh [--release] [--extensions-only] [--skip-extensions]
@@ -15,7 +18,7 @@
 
 set -euo pipefail
 
-GODOT_VERSION="4.8"
+GODOT_VERSION="3.6"
 PROFILE="debug"
 EXPORT_PRESET="Linux ARM64"
 EXTENSIONS_ONLY=false
@@ -30,8 +33,8 @@ Usage:
 Options:
   --release          Build release-profile Rust libraries and use Godot's release export
   --debug            Build debug-profile Rust libraries and use Godot's debug export (default)
-  --extensions-only  Build and verify the Rust GDExtensions, then stop before export
-  --skip-extensions  Do not rebuild Rust GDExtensions; only verify the expected libraries exist
+  --extensions-only  Build and verify the Rust GDNative libraries, then stop before export
+  --skip-extensions  Do not rebuild Rust GDNative libraries; only verify the expected libraries exist
 
 Environment:
   CARGO_JOBS=1       Cargo parallelism for each crate. The default of 1 is
@@ -67,17 +70,17 @@ while (($#)); do
 done
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-PROJECT_DIR="$ROOT_DIR/godot/board_games"
-OUTPUT_BASENAME="BoardGamesLinuxARM64-${PROFILE}.zip"
+PROJECT_DIR="$ROOT_DIR/godot/board_games_godot3"
+OUTPUT_BASENAME="BoardGamesGodot3LinuxARM64-${PROFILE}.zip"
 
+# The single GDNative crate is its own workspace under
+# godot/board_games_godot3/rust; it registers every game core plus the
+# FirebaseAuth node in one libboard_games_godot3.so.
+# --no-default-features builds against the vendored gdnative_api.json
+# instead of regenerating it from a Godot 3 binary, so the build is
+# deterministic.
 CRATES=(
-    "rust/checkers/checkers_godot:checkers_godot"
-    "rust/chess/chess_godot:chess_godot"
-    "rust/firebase/auth_godot:firebase_auth_godot"
-    "rust/klondike/klondike_godot:klondike_godot"
-    "rust/spider_godot:spider_godot"
-    "rust/tripeaks/tripeaks_godot:tripeaks_godot"
-    "rust/golf/golf_godot:golf_godot"
+    "godot/board_games_godot3/rust:board_games_godot3"
 )
 
 log_section() {
@@ -107,7 +110,7 @@ import sys
 
 project_dir = Path(sys.argv[1])
 for path in project_dir.rglob("*"):
-    if not path.is_file() or ".godot" in path.parts or "build" in path.parts:
+    if not path.is_file() or ".import" in path.parts or "build" in path.parts:
         continue
     try:
         if path.read_bytes().startswith(b"version https://git-lfs.github.com/spec/v1"):
@@ -125,22 +128,23 @@ ensure_lfs_assets() {
     fi
 
     require_command git-lfs "Install Git LFS or run ~/.local/bin/git-lfs if it is not on PATH."
-    echo "Git LFS assets: downloading missing board_games files"
-    git -C "$ROOT_DIR" lfs pull --include="godot/board_games/**"
+    echo "Git LFS assets: downloading missing board_games_godot3 files"
+    git -C "$ROOT_DIR" lfs pull --include="godot/board_games_godot3/**"
 
     if project_has_lfs_pointers; then
-        fail "some board_games assets are still Git LFS pointer files after git lfs pull"
+        fail "some board_games_godot3 assets are still Git LFS pointer files after git lfs pull"
     fi
 }
 
 build_extension_libraries() {
-    local cargo_profile_args=()
+    local cargo_profile_args=(--no-default-features)
     if [[ "$PROFILE" == "release" ]]; then
         cargo_profile_args+=(--release)
     fi
 
-    log_section "Building Rust GDExtensions ($PROFILE, cargo jobs: $CARGO_JOBS)"
+    log_section "Building Rust GDNative libraries ($PROFILE, cargo jobs: $CARGO_JOBS)"
     local spec dir pkg
+    mkdir -p "$PROJECT_DIR/bin"
     for spec in "${CRATES[@]}"; do
         dir="${spec%%:*}"
         pkg="${spec#*:}"
@@ -150,29 +154,33 @@ build_extension_libraries() {
             -p "$pkg" \
             --jobs "$CARGO_JOBS" \
             "${cargo_profile_args[@]}"
+        # The *.gdnlib files load from res://bin/, so stage each .so.
+        cp "$ROOT_DIR/$dir/target/$PROFILE/lib$pkg.so" "$PROJECT_DIR/bin/"
     done
 }
 
 verify_extension_libraries() {
-    log_section "Verifying Rust GDExtension libraries"
-    local spec dir pkg library file_description
+    log_section "Verifying Rust GDNative libraries"
+    local spec dir pkg library staged file_description
     for spec in "${CRATES[@]}"; do
         dir="${spec%%:*}"
         pkg="${spec#*:}"
         library="$ROOT_DIR/$dir/target/$PROFILE/lib$pkg.so"
+        staged="$PROJECT_DIR/bin/lib$pkg.so"
         [[ -f "$library" ]] || fail "missing $library"
+        [[ -f "$staged" ]] || fail "missing staged $staged (build.sh/copy step did not run)"
         file_description="$(file -b "$library")"
         if ! grep -qi aarch64 <<<"$file_description"; then
             fail "$library is not an aarch64 shared object: $file_description"
         fi
-        echo "ok - $library"
+        echo "ok - $staged"
     done
 }
 
 ensure_export_templates() {
-    local templates_dir="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
-    local debug_template="$templates_dir/linux_debug.arm64"
-    local release_template="$templates_dir/linux_release.arm64"
+    local templates_dir="$HOME/.local/share/godot/templates/${GODOT_VERSION}.stable"
+    local debug_template="$templates_dir/linux_x11_arm64_debug"
+    local release_template="$templates_dir/linux_x11_arm64_release"
     local version_file="$templates_dir/version.txt"
 
     if [[ -f "$debug_template" && -f "$release_template" && -f "$version_file" ]]; then
@@ -185,7 +193,7 @@ ensure_export_templates() {
     require_command sha512sum
 
     log_section "Downloading Godot $GODOT_VERSION export templates"
-    echo "Linux arm64 templates are missing. Downloading the complete template archive once (about 1.3 GB compressed)."
+    echo "Linux arm64 templates are missing. Downloading the complete template archive once (about 500 MB compressed)."
 
     local tmp_dir
     tmp_dir="$(mktemp -d)"
@@ -203,8 +211,8 @@ ensure_export_templates() {
 
     mkdir -p "$templates_dir"
     unzip -q -j "$tmp_dir/templates.tpz" \
-        '*linux_debug.arm64' \
-        '*linux_release.arm64' \
+        '*linux_x11_arm64_debug' \
+        '*linux_x11_arm64_release' \
         '*version.txt' \
         -d "$templates_dir"
 
@@ -219,7 +227,9 @@ ensure_export_templates() {
 import_project() {
     log_section "Importing Godot project"
     echo "This can take several minutes and use most of the Pi's memory on the first run."
-    xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --path "$PROJECT_DIR" --import
+    # Godot 3 has no --import/--headless; --editor --quit scans the
+    # project and regenerates .import/ sidecars, then exits.
+    xvfb-run -a godot --editor --quit --audio-driver Dummy --video-driver GLES2 --path "$PROJECT_DIR"
 }
 
 export_project() {
@@ -232,7 +242,10 @@ export_project() {
     mkdir -p "$PROJECT_DIR/build"
     (
         cd "$PROJECT_DIR"
-        xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy "$export_flag" "$EXPORT_PRESET" "build/$OUTPUT_BASENAME"
+        # export_presets.cfg is gitignored (it can hold keystore
+        # secrets); regenerate the deterministic, secret-free presets.
+        sh tools/gen_export_presets.sh
+        xvfb-run -a godot --audio-driver Dummy --video-driver GLES2 "$export_flag" "$EXPORT_PRESET" "build/$OUTPUT_BASENAME"
     )
 
     [[ -s "$PROJECT_DIR/build/$OUTPUT_BASENAME" ]] || fail "export did not produce $PROJECT_DIR/build/$OUTPUT_BASENAME"
@@ -256,8 +269,8 @@ main() {
     if [[ "$SKIP_EXTENSIONS" != true ]]; then
         require_command cargo "Install Rust first, for example with rustup: https://rustup.rs/"
     fi
-    require_command godot "Install Godot $GODOT_VERSION Linux arm64 first; on this machine it is expected at ~/.local/bin/godot."
-    require_command xvfb-run "Install xvfb first; the board_games editor import is unreliable without a virtual display."
+    require_command godot "Install Godot $GODOT_VERSION Linux arm64 first; on this machine it is expected at ~/.local/bin/godot (see docs/technical/deploy_targets/raspberry_pi/setup/godot3/)."
+    require_command xvfb-run "Install xvfb first; Godot 3 has no headless mode, so editor runs need a virtual display."
 
     log_section "Build configuration"
     echo "Project: $PROJECT_DIR"
@@ -280,7 +293,7 @@ main() {
 
     if [[ "$EXTENSIONS_ONLY" == true ]]; then
         log_section "Done"
-        echo "Rust GDExtensions built successfully; export skipped by --extensions-only."
+        echo "Rust GDNative libraries built successfully; export skipped by --extensions-only."
         exit 0
     fi
 

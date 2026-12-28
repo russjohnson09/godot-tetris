@@ -12,12 +12,12 @@ two documents:
 
 - **`tech/<GAME>.MD`** — the technical notes. Explains how the game is
   implemented at a high level: engine, project layout, the Rust
-  crates/GDExtension nodes that own rules and presentation, testing,
+  crates/GDNative nodes that own rules and presentation, testing,
   and how to run it. Roughly one page; links up to the matching GDD.
 
-Each pair is named after the project directory under `godot/`
-(`godot/platformer` → `PLATFORMER.MD`, `godot/board_games` →
-`BOARD_GAMES.MD`). When a new game is added, add a matching pair.
+Each pair is named after the project directory
+(`godot/board_games_godot3` → `BOARD_GAMES.MD`, formerly
+`godot/board_games`). When a new game is added, add a matching pair.
 
 Keep both documents current when game behavior or architecture changes
 — stale docs are worse than none.
@@ -39,7 +39,7 @@ stay editable and need no render pipeline.
 - **Keep files lightweight**: use shapes and text placeholders for cards
   and assets. **Do not embed images** — no data-URI pictures, sprites,
   or screenshots inside `.drawio` files. Embedding images (e.g. the card
-  SVGs under `godot/board_games/assets/cards/`) balloons the file —
+  SVGs under `godot/board_games_godot3/assets/cards/`) balloons the file —
   `board_setup.drawio` was ~8 KB with rectangles vs ~1 MB with SVGs.
   For visual reference on what a real board looks like, see
   `existing_examples/` instead of pasting images into the mockup.

@@ -1,7 +1,7 @@
 # Raspberry Pi deploy targets
 
-Documentation for running `godot/board_games` (and its Rust
-GDExtensions) on Raspberry Pi hardware. Pi targets are the most
+Documentation for running `godot/board_games_godot3` (and its Rust
+GDNative extensions) on Raspberry Pi hardware. Pi targets are the most
 involved of the deploy targets — OS choice, cross-compilation, RAM
 budget, and input peripherals all need attention — so they get their
 own folder.
@@ -22,6 +22,6 @@ own folder.
 | [SSH.MD](SSH.MD) | SSH access — finding the Pi's IP, Windows/macOS/Linux connect, key auth |
 
 Planned additions as the port progresses: OS comparison notes
-(Raspberry Pi OS vs DietPi vs Armbian), GDExtension cross-compile
+(Raspberry Pi OS vs DietPi vs Armbian), GDNative extension cross-compile
 steps for `aarch64-unknown-linux-gnu`, low-resolution/UI-scale notes
 for the GamePi43's 800×480 display, and GPIO→input bridge notes.

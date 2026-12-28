@@ -14,7 +14,7 @@ export var signing_in_color: Color = Color(0.941, 0.863, 0.706)
 export var idle_color: Color = Color(0.941, 0.863, 0.706)
 
 var core: Node = null
-## The shared FirebaseAuth extension node (firebase_auth_godot):
+## The shared FirebaseAuth extension node (the `firebase_auth` module in godot/board_games_godot3/rust):
 ## owns sign-in state; the signed-in line reads it, not the core.
 var auth: Node = null
 

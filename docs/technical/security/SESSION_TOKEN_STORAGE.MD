@@ -2,7 +2,7 @@
 
 How the Godot projects persist the Firebase session, what is and is
 not protected, the residual risk, and why the current design is
-considered acceptable. Code: `rust/firebase/auth_godot/src/lib.rs`
+considered acceptable. Code: `godot/board_games_godot3/rust/src/firebase_auth.rs`
 (the `FirebaseAuth` node), `rust/secure_password_store/core/src/lib.rs`
 (the OS-store wrapper), `rust/chat_firebase/src/lib.rs` (the REST
 client).
@@ -34,7 +34,7 @@ the OS-native credential store via `keyring-core`:
 - **Android** — SharedPreferences encrypted with an Android
   Keystore key (`android-native-keyring-store`). The extension
   lazily initializes `ndk-context` itself
-  (`rust/firebase/auth_godot/src/android_context_init.rs`,
+  (`godot/board_games_godot3/rust/src/firebase_auth/android_context_init.rs`,
   "Option A" of `rust/secure_password_store/ANDROID_SETUP.MD`),
   so a stock Godot export needs no Java/Kotlin plugin.
 - **Linux** — freedesktop **Secret Service** via

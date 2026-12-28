@@ -8,7 +8,7 @@ default-run = "checkers"
 ggez.workspace = true
 checkers_core = { path = "../core" }
 # WebRTC/Firebase online play, shared with the Godot extension
-# (rust/checkers/checkers_godot): the implementation moved out of
+# (godot/board_games_godot3/rust): the implementation moved out of
 # this app's src/network.rs into checkers_network; src/network.rs
 # is now a re-export shim keeping the old crate::network paths.
 checkers_network = { path = "../network" }

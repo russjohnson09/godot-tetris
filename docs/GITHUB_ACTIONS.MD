@@ -12,48 +12,39 @@ Shared setup lives in composite actions under `.github/actions/`:
   Superset is intentional; add packages there rather than per-workflow.
   `alsa_dummy: "true"` also loads `snd-dummy` for agent workflows that
   may run audio-enabled apps headlessly.
-- `setup-godot` — pinned Godot editor + export templates
+- `setup-godot` — pinned Godot 3 editor + export templates
   (`templates: none|linux|android|all`).
-- `build-gdextensions` — generic `cargo build`/`cargo ndk` runner driven
-  by a `specs` list. Host builds share one `CARGO_TARGET_DIR` for the
-  step so common deps compile once across the standalone workspaces,
-  then copy each cdylib back to the per-workspace `target/debug/` path
-  the `.gdextension` files reference.
-- `build-board-games-gdextensions` — same builds with the four
-  board_games crates baked in (local `uses: ./...` action references
-  aren't supported inside composite actions, so it duplicates the small
-  parallel build loop).
 - `build-board-games-godot3-gdextensions` — same for the Godot 3
-  project: builds the seven `godot/<name>_godot3/rust` workspaces with
+  project: builds the `godot/board_games_godot3/rust` workspace with
   `--no-default-features` (vendored gdnative API JSON, so no Godot 3
   binary needed), then copies the host `.so`/`.dll` (or `cargo ndk`
   Android `.so`) into `godot/board_games_godot3/bin/` where the
-  `*.gdnlib` entries point.
+  `.gdnlib` entries point.
 - `setup-godot` also caches the editor + export templates via
   `actions/cache` keyed on version/templates/OS, so repeat runs skip
   the ~1GB release download.
 
 ## Godot 3 board_games build (`build-board-games-godot3*.yml`)
 
-`godot/board_games_godot3` (Godot 3.6, GLES2, GDNative `*_godot3`
-crates) is built by its own orchestrator + three legs:
+`godot/board_games_godot3` (Godot 3.6, GLES2, GDNative
+`board_games_godot3` crate) is built by its own orchestrator + three
+legs:
 `build-board-games-godot3.yml` chains linux -> android -> windows on
-push to **main and dev** (the Godot 4 `build-board-games.yml` only runs
-on dev now). Legs share the Godot 4 structure but differ in:
+push to **main and dev**. Notes:
 
-- `GODOT_VERSION: "3.6"` via `setup-godot` (the action's download URL
-  pattern is the same; the binary is named `godot`).
+- `GODOT_VERSION: "3.6"` via `setup-godot` (the binary is named
+  `godot`; templates install under
+  `~/.local/share/godot/templates/3.6.stable/`).
 - Import is `--editor --quit` (Godot 3 has no `--import` flag), under
   Xvfb with `--video-driver GLES2`.
-- Rust crates come from `godot/<name>_godot3/rust`, built with
+- The Rust crate is `godot/board_games_godot3/rust`, built with
   `--no-default-features` by `build-board-games-godot3-gdextensions`.
 - Exports use `export_presets.cfg` (Linux / Linux ARM64 / Windows /
   Android presets) and the Windows leg also builds an Inno Setup
   installer from `godot/board_games_godot3/installer.iss`.
 
-`release.yml` keys off the **Godot3** build workflow now and attaches
-its artifacts (BoardGamesGodot3.*), since the Godot 4 build no longer
-runs on main.
+`release.yml` keys off the **Godot3** build workflow and attaches
+its artifacts (BoardGamesGodot3.*).
 
 ## Rust caching
 
@@ -77,7 +68,7 @@ post-job cleanup.
 
 Use a thin orchestrator + reusable workflows, not one long file and not
 cross-file `needs:` (which doesn't exist). Pattern, see
-`build-board-games.yml`:
+`build-board-games-godot3.yml`:
 
 - The orchestrator has only `jobs.<leg>.uses:
   ./.github/workflows/<leg>.yml` plus `needs:` — failed/skipped needs
@@ -104,48 +95,36 @@ file itself changes on any branch (a single `push` trigger can't OR
 Per-project failures in recording loops are warnings, not job killers —
 upload steps use `if: always()`. See `record-assets.yml`.
 
-## Screenshots in the job summary
-
-`godot-tests.yml` captures deterministic `godot/board_games`
-screenshots (currently Klondike via
-`tools/capture_klondike_screenshots.tscn`) under Xvfb + opengl3 —
-`--headless` uses the dummy renderer and returns empty viewport
-images — and shows them in the job's GitHub summary.
-
-GitHub's step-summary sanitizer strips `data:` URIs, so inline
-images need real HTTPS URLs: the job pushes the PNGs to the
-`ci-screenshots` branch at `runs/<run_id>/board-games/` through the
-Contents API (a `git push` would smudge `*.png` through Git LFS and
-raw URLs would serve pointer text, not images) and embeds the
-`raw.githubusercontent.com` links. The job declares
-`permissions: contents: write` for this; fork PRs get a read-only
-token, so the publish step warns and the summary falls back to the
-`godot-board-games-screenshots` artifact link. Capture/publish
-failures never fail the check — screenshots are review aids.
-
 ## Android APK signing and versioning
 
-`build-board-games-android.yml` produces `BoardGames.apk`. Two things
-decide whether it can update-install over a previous copy:
+`build-board-games-godot3-android.yml` produces `BoardGamesGodot3.apk`
+via `godot/board_games_godot3/Dockerfile`. Two things decide whether
+it can update-install over a previous copy:
 
 - **Signature** — Android refuses an update signed by a different key.
-  The job signs with a stable release keystore decoded from the
-  `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` /
-  `ANDROID_KEY_ALIAS` secrets and exports via `--export-release` when
-  they exist; otherwise it falls back to a throwaway per-run debug
-  keystore (`--export-debug`), whose APKs can never update-install.
+  The job currently signs with a throwaway per-run debug keystore
+  generated inside the image (`--export-debug`), whose APKs can never
+  update-install — uninstall before installing a new build. Release
+  signing via the `ANDROID_KEYSTORE_*` secrets is a TODO in the
+  Dockerfile (it exports `GODOT_ANDROID_KEYSTORE_DEBUG_*`; the
+  `GODOT_ANDROID_KEYSTORE_RELEASE_*` env vars can point at a real
+  keystore the same way).
 - **versionCode** — set automatically before export to
-  `max(github.run_number, previous + 1)` in `export_presets.cfg`, so it
-  only ever increases. All three platform legs first run
-  `scripts/stamp-board-games-version.sh`, which stamps both
-  `application/config/version` (read by the game-select watermark) and
-  Android's `version/name`: main-branch builds use the same next-patch
-  version `release.yml` will tag plus the workflow run number as build
-  metadata (`1.0.12+75`), while other branches use `dev.<run-number>`.
-  Windows executable metadata is stamped separately as numeric
-  four-part versions because it cannot represent semver build metadata.
+  `max(github.run_number, previous + 1)` in the generated
+  `export_presets.cfg` (the file is gitignored — Godot 3 stores
+  keystore credentials in it — and produced by
+  `tools/gen_export_presets.sh`), so it only ever increases. All
+  three platform legs first run `scripts/stamp-board-games-version.sh`,
+  which stamps both `application/config/version` (read by the
+  game-select watermark) and Android's `version/name`: main-branch
+  builds use the same next-patch version `release.yml` will tag plus
+  the workflow run number as build metadata (`1.0.12+75`), while
+  other branches use `dev.<run-number>`. Windows executable metadata
+  is stamped separately as numeric four-part versions because it
+  cannot represent semver build metadata.
 
-One-time setup: run `scripts/setup-android-keystore.sh` — it generates
+One-time setup for release signing: run
+`scripts/setup-android-keystore.sh` — it generates
 `keys/board-games.keystore` (gitignored) with a random password, writes
 the password and a base64 copy next to it, validates the pair, and
 prints the remaining steps. Back up `keys/board-games.keystore` and
@@ -156,22 +135,6 @@ can ever update-install again. Then add three Actions secrets
 `ANDROID_KEYSTORE_PASSWORD` (contents of `keys/keystore-password.txt`;
 must equal the key password — Godot's signer uses one password for
 both), and `ANDROID_KEY_ALIAS` (`boardgames`).
-
-For local exports there is **no** Editor Settings field for the release
-keystore (Godot only registers `export/android/debug_keystore*` there);
-the release credentials are export-preset options or the
-`GODOT_ANDROID_KEYSTORE_RELEASE_{PATH,USER,PASSWORD}` environment
-variables, which override the preset. On this machine they are set as
-persistent user env vars (`setx`) pointing at
-`D:\dev\godot-tetris\keys\board-games.keystore` — restart the editor so
-it inherits them, then `--export-release` (or an export with "Export
-With Debug" unchecked) signs with the same key as CI. The preset's
-Keystore fields would also work but store the password in plaintext in
-`export_presets.cfg`, which is committed — don't use them.
-
-Note: the v1.0.0 release APK was signed with a throwaway debug key, so
-the first release-signed APK still requires one manual uninstall before
-updates work from then on.
 
 ## Passing prompts to the Devin CLI
 

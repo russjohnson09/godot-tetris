@@ -95,7 +95,7 @@ place:
   `fetch_ice_servers()` doing one reqwest GET against the mint
   endpoint; CLI gains TURN config (env `TURN_ICE_SERVERS_URL` or
   flags) next to `--stun`.
-- `checkers_godot` / ggez app / future `chess_godot` — pass-through
+- `board_games_godot3`'s checkers module / ggez app / future chess module — pass-through
   only; the shared transport absorbs it.
 - **Unchanged**: Firestore handshake, `webrtc_sessions` docs,
   data channel, message envelope, game logic, auth. ICE handles

@@ -1,5 +1,5 @@
 [workspace]
-members = ["app", "tetris_core", "tetris_godot"]
+members = ["app", "tetris_core"]
 resolver = "2"
 
 [workspace.lints.rust]

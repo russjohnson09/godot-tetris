@@ -118,6 +118,16 @@ func _run() -> void:
 	yield(self, "idle_frame")
 	_check(klondike.has_focus(), "menu: keyboard up moves focus back to Klondike")
 
+	# FirebaseAuth._ready spawns a detached refresh thread when a saved
+	# session exists; quitting while it runs lets the GDNative library
+	# unload under the live thread (an intermittent teardown segfault).
+	# Poll is_busy until it drains — bounded by wall time.
+	var auth: Node = page.get_node_or_null("FirebaseAuth")
+	if auth != null:
+		var deadline: int = OS.get_ticks_msec() + 10000
+		while auth.is_busy() and OS.get_ticks_msec() < deadline:
+			yield(self, "idle_frame")
+
 	page.queue_free()
 	yield(self, "idle_frame")
 

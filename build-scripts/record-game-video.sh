@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Record a Godot project being played, headlessly, inside Docker.
+# Record a Godot 3 project being played, headlessly, inside Docker.
 #
 # How it works:
 #   1. Start a virtual X11 display with Xvfb sized to the game window.
-#   2. Optionally import the project (godot --import) so it is runnable.
+#   2. Optionally import the project (godot --editor --quit) so it is
+#      runnable -- Godot 3 has no --import flag.
 #   3. Optionally start PulseAudio with a null sink so the game's audio
 #      can be captured (AUDIO=1, the default when pulseaudio is
 #      installed); ffmpeg records the sink's monitor source alongside
@@ -14,15 +15,15 @@
 #      software OpenGL via Mesa/llvmpipe -- no GPU or host display needed).
 #   6. "Play" the game by sending keystrokes with xdotool: focus the game
 #      window (found by PID, or by GODOT_WINDOW_TITLE), then press each
-#      key in INPUT_KEYS. Leave INPUT_KEYS empty for games that play
-#      themselves (e.g. godot/marbles).
+#      key in INPUT_KEYS. Leave INPUT_KEYS empty for projects that play
+#      themselves (e.g. godot/os_info_godot3's live info display).
 #   7. After RECORD_SECONDS, stop the game and ffmpeg so the MP4 is
 #      properly finalised.
 #
 # Configuration (environment variables, all optional except
 # GODOT_PROJECT_DIR):
 #   GODOT_PROJECT_DIR   Project to run            (required, e.g.
-#                                                   /workspace/godot/bpm)
+#                                                   /workspace/godot/os_info_godot3)
 #   RECORD_OUTPUT       Output MP4 path           (default /out/gameplay.mp4)
 #   RECORD_SECONDS      Seconds recorded after startup/keys
 #                                                   (default 20)
@@ -31,10 +32,8 @@
 #                       focus is re-verified before every key anyway)
 #   KEY_DELAY           Seconds between keystrokes (default 0.7)
 #   INPUT_KEYS          Space-separated xdotool key names to send, in order.
-#                       Empty (default) sends nothing -- for games that
-#                       play themselves. e.g. INPUT_KEYS="1 2 Return"
-#                       toggles both Othello players to AI and starts the
-#                       game in godot_othello.
+#                       Empty (default) sends nothing -- for projects that
+#                       play themselves.
 #   GODOT_WINDOW_TITLE  Optional substring of the game window title, used
 #                       only as a fallback to find the window when the
 #                       PID lookup fails. The window is normally found by
@@ -42,16 +41,17 @@
 #   WIDTH / HEIGHT      Xvfb screen = video size; match the project's
 #                       window size                (default 1152x648)
 #   FPS                 Capture framerate          (default 30)
-#   GODOT_MAX_FPS       Cap the game's rendered fps (default: same as
-#                       FPS). llvmpipe renders far faster than the capture
-#                       rate; uncapped, x11grab samples unevenly-spaced
-#                       game frames and the video judders. Matching the
-#                       two gives one captured frame per rendered frame.
+#   GODOT_MAX_FPS       Cap the game's rendered fps via --fixed-fps
+#                       (default: same as FPS). llvmpipe renders far
+#                       faster than the capture rate; uncapped, x11grab
+#                       samples unevenly-spaced game frames and the video
+#                       judders. Matching the two gives one captured
+#                       frame per rendered frame.
 #   AUDIO               Record game audio via a PulseAudio null sink
 #                       (default 1; silently disabled when pulseaudio is
-#                       not installed, e.g. the othello example image)
-#   IMPORT              Run `godot --import` before recording so an
-#                       unimported mounted project becomes runnable
+#                       not installed)
+#   IMPORT              Run `godot --editor --quit` before recording so
+#                       an unimported mounted project becomes runnable
 #                       (default 1; set 0 when the image already imported)
 #   IMPORT_TIMEOUT      Seconds allowed for the import step (default 600)
 #
@@ -66,7 +66,7 @@
 
 set -euo pipefail
 
-PROJECT_DIR="${GODOT_PROJECT_DIR:?GODOT_PROJECT_DIR must be set (e.g. /workspace/godot/bpm)}"
+PROJECT_DIR="${GODOT_PROJECT_DIR:?GODOT_PROJECT_DIR must be set (e.g. /workspace/godot/os_info_godot3)}"
 OUTPUT="${RECORD_OUTPUT:-/out/gameplay.mp4}"
 RECORD_SECONDS="${RECORD_SECONDS:-20}"
 STARTUP_WAIT="${STARTUP_WAIT:-6}"
@@ -124,13 +124,13 @@ for _ in $(seq 1 50); do
 done
 
 # Import the project so a freshly mounted/checked-out tree is runnable.
-# Runs under Xvfb (not --headless): the headless editor can abort while
-# loading editor layout and extension scenes -- see build-scripts/README.MD.
+# Runs under Xvfb: Godot 3 has no --headless flag, and --editor --quit
+# performs the import scan that regenerates .import/ sidecars.
 # --audio-driver Dummy keeps this step independent of PulseAudio.
 if [ "${IMPORT}" = "1" ] && [ -f "${PROJECT_DIR}/project.godot" ]; then
     echo "==> Importing ${PROJECT_DIR} (timeout ${IMPORT_TIMEOUT}s)"
-    timeout "${IMPORT_TIMEOUT}" godot --rendering-driver opengl3 \
-        --audio-driver Dummy --import --path "${PROJECT_DIR}"
+    timeout "${IMPORT_TIMEOUT}" godot --path "${PROJECT_DIR}" \
+        --editor --quit --audio-driver Dummy --video-driver GLES2
 elif [ "${IMPORT}" = "1" ]; then
     echo "WARNING: ${PROJECT_DIR}/project.godot not found; skipping import" >&2
 fi
@@ -183,7 +183,7 @@ FFMPEG_ARGS+=(
 ffmpeg "${FFMPEG_ARGS[@]}" &
 FFMPEG_PID=$!
 
-GODOT_ARGS=(--path "${PROJECT_DIR}" --max-fps "${GODOT_MAX_FPS}")
+GODOT_ARGS=(--path "${PROJECT_DIR}" --video-driver GLES2 --fixed-fps "${GODOT_MAX_FPS}")
 if [ "${AUDIO_ENABLED}" != "1" ]; then
     # No PulseAudio sink to play into: use the dummy driver so the game
     # does not fail trying to open a sound device.

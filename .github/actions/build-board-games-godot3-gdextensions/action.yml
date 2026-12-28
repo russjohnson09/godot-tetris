@@ -1,16 +1,16 @@
-name: Build board_games_godot3 GDNative crates
+name: Build board_games_godot3 GDNative crate
 
 description: >-
-  Build the seven Godot 3 GDNative crates used by
-  godot/board_games_godot3 (checkers_godot3, firebase_auth_godot3,
-  klondike_godot3, spider_godot3, chess_godot3, tripeaks_godot3,
-  golf_godot3). Each lives in its own godot/<name>_godot3/rust
-  workspace; the crates [patch] gdnative-sys/gdnative-core to
-  rust/vendor/, so they build with --no-default-features (no Godot 3
-  binary needed to regenerate the API JSON). Host builds copy the
-  resulting lib into godot/board_games_godot3/bin/ so the *.gdnlib
-  files resolve; with android_abi set, builds Android .so's via
-  cargo ndk instead (the .gdnlib Android.64 entry points at bin/).
+  Build the single Godot 3 GDNative crate used by
+  godot/board_games_godot3 (godot/board_games_godot3/rust, which
+  registers every game core plus the FirebaseAuth node in one
+  libboard_games_godot3.so). The crate [patch]es
+  gdnative-sys/gdnative-core to rust/vendor/, so it builds with
+  --no-default-features (no Godot 3 binary needed to regenerate the
+  API JSON). Host builds copy the resulting lib into
+  godot/board_games_godot3/bin/ so the .gdnlib resolves; with
+  android_abi set, builds an Android .so via cargo ndk instead (the
+  .gdnlib Android.64 entry points at bin/).
 
 inputs:
   android_abi:
@@ -43,7 +43,7 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Build board_games_godot3 GDNative crates
+    - name: Build board_games_godot3 GDNative crate
       shell: bash
       env:
         ANDROID_ABI: ${{ inputs.android_abi }}
@@ -52,65 +52,47 @@ runs:
         ANDROID_NDK_VERSION: ${{ inputs.android_ndk_version }}
       run: |
         set -euo pipefail
-        names="checkers firebase_auth klondike spider chess tripeaks golf"
-        max_jobs="$(nproc 2>/dev/null || echo 4)"
+        dir="godot/board_games_godot3/rust"
+        pkg="board_games_godot3"
 
-        build_one() {
-          local name="$1"
-          local dir="godot/${name}_godot3/rust"
-          local pkg="${name}_godot3"
-          # --no-default-features builds with the vendored API JSON AND
-          # disables the checkers `network` default feature (WebRTC
-          # stack); keep online play in CI exports by re-enabling it
-          # for the checkers crate only.
-          local -a feature_args=()
-          if [ "${pkg}" = "checkers_godot3" ]; then
-            feature_args+=(--features network)
-          fi
-          if [ -n "${ANDROID_ABI}" ]; then
-            local -a cargo_profile_args=()
-            case "${ANDROID_PROFILE}" in
-              debug) ;;
-              release) cargo_profile_args+=(--release) ;;
-              *) echo "::error::Unsupported android_profile: ${ANDROID_PROFILE}" >&2; return 1 ;;
-            esac
-            (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build "${cargo_profile_args[@]}" -p "${pkg}" --no-default-features "${feature_args[@]}")
-          else
-            cargo build --manifest-path "${dir}/Cargo.toml" -p "${pkg}" --no-default-features "${feature_args[@]}"
-          fi
-        }
-        export -f build_one
-        export ANDROID_ABI ANDROID_TARGET ANDROID_PROFILE ANDROID_NDK_VERSION
+        # --no-default-features builds with the vendored API JSON (no
+        # Godot 3 binary needed). Checkers online play is stubbed
+        # unconditionally, so no crate needs extra feature flags.
+        if [ -n "${ANDROID_ABI}" ]; then
+          cargo_profile_args=()
+          case "${ANDROID_PROFILE}" in
+            debug) ;;
+            release) cargo_profile_args+=(--release) ;;
+            *) echo "::error::Unsupported android_profile: ${ANDROID_PROFILE}" >&2; exit 1 ;;
+          esac
+          (cd "${dir}" && cargo ndk -t "${ANDROID_ABI}" build "${cargo_profile_args[@]}" -p "${pkg}" --no-default-features)
+        else
+          cargo build --manifest-path "${dir}/Cargo.toml" -p "${pkg}" --no-default-features
+        fi
 
-        # xargs exits 123 if any build fails, which fails the step.
-        printf '%s\n' ${names} | \
-          xargs -P "${max_jobs}" -I{} bash -c 'build_one "$@"' _ {}
-
-        # Stage the libs where the .gdnlib files expect them. Host
-        # builds produce lib<name>_godot3.so (Linux) or
-        # <name>_godot3.dll (Windows); Android cargo ndk builds
-        # produce lib<name>_godot3.so under the android target dir.
+        # Stage the lib where the .gdnlib expects it. Host builds
+        # produce libboard_games_godot3.so (Linux) or
+        # board_games_godot3.dll (Windows); Android cargo ndk builds
+        # produce libboard_games_godot3.so under the android target
+        # dir.
         mkdir -p godot/board_games_godot3/bin
-        for name in ${names}; do
-          pkg="${name}_godot3"
-          if [ -n "${ANDROID_ABI}" ]; then
-            profile_dir="${ANDROID_PROFILE}"
-            lib="godot/${name}_godot3/rust/target/${ANDROID_TARGET}/${profile_dir}/lib${pkg}.so"
-            [ -s "${lib}" ] || { echo "::error::missing Android lib ${lib}" >&2; exit 1; }
-            # Android.64 in the *.gdnlib files points here, separate from
-            # the host X11.64 path so the host import step still finds
-            # its x86_64 .so in bin/.
-            mkdir -p "godot/board_games_godot3/bin/android"
-            cp "${lib}" "godot/board_games_godot3/bin/android/lib${pkg}.so"
+        if [ -n "${ANDROID_ABI}" ]; then
+          profile_dir="${ANDROID_PROFILE}"
+          lib="${dir}/target/${ANDROID_TARGET}/${profile_dir}/lib${pkg}.so"
+          [ -s "${lib}" ] || { echo "::error::missing Android lib ${lib}" >&2; exit 1; }
+          # Android.64 in the .gdnlib points here, separate from the
+          # host X11.64 path so the host import step still finds its
+          # x86_64 .so in bin/.
+          mkdir -p "godot/board_games_godot3/bin/android"
+          cp "${lib}" "godot/board_games_godot3/bin/android/lib${pkg}.so"
+        else
+          if [ -f "${dir}/target/debug/lib${pkg}.so" ]; then
+            cp "${dir}/target/debug/lib${pkg}.so" "godot/board_games_godot3/bin/lib${pkg}.so"
+          elif [ -f "${dir}/target/debug/${pkg}.dll" ]; then
+            cp "${dir}/target/debug/${pkg}.dll" "godot/board_games_godot3/bin/${pkg}.dll"
           else
-            if [ -f "godot/${name}_godot3/rust/target/debug/lib${pkg}.so" ]; then
-              cp "godot/${name}_godot3/rust/target/debug/lib${pkg}.so" "godot/board_games_godot3/bin/lib${pkg}.so"
-            elif [ -f "godot/${name}_godot3/rust/target/debug/${pkg}.dll" ]; then
-              cp "godot/${name}_godot3/rust/target/debug/${pkg}.dll" "godot/board_games_godot3/bin/${pkg}.dll"
-            else
-              echo "::error::missing host lib for ${name}" >&2
-              exit 1
-            fi
+            echo "::error::missing host lib for ${pkg}" >&2
+            exit 1
           fi
-        done
+        fi
         ls -lh godot/board_games_godot3/bin

@@ -7,10 +7,10 @@ members = [
     "web",
 ]
 
-# checkers_godot is a standalone workspace (its own [workspace] table)
-# so the cdylib and its Android cross-build do not drag the `godot`
-# crate into the ggez crates' build; it path-depends on core/network.
-exclude = ["checkers_godot"]
+# network_wasm is a standalone workspace (its own [workspace] table):
+# the wasm32 stub of checkers_network is linked only by the
+# godot/board_games_godot3 GDNative port, not by the ggez crates here.
+exclude = ["network_wasm"]
 
 [workspace.dependencies]
 ggez = "0.10.0"

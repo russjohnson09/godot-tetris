@@ -17,9 +17,9 @@ CC0 crown icon adopted as the **king overlay** for checkers pieces.
 
 | Repo file | Derived from | Notes |
 |---|---|---|
-| `godot/checkers/assets/textures/crown_icon.svg` | the SVG above, verbatim | White crown silhouette, 128x128 viewBox; tinted at draw time |
+| `godot/board_games_godot3/assets/textures/crown_icon.svg` | the SVG above, verbatim | White crown silhouette, 128x128 viewBox; tinted at draw time |
 
-Mirrored into `godot/board_games/assets/textures/`.
+Mirrored into `godot/board_games_godot3/assets/textures/`.
 
 ## How it is used
 

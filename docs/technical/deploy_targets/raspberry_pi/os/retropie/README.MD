@@ -35,7 +35,7 @@ on top of Raspberry Pi OS (or flashed as a ready image).
 
 ## Fit for this project
 
-If the Pi's job is `godot/board_games`, install RetroPie on top of
+If the Pi's job is `godot/board_games_godot3`, install RetroPie on top of
 Lite 64-bit via the setup script rather than flashing the 32-bit
 image — you keep the `arm64` export path and get emulation as a
 bonus. For a dedicated retro-only card, Lakka or Batocera are

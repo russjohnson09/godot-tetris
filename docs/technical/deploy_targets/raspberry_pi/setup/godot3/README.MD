@@ -1,7 +1,7 @@
 # Godot 3 dependency setup on the Pi
 
 Setup for the **Godot 3.6** engine and the native toolchain used to build
-the Godot 3 GDNative crates (`godot/*_godot3/rust`) on this Raspberry Pi.
+the Godot 3 GDNative crate (`godot/board_games_godot3/rust`) on this Raspberry Pi.
 Godot 3's GLES2 backend is the only Godot renderer that can use the Pi 3's
 VideoCore IV GPU; see
 [`../../gles3_vs_gles2/README.MD`](../../gles3_vs_gles2/README.MD) for the
@@ -87,21 +87,18 @@ sh build.sh
 The first build compiles the `gdnative` stack for every crate and takes a
 while on the Pi; subsequent builds are incremental.
 
-### Skipping the checkers WebRTC stack
+### Checkers WebRTC stack (no longer needed)
 
-The checkers crate's online play pulls the full native WebRTC/Firebase
-stack (`webrtc`, tokio, rustls, aws-lc, reqwest...) — the bulk of a Pi
-build (checkers alone took ~45 min on the Pi 3). For local single-player
-play, set `NO_NETWORK=1` to build checkers against the same lightweight
-stub the wasm build uses (online-play actions then return an error):
-
-```sh
-NO_DEFAULT_FEATURES=1 NO_NETWORK=1 sh build.sh
-```
-
-`NO_NETWORK` only affects the `checkers_godot3` crate (its `network`
-default feature); the other six crates are unchanged. CI exports keep
-online play by re-enabling the feature (`--features network`).
+The checkers crate's online play used to pull the full native
+WebRTC/Firebase stack (`webrtc`, tokio, rustls, aws-lc, reqwest...) —
+the bulk of a Pi build (checkers alone took ~45 min on the Pi 3).
+After the Godot 4 removal, the `board_games_godot3` crate's
+checkers module links the `rust/checkers/network_wasm` stub
+**unconditionally**: its network
+methods return "unavailable" errors and the WebRTC deps never enter
+the Pi build at all. No flags needed — the heavy stack is simply
+gone. Restoring online play means swapping the stub for the real
+transport again.
 
 ### Troubleshooting
 

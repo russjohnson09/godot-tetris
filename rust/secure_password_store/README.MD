@@ -1,6 +1,6 @@
-# Secure Password Store GDExtension
+# Secure Password Store
 
-Provides secure credential storage for Godot 4 apps across Windows,
+Provides secure credential storage for Godot apps across Windows,
 Android, and Linux. Each entry lives in the operating system's native
 credential store instead of a plaintext file:
 
@@ -12,45 +12,45 @@ credential store instead of a plaintext file:
 | Anything else | Unsupported: `is_supported()` returns `false`, calls return errors | — |
 
 Layout: `core/` is a plain Rust crate (`secure_password_store_core`)
-with the storage logic and no Godot dependency;
-`secure_password_store_godot/` is the `cdylib` GDExtension defining the
-`SecurePasswordStore` node; `Dockerfile.android` cross-compiles the
-Android library. The demo project is `godot_secure_password_store/` at
-the repo root.
+with the storage logic and no Godot dependency; `examples/` holds
+reference code for the Android `ndk-context` initialization problem
+(see `ANDROID_SETUP.MD`). The former `secure_password_store_godot`
+GDExtension crate and `godot_secure_password_store` demo project were
+removed with the Godot 4 cleanup — the crate's only consumer today is
+`board_games_godot3`'s firebase_auth module
+(`godot/board_games_godot3/rust`), which
+carries its own copy of the Option A init code and builds the Android
+`.so` inside `godot/board_games_godot3/Dockerfile`.
 
-## GDScript usage
+## Rust usage
 
-```gdscript
-var vault = $SecurePasswordStore
-if vault.is_supported():
-    vault.store_password("api_key", "sk-...")
-    if vault.has_password("api_key"):
-        var key = vault.get_password("api_key")
-else:
-    # your fallback: env var / re-prompt
-    pass
-vault.delete_password("api_key")
+```rust
+use secure_password_store_core as sps;
+
+if sps::is_supported() {
+    sps::store_password("my_app", "api_key", "sk-...")?;
+}
+let key = sps::load_password("my_app", "api_key")?;
 ```
 
-`store_password`/`delete_password` return `bool`; `get_password` returns
-`""` for missing *and* on error — check `get_last_error()` (never
-contains password material) to tell them apart. `stored`/`deleted`
-signals fire after successful writes.
+`store_password`/`load_password`/`delete_password`/`has_password` are
+free functions over `Result<_, String>`; `load_password` returns
+`Ok(None)` for a missing entry.
 
 ## Android: `ndk-context` is initialized for you (Option A)
 
 The Android store needs an Android `Context` registered with the
-`ndk-context` crate, which a stock Godot export never does. This
-extension handles it itself: on Android, `SecurePasswordStore::ready()`
+`ndk-context` crate, which a stock Godot export never does.
+`board_games_godot3`'s firebase_auth module handles it itself: on Android its `_ready()`
 calls `ensure_android_context()`
-([`secure_password_store_godot/src/android_context_init.rs`](secure_password_store_godot/src/android_context_init.rs)),
+([`godot/board_games_godot3/rust/src/firebase_auth/android_context_init.rs`](../../godot/board_games_godot3/rust/src/firebase_auth/android_context_init.rs)),
 which lazily registers the application context via JNI exactly once —
 no Java plugin and no export-preset changes required. If that init ever
-fails, calls degrade to the graceful error surfaced by
-`get_last_error()` and your fallback path takes over. See
-[`ANDROID_SETUP.MD`](ANDROID_SETUP.MD) for the full background, the
-fallback options (Godot Android plugin, graceful degradation), and a
-verification checklist. Minimum supported version: Android 7 (API 24).
+fails, calls degrade to a graceful error and your fallback path takes
+over. See [`ANDROID_SETUP.MD`](ANDROID_SETUP.MD) for the full
+background, the fallback options (Godot Android plugin, graceful
+degradation), and a verification checklist. Minimum supported version:
+Android 7 (API 24).
 
 ## Building
 

@@ -1,6 +1,6 @@
 # OpenRouter Session Cost
 
-This document describes how OpenRouter API costs are tracked and reported for the `openrouter` CLI client and GDExtension (`openrouter_chat`). It is used by `scripts/opencode-common.sh` (`check_openrouter_quota`, `openrouter_key_usage`) and `rust/script-tools/src/opencode.rs`.
+This document describes how OpenRouter API costs are tracked and reported for the `openrouter` CLI client. It is used by `scripts/opencode-common.sh` (`check_openrouter_quota`, `openrouter_key_usage`) and `rust/script-tools/src/opencode.rs`.
 
 ## Key Snapshot Fields
 

@@ -4,7 +4,7 @@ extends Control
 ## translates clicks into click_peak/click_base/click_stock calls.
 ##
 ## All rules live in the Rust `TriPeaksCore` node
-## (rust/tripeaks/tripeaks_godot); this script only does layout and
+## (godot/board_games_godot3/rust — the `tripeaks` module); this script only does layout and
 ## input. The scene is self-contained: board.tscn carries its own
 ## TriPeaksCore child, which _ready binds and deals automatically,
 ## so the board is playable when instanced standalone. A wrapper
@@ -84,7 +84,7 @@ func _ready() -> void:
 	if core == null:
 		var own_core: Node = get_node_or_null("TriPeaksCore")
 		if own_core == null:
-			push_error("TriPeaksCore node missing - board.tscn should include it (see rust/tripeaks/tripeaks_godot).")
+			push_error("TriPeaksCore node missing - board.tscn should include it (see godot/board_games_godot3/rust).")
 		else:
 			bind_core(own_core)
 			own_core.new_game(0)

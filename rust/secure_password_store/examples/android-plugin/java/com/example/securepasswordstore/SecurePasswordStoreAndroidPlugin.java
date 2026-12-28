@@ -14,7 +14,7 @@ import org.godotengine.plugin.GodotPlugin;
  * the one-time setup from Java. See `../../ANDROID_SETUP.MD`.
  *
  * How it works:
- *  - `libsecure_password_store_godot.so` statically links
+ *  - `your extension's .so` statically links
  *    `android-native-keyring-store`, which exports a JNI initializer
  *    (`Java_io_crates_keyring_Keyring_00024Companion_initializeNdkContext`)
  *    meant to be called once from the host app with a `Context`.
@@ -42,7 +42,7 @@ public class SecurePasswordStoreAndroidPlugin extends GodotPlugin {
         // Our GDExtension library; also contains the keyring store's JNI
         // initializer. If this throws (missing ABI library), the extension
         // simply reports the ndk-context error and the app falls back.
-        System.loadLibrary("secure_password_store_godot");
+        System.loadLibrary("your_extension"); // e.g. "secure_password_store"
     }
 
     public SecurePasswordStoreAndroidPlugin(Godot godot) {

@@ -84,7 +84,7 @@ func _run() -> void:
 	var board: Node2D = inst.get_node("Board")
 	var hud: Control = inst.get_node("UiLayer/Hud")
 	if core == null or core.get_script() == null:
-		print("FAIL - CheckersCore extension missing; build rust/checkers/checkers_godot first")
+		print("FAIL - CheckersCore extension missing; build godot/board_games_godot3/rust first")
 		quit(1)
 		return
 

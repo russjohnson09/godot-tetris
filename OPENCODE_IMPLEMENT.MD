@@ -1,3 +1,10 @@
+> **Historical log.** These implementation summaries describe work done
+> on the repo at the time. `godot/board_games`, `godot/checkers`,
+> `godot/othello`, `godot/bpm`, `godot/marbles`, and
+> `godot/platformer` were Godot 4 projects that have since been
+> removed; the surviving board-game project is
+> `godot/board_games_godot3` (Godot 3.6, GDNative).
+
 # Implementation Summary: CHiAKi voicebank docs + render workflow
 
 Added documentation and CI tooling for the

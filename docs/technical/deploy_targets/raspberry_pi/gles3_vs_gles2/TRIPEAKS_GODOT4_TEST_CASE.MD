@@ -1,5 +1,10 @@
 # TriPeaks Godot 4 proof of concept
 
+> **Historical note:** both this Godot 4 PoC and `godot/tripeaks_godot3`
+> have been removed (the TriPeaks GDNative code merged into
+> `godot/board_games_godot3/rust`). This doc is kept as the record of the
+> GLES3-vs-GLES2 comparison.
+
 ## Purpose
 
 This project is the Godot 4 counterpart to `godot/tripeaks_godot3`. It keeps

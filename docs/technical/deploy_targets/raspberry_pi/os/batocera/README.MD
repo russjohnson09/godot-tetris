@@ -42,5 +42,5 @@ experience. Currently at version 44 stable.
 
 Best turnkey choice *if* the card's job is pure emulation — and
 the Game HAT support makes it the strongest pairing for the
-handheld build. For running `godot/board_games`, use Raspberry Pi
+handheld build. For running `godot/board_games_godot3`, use Raspberry Pi
 OS; Batocera can't host the Godot export workflow.

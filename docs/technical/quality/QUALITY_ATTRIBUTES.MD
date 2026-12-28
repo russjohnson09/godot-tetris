@@ -106,8 +106,8 @@ note:
 - **Acceptance criteria** as observable claims: "clearing a Tetris
   awards 800 points," not "scoring feels right."
 - The **verification path** for each criterion: a named test
-  (`cargo test -p tetris_core`), a headless Godot script
-  (`godot --headless --path godot/tetris -s res://tests/test_*.gd`),
+  (`cargo test -p tetris_core`), a Godot 3 smoke script
+  (`xvfb-run godot3 --path godot/board_games_godot3 -s tests/smoke_all.gd`),
   or an explicit manual check.
 
 Vague qualities need measurable proxies: "fast" → a time bound;
@@ -143,8 +143,8 @@ flowchart TB
         T["TUI / other"]
     end
 
-    subgraph ext["GDExtension crate<br/>(_godot)"]
-        E["#[func] API surface<br/>signals, input routing"]
+    subgraph ext["GDNative crate<br/>(godot/board_games_godot3/rust)"]
+        E["#[method] API surface<br/>signals, input routing"]
     end
 
     subgraph core["Display-independent core<br/>(core/ crates)"]
@@ -156,7 +156,7 @@ flowchart TB
     T --> C
 
     C -.->|"cargo test / clippy<br/>fast, headless"| V1["Verification<br/>at the core"]
-    G -.->|"godot --headless -s<br/>tests/test_*.gd"| V2["Verification<br/>at the front-end"]
+    G -.->|"godot3 -s<br/>tests/smoke.gd"| V2["Verification<br/>at the front-end"]
 ```
 
 Putting logic in `core/` buys analysability and testability nearly for
@@ -173,13 +173,13 @@ without a renderer, and front-end scripts only need to check wiring.
 4. **Keep logic deterministic.** Seeded RNG, no wall-clock reads, no
    hidden global state — so tests and replays are reproducible.
 5. **Test at the right level.** Core logic → Rust tests. Godot wiring →
-   `extends SceneTree` headless scripts in `godot/<project>/tests/`
+   `tests/` scripts under `godot/board_games_godot3/tests/`
    (see AGENTS.md conventions).
-6. **Rebuild before judging.** After touching a `_godot` crate or its
-   dependencies, `cargo build --manifest-path
-   rust/<game>/<name>_godot/Cargo.toml`. A "bug" visible only in the
-   editor is often a stale cdylib; likewise `godot --headless --import`
-   once per project before headless tests.
+6. **Rebuild before judging.** After touching the `board_games_godot3`
+   crate or its dependencies, run its `build.sh` (or
+   `cargo build --manifest-path godot/board_games_godot3/rust/Cargo.toml`
+   and stage the `.so` into `bin/`). A "bug" visible only in the
+   editor is often a stale cdylib.
 7. **Trace criteria to checks.** Every acceptance criterion names its
    verification artifact, or records why manual verification suffices.
 

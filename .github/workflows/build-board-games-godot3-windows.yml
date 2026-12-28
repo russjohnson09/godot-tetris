@@ -2,7 +2,8 @@
 #
 # Runs as the last leg of build-board-games-godot3.yml (which chains
 # linux -> android -> windows on push), or standalone via
-# workflow_dispatch. Godot 3.6 + the *_godot3 GDNative crates.
+# workflow_dispatch. Godot 3.6 + the board_games_godot3 GDNative
+# crate.
 
 name: Build Board Games Godot3 - Windows
 
@@ -53,13 +54,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            godot/checkers_godot3/rust
-            godot/firebase_auth_godot3/rust
-            godot/klondike_godot3/rust
-            godot/spider_godot3/rust
-            godot/chess_godot3/rust
-            godot/tripeaks_godot3/rust
-            godot/golf_godot3/rust
+            godot/board_games_godot3/rust
 
       - uses: ./.github/actions/setup-godot
         with:

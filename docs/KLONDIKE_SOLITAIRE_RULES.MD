@@ -58,7 +58,7 @@ Only the top card of each tableau column is face-up.
 
 ### From Foundation to Tableau
 
-- A foundation's top card may move back onto the tableau ("foundation retreat"), subject to the usual tableau placement rules. This is a per-front-end option — `GameConfig::allow_foundation_retreat` — off in the core's default config but enabled by the Godot board (`klondike_godot`).
+- A foundation's top card may move back onto the tableau ("foundation retreat"), subject to the usual tableau placement rules. This is a per-front-end option — `GameConfig::allow_foundation_retreat` — off in the core's default config but enabled by the Godot 3 board (`board_games_godot3`'s klondike module).
 
 ## 4. Win Condition
 
@@ -80,7 +80,7 @@ Only the top card of each tableau column is face-up.
 
 ## 7. Refreshing Card Assets
 
-To update the card SVGs (which live in `godot/board_games/assets/cards/`):
+To update the card SVGs (which live in `godot/board_games_godot3/assets/cards/`):
 
 ```bash
 cargo run --manifest-path rust/klondike/Cargo.toml -p klondike_update_cards

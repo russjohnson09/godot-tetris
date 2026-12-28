@@ -12,7 +12,7 @@ if [ ! -d bin ]; then
 fi
 
 GODOT3="${GODOT3:-godot3}"
-for script in res://tests/smoke_all.gd res://tests/test_game_select_input.gd; do
+for script in res://tests/smoke_all.gd res://tests/test_game_select_input.gd res://tests/test_menu_walkthrough.gd; do
 	echo "--- $script ---"
 	"$GODOT3" --path . -s "$script" --audio-driver Dummy "$@"
 done

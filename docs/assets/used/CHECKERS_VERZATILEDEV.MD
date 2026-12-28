@@ -1,6 +1,7 @@
 # Checkers board & pieces — VerzatileDev "Checkers (CC0)"
 
-Asset pack used for `godot/checkers` board and game-piece art,
+Asset pack used for `godot/board_games_godot3` checkers board and
+game-piece art,
 selected 2026-12-22 and integrated the same day.
 
 | Field | Value |
@@ -13,7 +14,7 @@ selected 2026-12-22 and integrated the same day.
 | File | `Checkers_By_VerzatileDev.zip` (~1.5 MB) |
 | Date verified | 2026-12-22 |
 
-## Files used (extracted to `godot/checkers/assets/textures/`)
+## Files used (extracted to `godot/board_games_godot3/assets/textures/`)
 
 The zip contains a `CheckerPieces_PNG_By_VerzatileDev.png`
 spritesheet (8 piece sprites) and four `Individual Boards/*.png`

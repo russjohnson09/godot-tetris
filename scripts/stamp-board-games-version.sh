@@ -4,7 +4,7 @@ set -euo pipefail
 # Stamp the board_games export with the version watermark it should
 # display at runtime. CI calls this before Godot export:
 #
-#   ./scripts/stamp-board-games-version.sh godot/board_games "$GITHUB_RUN_NUMBER" "$GITHUB_REF_NAME"
+#   ./scripts/stamp-board-games-version.sh godot/board_games_godot3 "$GITHUB_RUN_NUMBER" "$GITHUB_REF_NAME"
 #
 # main-branch builds use the same "next patch tag" rule as release.yml,
 # plus the workflow run number as build metadata: 1.0.12+75. Other

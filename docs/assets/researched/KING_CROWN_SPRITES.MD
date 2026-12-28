@@ -1,7 +1,8 @@
 # King Crown Sprites — Research
 
 Candidate free-for-commercial-use **crown overlay** sprites for
-checkers kings (`godot/checkers/scenes/piece.gd` currently draws
+checkers kings (`godot/board_games_godot3/scenes/piece.gd`
+currently draws
 procedural crown dots on top of the piece texture). Researched
 2026-12-22.
 

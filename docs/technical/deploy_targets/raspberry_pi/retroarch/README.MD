@@ -1,7 +1,7 @@
 # RetroArch on Raspberry Pi OS Lite
 
 Standalone RetroArch install for the Pi 3 — runs alongside
-`godot/board_games` on the same Lite 64-bit card, unlike the
+`godot/board_games_godot3` on the same Lite 64-bit card, unlike the
 dedicated emulation distros in [os/](os/) which take over the whole
 system.
 
@@ -82,7 +82,7 @@ have Game HAT support built in.
 1 GB total: OS ~200 MB, RetroArch ~100–300 MB depending on core.
 Close the Godot editor and other services before playing:
 `sudo systemctl stop bluetooth` if unused, avoid running the
-GDExtension build at the same time.
+GDNative build at the same time.
 
 ## Verify
 

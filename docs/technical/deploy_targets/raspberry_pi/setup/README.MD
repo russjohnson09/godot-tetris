@@ -2,7 +2,7 @@
 
 Step-by-step guide to getting a Raspberry Pi 3 Model B running from a
 microSD card. This covers OS install and first boot only; exporting and
-running `godot/board_games` on the Pi is covered in
+running `godot/board_games_godot3` on the Pi is covered in
 [`../RASPBERRY_PI_3.MD`](../RASPBERRY_PI_3.MD).
 
 ## Hardware checklist
@@ -34,7 +34,7 @@ Godot templates as `arm64` or `arm32`. Decide **before** flashing:
 When in doubt, choose the **32-bit** Raspberry Pi OS — it runs on every
 Pi 3 and pairs with the `arm32` export, which the deploy-target doc
 notes is the safer choice for this project's 1 GB RAM budget. If you
-plan to build the Rust GDExtensions for the Pi, a 64-bit OS is easier
+plan to build the Rust GDNative extensions for the Pi, a 64-bit OS is easier
 to cross-compile for (`aarch64-unknown-linux-gnu`), but both triples
 work. Details and trade-offs: `../RASPBERRY_PI_3.MD`.
 
@@ -122,7 +122,7 @@ Alternatives to Imager: `dd`/`Raspberry Pi OS Lite` image + manual
       errors out on Bookworm's NetworkManager stack; see
       Troubleshooting)
 - [ ] Next step: follow `../RASPBERRY_PI_3.MD` for the
-      Godot export and GDExtension cross-compile
+      Godot export and GDNative extension cross-compile
 - [ ] Building/running the Godot 3 GDNative games on-device? See
       [`godot3/README.MD`](godot3/README.MD) — Godot 3.6 binary +
       `godot`/`godot3` symlinks, cargo on PATH, and the libclang

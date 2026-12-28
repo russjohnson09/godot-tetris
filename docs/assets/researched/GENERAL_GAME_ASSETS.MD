@@ -73,7 +73,7 @@ When adopting any asset from this list:
 
 ## Recommendation
 
-These collections provide a ready‑made visual and audio toolkit for adding polish to any Rust ggez or Godot 4 project without introducing non‑CC0 dependencies. The most immediately useful starting points are:
+These collections provide a ready‑made visual and audio toolkit for adding polish to any Rust ggez or Godot project without introducing non‑CC0 dependencies. The most immediately useful starting points are:
 
 - **Kenney Boardgame Pack** — generic game furniture usable across `golf`, `tripeaks`, `spider_solitaire`, `mancala`, `scrabble`, `canasta`, `tower_of_hanoi`, `wine_glasses`, `peggle`, `chinese_checkers`.
 - **Kenney UI Pack** — clean UI buttons/panels for `math_quiz`, `golf`, `tripeaks`, `spider_solitaire`, `wine_glasses`, `peggle`.

@@ -1,13 +1,14 @@
 # Othello (Reversi) Assets — Research
 
 Candidate free-for-commercial-use **CC0** art and audio for the Othello
-front-ends: `rust/othello` (ggez app) and `godot/othello`.
+front-end: `rust/othello` (ggez app). The `godot/othello` project
+was removed with the Godot 4 cleanup.
 Researched 2026-12-23.
 
 Current state: all shipped art and audio is **generated in-repo** —
 `rust/othello/src/asset_gen.rs` produces `board.png`,
 `black_piece.png`, `white_piece.png`, `game_over.png` and synthesizes
-`place.wav`, `flip.wav`, `jingle.wav`; `godot/othello/assets/` carries
+`place.wav`, `flip.wav`, `jingle.wav`.
 the same generated discs. Per `AGENTS.MD`, generated assets count as
 in-repo (no external license needed), so the candidates below are
 optional upgrades — nicer discs, a real board texture, or a flip
@@ -51,6 +52,6 @@ function and are license-clean. If a polish pass happens:
 Per `docs/FREE_SOUNDS_AND_IMAGES.MD` attribution checklist: record
 source URL, license, author, and verification date here and in
 `docs/FREE_SOUNDS_AND_IMAGES.MD` once files are committed under
-`rust/othello/assets/` or `godot/othello/assets/`; create a
+`rust/othello/assets/`; create a
 `docs/assets/used/<PACK>.MD` record and a project `ASSETS_USED.md`
 manifest entry.

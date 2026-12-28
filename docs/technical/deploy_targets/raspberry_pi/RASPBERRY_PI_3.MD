@@ -4,7 +4,7 @@ Target hardware: **Raspberry Pi 3 Model B** — quad-core ARMv8
 (Cortex-A53) @ 1.2 GHz, **1 GB RAM**, Wi-Fi / Bluetooth 4.1
 (community SKU SC0022).
 
-The relevant question for `godot/board_games` is not "can Godot run"
+The relevant question for `godot/board_games_godot3` is not "can Godot run"
 but "can it run *this* project": four 2D board games driven by Rust
 GDExtensions, with Firebase auth and WebRTC online play.
 
@@ -36,11 +36,12 @@ game), sustained CPU/thermals, and **online play** (WebRTC + Firebase)
 
 ## Godot 3 TriPeaks proof-of-concept
 
-`godot/tripeaks_godot3/` now proves that the reusable Rust
+`godot/tripeaks_godot3/` (since removed — its crate merged into
+`godot/board_games_godot3/rust`) proved that the reusable Rust
 `tripeaks_core` rules crate can run through Godot 3.6 GDNative on the
-Pi 3. Its headless integration test loads the real scene, builds the
-28-card tableau UI, exercises deterministic seeded deals, stock draw,
-undo, legal moves, and duplicate-seed dealing, and exits cleanly.
+Pi 3. Its headless integration test loaded the real scene, built the
+28-card tableau UI, exercised deterministic seeded deals, stock draw,
+undo, legal moves, and duplicate-seed dealing, and exited cleanly.
 
 The proof-of-concept needed two Pi-specific compatibility fixes:
 `gdnative` must be built with its `custom-godot` feature against the
@@ -85,11 +86,13 @@ comparison material is preserved in
 [gles3_vs_gles2/TRIPEAKS_GODOT4_TEST_CASE.MD](gles3_vs_gles2/TRIPEAKS_GODOT4_TEST_CASE.MD)
 (project setup, renderer intent, validation status, and comparison
 caveats) and [gles3_vs_gles2/](gles3_vs_gles2/) for the engine-level
-GLES3-vs-GLES2 analysis. Only the Godot 3 project is runnable now, e.g.
+GLES3-vs-GLES2 analysis. Only the Godot 3 project was runnable, e.g.
 `(cd godot/tripeaks_godot3 && ./run-with-health-checks.sh)` or
-`benchmark_xvfb.sh` for a controlled 480×320 Xvfb run. Xvfb is only a
+`benchmark_xvfb.sh` for a controlled 480×320 Xvfb run (both since
+removed with `tripeaks_godot3`; the equivalent today is running
+`godot/board_games_godot3` on the Pi). Xvfb is only a
 CPU-rendering control: it cannot exercise VideoCore IV. The decisive
-comparison is the physical display path, where the Godot 3 project can use
+comparison is the physical display path, where the Godot 3 project could use
 GLES2 hardware acceleration while software-rendered Godot 4 was forced
 onto Mesa llvmpipe (`LIBGL_ALWAYS_SOFTWARE=1`).
 
@@ -187,7 +190,7 @@ the [Waveshare GamePi43 wiki](https://www.waveshare.com/wiki/GamePi43),
 and the [Waveshare Game HAT wiki](https://www.waveshare.com/wiki/Game_HAT)
 for key mappings.
 
-Implications for `godot/board_games`:
+Implications for `godot/board_games_godot3`:
 
 - **Input needs a driver or bridge.** GPIO buttons are invisible to
   Godot until something exposes them as a Linux gamepad or translates
@@ -272,8 +275,9 @@ fallback is still being considered or if the project is ported to Godot
 - [`setup/godot3/README.MD`](setup/godot3/README.MD) — Godot 3.6 +
   cargo + libclang setup for building/running the Godot 3 GDNative
   games on-device
-- `godot/board_games/README.md` — project layout and per-game notes
-- `godot/board_games/tools/build_gdextensions.sh` — extension build
-  script to extend for Linux ARM targets
+- `godot/board_games_godot3/README.md` — project layout and per-game
+  notes
+- `godot/board_games_godot3/build.sh` — extension build + `bin/`
+  staging script (builds the `board_games_godot3` workspace)
 - `docs/technical/FIREBASE.MD` — auth/signalling backend details
 - Godot docs: "Exporting for Linux" (architecture list, arm64/arm32)

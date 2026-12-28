@@ -19,8 +19,8 @@ This document records the plan for running code coverage, linting, and best-prac
 |---|---|---|---|---|---|---|---|
 | **ggez workspace members** (`canasta`, `checkers`, `chess`, `chinese_checkers`, `golf`, `mancala`, `math_quiz`, `marbles`, `peggle`, `pyramid`, `racing`, `scrabble`, `spider_solitaire`, `tower_of_hanoi`, `tripeaks`, `wine_glasses`, `klondike/*`) | ✅ passing | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ✅ warn | Lints declared in each workspace root's `[workspace.lints]` (previously `rust/Cargo.toml`, now each `rust/<game>/Cargo.toml`); members opt in via `[lints] workspace = true`. `rust/clippy.toml` allows unwrap/expect/panic in `#[test]`/`#[cfg(test)]` code only. `klondike/*` overrides to `deny` per crate. |
 | `tetris_core` | ✅ passing | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ✅ warn | **Tier A** crate; see `rust/tetris/clippy.toml` and `rust/tetris/AUDIT.md` |
-| `app` (ggez front ends) | ✅ passing | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ⚠️ required for GDExtension | Some warnings silenced in test-only `clippy.toml` |
-| `*_godot` (GDExtensions) | ⚠️ passing (phase-dependent) | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ✅ warn | `unsafe_code` required by godot-rust; keep at module level only |
+| `app` (ggez front ends) | ✅ passing | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ✅ warn | Some warnings silenced in test-only `clippy.toml` |
+| `*_godot3` (GDNative crates) | ✅ passing | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ✅ warn | `unsafe_code` required by `gdnative`; keep at module level only |
 | `openrouter_chat` | ✅ passing | ✅ all=warn | ✅ warn | ✅ warn | ✅ warn | ⚠️ | Requires API key for runtime; lint checks run on CI only |
 
 ## Formatting

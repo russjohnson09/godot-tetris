@@ -33,7 +33,7 @@ packs.
 | Kenney Boardgame Pack | <https://kenney.nl/assets/boardgame-pack> | CC0 | 399 generic pieces + dice + chips + 12 bonus board-game OGG sound effects — fallback art/audio for every game here. |
 | Rad Potato Ultimate Game Component Kit | <https://rad-potato.itch.io/pixel-perfect-ultimate-game-component-kit> | CC0 | 1000+ pixel sprites: boards (incl. mancala), checkers, reversi, dice, chips, markers, move highlights. |
 | Kenney UI Pack | <https://kenney.nl/assets/ui-pack> | CC0 | Buttons/panels/sliders for menus and HUDs. |
-| LivePBR `card_table_felt.png` | `godot/board_games/assets/textures/card_table_felt.png` | CC0 (in repo) | Table-surface background for mancala / chinese checkers. |
+| LivePBR `card_table_felt.png` | `godot/board_games_godot3/assets/textures/card_table_felt.png` | CC0 (in repo) | Table-surface background for mancala / chinese checkers. |
 | Poly Haven PBR | <https://polyhaven.com> | CC0 | Wood/stone/marble textures — board bases for tower of hanoi, mancala, chinese checkers. |
 
 ## Recommendation

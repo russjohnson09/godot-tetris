@@ -1,8 +1,8 @@
 //! WebRTC peer-to-peer play for checkers — the checkers-specific
 //! layer over the shared `p2p_transport` crate.
 //!
-//! Shared by the ggez app in `../app` and the Godot extension in
-//! `../checkers_godot` (both were formerly this module inside the
+//! Shared by the ggez app in `../app` and the Godot 3 extension in
+//! godot/board_games_godot3 (both were formerly this module inside the
 //! ggez app, `app/src/network.rs`).
 //!
 //! `p2p_transport` owns everything game-agnostic: the WebRTC/Firebase
@@ -34,7 +34,7 @@ fn profile() -> GameProfile {
 }
 
 // -- Re-exports: the shared transport API under its old names ------
-// checkers_app and checkers_godot call these through
+// checkers_app and the board_games_godot3 checkers module call these through
 // `checkers_network::…`; the wasm stub mirrors the same surface.
 
 pub use p2p_transport::{

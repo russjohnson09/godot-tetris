@@ -1,0 +1,67 @@
+[package]
+name = "board_games_godot3"
+version = "0.1.0"
+edition = "2021"
+description = "Godot 3 GDNative library for godot/board_games_godot3: all the project's logic nodes (KlondikeCore, SpiderCore, GolfCore, TriPeaksCore, ChessCore, CheckersCore) plus the shared FirebaseAuth sign-in node in one .so/.dll. Presentation lives entirely in the project's Godot scenes. Checkers online play is stubbed (checkers_network_wasm: same API, 'unavailable' errors)."
+publish = false
+
+# Standalone workspace, like the per-game crates it replaces: it lives
+# under godot/ so the `gdnative` cdylib never enters the ggez crates'
+# builds. It still path-depends on the *_core / support crates under
+# rust/.
+[workspace]
+members = ["."]
+resolver = "2"
+
+[lib]
+crate-type = ["cdylib"]
+
+[features]
+default = ["custom-godot"]
+custom-godot = ["gdnative/custom-godot"]
+
+[dependencies]
+gdnative = "0.11.3"
+checkers_core = { path = "../../../rust/checkers/core" }
+chess_core = { path = "../../../rust/chess/core" }
+golf_core = { path = "../../../rust/golf/core" }
+klondike_core = { path = "../../../rust/klondike/core" }
+spider_solitaire_core = { path = "../../../rust/spider_solitaire/core" }
+tripeaks_core = { path = "../../../rust/tripeaks/core" }
+# The checkers_network_wasm stub crate (same API surface as
+# checkers_network, "unavailable" errors for host/join/list) is the
+# only network implementation linked: online play was dropped for the
+# Godot 3 port, so every `checkers_network::` path in src/checkers.rs
+# resolves to the stub and host/join/list do nothing but return an
+# error.
+checkers_network_stub = { path = "../../../rust/checkers/network_wasm", package = "checkers_network_wasm" }
+# Firebase Auth REST client (Identity Toolkit sign-in/sign-up,
+# anonymous provider, Secure Token refresh exchange) — the same
+# client chat_firebase_gui and checkers_network use, so every
+# frontend talks to the same project via FirebaseConfig::from_env.
+chat_firebase = { path = "../../../rust/chat_firebase" }
+# OS secure store for the Firebase refresh token (see
+# SESSION_SERVICE in src/firebase_auth.rs): Windows Credential
+# Manager, Android Keystore-encrypted SharedPreferences, Linux Secret
+# Service (keyutils fallback). Only the refresh token + email are
+# stored, never the password or the short-lived ID token. The
+# service name is shared by every game using this node, so one
+# sign-in survives across projects.
+secure_password_store_core = { path = "../../../rust/secure_password_store/core" }
+
+# Android only: initialize ndk-context from inside the extension
+# (Option A, src/firebase_auth/android_context_init.rs) so the secure
+# store's SharedPreferences backend works in a stock Godot export.
+# ndk-context is the same version android-native-keyring-store 2.x
+# (via secure_password_store_core) already pulls in.
+[target.'cfg(target_os = "android")'.dependencies]
+jni = "0.22.5"
+ndk-context = "0.1"
+
+[patch.crates-io]
+# Shared patched copies (see rust/vendor/README.md): gdnative-core
+# fixes zero-argument calls with a null args pointer on newer rustc;
+# gdnative-sys fixes opaque bindings under newer libclang and
+# allowlists `native_call_cb`.
+gdnative-core = { path = "../../../rust/vendor/gdnative-core" }
+gdnative-sys = { path = "../../../rust/vendor/gdnative-sys" }

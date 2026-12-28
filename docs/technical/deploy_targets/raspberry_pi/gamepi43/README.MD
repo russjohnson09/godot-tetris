@@ -45,7 +45,7 @@ the full kit bundles another Raspberry Pi.
   the official EEPROM/HAT+ specification. Functionally it is still the
   right kind of expansion kit for this build.
 - **Input driver required.** RetroPie uses the `mk_arcade_joystick`
-  GPIO driver. For `godot/board_games`, either reuse that kernel-driver
+  GPIO driver. For `godot/board_games_godot3`, either reuse that kernel-driver
   approach so the controls appear as a Linux gamepad, or write the
   planned GPIO→input bridge.
 - **Power transition reboots.** Waveshare notes that the Pi can reboot

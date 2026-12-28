@@ -2,7 +2,7 @@
 
 This document is the central style guide and best-practices reference for all Rust code in this monorepo. It supplements per-crate `AGENTS.md` files and the shared workflow guidance in the root `AGENTS.MD`.
 
-> **Scope:** every crate under `rust/`, including core game logic, ggez/egui front-ends, Godot GDExtensions, and standalone tools.
+> **Scope:** every crate under `rust/`, including core game logic, ggez/egui front-ends, the Godot 3 GDNative crate under `godot/board_games_godot3/rust`, and standalone tools.
 
 ## 1. Toolchain
 
@@ -80,7 +80,7 @@ Rules:
 - Treat `unwrap_used`, `expect_used`, and `panic` as warnings in production code — with `-D warnings` in CI they are hard errors.
 - The `allow-*-in-tests` flags only exempt `#[test]` functions and `#[cfg(test)]` code. Helper functions in `tests/` files that are not `#[test]` are still linted — return `Option`/`Result` and unwrap at the call site, or use `assert!`.
 - Never silence warnings with `#[allow(...)]` on production code — fix the root cause instead (see root `AGENTS.MD`, step 7).
-- `unsafe` is `warn`; avoid it outside Godot extension boilerplate (`ExtensionLibrary` impls) where godot-rust requires it.
+- `unsafe` is `warn`; avoid it outside Godot GDNative boilerplate (`init`/`register_with`) where `gdnative` requires it.
 - Add new clippy lints only with a `clippy.toml` exception justified in a comment.
 - See `docs/technical/CLIPPY_TOML.MD` for the full clippy.toml reference.
 
@@ -104,7 +104,7 @@ Rules:
 
 ### Dependency licenses
 
-This repo's games ship as binaries (ggez apps, Godot GDExtensions), so
+This repo's games ship as binaries (ggez apps, Godot GDNative libs), so
 dependency licenses are a shipping concern, not just a code concern.
 
 - **Permissive licenses only:** MIT, Apache-2.0, BSD-2/3-Clause,
@@ -159,7 +159,7 @@ Every game follows the **core + front-end split**:
 
 - `core/` — display-independent Rust logic (rules, state, events). No GUI/audio deps where practical.
 - `app/` — optional ggez standalone front end.
-- `*_godot/` — optional Godot 4 GDExtension (`cdylib`) over the same core.
+- `godot/board_games_godot3/rust` — the Godot 3 GDNative (`cdylib`) over the board-game cores (one module per game).
 - `gui/` / `tui/` — optional egui or terminal front ends.
 
 Members are declared in a root `Cargo.toml` per project; excluded crates (extension cdylibs, Android builds, bare-metal GBA) keep their own workspace or none, listed in `exclude`.

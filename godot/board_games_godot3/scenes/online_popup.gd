@@ -27,7 +27,7 @@ extends CanvasLayer
 ## clicks).
 
 var core: Node = null
-## The shared FirebaseAuth extension node (firebase_auth_godot):
+## The shared FirebaseAuth extension node (the `firebase_auth` module in godot/board_games_godot3/rust):
 ## owns the session/token the signalling calls need. Optional so
 ## the popup still opens (signed-out) in scenes without one —
 ## the backend's rules then decide what is allowed.

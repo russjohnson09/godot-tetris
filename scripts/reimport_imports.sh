@@ -2,12 +2,11 @@
 # reimport_imports.sh
 #
 # WARNING: This script DELETES every *.import file it finds.
-# It is intended to be run when Godot's UID cache has become corrupted,
-# most commonly because two projects share resource UIDs (e.g. "spider" and
-# "klondike" both own res://assets/cards/2_of_Clubs.svg.import).
+# It is intended to be run when Godot 3's import cache has become
+# stale or corrupted (e.g. after moving or regenerating assets).
 #
-# After deletion, restart Godot (or rebuild the project) so it re-imports
-# all assets fresh and assigns unique UIDs.  Then re-export Windows / Linux /
+# After deletion, restart Godot (or run --editor --quit) so it
+# re-imports all assets fresh.  Then re-export Windows / Linux /
 # Android.
 #
 # Usage:
@@ -32,7 +31,7 @@ find "$PROJECT_DIR" -type f -name '*.import' -print0 | while IFS= read -r -d '' 
   rm -f "$file"
 done
 
-echo "Done. Run 'godot --export-debug <platform> ...' again to regenerate UIDs."
+echo "Done. Run 'godot3 --export-debug <platform> ...' again to re-export."
 echo " you should be in the directory of the godot project itself."
-echo "eg cd godot/board_games && godot godot --export-debug windows" 
+echo "eg cd godot/board_games_godot3 && godot3 --export-debug Windows build/BoardGamesGodot3.exe" 
 exit 0

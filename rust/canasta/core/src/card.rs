@@ -18,7 +18,7 @@ impl Suit {
     pub const ALL: [Suit; 4] = [Suit::Spades, Suit::Hearts, Suit::Diamonds, Suit::Clubs];
 
     /// Plural suit name used in card SVG file names (e.g. `Spades`),
-    /// matching the shared asset set under `godot/board_games/assets/cards/`.
+    /// matching the shared asset set under `godot/board_games_godot3/assets/cards/`.
     pub fn name(self) -> &'static str {
         match self {
             Suit::Spades => "Spades",
